@@ -160,7 +160,7 @@ require_source 'message: reason,' 'failure modal does not show the normalized re
 require_source '"Your existing maps were not changed."' 'failure modal has no conditional safety reassurance'
 require_source 'onReportIssue: onReportIssue,' 'failure modal has no Report issue link'
 require_source 'Image("GitHubMark")' 'Report issue has no canonical GitHub mark'
-require_source 'Text("Report issue")' 'Report issue link has no label'
+require_source 'title: "Report issue",' 'Report issue link has no label'
 require_source '.help(reportIssueHelp ?? "")' 'the GitHub paste help is not a tooltip on Report issue'
 require_source 'secondaryLabel: primaryAction == nil ? nil : "Close",' 'Close is not kept beside Try again or Manage maps'
 require_source 'primaryLabel: primaryAction?.label ?? "Close",' 'failure modal lacks the explicit primary recovery action'
