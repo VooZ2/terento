@@ -619,37 +619,38 @@ OPENFIETSMAP_CARD_COPY = {
     ]),
 }
 # Lucky Maps text from the owner (2026-11-22). The card stays hidden until the
-# provider is ACTIVE; the last benefit reuses the OSMapaPL wording.
+# provider is ACTIVE. Owner 2026-12-05: contour lines are an optional add-on in
+# the app (like OpenTopoMap), not a separate package.
 LUCKYMAPS_CARD_COPY = {
     "en": ("For hiking and cycling in regions around the world.", [
         "Europe, Asia, Africa, the Americas and Oceania",
         "One map per US state, or a whole US region",
-        OSMAPA_CARD_COPY["en"][1][2],
+        "Contour lines as an optional add-on",
     ]),
     "de": ("Zum Wandern und Radfahren in Regionen auf der ganzen Welt.", [
         "Europa, Asien, Afrika, Amerika und Ozeanien",
         "Eine Karte pro US-Bundesstaat oder eine ganze US-Region",
-        OSMAPA_CARD_COPY["de"][1][2],
+        "Höhenlinien als optionales Extra",
     ]),
     "fr": ("Pour la randonnée et le vélo dans des régions du monde entier.", [
         "Europe, Asie, Afrique, Amériques et Océanie",
         "Une carte par État américain, ou une grande région des USA",
-        OSMAPA_CARD_COPY["fr"][1][2],
+        "Courbes de niveau en option",
     ]),
     "pl": ("Na piesze i rowerowe wycieczki w regionach na całym świecie.", [
         "Europa, Azja, Afryka, obie Ameryki i Oceania",
         "Osobna mapa dla każdego stanu USA lub całego regionu USA",
-        OSMAPA_CARD_COPY["pl"][1][2],
+        "Poziomice jako opcjonalny dodatek",
     ]),
     "cs": ("Na pěší a cyklistické výlety v regionech po celém světě.", [
         "Evropa, Asie, Afrika, Amerika a Oceánie",
         "Mapa pro každý stát USA nebo celý region USA",
-        OSMAPA_CARD_COPY["cs"][1][2],
+        "Vrstevnice jako volitelný doplněk",
     ]),
     "it": ("Per escursioni a piedi e in bici in regioni di tutto il mondo.", [
         "Europa, Asia, Africa, Americhe e Oceania",
         "Una mappa per ogni stato USA, o un’intera regione USA",
-        OSMAPA_CARD_COPY["it"][1][2],
+        "Curve di livello come aggiunta facoltativa",
     ]),
 }
 for _provider_id, _name, _copy in (

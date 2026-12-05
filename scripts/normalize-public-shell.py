@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SHELL_VERSION = "20261105-copy-command-v1"
 PROVIDER_SCRIPT_VERSION = "20261205-catalog-v7"
-STYLE_VERSION = "20261121-github-star-v1"
+STYLE_VERSION = "20261205-switch-hover-v1"
 IMAGE_VERSION = "20261122-app-screens-v4"
 LANGUAGE_VERSION = "20260926-static-shell-v1"
 COMPATIBILITY_LOCALES_VERSION = "20261119-compatibility-labels-v4"
