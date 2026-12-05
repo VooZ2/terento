@@ -3426,7 +3426,7 @@ struct TerentoSidebar: View {
                 onEject: onEject
             )
                 .padding(.top, 7)
-                .padding(.horizontal, 14)
+                .padding(.leading, 14)
                 .padding(.bottom, 24)
         }
         .padding(.horizontal, 20)
@@ -4032,7 +4032,12 @@ private struct SidebarConnectionStatus: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        // Sidebar 218 pt: 20 pt sidebar padding each side, 14 pt leading
+        // inset, no trailing inset. Text width is 127 pt without Eject
+        // ("Safe to disconnect" 124 pt in Inter 14) and 99 pt with it (Eject
+        // shows only for Connected 73 pt / Installing… 71 pt). The label
+        // never truncates: it keeps its full width and the spacer gives way.
+        HStack(spacing: 0) {
             // Same columns as the section rows above: a 24 pt icon column and a
             // 13 pt gap, so the icon centres under theirs and the text starts
             // where their labels do. The 14 pt icon is centred on the cap
@@ -4052,7 +4057,9 @@ private struct SidebarConnectionStatus: View {
                     .font(.terento(.meta))
                     .foregroundStyle(TerentoColors.secondaryText)
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
+            .layoutPriority(1)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(
                 isInstalling
@@ -4060,7 +4067,7 @@ private struct SidebarConnectionStatus: View {
                     : "Connection status: \(label)"
             )
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
 
             if showsEject, ejectPresentation != .hidden {
                 Button(action: onEject) {
@@ -4071,7 +4078,7 @@ private struct SidebarConnectionStatus: View {
                                 ? TerentoColors.interactive
                                 : TerentoColors.inactiveBorder
                         )
-                        .frame(width: 28, height: 28)
+                        .frame(width: 22, height: 28)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

@@ -95,6 +95,22 @@ for needle in 'HStack(alignment: .firstTextBaseline, spacing: 13)' '.frame(width
         exit 1
     fi
 done
+# Owner 2026-12-05: the status text never truncates ("Conne…" next to Eject).
+# It keeps its full width and the spacer gives way; Eject is 22 pt wide and the
+# row has no trailing inset (127 pt for text, 99 pt next to Eject; widest
+# label "Safe to disconnect" is 124 pt in Inter 14 and never shows Eject).
+for needle in '.fixedSize(horizontal: true, vertical: false)' '.layoutPriority(1)' \
+    'Spacer(minLength: 6)' '.frame(width: 22, height: 28)'; do
+    if [[ "$sidebar_status" != *"$needle"* ]]; then
+        print -u2 "FAIL: sidebar status text can be truncated: $needle"
+        exit 1
+    fi
+done
+status_call="$(awk '/            SidebarConnectionStatus\(/,/\.padding\(\.bottom, 24\)/' "$connect_screen")"
+if [[ "$status_call" != *'.padding(.leading, 14)'* || "$status_call" == *'.padding(.horizontal, 14)'* ]]; then
+    print -u2 "FAIL: sidebar status row has a trailing inset that takes the label's width"
+    exit 1
+fi
 assert_contains '.accessibilityLabel("\(connectionStatusTitle) \(connectionStatusDescription)")' "$connect_screen"
 assert_contains 'return "Waiting…"' "$connect_screen"
 assert_contains 'VStack(alignment: .center, spacing: 0)' "$connect_screen"
