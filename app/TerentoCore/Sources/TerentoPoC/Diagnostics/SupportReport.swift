@@ -383,7 +383,7 @@ enum SupportConnectionFactsStore {
     static var latest = SupportConnectionFacts()
 }
 
-/// What a saved failure report adds for "Send report to Terento": the
+/// What a saved failure report adds for "Send report": the
 /// structured report and the ids of the failed operation, kept beside
 /// failure-report.md.
 struct SavedSupportReport: Codable, Equatable, Sendable {

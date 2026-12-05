@@ -15,6 +15,7 @@ Installed 1.3.0 and earlier builds are offered it by the in-app update check. Th
 - A map file you imported now also waits while you reconnect the same device, and the installation continues without importing it again.
 - If the device is still busy after you reconnect it, Terento stops and shows what to do instead of waiting again.
 - Device storage now says "available" instead of "free".
+- If the device stops responding while Terento reads it, Terento now says so within about a minute instead of staying on "Preparing" for many minutes.
 - Dialogs are shorter: one clear line, two buttons at most, and button labels that no longer wrap.
 
 # Terento v1.3.0 (build 50)

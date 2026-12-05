@@ -475,7 +475,7 @@ Update/Remove buttons and Refresh are disabled. A button drawn disabled is disab
 action itself refuses to run while a read or another operation is running, so a click
 never opens the Remove or Update dialog then. Every dialog has one short
 title, at most one essential line and at most two buttons with one- or
-two-word labels that never wrap (Report issue, Send report to Terento and Help
+two-word labels that never wrap (Report issue, Send report and Help
 are text links). The Remove dialog is the title "Remove <map>?" alone, centred
 on the trash icon, with Cancel and Remove; Update is "Update <map>?" with the
 one line "The current map stays until the new one is verified." and Cancel and
@@ -557,7 +557,10 @@ ended a read itself: the app's bound ended the helper in the middle of a
 transfer. Read-only sessions (detection snapshot, inventory, map headers) now
 shorten the per-transfer timeout to 20 seconds after OpenSession (libmtp's own
 timeout for devices without the long-timeout flag; bundled libmtp extension
-`read-timeout-v1`, see `Packaging/NativeDependencies/README.md`). When a
+`read-timeout-v2`, see `Packaging/NativeDependencies/README.md`; from v2 a
+directory listing stops at the first object after a timeout instead of waiting
+it out once per remaining object, which held "Preparing" for ~14 minutes on a
+watch that stopped answering in the 1.3.1 hardware test). When a
 transfer times out the helper releases the USB interface without CloseSession
 or reset, so nothing more is sent to the watch, and returns
 `TERENTO_MTP_READ_STALLED` (-27), which is classified like a reached bound. A
@@ -644,7 +647,7 @@ eligible common fresh-install totals, but no provider-download event or guessed
 catalog geography.
 Strict `-local` labels keep local-test events outside public aggregates.
 Report issue opens a user-reviewed GitHub draft; raw logs are not automatically
-uploaded. "Send report to Terento" (failure dialog, Diagnostics, Help menu) is the
+uploaded. "Send report" (failure dialog, Diagnostics, Help menu "Send Report…") is the
 alternative without a GitHub account; see "Support reports" below. App updates use metadata checks and an explicit official-download
 handoff, never silent application replacement.
 

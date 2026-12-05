@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Review-and-send sheet for "Send report to Terento". It shows exactly the
+/// Review-and-send sheet for "Send report". It shows exactly the
 /// JSON that Send uploads; nothing is sent until the user presses Send.
 struct SupportReportSheet: View {
     @StateObject private var controller: SupportReportController
@@ -22,7 +22,7 @@ struct SupportReportSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // The wide variant of the shared dialog standard.
-            TerentoDialogHeader(icon: "paperplane", role: .info, title: "Send report to Terento")
+            TerentoDialogHeader(icon: "paperplane", role: .info, title: "Send report")
             Text("Terento receives only what is shown below, and only when you press Send.")
                 .font(.terento(TerentoDialogMetrics.bodyRole, weight: .regular))
                 .foregroundStyle(TerentoColors.graphite)

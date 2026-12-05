@@ -127,10 +127,19 @@ headers), after OpenSession, with 20 seconds: libmtp's own timeout for devices
 without the long-timeout flag. A timed-out read then releases the USB
 interface without CloseSession (`LIBMTP_Terento_Abort_Device`). Opening a
 session, writes, deletes and the sampled read-back keep libmtp's timeout. USB
-requests, retries and resets are unchanged. The cache revision suffix is
-`read-timeout-v1`. Synthetic patch checks (`ReadTransferTimeoutPatchTests.py`)
-and the offline prefix-session fixture cover the patch and the bridge; a
-real-watch read remains the gate.
+requests, retries and resets are unchanged. Upstream
+`LIBMTP_Get_Files_And_Folders` skips an object whose metadata read failed and
+asks for the next one, so a watch that stopped answering cost one timeout per
+remaining object (1.3.1 hardware test: about 14 minutes on "Preparing" in the
+detection snapshot). From `read-timeout-v2` the patch also changes that one
+branch in `libmtp.c`: when a transfer timeout is pending (read without clearing
+it, via the library-internal `LIBMTP_Terento_Transfer_Timed_Out_Pending`) the
+listing frees what it built, adds an error and returns NULL, so the bridge ends
+the read as stalled at the first timeout. Without a timeout an unreadable
+object is still skipped. The cache revision suffix is `read-timeout-v2`.
+Synthetic patch checks (`ReadTransferTimeoutPatchTests.py`, including a
+compiled run of the patched listing loop) and the offline prefix-session
+fixture cover the patch and the bridge; a real-watch read remains the gate.
 
 ## SDK availability and startup gate
 

@@ -124,7 +124,7 @@ struct TerentoPoCApp: App {
                     openExternalURL(TerentoAppLinks.issues)
                 }
                 #if !TERENTO_APP_STORE
-                Button("Send Report to Terento…") {
+                Button("Send Report…") {
                     openWindow(id: "support-report")
                 }
                 #endif
@@ -152,7 +152,7 @@ struct TerentoPoCApp: App {
         .windowResizability(.contentSize)
         .windowStyle(.titleBar)
         #if !TERENTO_APP_STORE
-        Window("Send Report to Terento", id: "support-report") {
+        Window("Send Report", id: "support-report") {
             SupportReportWindow()
                 .background(TerentoSecondaryWindowPlacement())
         }

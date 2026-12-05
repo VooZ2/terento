@@ -3891,6 +3891,40 @@ private struct TerentoConfirmationDialog: View {
         self.accessory = accessory
     }
 
+    @ViewBuilder
+    private var dialogLinks: some View {
+        if let onReportIssue {
+            Button(action: onReportIssue) {
+                HStack(spacing: 6) {
+                    Image("GitHubMark")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 13, height: 13)
+                        .accessibilityHidden(true)
+                    Text("Report issue")
+                }
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .help(reportIssueHelp ?? "")
+            .accessibilityHint(reportIssueHelp ?? "")
+        }
+        if let onSendSupportReport {
+            Button(action: onSendSupportReport) {
+                Label("Send report", systemImage: "paperplane")
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .help("Send a report to Terento. No GitHub account needed. You see exactly what is sent.")
+            .accessibilityHint("Shows exactly what will be sent to Terento before anything is sent.")
+        }
+        if let helpTopic {
+            TerentoHelpLink(topic: helpTopic)
+                .fixedSize()
+        }
+    }
+
     private var hasLinks: Bool {
         onReportIssue != nil || onSendSupportReport != nil || helpTopic != nil
     }
@@ -3922,34 +3956,11 @@ private struct TerentoConfirmationDialog: View {
                     }
 
                     if hasLinks {
-                        HStack(spacing: 18) {
-                            if let onReportIssue {
-                                Button(action: onReportIssue) {
-                                    HStack(spacing: 6) {
-                                        Image("GitHubMark")
-                                            .renderingMode(.template)
-                                            .resizable()
-                                            .scaledToFit()
-                                            .frame(width: 13, height: 13)
-                                            .accessibilityHidden(true)
-                                        Text("Report issue")
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .help(reportIssueHelp ?? "")
-                                .accessibilityHint(reportIssueHelp ?? "")
-                            }
-                            if let onSendSupportReport {
-                                Button(action: onSendSupportReport) {
-                                    Label("Send report to Terento", systemImage: "paperplane")
-                                }
-                                .buttonStyle(.plain)
-                                .help("No GitHub account needed. You see exactly what is sent.")
-                                .accessibilityHint("Shows exactly what will be sent before anything is sent.")
-                            }
-                            if let helpTopic {
-                                TerentoHelpLink(topic: helpTopic)
-                            }
+                        // One row when it fits the dialog width, otherwise one
+                        // link per line: a link label is never truncated.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 18) { dialogLinks }
+                            VStack(alignment: .leading, spacing: 8) { dialogLinks }
                         }
                         .font(.terento(.meta, weight: .semibold))
                         .foregroundStyle(TerentoColors.interactive)
