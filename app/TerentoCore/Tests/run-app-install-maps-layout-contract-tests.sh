@@ -128,6 +128,9 @@ groups = block('private func managedMapGroups', 'title: "Imported maps"')
 assert 'count: group.items.count,' in groups and 'ForEach(group.items) { item in' in groups, 'the group count and its rows come from different lists'
 
 assert 'managedMapGroups(lifecycleInventory)' in manage_page and '.clipped()\n                .overlay(alignment: .top) { TerentoListTopDivider() }\n                .padding(.top, 8)' in manage_page, 'Manage rows can scroll visibly under the count line'
+# Owner 2026-12-05: the last Manage row was cut at the list's bottom edge. The
+# list fades over its last 24 pt and its content ends with room below that fade.
+assert '.padding(.bottom, TerentoPageLayout.listBottomFade + 8)' in manage_page and '.frame(height: TerentoPageLayout.listBottomFade)' in manage_page and manage_page.index('.mask {') < manage_page.index('.clipped()\n                .overlay(alignment: .top) { TerentoListTopDivider() }'), 'the last Manage row can be cut at the bottom edge'
 # Owner QA 2026-11-22: "Download 467,6 MB · about 2 min" wrapped to two lines,
 # grew the row and cut off the last one at the list bottom. The size column
 # stays on one line and keeps clear of the overlay scroller.

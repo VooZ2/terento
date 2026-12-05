@@ -93,9 +93,17 @@ require() {
 require "$connect_screen" 'onSendSupportReport: offersInstallationSupportReport' 'failure dialog has no Send report'
 require "$connect_screen" '? { sendInstallationSupportReport(for: selectedInstallationPlan) } : nil' 'failure dialog does not send this failure'
 require "$connect_screen" 'onReportIssue: onReportIssue,' 'the GitHub option must stay in the failure dialog'
-require "$connect_screen" 'Label("Send report", systemImage: "paperplane")' 'Send report is not a short text link with an icon'
+require "$connect_screen" 'TerentoInlineLinkLabel(icon: Image(systemName: "paperplane"), title: "Send report",' 'Send report is not a short text link with an icon'
+# Owner 2026-12-05: the link row is checked in code: every link has the same
+# icon size and icon-to-text gap, and one gap between links.
+require "$connect_screen" 'TerentoInlineLinkLabel(icon: Image("GitHubMark"), title: "Report issue",' 'Report issue does not use the shared link label'
+require "$connect_screen" 'TerentoHelpLink(topic: helpTopic, inlineIconSize: TerentoDialogMetrics.linkIconSize)' 'Help does not use the shared link icon size'
+if [[ "$(grep -c 'iconSize: TerentoDialogMetrics.linkIconSize)' "$connect_screen")" -ne 2 ]]; then
+    print -u2 "FAIL: dialog link icons do not share one size"
+    exit 1
+fi
 # The link row never truncates: one row when it fits, else one link per line.
-require "$connect_screen" 'HStack(spacing: 18) { dialogLinks }' 'dialog links are not a row'
+require "$connect_screen" 'HStack(spacing: TerentoDialogMetrics.linkSpacing) { dialogLinks }' 'dialog links are not a row'
 require "$connect_screen" 'VStack(alignment: .leading, spacing: 8) { dialogLinks }' 'dialog links have no stacked fallback'
 if [[ "$(grep -c 'ViewThatFits(in: .horizontal) {' "$connect_screen")" -lt 2 ]] \
     || [[ "$(awk '/private var dialogLinks: some View/,/private var hasLinks/' "$connect_screen" | grep -c '\.fixedSize()')" -ne 3 ]]; then

@@ -209,6 +209,9 @@ enum TerentoDialogMetrics {
     static let iconCircle: CGFloat = 36
     static let iconTintOpacity: Double = 0.12
     static let iconTitleGap: CGFloat = 12
+    /// Text links under a dialog's message: one icon size, one gap between links.
+    static let linkIconSize: CGFloat = 13
+    static let linkSpacing: CGFloat = 18
     static let titleRole: TerentoTypography.Role = .lede
     static let bodyRole: TerentoTypography.Role = .meta
     static let supportingRole: TerentoTypography.Role = .meta

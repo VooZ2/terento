@@ -1486,9 +1486,21 @@ struct ConnectScreen: View {
                 ScrollView {
                     managedMapGroups(lifecycleInventory)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
-                        .padding(.vertical, 2)
+                        .padding(.top, 2)
+                        // Owner 2026-12-05: the last row was cut at the list's
+                        // bottom edge. Scrolled to the end it now sits above
+                        // the fade with room to spare.
+                        .padding(.bottom, TerentoPageLayout.listBottomFade + 8)
                 }
                 .scrollIndicators(.automatic)
+                // A row passing the bottom edge fades out instead of being cut.
+                .mask {
+                    VStack(spacing: 0) {
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: TerentoPageLayout.listBottomFade)
+                    }
+                }
                 // As in Install maps: a 12 pt gap under the count line (4 + 8)
                 // outside the scroll view, and rows clipped at its edge under
                 // the shared list divider, so they never scroll under the count line.
@@ -3895,15 +3907,8 @@ private struct TerentoConfirmationDialog: View {
     private var dialogLinks: some View {
         if let onReportIssue {
             Button(action: onReportIssue) {
-                HStack(spacing: 6) {
-                    Image("GitHubMark")
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 13, height: 13)
-                        .accessibilityHidden(true)
-                    Text("Report issue")
-                }
+                TerentoInlineLinkLabel(icon: Image("GitHubMark"), title: "Report issue",
+                                       iconSize: TerentoDialogMetrics.linkIconSize)
             }
             .buttonStyle(.plain)
             .fixedSize()
@@ -3912,7 +3917,8 @@ private struct TerentoConfirmationDialog: View {
         }
         if let onSendSupportReport {
             Button(action: onSendSupportReport) {
-                Label("Send report", systemImage: "paperplane")
+                TerentoInlineLinkLabel(icon: Image(systemName: "paperplane"), title: "Send report",
+                                       iconSize: TerentoDialogMetrics.linkIconSize)
             }
             .buttonStyle(.plain)
             .fixedSize()
@@ -3920,7 +3926,7 @@ private struct TerentoConfirmationDialog: View {
             .accessibilityHint("Shows exactly what will be sent to Terento before anything is sent.")
         }
         if let helpTopic {
-            TerentoHelpLink(topic: helpTopic)
+            TerentoHelpLink(topic: helpTopic, inlineIconSize: TerentoDialogMetrics.linkIconSize)
                 .fixedSize()
         }
     }
@@ -3959,7 +3965,7 @@ private struct TerentoConfirmationDialog: View {
                         // One row when it fits the dialog width, otherwise one
                         // link per line: a link label is never truncated.
                         ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 18) { dialogLinks }
+                            HStack(spacing: TerentoDialogMetrics.linkSpacing) { dialogLinks }
                             VStack(alignment: .leading, spacing: 8) { dialogLinks }
                         }
                         .font(.terento(.meta, weight: .semibold))
