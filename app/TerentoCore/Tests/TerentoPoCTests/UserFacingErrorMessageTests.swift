@@ -201,8 +201,11 @@ struct UserFacingErrorMessageTests {
             expect(titles.insert(message.title).inserted, "\(outcome) has a distinct title: \(message.title)")
             expect(message.title != "Couldn't connect to Garmin", "\(outcome) names the cause instead of the generic title")
             expect(message.steps.count >= 2, "\(outcome) has actionable steps before the retry")
+            // The last step reconnects; Try again may be said only by the note
+            // and the button (owner 2026-12-05: short steps, Try again once).
             let last = message.steps.last
-            expect(last?.systemImage == "arrow.triangle.2.circlepath" && last?.text.hasSuffix("click Try again") == true,
+            expect(["arrow.triangle.2.circlepath", "arrow.clockwise"].contains(last?.systemImage ?? "")
+                    && (last?.text.hasSuffix("click Try again") == true || last?.text.hasSuffix("connect it again") == true),
                    "\(outcome) ends with how to retry")
             expect(message.note == "Terento checks again only after you reconnect or click Try again.",
                    "\(outcome) says detection resumes only after a reconnect or Try again")

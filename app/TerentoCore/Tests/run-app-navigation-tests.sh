@@ -224,7 +224,7 @@ if grep -Fq 'title: "Freizeitkarte maps"' "$connect_screen" \
     exit 1
 fi
 
-if ! grep -Fq 'item.manageMetadataLabel' "$connect_screen" \
+if ! grep -Fq 'detail: item.manageRowMetadata,' "$connect_screen" \
     || grep -Fq 'availability.reason ?? item.noteLabel' "$connect_screen" \
     || ! grep -Fq 'Installation not finished' \
         "$project_root/Sources/TerentoPoC/Installation/MapLifecycle.swift"; then
