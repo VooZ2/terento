@@ -1116,10 +1116,12 @@ struct ConnectScreen: View {
 
     private var connectChecklist: some View {
         VStack(alignment: .leading, spacing: 7) {
-            troubleshootingRow("Use a USB data cable, not a charge-only cable", icon: "cable.connector")
-            troubleshootingRow("Unlock your device", icon: "lock.open")
-            troubleshootingRow("Quit Garmin Express", icon: "xmark.app")
+            troubleshootingRow("Use a USB data cable, not a charge-only cable", icon: "cable.connector", fillsWidth: false)
+            troubleshootingRow("Unlock your device", icon: "lock.open", fillsWidth: false)
+            troubleshootingRow("Quit Garmin Express", icon: "xmark.app", fillsWidth: false)
         }
+        // Centred as one block under the status text; rows stay left-aligned.
+        .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Before you connect: use a USB data cable, unlock your device, and quit Garmin Express.")
     }
@@ -1267,12 +1269,21 @@ struct ConnectScreen: View {
         }
     }
 
-    private func troubleshootingRow(_ text: String, icon: String) -> some View {
+    /// Each symbol is drawn into the same 15 pt box, so a narrow glyph
+    /// (`cable.connector`) is as large as a square one (`xmark.app`), and
+    /// sits centred on the first line's capital height. `fillsWidth: false`
+    /// keeps the row only as wide as its text, so a short list can be
+    /// centred as one block while its rows stay left-aligned.
+    private func troubleshootingRow(_ text: String, icon: String, fillsWidth: Bool = true) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: icon)
+                .resizable()
+                .scaledToFit()
                 .font(.system(size: 14, weight: .regular))
                 .foregroundStyle(TerentoColors.secondaryText)
+                .frame(width: 15, height: 15)
                 .frame(width: 18)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
                 .accessibilityHidden(true)
 
             Text(text)
@@ -1280,7 +1291,7 @@ struct ConnectScreen: View {
                 .foregroundStyle(TerentoColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .leading)
     }
 
     private var deviceContent: some View {

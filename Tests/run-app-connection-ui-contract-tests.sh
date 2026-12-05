@@ -56,6 +56,11 @@ assert_contains 'connectFailure = failure' "$device_engine"
 # finding, icon steps, the guide link and a note. There is no second list.
 assert_contains 'connectHelpBox(heading: issue.finding, steps: issue.steps, note: issue.note)' "$connect_screen"
 assert_contains 'troubleshootingRow(step.text, icon: step.systemImage)' "$connect_screen"
+# First-connection checklist: one block centred under the status, rows left-aligned,
+# every icon drawn into the same box (owner 2026-12-05).
+assert_contains 'troubleshootingRow("Use a USB data cable, not a charge-only cable", icon: "cable.connector", fillsWidth: false)' "$connect_screen"
+assert_contains '.frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .leading)' "$connect_screen"
+assert_contains '.frame(width: 15, height: 15)' "$connect_screen"
 assert_contains '.background(TerentoColors.helpSurface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))' "$connect_screen"
 assert_contains 'return ("exclamationmark.circle", TerentoColors.warning)' "$connect_screen"
 assert_contains 'return ("exclamationmark.triangle", TerentoColors.error)' "$connect_screen"
