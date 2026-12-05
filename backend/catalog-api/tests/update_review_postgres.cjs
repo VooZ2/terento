@@ -4,7 +4,7 @@ const input=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
 (async()=>{
  const db=new PGlite();
  await db.exec(`CREATE TABLE map_provider(id TEXT PRIMARY KEY); CREATE TABLE map_artifact(id TEXT PRIMARY KEY);
- CREATE TABLE device_model(id TEXT PRIMARY KEY,model TEXT,variant TEXT);
+ CREATE TABLE device_model(id TEXT PRIMARY KEY,model TEXT,variant TEXT,manufacturer TEXT);
  CREATE TABLE admin_audit_log(admin_user_id BIGINT,action TEXT,provider_id TEXT,old_status TEXT,new_status TEXT,reason TEXT,target TEXT,request_id TEXT,details JSONB);`);
  await db.exec(`CREATE TABLE compatibility_evidence_event(event_id UUID,operation_id UUID,phase_outcome TEXT,write_started BOOLEAN,
  failure_stage TEXT,failure_code TEXT,linked_github_issue TEXT,canonical_device_model_id TEXT,identity_resolution_state TEXT,
@@ -16,7 +16,8 @@ const input=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
  event_type TEXT,outcome TEXT,map_package_id TEXT,provider_id TEXT,region TEXT,map_result_index INT,acquisition_id UUID,reported_map_id TEXT);
  CREATE TABLE map_package(id TEXT,provider_id TEXT,provider_region_id TEXT,canonical_region_id TEXT,region TEXT);
  CREATE TABLE admin_map_review_task(event_id UUID,task_type TEXT,status TEXT);
- CREATE TABLE web_installer_map_result(event_id UUID,operation TEXT,canonical_device_model_id TEXT);
+ CREATE TABLE web_installer_map_result(event_id UUID,operation TEXT,result TEXT,occurred_at TIMESTAMPTZ,canonical_device_model_id TEXT);
+ CREATE TABLE compatibility_model_review(model TEXT PRIMARY KEY,device_model_id TEXT,review_status TEXT,public_statistics_enabled BOOLEAN);
  INSERT INTO compatibility_evidence_event(event_id,operation_id,phase_outcome,write_started,canonical_device_model_id,diagnostic_status,is_local_test)
  VALUES('99999999-9999-4999-8999-999999999999','99999999-9999-4999-8999-999999999999','FAILED',TRUE,'exact-47','ACTIVE',FALSE);`);
  for(const migration of input.migrations) await db.exec(migration);

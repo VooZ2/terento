@@ -949,6 +949,9 @@ def _failure_context_fields(result: dict[str, Any], key: str, *, technical: bool
         fields.append(('PTP response code', None if code is None else ' '.join(
             part for part in (f'0x{code:04X}', PTP_RESPONSE_NAMES.get(code)) if part
         )))
+        apps = context.get('conflictingApps')
+        # [] = the app checked and none of the known apps was running.
+        fields.append(('Conflicting apps', None if apps is None else ', '.join(apps) or 'none running'))
         fields.extend((name, protection.get(name)) for name in (
             'protectionBoundary', 'stableIdentityComparisonVersion', 'beforeObjectCount', 'afterObjectCount',
             'addedObjectCount', 'removedObjectCount', 'changedObjectCount', 'affectedFolder', 'inventoryRule', 'inventorySide',
@@ -2148,6 +2151,8 @@ def _overview_kpi(label: str, value: str, *, aside: str = "", sub: str = "", dan
 
 APP_STORE_LEGEND = "App Store (daily, 1–2 days late)"
 APP_STORE_NO_DATA = "App Store: no data for this period"
+# Apple reports App Store downloads per day, so hour buckets never draw them.
+APP_STORE_DAILY_ONLY = "App Store (daily only)"
 
 
 def _app_store_day_range(app_store: dict[str, Any] | None) -> tuple[date, date] | None:
@@ -2413,7 +2418,8 @@ def _overview_downloads_chart(
         + _chart_legend(
             [("download-dmg", ".dmg", _LEGEND_NAME_ONLY), ("download-zip", ".zip", _LEGEND_NAME_ONLY)]
             + ([("download-app-store",
-                 APP_STORE_LEGEND if any(count is not None for count in store_counts) else APP_STORE_NO_DATA,
+                 APP_STORE_DAILY_ONLY if chart_bucket == "hour"
+                 else APP_STORE_LEGEND if any(count is not None for count in store_counts) else APP_STORE_NO_DATA,
                  _LEGEND_NAME_ONLY)] if store_counts is not None else []),
             label="Terento app download legend",
         )
@@ -7368,7 +7374,7 @@ def device_detail_page(
     public_copy = (
         f"Shown as {html.escape(status.value.title() if status else 'Unavailable')}."
         if publication.get("published") else
-        "Not shown."
+        "Not shown." if publication.get("eligible") else "Not shown · no successful installs"
     )
     public_form = ""
     if publication.get("eligible"):
@@ -8068,11 +8074,23 @@ def _admin_device_payload(
         public_identity = str(row.get("public_compatibility_identity") or "").strip()
         public_review_status = str(row.get("public_review_status") or "PENDING").upper()
         public_enabled = bool(row.get("public_statistics_enabled", False))
-        public_eligible = bool(public_identity and evidence_status)
+        # Web installer successes also make a model publishable, with or without
+        # an app identity (owner decision 2026-12-05); evidence status stays app-only.
+        web_evidence = web_successful > 0
+        device_review_status = str(row.get("device_review_status") or "").upper()
+        device_published = bool(
+            device_review_status == "APPROVED" and row.get("device_public_statistics_enabled")
+        )
+        if not public_identity and device_review_status:
+            public_review_status = device_review_status
+            public_enabled = bool(row.get("device_public_statistics_enabled"))
+        public_eligible = bool((public_identity and evidence_status) or web_evidence)
         public_published = bool(
             public_eligible
-            and public_review_status == "APPROVED"
-            and public_enabled
+            and (
+                (public_identity and public_review_status == "APPROVED" and public_enabled)
+                or device_published
+            )
         )
         if asset_url and not (source_image_url and row.get("asset_scope") == "GENERIC"):
             image = {"url": asset_url, "origin": "controlled", "status": "AVAILABLE"}
@@ -8111,6 +8129,7 @@ def _admin_device_payload(
                 "reviewStatus": public_review_status,
                 "statisticsEnabled": public_enabled,
                 "compatibilityIdentity": public_identity or None,
+                "webEvidence": web_evidence,
                 "displayName": row.get("public_display_name"),
             },
             "recordSource": str(row.get("record_source") or "CURRENT_RETAIL").upper(),
@@ -8777,7 +8796,7 @@ def _devices_script() -> str:
       const matching = () => {
         const query = search.value.trim().toLocaleLowerCase();
         return devices.filter((device) => {
-          if (publicationReview && !(device.publicCompatibility?.eligible && ['TESTED', 'SUPPORTED', 'VERIFIED'].includes(device.evidenceStatus) && !device.publicCompatibility?.published && device.publicCompatibility?.reviewStatus !== 'REJECTED')) return false;
+          if (publicationReview && !(device.publicCompatibility?.eligible && (['TESTED', 'SUPPORTED', 'VERIFIED'].includes(device.evidenceStatus) || device.publicCompatibility?.webEvidence) && !device.publicCompatibility?.published && device.publicCompatibility?.reviewStatus !== 'REJECTED')) return false;
           if (showNew) return device.catalog?.newInLatestSync === true;
           if (activeOnly && device.active === false) return false;
           const matchesSearch = !query || deviceSearch(device).includes(query);

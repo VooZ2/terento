@@ -786,7 +786,13 @@ current retail category. The response contains exact identity, evidence
 counts, `evidenceStatus`, family/variant display metadata, and an `image`
 object. `model` is the resolved catalog row's name (`model · variant`); only a
 row without a catalog model uses the reviewed display name, because a review is
-keyed by the reported identity, which two generations can share (`EPIX`). `image` follows controlled Terento asset → allowlisted Garmin
+keyed by the reported identity, which two generations can share (`EPIX`).
+A catalog model with counted web installer successes and no app identity is
+listed once the operator publishes it (owner decision 2026-12-05, migration
+102): `compatibilityIdentity` is null, the app parts are 0 and `evidenceStatus`
+stays app-only (`TESTING` or null). After its first app install the model's app
+row replaces it under the same publication decision. `top-models.json` stays
+app-only. `image` follows controlled Terento asset → allowlisted Garmin
 `garmin-source` URL → the neutral Terento `fallback` image at
 `https://terento.app/assets/generic-garmin-watch.png` (with a cache-busting
 version query in emitted URLs). The fallback is
@@ -1899,12 +1905,15 @@ checking `osmapa` (or any provider outside a projection) never changes
 (v1) or BBBike changes, so their `updatedAt` may move earlier once; their
 provider content is unchanged.
 
-### Lucky Maps v6 projection
+### Lucky Maps v7 projection
 
-`/maps/catalog-v6.json` is the v5 provider set plus `luckymaps` (Lucky Maps,
-https://luckymaps.ch). `catalog.json` and v3 to v5 never contain `luckymaps`;
-released 1.1.0 to 1.2.x clients request v5. Migration 097 registers the
-provider `PAUSED`. OpenFietsMap (migration 098) is the second v6 provider and is
+`/maps/catalog-v7.json` is the v6 provider set plus `luckymaps` (Lucky Maps,
+https://luckymaps.ch), for 1.3.1 and later. `catalog.json` and v3 to v6 never
+contain `luckymaps`, even when it is `ACTIVE`: the author's server answers a
+full download with one redirect that the 1.3.0 downloader (v6) refuses, so
+1.3.0 would list maps it cannot download (owner decision 2026-12-05). Released
+1.1.0 to 1.2.x clients request v5, 1.3.0 requests v6. Migration 097 registers
+the provider `PAUSED`. OpenFietsMap (migration 098) is a v6 provider and is
 registered `PAUSED` the same way.
 
 A provider that has never been `ACTIVE` (`map_provider.first_activated_at` is
@@ -1913,21 +1922,31 @@ shows users no filter entry and no unavailable rows. Migration 097 sets
 `first_activated_at` from `created_at` for every provider registered before it,
 and the first change to `ACTIVE` sets it, so a provider paused later (for
 example during an outage) stays listed with `PROVIDER_PAUSED` as before. For
-hardware tests a Debug build requests `/maps/catalog-v6.json?preview=<id,...>`;
-only ids in `CATALOG_PREVIEW_PROVIDERS` are honoured, and their packages still
+hardware tests a Debug build requests `/maps/catalog-v7.json?preview=<id,...>`
+(v6 accepts `?preview=` too); only ids in `CATALOG_PREVIEW_PROVIDERS` that the
+projection publishes are honoured, and their packages still
 carry `PROVIDER_PAUSED`. Activation is an Admin change to `ACTIVE`; no app
 update is needed.
 
-The source is one JSON index, `https://luckymaps.ch/assets/maps.json`, read
-tolerantly: either a list of groups (`name`, `update`/`updated`, `children`)
-or a flat list whose items name their own `group`. In each region `map` and
-optional `contour` are either a file name relative to `/assets/maps/` or an
-object with `url` (relative or absolute), optional positive integer `size` and
-optional lower- or upper-case hex `sha256`. Every file must be
+The source is the author's index for Terento,
+`https://luckymaps.ch/terento/v1/maps.json` (live 2026-12-02; the site's own
+`/assets/maps.json` is no longer read): a list of groups (`name`, `updated`,
+`children`; a flat list whose items name their own `group` is also read). In
+each region `map` and optional `contour` are objects with `url` (relative or
+absolute), positive integer `size`, hex `sha256` and `built`. Files sit in
+versioned folders (`/assets/maps/terento/v1/<release>/`): a file never changes
+at its address, new versions get a new folder and the index is updated last.
+A main map without `size` and `sha256` leaves its region out; a contour without
+them is not offered. Every file must be
 `https://luckymaps.ch/assets/maps/[<folder>/…]<stem>.img` (at most three plain
 folder segments, no query, port, user info, percent-encoding or redirect). A
 contour pairs only with `<stem>-ct.img`. A malformed or duplicate region is
-left out and logged; it never hides the others.
+left out and logged; it never hides the others. A full GET of a file gets one
+302 to the same file below `/assets/maps/<release>/` (the author's download
+statistics); ranged GETs that name an end are answered directly with 206. The
+preview worker follows exactly that one redirect for `luckymaps` (same reviewed
+host and path shape, same file name, no second redirect); every other provider
+still follows none. The 1.3.0 app refuses it; 1.3.1 follows it the same way.
 
 One package per region: id `luckymaps-<stem lower-cased, non-alphanumerics to
 ->`, `providerRegionId`/`identifier` = the file stem as published (for example
@@ -1950,16 +1969,18 @@ and every MPS map and family record must name that one family ID, the area
 `<stem>` and the publisher `luckymaps.ch`. When the index gives `size`, it must
 equal the served length. `sourceProof` records URL, ETag, Last-Modified, sizes,
 `sourceIdentity` (`luckymaps:<stem>:main` or `luckymaps:<stem>-ct:contours`),
-family ID, title, `createdAt`, publisher, the author's `sha256` (or null) and a
-revision. `checksumSha256` is published only when the author supplies it;
-Terento never computes it here. Native acquisition validates the whole download
-(and the SHA-256 when present) before any write.
+family ID, title, `createdAt`, publisher, the author's `sha256` and a revision.
+`checksumSha256` is the author's value; Terento never computes it here. Native
+acquisition validates the whole download, including that SHA-256, before any
+write.
 
 Two regions whose maps share one family ID are both withheld from acquisition
 (listed `UNAVAILABLE` if known before, otherwise omitted). Two contour files
 that share a family ID cannot coexist on a watch, so neither contour is offered
-until the author gives them distinct IDs (measured 2026-11-21: 25049 is used by
-`fr-corse-ct` and `SouthDE_AT_FL-ct`, 25050 by `Alps-ct` and `fr-guyane-ct`).
+until the author gives them distinct IDs (measured 2026-11-21: 25049 was used by
+`fr-corse-ct` and `SouthDE_AT_FL-ct`, 25050 by `Alps-ct` and `fr-guyane-ct`; the
+2026-12-02 rebuild gives `fr-corse-ct` 25057 and `fr-guyane-ct` 25056, and a
+live dry run on 2026-12-05 offered all 263 regions, 261 with contours).
 HTTP 403, 429 or 5xx on the index or any range closes the source gate: the run
 fails and the previous snapshot stays. A main file that fails validation is
 not offered; if it was known before, it stays `UNAVAILABLE` as a single
@@ -1967,8 +1988,8 @@ proof-free main artifact. Compatibility events accept `luckymaps`.
 
 ### OpenFietsMap in the v6 projection
 
-`/maps/catalog-v6.json` also contains `openfietsmap` (OpenFietsMap by Minko,
-https://www.openfietsmap.nl/); `catalog.json` and v3 to v5 never do. The
+`/maps/catalog-v6.json` (and so v7) also contains `openfietsmap` (OpenFietsMap
+by Minko, https://www.openfietsmap.nl/); `catalog.json` and v3 to v5 never do. The
 cartography licence is CC BY-NC-SA 3.0 with further distribution only with the
 author's permission, which he gave Terento in writing on 2026-11-21. Terento
 lists the original files and never hosts or mirrors them. Migration 098
