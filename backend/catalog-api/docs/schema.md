@@ -806,8 +806,10 @@ over MTP: Edge 540, 840, 1040, 1050, 550, 850, 1060 and Edge Explore 2. Each
 `model` label gives the reported base model (Solar editions normalize to it),
 and each row records `Ability to add maps: yes` from its Garmin product
 specifications (checked 2026-11-02) in `specification_evidence.map_capable`.
-The rows let the owner test Edge installs; they are not a public support claim
-and are not published to public Compatibility. The previous revision reads
+The rows let the owner test Edge installs. They are not published to public
+Compatibility by themselves; since the owner decision of 2026-12-05 newer Edge
+bike computers with map support are officially supported, and an Edge model
+appears in public Compatibility only after Admin publication. The previous revision reads
 every row unchanged.
 
 ### Migration091: Edge retail catalog
