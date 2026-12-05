@@ -70,9 +70,10 @@ require_source 'installationFailureFollowUp = .backToDevice' 'sheet dismissal do
 require_source 'case .backToDevice:
             returnToDeviceAfterFailure()' 'Device recovery path is missing'
 require_source 'onTryAgain: mapEngine.canRetryFailedInstallation' 'Try again is not limited to retryable failures'
-require_source 'if let wait = makeWatchReconnectWait() {' 'a stop before any write for a busy or missing watch does not wait for the watch'
 require_source 'guard mapEngine.stoppedBeforeWriteForWatchReconnect,' 'the reconnect wait is not limited to stops before any write'
-require_source '!plan.installItems.contains(where: { $0.package.sourceKind == .custom })' 'custom imports, which are not kept across a disconnect, wait for the watch'
+require_source '|| mapEngine.holdsCustomMapImport(for: customPackageIDs, watchKey: watchKey) else {' 'a custom import waits for the watch without the engine keeping its file for that watch'
+require_source 'if wait.mapWasImported, !mapEngine.restoreHeldCustomMapImport(forWatchKey: wait.watchKey) {' 'a custom import continues without getting its kept file back for the same watch'
+require_source 'if !busyAgain, let wait = makeWatchReconnectWait() {' 'a watch still busy after the wait continued waits again instead of saying what to do'
 require_source 'if let wait = watchReconnectWait {
                 // The wait stays in place across the unplug' 'the reconnect wait is not on the page or does not survive the unplug'
 if grep -Fq '.sheet(item: $watchReconnectWait' "$connect_screen"; then

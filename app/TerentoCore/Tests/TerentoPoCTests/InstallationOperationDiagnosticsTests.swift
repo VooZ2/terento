@@ -1025,6 +1025,24 @@ private actor DelayedAuthorizationResponse {
                     let message = MapEngine.watchBusyMessage(classified, afterEarlierWrite: wrote)
                     check(message?.contains("in use by another app") == true && message?.contains("No map was written") == false,
                           "a busy session after an earlier component was written does not claim no map was written")
+                    // 1.3.1: the failure records which known apps were running.
+                    let named = MapEngine.readFailureDiagnostic(MapEngine.addingConflictingApps(to: error,
+                        running: { [.garminExpressService, .garminExpressService] }))
+                    check(named?.context.conflictingApps == [.garminExpressService]
+                          && named?.context.retryCount == classified?.context.retryCount
+                          && named?.failure == classified?.failure,
+                          "a busy failure records the running apps once and keeps every other fact")
+                    check(MapEngine.watchBusyMessage(named) == "Garmin Express may be using your device. Quit it, then try again. No map was written.",
+                          "the busy failure names the running app")
+                    let none = MapEngine.readFailureDiagnostic(MapEngine.addingConflictingApps(to: error, running: { [] }))
+                    check(none?.context.conflictingApps == [] && MapEngine.watchBusyMessage(none)?.contains("restart it") == true,
+                          "with no known app running the failure asks for a restart of the watch")
+                } else {
+                    var asked = false
+                    let other = MapEngine.readFailureDiagnostic(MapEngine.addingConflictingApps(to: error,
+                        running: { asked = true; return [.openMTP] }))
+                    check(!asked && other?.context.conflictingApps == nil,
+                          "only a busy session records running apps")
                 }
             }
         }

@@ -43,6 +43,31 @@ struct UserFacingErrorMessageTests {
             MTPRunningApplication(bundleIdentifier: "com.other.renu.service", displayName: "Garmin Express Service",
                                   isUserApplication: false)
         ]).isEmpty, "only the exact service identifier counts; other background processes stay unnamed")
+        // 1.3.1: the same recognition as closed codes for a busy install (-5).
+        expect(MTPConnectionConflictDiagnostics.detectedApplicationCodes([
+            MTPRunningApplication(bundleIdentifier: "com.vendor.openmtp", displayName: "OpenMTP"),
+            MTPRunningApplication(bundleIdentifier: "com.garmin.renu.service", displayName: nil, isUserApplication: false),
+            MTPRunningApplication(bundleIdentifier: "com.garmin.renu.client", displayName: "Garmin Express"),
+            MTPRunningApplication(bundleIdentifier: "com.apple.Preview", displayName: "Preview"),
+            MTPRunningApplication(bundleIdentifier: "com.eltima.MacDroid.AFTFinderSync", displayName: "AFTFinderSync", isUserApplication: false)
+        ]) == ["garmin_express", "garmin_express_service", "openmtp"],
+               "running apps become closed codes in list order; helpers and unknown apps never do")
+        expect(MTPConnectionConflictDiagnostics.detectedApplicationCodes([]).isEmpty
+            && MTPConnectionConflictDiagnostics.knownCodes == ["garmin_express", "garmin_express_service", "openmtp",
+                                                               "macdroid", "android_file_transfer", "image_capture"],
+               "the code list is closed")
+        let unchecked = UserFacingErrorMessage.installationWatchBusy(afterEarlierWrite: false)
+        expect(unchecked == "Your device may be in use by another app. Quit Garmin Express and similar apps, then try again. No map was written.",
+               "a busy watch without the running-app check keeps the general advice")
+        expect(UserFacingErrorMessage.installationWatchBusy(afterEarlierWrite: false, conflictingAppNames: ["Garmin Express", "Garmin Express"])
+               == "Garmin Express may be using your device. Quit it, then try again. No map was written.",
+               "a busy watch names the running app once")
+        expect(UserFacingErrorMessage.installationWatchBusy(afterEarlierWrite: true, conflictingAppNames: ["Garmin Express", "OpenMTP"])
+               == "Garmin Express and OpenMTP may be using your device. Quit them, then try again.",
+               "two running apps are both named; after an earlier write nothing claims no map was written")
+        expect(UserFacingErrorMessage.installationWatchBusy(afterEarlierWrite: false, conflictingAppNames: [])
+               == "Your device is not responding. Unplug it, restart it, plug it back in and try again. No map was written.",
+               "a busy watch with no known app running asks for a restart of the watch")
         expect(MTPConnectionConflictDiagnostics.detectedApplicationNames([
             MTPRunningApplication(bundleIdentifier: "com.apple.Preview", displayName: "Preview"),
             MTPRunningApplication(bundleIdentifier: "com.apple.Photos", displayName: "Photos")

@@ -127,11 +127,17 @@ snapshot every 2 s, at most 6 times, as detection does, and counts the retries i
 the failure context. Every map and contour of an installation rereads the watch
 before its own write, and each of those reads has its own 6 retries, so a watch
 still busy after an earlier map's write does not stop the rest; cancelling ends
-the wait. If the session is still busy, the failure says the watch may be
-in use by another app, asks to quit Garmin Express and similar apps and links the
-guide's busy-watch section; it names no running app after one failed open,
-says no map was written only when no earlier map or contour of the same
-installation was written, and the reported failure code is unchanged. When that
+the wait. If the session is still busy, apps newer than 1.3.0 record which
+known apps that can hold a Garmin were running at that moment (the closed
+`conflictingApps` codes of the failure context, `[]` when none; never a name or
+path) and the advice follows that fact: a running app is named ("Garmin Express
+may be using your device. Quit it, then try again."), and with none running the
+watch itself did not answer, so it asks to unplug, restart and plug the watch
+back in. Without the check (released clients through 1.3.0) it says the watch
+may be in use by another app and asks to quit Garmin Express and similar apps.
+It links the guide's busy-watch section, says no map was written only when no
+earlier map or contour of the same installation was written, and the reported
+failure code is unchanged. When that
 stop comes before any map or contour of the installation was written (a busy
 session after its retries, the snapshot no longer seeing a Garmin (-2/-3), or a
 confirmed unplug, at the reads before the write), the failure dialog is replaced
@@ -160,9 +166,14 @@ the disconnect. The
 wait never touches the watch and the first stop stays reported as before;
 apps newer than 1.2.2 report the wait to the first-run funnel
 (`RECONNECT_WAIT`: `SHOWN` when it appears, then `RESUMED`, `CANCELLED`,
-`TIMED_OUT` or `DIFFERENT_DEVICE`), which changes nothing in the wait. A disconnect keeps the downloads kept for Try again. Custom
-imports are not kept across a disconnect and stop as before. Quitting removes retained
-artifacts. While maps are downloaded, prepared, written or verified, and during
+`TIMED_OUT` or `DIFFERENT_DEVICE`), which changes nothing in the wait. A disconnect keeps the downloads kept for Try again. A custom
+import stopped that way (1.3.1) is kept too, for that one watch and no longer
+than the wait: only the same watch, read again, gets it back as the selected
+map, and the file is revalidated (size, SHA-256) before any write like every
+import; any other end of the wait removes it. A watch still busy right after
+the wait continued the installation does not wait a second time: the failure
+dialog says what to do (quit the named app, or restart the watch). Quitting
+removes retained artifacts and a kept import. While maps are downloaded, prepared, written or verified, and during
 Update and Remove, the app holds a user-initiated activity that prevents idle
 system sleep; Quit during a device write asks for confirmation. The app has one
 main window; reopening it shares the same engines and lifecycle model.
