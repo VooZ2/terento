@@ -347,7 +347,7 @@ class LuckyMapsTests(unittest.TestCase):
         with self.assertRaises(ProviderCollectionError):
             _NoRedirect().redirect_request(None, None, 302, "Found", {}, "https://evil.test/")
 
-    def test_only_v6_projection_contains_luckymaps(self):
+    def test_only_v7_projection_contains_luckymaps(self):
         now = datetime.now(timezone.utc)
         rows = [dict(provider_id=p, provider_name=p, provider_website="https://example.test", provider_attribution="",
                      provider_license_url="https://example.test/license", provider_license_information="", version_year=None)
@@ -355,8 +355,41 @@ class LuckyMapsTests(unittest.TestCase):
         service = CatalogService(SimpleNamespace(catalog_snapshot=lambda: (rows, now)))
         v5 = {"freizeitkarte", "opentopomap", "maprando", "bbbike", "osmapa"}
         self.assertEqual({p["id"] for p in json.loads(service.catalog_v5_response()[0])["providers"]}, v5)
-        self.assertEqual({p["id"] for p in json.loads(service.catalog_v6_response()[0])["providers"]}, v5 | {"luckymaps"})
+        # 1.3.0 (v6) refuses the author's download redirect: Lucky Maps only in v7 (1.3.1+).
+        self.assertEqual({p["id"] for p in json.loads(service.catalog_v6_response()[0])["providers"]}, v5)
+        self.assertEqual({p["id"] for p in json.loads(service.catalog_v6_response(frozenset({"luckymaps"}))[0])["providers"]}, v5)
+        self.assertEqual({p["id"] for p in json.loads(service.catalog_v7_response()[0])["providers"]}, v5 | {"luckymaps"})
         self.assertIs(KNOWN_PROVIDER_DEFINITIONS["luckymaps"], LUCKYMAPS)
+
+    def test_http_routes_keep_luckymaps_out_of_v6_and_in_v7(self):
+        import threading
+        from http.client import HTTPConnection
+        from http.server import ThreadingHTTPServer
+        from terento_catalog.http_api import make_handler
+        now = datetime.now(timezone.utc)
+        snapshot = LuckyMapsProviderAdapter(fetcher=MemoryFetcher()).collect()
+        rows = [dict(row, provider_status="ACTIVE", provider_first_activated_at=now)
+                for row in catalog_rows(snapshot.packages, status="ACTIVE")]
+        service = CatalogService(SimpleNamespace(catalog_snapshot=lambda: (rows, now)))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(service))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            def ids(path):
+                connection = HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
+                connection.request("GET", path)
+                response = connection.getresponse()
+                body = response.read()
+                connection.close()
+                self.assertEqual(response.status, 200, path)
+                return {p["id"] for p in json.loads(body)["providers"]}
+            self.assertEqual(ids("/maps/catalog-v7.json"), {"luckymaps"})
+            self.assertEqual(ids("/maps/catalog-v7.json?preview=luckymaps"), {"luckymaps"})
+            self.assertEqual(ids("/maps/catalog-v6.json"), set())
+            self.assertEqual(ids("/maps/catalog-v6.json?preview=luckymaps"), set())
+            self.assertEqual(ids("/maps/catalog-v5.json"), set())
+        finally:
+            server.shutdown()
+            server.server_close()
 
     def test_never_activated_provider_is_hidden_unless_previewed(self):
         from terento_catalog.http_api import _catalog_preview
@@ -371,12 +404,14 @@ class LuckyMapsTests(unittest.TestCase):
         service = CatalogService(SimpleNamespace(catalog_snapshot=lambda: (rows, now)))
         ids = lambda body: {p["id"] for p in json.loads(body[0])["providers"]}
         # A paused provider that was published before stays visible as today.
-        self.assertEqual(ids(service.catalog_v6_response()), {"freizeitkarte"})
-        self.assertEqual(ids(service.catalog_v6_response(frozenset({"luckymaps"}))), {"freizeitkarte", "luckymaps"})
+        self.assertEqual(ids(service.catalog_v7_response()), {"freizeitkarte"})
+        self.assertEqual(ids(service.catalog_v7_response(frozenset({"luckymaps"}))), {"freizeitkarte", "luckymaps"})
         self.assertEqual(ids(service.catalog_v5_response()), {"freizeitkarte"})
         for row in lucky:
             row["provider_first_activated_at"] = now
-        self.assertEqual(ids(service.catalog_v6_response()), {"freizeitkarte", "luckymaps"})
+        self.assertEqual(ids(service.catalog_v7_response()), {"freizeitkarte", "luckymaps"})
+        # Even ACTIVE, Lucky Maps never reaches 1.3.0.
+        self.assertEqual(ids(service.catalog_v6_response()), {"freizeitkarte"})
         self.assertEqual(_catalog_preview("preview=LuckyMaps,unreviewed&preview=osmapa"), frozenset({"luckymaps"}))
         self.assertEqual(_catalog_preview(""), frozenset())
 

@@ -16,8 +16,28 @@ ZIP: 7,823,941 bytes, SHA-256
 `bf2ca19cb0e02de561b597b7e1d08ec9e0ae413b3ad0d9fb586ebf3c37fdcfb2`.
 Public GitHub asset digests match independently downloaded files.
 
+## 1.3.1 server-first acceptance (Lucky Maps in catalog-v7)
+
+Not deployed yet. The 1.3.1 app requests `/maps/catalog-v7.json`, the closed
+projection of catalog-v6 plus Lucky Maps (`luckymaps`). Lucky Maps answers a
+full download with one 302 to the same file name in another folder on
+luckymaps.ch; 1.3.0 refuses it, 1.3.1 follows exactly that one redirect. So
+from this API on, v6 never lists `luckymaps`, even when it is `ACTIVE` (owner
+decision 2026-12-05), and v7 is its only route. Deploy and verify this API
+before any build that requests catalog-v7; the release live-catalog gate
+fails until v7 is served. The same API reads the author's Terento index
+(`/terento/v1/maps.json`), requires its size and SHA-256, and lets the preview
+worker follow the one redirect. No migration. Rollback: an API without the v7
+route answers 1.3.1 with 404, so 1.3.1 falls back to its cached or bundled
+catalog and cannot download until the route is back; never roll the API back
+below v7 once 1.3.1 is published. Activating Lucky Maps stays an Admin change
+after 1.3.1 is published and the hardware test passes. When 1.3.1 is published,
+add its tag to `contracts/released-catalog-clients.json` with
+`catalog-v7.json`.
+
 ## 1.3.0 server-first acceptance (Lucky Maps)
 
+Superseded for Lucky Maps by the 1.3.1 section above: v6 no longer lists it.
 Not deployed yet. The 1.3.0 app requests `/maps/catalog-v6.json`, the closed
 projection of catalog-v5 plus Lucky Maps (`luckymaps`, migration 097). Deploy
 and verify this API before any build that requests catalog-v6; the release

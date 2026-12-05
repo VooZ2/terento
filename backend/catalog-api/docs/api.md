@@ -1899,12 +1899,15 @@ checking `osmapa` (or any provider outside a projection) never changes
 (v1) or BBBike changes, so their `updatedAt` may move earlier once; their
 provider content is unchanged.
 
-### Lucky Maps v6 projection
+### Lucky Maps v7 projection
 
-`/maps/catalog-v6.json` is the v5 provider set plus `luckymaps` (Lucky Maps,
-https://luckymaps.ch). `catalog.json` and v3 to v5 never contain `luckymaps`;
-released 1.1.0 to 1.2.x clients request v5. Migration 097 registers the
-provider `PAUSED`. OpenFietsMap (migration 098) is the second v6 provider and is
+`/maps/catalog-v7.json` is the v6 provider set plus `luckymaps` (Lucky Maps,
+https://luckymaps.ch), for 1.3.1 and later. `catalog.json` and v3 to v6 never
+contain `luckymaps`, even when it is `ACTIVE`: the author's server answers a
+full download with one redirect that the 1.3.0 downloader (v6) refuses, so
+1.3.0 would list maps it cannot download (owner decision 2026-12-05). Released
+1.1.0 to 1.2.x clients request v5, 1.3.0 requests v6. Migration 097 registers
+the provider `PAUSED`. OpenFietsMap (migration 098) is a v6 provider and is
 registered `PAUSED` the same way.
 
 A provider that has never been `ACTIVE` (`map_provider.first_activated_at` is
@@ -1913,8 +1916,9 @@ shows users no filter entry and no unavailable rows. Migration 097 sets
 `first_activated_at` from `created_at` for every provider registered before it,
 and the first change to `ACTIVE` sets it, so a provider paused later (for
 example during an outage) stays listed with `PROVIDER_PAUSED` as before. For
-hardware tests a Debug build requests `/maps/catalog-v6.json?preview=<id,...>`;
-only ids in `CATALOG_PREVIEW_PROVIDERS` are honoured, and their packages still
+hardware tests a Debug build requests `/maps/catalog-v7.json?preview=<id,...>`
+(v6 accepts `?preview=` too); only ids in `CATALOG_PREVIEW_PROVIDERS` that the
+projection publishes are honoured, and their packages still
 carry `PROVIDER_PAUSED`. Activation is an Admin change to `ACTIVE`; no app
 update is needed.
 
@@ -1978,8 +1982,8 @@ proof-free main artifact. Compatibility events accept `luckymaps`.
 
 ### OpenFietsMap in the v6 projection
 
-`/maps/catalog-v6.json` also contains `openfietsmap` (OpenFietsMap by Minko,
-https://www.openfietsmap.nl/); `catalog.json` and v3 to v5 never do. The
+`/maps/catalog-v6.json` (and so v7) also contains `openfietsmap` (OpenFietsMap
+by Minko, https://www.openfietsmap.nl/); `catalog.json` and v3 to v5 never do. The
 cartography licence is CC BY-NC-SA 3.0 with further distribution only with the
 author's permission, which he gave Terento in writing on 2026-11-21. Terento
 lists the original files and never hosts or mirrors them. Migration 098
