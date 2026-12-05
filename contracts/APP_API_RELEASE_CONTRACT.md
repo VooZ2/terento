@@ -36,6 +36,20 @@ after 1.3.1 is published and the hardware test passes. When 1.3.1 is published,
 add its tag to `contracts/released-catalog-clients.json` with
 `catalog-v7.json`.
 
+The same API accepts the optional failure-context field `conflictingApps`
+([shared contract](README.md#structured-installation-failure-context)): with
+`terento_snapshot` -5 only, the closed codes of the known apps that can hold a
+Garmin which were running when the watch's session could not be opened (`[]` =
+none). 1.3.1 sends it in installation diagnostics and
+support reports, and Admin technical details and the GitHub issue body show
+it. Released clients through 1.3.0 never send it, so a -5 cannot say whether
+Garmin Express was running. An API without it rejects such a report with
+`400` (parked on the Mac within the "Rejected telemetry parking" limits), so
+this API must be deployed before 1.3.1 is published. It also changes two Admin
+labels only: a model without an app install reads `Not shown · no app
+installs` under Public compatibility, and hour buckets of App downloads name
+the App Store series `App Store (daily only)`.
+
 ## 1.3.0 server-first acceptance (Lucky Maps)
 
 Superseded for Lucky Maps by the 1.3.1 section above: v6 no longer lists it.

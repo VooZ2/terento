@@ -401,8 +401,9 @@ dark): first-time downloads plus redownloads per reported day, stacked on the
 day or week bucket of Apple's report date, only in day and week buckets and
 only on days Apple has reported (no segment, never a drawn zero, in hour
 buckets or on days not reported yet). Its legend entry is `App Store (daily,
-1–2 days late)`, or `App Store: no data for this period` when the period has
-no App Store segment; the bar's Observed increase stays GitHub only and the
+1–2 days late)`, `App Store (daily only)` in hour buckets (Today and Last 24
+hours, which never draw it), or `App Store: no data for this period` when a
+day or week period has no App Store segment; the bar's Observed increase stays GitHub only and the
 App Store count is named separately. The `All time` line adds the App Store
 total and `Last update` its last read. Without the settings the card is
 unchanged (owner 2026-11-20).
@@ -1278,6 +1279,10 @@ without links (owner decision 2026-10-06); the Update history outcome filters
 open the matching records. The Administration card has two separated sections,
 Install policy (Install policy and Public compatibility as label/value rows) and
 Support metadata (Support status and Save), with no optional note fields.
+Public compatibility reads `Not shown · no app installs` when the model has no
+public compatibility identity (no app or App Store installation is linked to
+it; web installer installs never create one), otherwise `Not shown.` or
+`Shown as <status>.` (owner TODO 2026-11-25, 1.3.1 API batch).
 Not started results stay in
 history and outside the attempt denominator. Summary totals are independent of
 history pagination and diagnostic resolution. Conflicting logical reports remain

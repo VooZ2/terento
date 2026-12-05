@@ -231,6 +231,7 @@ Optional context fields have these controlled values:
 | `componentKind` | `main`, `contours`, matching the artifact component kind |
 | `writeFailureStep` | `unknown`, `source_open`, `object_info`, `object_data`, `cancelled`, `object_metadata`; only with `terento_map_write` -7 |
 | `ptpResponseCode` | Integer 1–65535; only with `writeFailureStep` `object_info` or `object_data` |
+| `conflictingApps` | Array of unique `garmin_express`, `garmin_express_service`, `openmtp`, `macdroid`, `android_file_transfer`, `image_capture` (empty = none running); only with `terento_snapshot` -5 |
 
 Booleans are not integers. Native codes describe the named Terento boundary
 (`terento_map_write` is the result of the native map write call, for example
@@ -243,6 +244,18 @@ not be opened, -9 when a sample could not be read and -11 when the sampled
 bytes differ from the validated source; apps newer than 1.2.1 repeat the
 read-back once after -9 and then report `retryCount` 1 with the final result);
 no libmtp namespace or invented libmtp result code is accepted.
+
+Optional `conflictingApps` (apps newer than 1.3.0) is sent only with
+`terento_snapshot` -5, when the watch's file-transfer session could not be
+opened: the codes of the known apps that can hold a Garmin and were running on
+the Mac at that moment, from the app's closed recognition list
+(`garmin_express` is the Garmin Express window app, `garmin_express_service`
+its background service that keeps running after the window closes). An empty
+array means the app checked and none was running; a missing field means the
+client did not check (released clients through 1.3.0). A running app is a
+candidate, not proof that it held the watch. No app name, path or bundle
+identifier is sent. It is a diagnostic observation only and never changes a
+result, classification or authorization.
 
 Optional `writeFailureStep` (apps newer than 1.1.0) names where an attempted
 native send (`terento_map_write` -7) stopped, read only from the exact error

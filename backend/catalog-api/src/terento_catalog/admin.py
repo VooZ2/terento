@@ -949,6 +949,9 @@ def _failure_context_fields(result: dict[str, Any], key: str, *, technical: bool
         fields.append(('PTP response code', None if code is None else ' '.join(
             part for part in (f'0x{code:04X}', PTP_RESPONSE_NAMES.get(code)) if part
         )))
+        apps = context.get('conflictingApps')
+        # [] = the app checked and none of the known apps was running.
+        fields.append(('Conflicting apps', None if apps is None else ', '.join(apps) or 'none running'))
         fields.extend((name, protection.get(name)) for name in (
             'protectionBoundary', 'stableIdentityComparisonVersion', 'beforeObjectCount', 'afterObjectCount',
             'addedObjectCount', 'removedObjectCount', 'changedObjectCount', 'affectedFolder', 'inventoryRule', 'inventorySide',
@@ -2148,6 +2151,8 @@ def _overview_kpi(label: str, value: str, *, aside: str = "", sub: str = "", dan
 
 APP_STORE_LEGEND = "App Store (daily, 1–2 days late)"
 APP_STORE_NO_DATA = "App Store: no data for this period"
+# Apple reports App Store downloads per day, so hour buckets never draw them.
+APP_STORE_DAILY_ONLY = "App Store (daily only)"
 
 
 def _app_store_day_range(app_store: dict[str, Any] | None) -> tuple[date, date] | None:
@@ -2413,7 +2418,8 @@ def _overview_downloads_chart(
         + _chart_legend(
             [("download-dmg", ".dmg", _LEGEND_NAME_ONLY), ("download-zip", ".zip", _LEGEND_NAME_ONLY)]
             + ([("download-app-store",
-                 APP_STORE_LEGEND if any(count is not None for count in store_counts) else APP_STORE_NO_DATA,
+                 APP_STORE_DAILY_ONLY if chart_bucket == "hour"
+                 else APP_STORE_LEGEND if any(count is not None for count in store_counts) else APP_STORE_NO_DATA,
                  _LEGEND_NAME_ONLY)] if store_counts is not None else []),
             label="Terento app download legend",
         )
@@ -7368,7 +7374,7 @@ def device_detail_page(
     public_copy = (
         f"Shown as {html.escape(status.value.title() if status else 'Unavailable')}."
         if publication.get("published") else
-        "Not shown."
+        "Not shown." if publication.get("compatibilityIdentity") else "Not shown · no app installs"
     )
     public_form = ""
     if publication.get("eligible"):

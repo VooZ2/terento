@@ -634,6 +634,12 @@ class AdminDevicesTests(unittest.TestCase):
         self.assertNotIn(" open", administration.split(">", 1)[0])
         self.assertEqual(administration.count("<article class='administration-card'>"), 1)
         self.assertIn("<dt>Public compatibility</dt><dd>Not shown.</dd>", administration)
+        # Without a public identity no app install is linked (web never creates one).
+        no_app = dict(payload["devices"][0])
+        no_app["publicCompatibility"] = {**no_app["publicCompatibility"], "compatibilityIdentity": None,
+                                         "eligible": False, "published": False}
+        no_app_detail = device_detail_page(no_app, {"username": "operator"}, "csrf").decode()
+        self.assertIn("<dt>Public compatibility</dt><dd>Not shown · no app installs</dd>", no_app_detail)
         # No optional note fields (owner decision 2026-10-06).
         self.assertNotIn("name='note'", administration)
 

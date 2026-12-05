@@ -771,7 +771,8 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(asc_stats_counts(self.STORE, _trend(hours), "hour"), [None] * 24)
         chart = _overview_downloads_chart({"trend": _trend(hours), "bucket": "hour"}, period="24h", app_store=self.STORE)
         self.assertNotIn("<rect class='overview-chart-download-app-store'", chart)
-        self.assertIn("App Store: no data for this period", visible_text(chart))
+        self.assertIn("App Store (daily only)", visible_text(chart))
+        self.assertNotIn("App Store: no data for this period", visible_text(chart))
 
     def test_week_buckets_sum_reported_days(self):
         counts = asc_stats_counts(self.STORE, _trend(["2026-11-09T00:00:00+00:00", "2026-11-16T00:00:00+00:00"]), "week")
