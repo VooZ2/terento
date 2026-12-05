@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 from pglite_support import PGliteTestCase
+from statistics_fixtures import StatisticsRows
 from test_compatibility_evidence import event as compatibility_event
 from terento_catalog.admin import (
     _admin_device_payload, _admin_timezone_script, _overview_activity_device, dashboard_page, device_detail_page,
@@ -617,6 +618,71 @@ class WebInstallerEndToEndTests(PGliteTestCase):
         self.assertEqual(self.db.resolve_web_installer_identities()["resolved"], 5)
         self.assertEqual(self.sql("SELECT count(*) AS n FROM web_installer_event "
                                   "WHERE canonical_device_model_id = 'garmin-fenix-8-47-amoled'")[0]["n"], 5)
+
+    def test_a_model_with_web_installer_successes_only_can_be_published(self):
+        # Owner decision 2026-12-05 (Edge Explore 2): no app install, so no app identity.
+        edge = "garmin-edge-explore-2"
+        base = dict(stage="MAP_RESULT", operation="install", outcome="SUCCEEDED", writeStarted=True,
+                    provider="maprando", packageId="maprando-hebei", model="edge explore 2", osFamily="macOS")
+        for _ in range(2):
+            self.assertEqual(self.forward(event(**base)), 201)
+        self.sql("UPDATE web_installer_event SET canonical_device_model_id = %s, identity_resolution = 'MANUAL'",
+                 (edge,))
+
+        def public_row():
+            rows = [row for row in self.db.public_compatibility_models(500)
+                    if row["canonical_device_model_id"] == edge]
+            self.assertLessEqual(len(rows), 1)
+            return rows[0] if rows else None
+
+        def device_row():
+            return next(row for row in self.db.admin_device_snapshot()[0] if row["device_id"] == edge)
+
+        self.assertIsNone(public_row())
+        self.assertEqual(self.db.admin_review_summary()["readyToPublish"], 1)
+        self.assertIsNone(device_row()["public_compatibility_identity"])
+
+        self.assertTrue(self.db.update_public_compatibility_review(edge, action="PUBLISH", note="Owner 2026-12-05"))
+        self.assertTrue(self.db.update_public_compatibility_review(edge, action="PUBLISH"))  # a repeat writes nothing
+        self.assertEqual(self.sql(
+            "SELECT model, review_status, public_statistics_enabled FROM compatibility_model_review"
+            " WHERE device_model_id = %s", (edge,)),
+            [{"model": f"device:{edge}", "review_status": "APPROVED", "public_statistics_enabled": True}])
+        self.assertEqual(len(self.sql(
+            "SELECT 1 FROM public_compatibility_review_audit WHERE device_model_id = %s", (edge,))), 1)
+        row = public_row()
+        self.assertEqual((row["successful_install_count"], row["web_successful_install_count"]), (0, 2))
+        self.assertIsNone(row["compatibility_identity"])
+        self.assertEqual(row["catalog_model"], "Edge Explore 2")
+        self.assertEqual(self.db.admin_review_summary()["readyToPublish"], 0)
+        self.assertEqual((device_row()["device_review_status"], device_row()["device_public_statistics_enabled"]),
+                         ("APPROVED", True))
+        # Evidence status stays app-only: the public count is web, the status is not raised by it.
+        self.service.public_compatibility_stats_enabled = True
+        _, payload = self.request("GET", "/compatibility/public/models.json?limit=500", secret=None)
+        model = next(item for item in json.loads(payload)["models"] if item["canonicalDeviceId"] == edge)
+        self.assertEqual((model["successfulInstallations"], model["appSuccessfulInstallations"],
+                          model["webSuccessfulInstallations"]), (2, 0, 2))
+        self.assertIn(model["evidenceStatus"], ("TESTING", None))
+
+        # The first app install joins the same published model: one row, app and web together.
+        rows = StatisticsRows(self.server)
+        rows.diagnostic(model="Edge Explore 2", compatibility_identity="Edge Explore 2",
+                        canonical_device_model_id=edge)
+        row = public_row()
+        self.assertEqual((row["successful_install_count"], row["web_successful_install_count"]), (1, 2))
+        self.assertEqual(row["compatibility_identity"], "Edge Explore 2")
+        self.assertEqual(self.db.admin_review_summary()["readyToPublish"], 0)
+
+        # Remove withdraws the whole model.
+        self.assertTrue(self.db.update_public_compatibility_review(edge, action="UNPUBLISH"))
+        self.assertIsNone(public_row())
+        self.assertEqual(self.sql("SELECT review_status FROM compatibility_model_review WHERE device_model_id = %s",
+                                  (edge,)), [{"review_status": "PENDING"}])
+
+        # A model with neither an app nor a web success cannot be published.
+        with self.assertRaises(ValueError):
+            self.db.update_public_compatibility_review("garmin-edge-1060", action="PUBLISH")
 
     def test_installations_and_maps_show_all_app_and_web_with_equal_web_totals(self):
         # Owner 2026-10-13: Installations, Maps and the Dashboard count web

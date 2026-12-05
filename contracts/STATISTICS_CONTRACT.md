@@ -557,7 +557,9 @@ The private Needs attention read model counts active actionable tasks, not uniqu
 Installation failure-diagnostic review and GitHub handling for one operation are alternative
 states of one task; linking an issue moves that task between categories and
 does not add a second task. Identity review is an independent task, and
-publication review is counted per exact model. Installation queue entries use
+publication review is counted per exact model (an unpublished model with an
+app status of `Tested` or higher, or with counted web installer successes,
+including a model with web successes only). Installation queue entries use
 operation-level grouping. This installation task is the single definition of an
 open installation problem: one operation with an active, nonlocal, non-excluded
 `phaseOutcome=FAILED` diagnostic that is not a provider download/pre-install

@@ -187,8 +187,8 @@ REQUEST_SOCKET_TIMEOUT_SECONDS = 60
 RATE_LIMIT_SWEEP_INTERVAL = 1000
 
 
-# Providers a Debug build may name in `?preview=` to see while they have never
-# been ACTIVE. Only providers of the newest projection; anything else is ignored.
+# Providers a Debug build may name in `?preview=` (v6, v7) to see while they have
+# never been ACTIVE. A projection that does not publish a provider ignores it.
 CATALOG_PREVIEW_PROVIDERS = frozenset({"luckymaps", "openfietsmap"})
 
 
@@ -478,7 +478,14 @@ class CatalogService:
                                      include_bbbike_opentopo=True)
 
     def catalog_v6_response(self, preview: frozenset[str] = frozenset()) -> tuple[bytes, str, datetime]:
-        # v6 = v5 + Lucky Maps + OpenFietsMap; released clients (v5 and older) never see them.
+        # v6 = v5 + OpenFietsMap (1.3.0). Lucky Maps is never listed here: the
+        # 1.3.0 downloader refuses the author's one redirect, so only v7 has it.
+        return self.catalog_response(include_maprando=True, include_bbbike=True, include_osmapa=True,
+                                     include_openfietsmap=True, include_bbbike_opentopo=True,
+                                     preview=preview)
+
+    def catalog_v7_response(self, preview: frozenset[str] = frozenset()) -> tuple[bytes, str, datetime]:
+        # v7 = v6 + Lucky Maps, for 1.3.1 and later.
         return self.catalog_response(include_maprando=True, include_bbbike=True, include_osmapa=True,
                                      include_luckymaps=True, include_openfietsmap=True,
                                      include_bbbike_opentopo=True, preview=preview)
@@ -1956,9 +1963,11 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                 self._handle_health(send_body=send_body)
                 return
             if request_path in {"/maps/catalog.json", "/maps/catalog-v3.json", "/maps/catalog-v4.json",
-                                "/maps/catalog-v5.json", "/maps/catalog-v6.json"}:
-                preview = _catalog_preview(urlsplit(self.path).query) if request_path == "/maps/catalog-v6.json" else frozenset()
+                                "/maps/catalog-v5.json", "/maps/catalog-v6.json", "/maps/catalog-v7.json"}:
+                preview = (_catalog_preview(urlsplit(self.path).query)
+                           if request_path in {"/maps/catalog-v6.json", "/maps/catalog-v7.json"} else frozenset())
                 self._handle_catalog(
+                    (lambda: service.catalog_v7_response(preview)) if request_path == "/maps/catalog-v7.json" else
                     (lambda: service.catalog_v6_response(preview)) if request_path == "/maps/catalog-v6.json" else
                     service.catalog_v5_response if request_path == "/maps/catalog-v5.json" else
                     service.catalog_v4_response if request_path == "/maps/catalog-v4.json" else

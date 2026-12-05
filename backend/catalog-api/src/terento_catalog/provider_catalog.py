@@ -160,7 +160,7 @@ OSMAPA = ProviderDefinition(
 LUCKYMAPS = ProviderDefinition(
     id="luckymaps", name="Lucky Maps", adapter_id="luckymaps",
     website="https://luckymaps.ch/",
-    catalog_url="https://luckymaps.ch/assets/maps.json",
+    catalog_url="https://luckymaps.ch/terento/v1/maps.json",
     # Terms as published on luckymaps.ch (2026-11): the author agreed to direct
     # downloads from his server on 2026-11-18; no separate licence was requested.
     license=("Map data © OpenStreetMap contributors (ODbL); Lucky Maps © luckymaps.ch, Lukas M., "

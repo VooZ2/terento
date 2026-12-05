@@ -16,8 +16,46 @@ ZIP: 7,823,941 bytes, SHA-256
 `bf2ca19cb0e02de561b597b7e1d08ec9e0ae413b3ad0d9fb586ebf3c37fdcfb2`.
 Public GitHub asset digests match independently downloaded files.
 
+## 1.3.1 server-first acceptance (Lucky Maps in catalog-v7)
+
+Not deployed yet. The 1.3.1 app requests `/maps/catalog-v7.json`, the closed
+projection of catalog-v6 plus Lucky Maps (`luckymaps`). Lucky Maps answers a
+full download with one 302 to the same file name in another folder on
+luckymaps.ch; 1.3.0 refuses it, 1.3.1 follows exactly that one redirect. So
+from this API on, v6 never lists `luckymaps`, even when it is `ACTIVE` (owner
+decision 2026-12-05), and v7 is its only route. Deploy and verify this API
+before any build that requests catalog-v7; the release live-catalog gate
+(updated with the 1.3.1 app change) fails until v7 is served and rejects
+`luckymaps` in v6. The same API reads the author's Terento index
+(`/terento/v1/maps.json`), requires its size and SHA-256, and lets the preview
+worker follow the one redirect. No migration. Rollback: an API without the v7
+route answers 1.3.1 with 404, so 1.3.1 falls back to its cached or bundled
+catalog and cannot download until the route is back; never roll the API back
+below v7 once 1.3.1 is published. Activating Lucky Maps stays an Admin change
+after 1.3.1 is published and the hardware test passes. When 1.3.1 is published,
+add its tag to `contracts/released-catalog-clients.json` with
+`catalog-v7.json`.
+
+The same API accepts the optional failure-context field `conflictingApps`
+([shared contract](README.md#structured-installation-failure-context)): with
+`terento_snapshot` -5 only, the closed codes of the known apps that can hold a
+Garmin which were running when the watch's session could not be opened (`[]` =
+none). 1.3.1 sends it in installation diagnostics and
+support reports, and Admin technical details and the GitHub issue body show
+it. Released clients through 1.3.0 never send it, so a -5 cannot say whether
+Garmin Express was running. An API without it rejects such a report with
+`400` (parked on the Mac within the "Rejected telemetry parking" limits), so
+this API must be deployed before 1.3.1 is published. The same API batch, with
+no client change: a model with counted web installer successes and no app
+install can be published to public Compatibility (owner decision 2026-12-05,
+migration 102; `compatibilityIdentity` null in `models.json`, which the Mac
+app does not read and the site replaces with the model name), a model that cannot be published reads `Not shown · no
+successful installs`, and hour buckets of App downloads name the App Store
+series `App Store (daily only)`.
+
 ## 1.3.0 server-first acceptance (Lucky Maps)
 
+Superseded for Lucky Maps by the 1.3.1 section above: v6 no longer lists it.
 Not deployed yet. The 1.3.0 app requests `/maps/catalog-v6.json`, the closed
 projection of catalog-v5 plus Lucky Maps (`luckymaps`, migration 097). Deploy
 and verify this API before any build that requests catalog-v6; the release

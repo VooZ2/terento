@@ -1,7 +1,7 @@
 """Temporary, polite download of a provider map for preview rendering only.
 
 Only reviewed provider hosts and path shapes are accepted, redirects are
-refused, the transfer and extraction are size-capped, and every file lives
+refused (except Lucky Maps' one redirect to the same file name), the transfer and extraction are size-capped, and every file lives
 in a per-job work directory that the caller deletes in ``finally``. Nothing
 here is served; the source map is removed as soon as its tiles are drawn.
 """
@@ -80,6 +80,26 @@ class _NoRedirect(HTTPRedirectHandler):
         raise AcquisitionError("redirect_refused", "Source redirect requires review")
 
 
+class _LuckyMapsRedirect(HTTPRedirectHandler):
+    """Lucky Maps answers a full GET with one 302 to the same file name in
+    another reviewed folder on luckymaps.ch (the author's download statistics,
+    live 2026-12-05). Only that one redirect is followed."""
+
+    def __init__(self, source_url: str) -> None:
+        super().__init__()
+        self.source_url = source_url
+        self.followed = False
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401 - urllib hook
+        if self.followed or newurl == self.source_url:
+            raise AcquisitionError("redirect_refused", "Source redirect requires review")
+        reviewed_url("luckymaps", newurl)
+        if PurePosixPath(urlparse(newurl).path).name != PurePosixPath(urlparse(self.source_url).path).name:
+            raise AcquisitionError("redirect_refused", "Source redirect names another file")
+        self.followed = True
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def reviewed_url(provider_id: str, url: str) -> str:
     rule = ALLOWED_SOURCES.get(provider_id)
     parsed = urlparse(url)
@@ -123,7 +143,7 @@ def download(
         raise AcquisitionError("too_large", f"Source is {expected_bytes} bytes; limit is {limits.max_source_bytes}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     ensure_free_space(destination.parent, cap, limits)
-    opener = opener or build_opener(_NoRedirect())
+    opener = opener or build_opener(_LuckyMapsRedirect(url) if provider_id == "luckymaps" else _NoRedirect())
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"})
     written = 0
     try:

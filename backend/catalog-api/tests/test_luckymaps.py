@@ -1,8 +1,10 @@
 """Lucky Maps protocol tests; synthetic IMG headers are adversarial fixtures, not hardware evidence."""
+import hashlib
 import json
 import re
 import struct
 import unittest
+import unittest.mock
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -55,11 +57,19 @@ def img(title, *, family=55001, date=(2026, 10, 4), contour=False, size=200_000,
     return bytes(data)
 
 
+def sha(stem):
+    return hashlib.sha256(stem.encode()).hexdigest()
+
+
+def ref(stem, size=200_000):
+    return {"url": f"{stem}.img", "size": size, "sha256": sha(stem), "built": "2026-10-03"}
+
+
 def index(regions=None, **extra):
     regions = regions or [("Andorra", "andorra", True), ("Lithuania", "lithuania", True), ("USA West", "US-West", False)]
-    children = [{"name": name, "map": f"{stem}.img", "poly": f"{stem}.poly",
-                 **({"contour": f"{stem}-ct.img"} if contour else {})} for name, stem, contour in regions]
-    return json.dumps([{"name": "Europe", "update": "October 2026", "children": children, **extra}])
+    children = [{"id": stem.lower(), "name": name, "map": ref(stem), "poly": f"{stem}.poly",
+                 **({"contour": ref(stem + "-ct")} if contour else {})} for name, stem, contour in regions]
+    return json.dumps([{"name": "Europe", "updated": "2026-10-04", "children": children, **extra}])
 
 
 FAMILIES = {"andorra": 55001, "lithuania": 55029, "US-West": 58072,
@@ -133,12 +143,22 @@ class LuckyMapsTests(unittest.TestCase):
             with self.subTest(url=bad), self.assertRaises(ProviderCollectionError):
                 source_url(bad)
 
-    def test_live_index_shape_parses_every_region(self):
-        entries, skipped = parse_index((FIXTURES / "maps-2026-10-04.json").read_text())
+    def test_live_terento_index_parses_every_region(self):
+        # https://luckymaps.ch/terento/v1/maps.json as served 2026-12-05 (Last-Modified 2026-12-02).
+        self.assertEqual(INDEX_URL, "https://luckymaps.ch/terento/v1/maps.json")
+        entries, skipped = parse_index((FIXTURES / "maps-terento-v1-2026-12-02.json").read_text())
         self.assertEqual((len(entries), skipped), (263, []))
         by_stem = {entry.stem: entry for entry in entries}
-        self.assertEqual(by_stem["andorra"].contour.url, MAPS_ROOT + "andorra-ct.img")
+        andorra = by_stem["andorra"]
+        self.assertEqual(andorra.main.url, MAPS_ROOT + "terento/v1/2026-11/andorra.img")
+        self.assertEqual((andorra.main.size_bytes, andorra.main.sha256),
+                         (3159040, "563898e7b7a3f49fce12ec7651c0080ba84aa690f158e912bafaa2629bfce707"))
+        self.assertEqual(andorra.contour.url, MAPS_ROOT + "terento/v1/2026-11/andorra-ct.img")
+        self.assertEqual(by_stem["uk-bermuda"].main.url, MAPS_ROOT + "terento/v1/2026-12/uk-bermuda.img")
+        self.assertIsNotNone(by_stem["uk-falkland-islands"].contour)
         self.assertIsNone(by_stem["US-West"].contour)
+        self.assertTrue(all(e.main.sha256 and e.main.size_bytes for e in entries))
+        self.assertEqual(sum(e.contour is not None for e in entries), 261)
         self.assertEqual(package_id("SouthDE_AT_FL"), "luckymaps-southde-at-fl")
         self.assertEqual(len({package_id(entry.stem) for entry in entries}), 263)
 
@@ -151,23 +171,29 @@ class LuckyMapsTests(unittest.TestCase):
         self.assertEqual(andorra.main.size_bytes, 200_000)
         self.assertEqual(andorra.contour.url, MAPS_ROOT + "2024-03/andorra-ct.img")
         flat, _ = parse_index(json.dumps([{"group": "Europe", "updated": "2027-01", "name": "Andorra",
-                                           "map": {"url": "https://luckymaps.ch/assets/maps/andorra.img"}}]))
+                                           "map": {"url": "https://luckymaps.ch/assets/maps/andorra.img",
+                                                   "size": 1, "sha256": "d" * 64}}]))
         self.assertEqual((flat[0].stem, flat[0].group), ("andorra", "Europe"))
 
     def test_bad_entries_are_left_out_without_hiding_others(self):
         body = json.dumps([{"name": "Europe", "children": [
-            {"name": "Andorra", "map": "andorra.img", "contour": "andorra-ct.img"},
-            {"name": "Evil", "map": "https://evil.test/assets/maps/x.img"},
-            {"name": "Bad hash", "map": {"url": "x.img", "sha256": "nothex"}},
-            {"name": "Bad size", "map": {"url": "y.img", "size": True}},
-            {"name": "No map", "contour": "z-ct.img"},
-            {"name": "Mismatched contour", "map": "lithuania.img", "contour": "latvia-ct.img"},
-            {"name": "Dup A", "map": "dup.img"}, {"name": "Dup B", "map": "2027/dup.img"},
+            {"name": "Andorra", "map": ref("andorra"), "contour": ref("andorra-ct")},
+            {"name": "Evil", "map": {**ref("x"), "url": "https://evil.test/assets/maps/x.img"}},
+            {"name": "Bad hash", "map": {**ref("x"), "sha256": "nothex"}},
+            {"name": "Bad size", "map": {**ref("y"), "size": True}},
+            {"name": "No hash", "map": {"url": "h.img", "size": 1}},
+            {"name": "No size", "map": {"url": "s.img", "sha256": "e" * 64}},
+            {"name": "File name only", "map": "f.img"},
+            {"name": "No map", "contour": ref("z-ct")},
+            {"name": "Mismatched contour", "map": ref("lithuania"), "contour": ref("latvia-ct")},
+            {"name": "Contour without hash", "map": ref("latvia"), "contour": {"url": "latvia-ct.img", "size": 1}},
+            {"name": "Dup A", "map": ref("dup")}, {"name": "Dup B", "map": {**ref("dup"), "url": "2027/dup.img"}},
         ]}])
         entries, skipped = parse_index(body)
-        self.assertEqual([entry.stem for entry in entries], ["andorra", "lithuania"])
+        self.assertEqual([entry.stem for entry in entries], ["andorra", "lithuania", "latvia"])
         self.assertIsNone(entries[1].contour)
-        self.assertEqual(len(skipped), 6)
+        self.assertIsNone(entries[2].contour)
+        self.assertEqual(len(skipped), 10)
         for broken in ("not json", "{}", json.dumps([{"name": "x", "children": []}])):
             with self.subTest(broken), self.assertRaises(ProviderCollectionError):
                 parse_index(broken)
@@ -191,7 +217,8 @@ class LuckyMapsTests(unittest.TestCase):
         self.assertEqual(main.source_proof["sourceIdentity"], "luckymaps:andorra:main")
         self.assertEqual(contour.source_proof["sourceIdentity"], "luckymaps:andorra-ct:contours")
         self.assertEqual(contour.source_proof["createdAt"], "2024-03-02")
-        self.assertIsNone(main.checksum_sha256)
+        self.assertEqual((main.checksum_sha256, main.source_proof["sha256"]), (sha("andorra"), sha("andorra")))
+        self.assertEqual(contour.checksum_sha256, sha("andorra-ct"))
         west = next(p for p in snapshot.packages if p.id == "luckymaps-us-west")
         self.assertEqual((west.capabilities, west.country_codes, west.region_kind), (("main",), ("US",), "subregion"))
 
@@ -271,7 +298,7 @@ class LuckyMapsTests(unittest.TestCase):
     def test_author_checksums_are_published_and_bound_to_the_proof(self):
         body = json.dumps([{"name": "Europe", "children": [{"name": "Andorra",
             "map": {"url": "andorra.img", "size": 200_000, "sha256": "B" * 64},
-            "contour": {"url": "andorra-ct.img", "sha256": "c" * 64}}]}])
+            "contour": {"url": "andorra-ct.img", "size": 200_000, "sha256": "c" * 64}}]}])
         package = LuckyMapsProviderAdapter(fetcher=MemoryFetcher(body=body)).collect().packages[0]
         main, contour = package.artifacts
         self.assertEqual((main.checksum_sha256, main.source_proof["sha256"]), ("b" * 64, "b" * 64))
@@ -320,7 +347,7 @@ class LuckyMapsTests(unittest.TestCase):
         with self.assertRaises(ProviderCollectionError):
             _NoRedirect().redirect_request(None, None, 302, "Found", {}, "https://evil.test/")
 
-    def test_only_v6_projection_contains_luckymaps(self):
+    def test_only_v7_projection_contains_luckymaps(self):
         now = datetime.now(timezone.utc)
         rows = [dict(provider_id=p, provider_name=p, provider_website="https://example.test", provider_attribution="",
                      provider_license_url="https://example.test/license", provider_license_information="", version_year=None)
@@ -328,8 +355,41 @@ class LuckyMapsTests(unittest.TestCase):
         service = CatalogService(SimpleNamespace(catalog_snapshot=lambda: (rows, now)))
         v5 = {"freizeitkarte", "opentopomap", "maprando", "bbbike", "osmapa"}
         self.assertEqual({p["id"] for p in json.loads(service.catalog_v5_response()[0])["providers"]}, v5)
-        self.assertEqual({p["id"] for p in json.loads(service.catalog_v6_response()[0])["providers"]}, v5 | {"luckymaps"})
+        # 1.3.0 (v6) refuses the author's download redirect: Lucky Maps only in v7 (1.3.1+).
+        self.assertEqual({p["id"] for p in json.loads(service.catalog_v6_response()[0])["providers"]}, v5)
+        self.assertEqual({p["id"] for p in json.loads(service.catalog_v6_response(frozenset({"luckymaps"}))[0])["providers"]}, v5)
+        self.assertEqual({p["id"] for p in json.loads(service.catalog_v7_response()[0])["providers"]}, v5 | {"luckymaps"})
         self.assertIs(KNOWN_PROVIDER_DEFINITIONS["luckymaps"], LUCKYMAPS)
+
+    def test_http_routes_keep_luckymaps_out_of_v6_and_in_v7(self):
+        import threading
+        from http.client import HTTPConnection
+        from http.server import ThreadingHTTPServer
+        from terento_catalog.http_api import make_handler
+        now = datetime.now(timezone.utc)
+        snapshot = LuckyMapsProviderAdapter(fetcher=MemoryFetcher()).collect()
+        rows = [dict(row, provider_status="ACTIVE", provider_first_activated_at=now)
+                for row in catalog_rows(snapshot.packages, status="ACTIVE")]
+        service = CatalogService(SimpleNamespace(catalog_snapshot=lambda: (rows, now)))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(service))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            def ids(path):
+                connection = HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
+                connection.request("GET", path)
+                response = connection.getresponse()
+                body = response.read()
+                connection.close()
+                self.assertEqual(response.status, 200, path)
+                return {p["id"] for p in json.loads(body)["providers"]}
+            self.assertEqual(ids("/maps/catalog-v7.json"), {"luckymaps"})
+            self.assertEqual(ids("/maps/catalog-v7.json?preview=luckymaps"), {"luckymaps"})
+            self.assertEqual(ids("/maps/catalog-v6.json"), set())
+            self.assertEqual(ids("/maps/catalog-v6.json?preview=luckymaps"), set())
+            self.assertEqual(ids("/maps/catalog-v5.json"), set())
+        finally:
+            server.shutdown()
+            server.server_close()
 
     def test_never_activated_provider_is_hidden_unless_previewed(self):
         from terento_catalog.http_api import _catalog_preview
@@ -344,12 +404,14 @@ class LuckyMapsTests(unittest.TestCase):
         service = CatalogService(SimpleNamespace(catalog_snapshot=lambda: (rows, now)))
         ids = lambda body: {p["id"] for p in json.loads(body[0])["providers"]}
         # A paused provider that was published before stays visible as today.
-        self.assertEqual(ids(service.catalog_v6_response()), {"freizeitkarte"})
-        self.assertEqual(ids(service.catalog_v6_response(frozenset({"luckymaps"}))), {"freizeitkarte", "luckymaps"})
+        self.assertEqual(ids(service.catalog_v7_response()), {"freizeitkarte"})
+        self.assertEqual(ids(service.catalog_v7_response(frozenset({"luckymaps"}))), {"freizeitkarte", "luckymaps"})
         self.assertEqual(ids(service.catalog_v5_response()), {"freizeitkarte"})
         for row in lucky:
             row["provider_first_activated_at"] = now
-        self.assertEqual(ids(service.catalog_v6_response()), {"freizeitkarte", "luckymaps"})
+        self.assertEqual(ids(service.catalog_v7_response()), {"freizeitkarte", "luckymaps"})
+        # Even ACTIVE, Lucky Maps never reaches 1.3.0.
+        self.assertEqual(ids(service.catalog_v6_response()), {"freizeitkarte"})
         self.assertEqual(_catalog_preview("preview=LuckyMaps,unreviewed&preview=osmapa"), frozenset({"luckymaps"}))
         self.assertEqual(_catalog_preview(""), frozenset())
 
@@ -399,9 +461,59 @@ class LuckyMapsTests(unittest.TestCase):
     def test_preview_accepts_only_reviewed_lucky_maps_paths(self):
         self.assertEqual(reviewed_url("luckymaps", MAPS_ROOT + "andorra.img"), MAPS_ROOT + "andorra.img")
         self.assertEqual(reviewed_url("luckymaps", MAPS_ROOT + "andorra-ct.img"), MAPS_ROOT + "andorra-ct.img")
+        versioned = MAPS_ROOT + "terento/v1/2026-11/andorra.img"
+        self.assertEqual(reviewed_url("luckymaps", versioned), versioned)
         for bad in ("https://luckymaps.ch/assets/maps.json", MAPS_ROOT + "andorra.poly", "https://evil.test/assets/maps/a.img"):
             with self.subTest(bad), self.assertRaises(Exception):
                 reviewed_url("luckymaps", bad)
+
+    def test_preview_download_follows_only_one_same_file_redirect(self):
+        import tempfile
+        from email.message import Message
+        from terento_catalog.map_preview.acquire import (AcquisitionError, Limits, _LuckyMapsRedirect,
+            _NoRedirect, download)
+        source = MAPS_ROOT + "terento/v1/2026-11/andorra.img"
+        same = MAPS_ROOT + "2026-11/andorra.img"
+
+        def follow(handler, newurl, origin=source):
+            request = SimpleNamespace(full_url=origin, headers={}, unredirected_hdrs={}, get_method=lambda: "GET",
+                                      origin_req_host="luckymaps.ch")
+            return handler.redirect_request(request, None, 302, "Found", Message(), newurl)
+
+        handler = _LuckyMapsRedirect(source)
+        with unittest.mock.patch("urllib.request.HTTPRedirectHandler.redirect_request", return_value="next"):
+            self.assertEqual(follow(handler, same), "next")
+            with self.assertRaises(AcquisitionError):  # a second redirect
+                follow(handler, MAPS_ROOT + "2026-10/andorra.img", same)
+            for bad in (MAPS_ROOT + "2026-11/lithuania.img", "https://mirror.example/assets/maps/2026-11/andorra.img",
+                        "http://luckymaps.ch/assets/maps/2026-11/andorra.img", "https://luckymaps.ch/files/andorra.img",
+                        source):
+                with self.subTest(bad), self.assertRaises(AcquisitionError):
+                    follow(_LuckyMapsRedirect(source), bad)
+            with self.assertRaises(AcquisitionError):  # every other provider still follows none
+                follow(_NoRedirect(), same)
+
+        built = []
+        real_build = __import__("terento_catalog.map_preview.acquire", fromlist=["build_opener"]).build_opener
+
+        def capture(*handlers):
+            built.extend(handlers)
+            return real_build(*handlers)
+
+        class Body:
+            def __init__(self): self.chunks = [b"x" * 10, b""]
+            def __enter__(self): return self
+            def __exit__(self, *_): return False
+            def read(self, _): return self.chunks.pop(0)
+
+        limits = Limits(max_source_bytes=10**6, min_free_bytes=0)
+        with tempfile.TemporaryDirectory() as work, \
+                unittest.mock.patch("terento_catalog.map_preview.acquire.build_opener", side_effect=capture), \
+                unittest.mock.patch("urllib.request.OpenerDirector.open", side_effect=lambda *_a, **_k: Body()):
+            download("luckymaps", source, Path(work) / "a.img", expected_bytes=10, limits=limits)
+            download("openfietsmap", "https://ligfietser.dev.openstreetmap.org/openfietsmap/benelux/full/OpenFietsMap.zip",
+                     Path(work) / "b.zip", expected_bytes=10, limits=limits)
+        self.assertEqual([type(h).__name__ for h in built], ["_LuckyMapsRedirect", "_NoRedirect"])
 
     def test_header_and_mps_parsers_on_measured_live_prefix(self):
         # First 4 KiB of luckymaps.ch andorra.img (2026-10-04) and its MPS, measured 2026-11-21.

@@ -10,7 +10,8 @@ Python, Swift and JavaScript do not load JSON Schema validators.
 | `map-catalog.schema.json` | `GET /maps/catalog-v3.json` | same body versions; Freizeitkarte, OpenTopoMap, MapRando |
 | `map-catalog.schema.json` | `GET /maps/catalog-v4.json` | same body versions; adds BBBike and its two map types |
 | `map-catalog.schema.json` | `GET /maps/catalog-v5.json` | same body versions; adds OSMapaPL (`osmapa`), its four map types and `conflictGroup`; for 1.1.0 and later |
-| `map-catalog.schema.json` | `GET /maps/catalog-v6.json` | same body versions; adds Lucky Maps (`luckymaps`, raw IMG main map plus optional contours IMG); for the first app version with the Lucky Maps adapter; also OpenFietsMap (`openfietsmap`, 15 ZIP packages, three `ofm-*` map types) |
+| `map-catalog.schema.json` | `GET /maps/catalog-v6.json` | same body versions; adds OpenFietsMap (`openfietsmap`, 15 ZIP packages, three `ofm-*` map types); for 1.3.0; never Lucky Maps |
+| `map-catalog.schema.json` | `GET /maps/catalog-v7.json` | same body versions; v6 plus Lucky Maps (`luckymaps`, raw IMG main map plus optional contours IMG); for 1.3.1 and later, which follow the author's one same-file download redirect |
 | `device-catalog.schema.json` | `GET /devices/catalog.json` | independent `catalogVersion: 2` |
 | `installation-policy.schema.json` | `GET /devices/installation-policy.json` | public-read `schemaVersion: 3`, capability-derived native write policy |
 | `compatibility-event.schema.json` | `POST /compatibility/events` request body | accepted versions 1–4; current emitter uses 4 |
@@ -100,7 +101,7 @@ are operator work, never statistics.
 
 ## Responses and client compatibility
 
-The published 1.3.0 client requests `/maps/catalog-v6.json` (v5 plus Lucky Maps); the 1.2.2 client, like 1.2.1, 1.2.0 and 1.1.0, requests `/maps/catalog-v5.json`; 1.0.1, 1.0.0, rc.1, rc.2 and rc.3 request `/maps/catalog-v4.json`. The legacy route
+The 1.3.1 client requests `/maps/catalog-v7.json` (v6 plus Lucky Maps); the published 1.3.0 client requests `/maps/catalog-v6.json` (v5 plus OpenFietsMap, never Lucky Maps); the 1.2.2 client, like 1.2.1, 1.2.0 and 1.1.0, requests `/maps/catalog-v5.json`; 1.0.1, 1.0.0, rc.1, rc.2 and rc.3 request `/maps/catalog-v4.json`. The legacy route
 retains Freizeitkarte and OpenTopoMap; v3 additionally exposes MapRando.
 Older clients (beta.18 and earlier) can reject a complete snapshot containing
 an unknown installable provider, so these projections must remain separate.
@@ -230,6 +231,7 @@ Optional context fields have these controlled values:
 | `componentKind` | `main`, `contours`, matching the artifact component kind |
 | `writeFailureStep` | `unknown`, `source_open`, `object_info`, `object_data`, `cancelled`, `object_metadata`; only with `terento_map_write` -7 |
 | `ptpResponseCode` | Integer 1–65535; only with `writeFailureStep` `object_info` or `object_data` |
+| `conflictingApps` | Array of unique `garmin_express`, `garmin_express_service`, `openmtp`, `macdroid`, `android_file_transfer`, `image_capture` (empty = none running); only with `terento_snapshot` -5 |
 
 Booleans are not integers. Native codes describe the named Terento boundary
 (`terento_map_write` is the result of the native map write call, for example
@@ -242,6 +244,18 @@ not be opened, -9 when a sample could not be read and -11 when the sampled
 bytes differ from the validated source; apps newer than 1.2.1 repeat the
 read-back once after -9 and then report `retryCount` 1 with the final result);
 no libmtp namespace or invented libmtp result code is accepted.
+
+Optional `conflictingApps` (apps newer than 1.3.0) is sent only with
+`terento_snapshot` -5, when the watch's file-transfer session could not be
+opened: the codes of the known apps that can hold a Garmin and were running on
+the Mac at that moment, from the app's closed recognition list
+(`garmin_express` is the Garmin Express window app, `garmin_express_service`
+its background service that keeps running after the window closes). An empty
+array means the app checked and none was running; a missing field means the
+client did not check (released clients through 1.3.0). A running app is a
+candidate, not proof that it held the watch. No app name, path or bundle
+identifier is sent. It is a diagnostic observation only and never changes a
+result, classification or authorization.
 
 Optional `writeFailureStep` (apps newer than 1.1.0) names where an attempted
 native send (`terento_map_write` -7) stopped, read only from the exact error
