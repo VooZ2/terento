@@ -1,7 +1,8 @@
 """Reviewed Lucky Maps display names and geography; never a membership allowlist.
 
 Keys are lower-cased file stems from https://luckymaps.ch/assets/maps.json,
-reviewed 2026-11-21 (263 regions). A region the author adds later keeps its
+reviewed 2026-11-21 (263 regions); the Terento index
+https://luckymaps.ch/terento/v1/maps.json (2026-12-02) lists the same 263. A region the author adds later keeps its
 own name, unknown geography and stays discoverable. Product policy (Crimea,
 RU) is applied by ``policy_codes`` from the stem, not from this table.
 """

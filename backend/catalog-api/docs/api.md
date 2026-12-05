@@ -1918,16 +1918,22 @@ only ids in `CATALOG_PREVIEW_PROVIDERS` are honoured, and their packages still
 carry `PROVIDER_PAUSED`. Activation is an Admin change to `ACTIVE`; no app
 update is needed.
 
-The source is one JSON index, `https://luckymaps.ch/assets/maps.json`, read
-tolerantly: either a list of groups (`name`, `update`/`updated`, `children`)
-or a flat list whose items name their own `group`. In each region `map` and
-optional `contour` are either a file name relative to `/assets/maps/` or an
-object with `url` (relative or absolute), optional positive integer `size` and
-optional lower- or upper-case hex `sha256`. Every file must be
+The source is the author's index for Terento,
+`https://luckymaps.ch/terento/v1/maps.json` (live 2026-12-02; the site's own
+`/assets/maps.json` is no longer read): a list of groups (`name`, `updated`,
+`children`; a flat list whose items name their own `group` is also read). In
+each region `map` and optional `contour` are objects with `url` (relative or
+absolute), positive integer `size`, hex `sha256` and `built`. Files sit in
+versioned folders (`/assets/maps/terento/v1/<release>/`): a file never changes
+at its address, new versions get a new folder and the index is updated last.
+A main map without `size` and `sha256` leaves its region out; a contour without
+them is not offered. Every file must be
 `https://luckymaps.ch/assets/maps/[<folder>/…]<stem>.img` (at most three plain
 folder segments, no query, port, user info, percent-encoding or redirect). A
 contour pairs only with `<stem>-ct.img`. A malformed or duplicate region is
-left out and logged; it never hides the others.
+left out and logged; it never hides the others. A full GET of a file gets one
+302 to the same file below `/assets/maps/<release>/` (the author's download
+statistics); ranged GETs that name an end are answered directly with 206.
 
 One package per region: id `luckymaps-<stem lower-cased, non-alphanumerics to
 ->`, `providerRegionId`/`identifier` = the file stem as published (for example
@@ -1950,16 +1956,18 @@ and every MPS map and family record must name that one family ID, the area
 `<stem>` and the publisher `luckymaps.ch`. When the index gives `size`, it must
 equal the served length. `sourceProof` records URL, ETag, Last-Modified, sizes,
 `sourceIdentity` (`luckymaps:<stem>:main` or `luckymaps:<stem>-ct:contours`),
-family ID, title, `createdAt`, publisher, the author's `sha256` (or null) and a
-revision. `checksumSha256` is published only when the author supplies it;
-Terento never computes it here. Native acquisition validates the whole download
-(and the SHA-256 when present) before any write.
+family ID, title, `createdAt`, publisher, the author's `sha256` and a revision.
+`checksumSha256` is the author's value; Terento never computes it here. Native
+acquisition validates the whole download, including that SHA-256, before any
+write.
 
 Two regions whose maps share one family ID are both withheld from acquisition
 (listed `UNAVAILABLE` if known before, otherwise omitted). Two contour files
 that share a family ID cannot coexist on a watch, so neither contour is offered
-until the author gives them distinct IDs (measured 2026-11-21: 25049 is used by
-`fr-corse-ct` and `SouthDE_AT_FL-ct`, 25050 by `Alps-ct` and `fr-guyane-ct`).
+until the author gives them distinct IDs (measured 2026-11-21: 25049 was used by
+`fr-corse-ct` and `SouthDE_AT_FL-ct`, 25050 by `Alps-ct` and `fr-guyane-ct`; the
+2026-12-02 rebuild gives `fr-corse-ct` 25057 and `fr-guyane-ct` 25056, and a
+live dry run on 2026-12-05 offered all 263 regions, 261 with contours).
 HTTP 403, 429 or 5xx on the index or any range closes the source gate: the run
 fails and the previous snapshot stays. A main file that fails validation is
 not offered; if it was known before, it stays `UNAVAILABLE` as a single
