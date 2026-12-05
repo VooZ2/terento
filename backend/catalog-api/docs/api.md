@@ -987,7 +987,10 @@ Returns the latest provider health result and up to 10 previous checks from the
 last 30 days. The newest result is retained even when older than 30 days. The
 health record separates website, catalog, redirect, download, MIME, magic
 bytes, ZIP, IMG, and last-update statuses. Checks use bounded `HEAD`/`GET`/`Range`
-requests and do not persist an archive on the server.
+requests and do not persist an archive on the server. For raw IMG downloads
+(MapRando, Lucky Maps) a missing `Content-Type` header is not a MIME failure:
+MIME is HEALTHY only when the IMG identity read passes. A wrong type, such as
+`text/html`, stays DEGRADED.
 
 ## Provider monitoring and download controls
 
