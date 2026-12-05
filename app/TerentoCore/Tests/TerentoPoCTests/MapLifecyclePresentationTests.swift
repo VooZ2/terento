@@ -852,13 +852,13 @@ private func testQARowPresentation() throws {
         && custom.removalNotice == "My map removed.",
         "the removed notice names the map and its style as the row does")
 
-    // D21: the Remove dialog names the map and gives one plain body line.
-    let removeMeta = MapLifecycleConfirmationCopy.metadata(item: openTopo, provider: "BBBike")
-    try require(removeMeta.hasPrefix("BBBike (OpenTopoMap) · ") && !removeMeta.contains("Lithuania"),
-        "Remove metadata uses the list provider label, not the map again: \(removeMeta)")
-    try require(MapLifecycleConfirmationCopy.metadata(item: plain, provider: "BBBike").hasPrefix("BBBike · "),
-        "standard BBBike has no style suffix")
+    // Owner 2026-12-05: Remove and Update name the map in a short question;
+    // Remove adds nothing, Update adds only its safety line.
     try require(MapLifecycleConfirmationCopy.removeTitle(mapName: "Liechtenstein") == "Remove Liechtenstein?"
         && MapLifecycleConfirmationCopy.removeTitle(mapName: nil) == "Remove this map?",
         "Remove title is a question with the map name")
+    try require(MapLifecycleConfirmationCopy.updateTitle(mapName: "Liechtenstein") == "Update Liechtenstein?"
+        && MapLifecycleConfirmationCopy.updateTitle(mapName: nil) == "Update this map?"
+        && MapLifecycleConfirmationCopy.updateMessage == "The current map stays until the new one is verified.",
+        "Update title is a question with the map name and one safety line")
 }

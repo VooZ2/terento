@@ -23,7 +23,7 @@ struct SupportReportSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             // The wide variant of the shared dialog standard.
             TerentoDialogHeader(icon: "paperplane", role: .info, title: "Send report to Terento")
-            Text("No GitHub account needed. Terento receives exactly what is shown below, only when you press Send.")
+            Text("Terento receives only what is shown below, and only when you press Send.")
                 .font(.terento(TerentoDialogMetrics.bodyRole, weight: .regular))
                 .foregroundStyle(TerentoColors.graphite)
                 .fixedSize(horizontal: false, vertical: true)
@@ -216,6 +216,8 @@ enum TerentoDialogMetrics {
     static let width: CGFloat = 440
     static let wideWidth: CGFloat = 560
     static let buttonHeight: CGFloat = 40
+    /// Buttons share one height and never wrap; short labels keep equal widths.
+    static let buttonMinWidth: CGFloat = 96
     static let buttonGap: CGFloat = 8
     static let sheetRadius: CGFloat = TerentoGeneratedTokens.Radius.large
     static let buttonRadius: CGFloat = TerentoGeneratedTokens.Radius.control
@@ -314,10 +316,13 @@ struct TerentoDialogButton: View {
                 }
                 Text(label)
                     .font(.terento(TerentoDialogMetrics.bodyRole, weight: .semibold))
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .foregroundStyle(kind == .secondary ? TerentoColors.graphite : .white)
             .padding(.horizontal, 16)
-            .frame(minHeight: TerentoDialogMetrics.buttonHeight)
+            .frame(minWidth: TerentoDialogMetrics.buttonMinWidth)
+            .frame(height: TerentoDialogMetrics.buttonHeight)
             .background(background, in: RoundedRectangle(cornerRadius: TerentoDialogMetrics.buttonRadius, style: .continuous))
             .overlay {
                 if kind == .secondary {

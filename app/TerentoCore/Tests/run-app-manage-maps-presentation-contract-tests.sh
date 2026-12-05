@@ -32,7 +32,7 @@ reject_text 'title: "Other maps"' "$connect_screen" "legacy Other maps section r
 require_text 'if !importedMaps.isEmpty' "$connect_screen" "empty Imported maps section is not hidden"
 require_text 'if !externalMaps.isEmpty' "$connect_screen" "empty External maps section is not hidden"
 
-require_text 'item.manageMetadataLabel' "$connect_screen" "rows do not use compact metadata"
+require_text 'detail: item.manageRowMetadata,' "$connect_screen" "rows do not use compact metadata"
 require_text 'formattedInstalledSize' "$lifecycle" "installed size is missing from row metadata"
 require_text '"Contours included"' "$lifecycle" "contours package metadata is missing"
 reject_text 'manageDetailLabel' "$connect_screen" "legacy Installed/provider row metadata remains wired"

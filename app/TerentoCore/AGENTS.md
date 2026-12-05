@@ -110,7 +110,7 @@ any change to their boundaries requires its own UI/UX and safety decision.
   Results, information, waiting states, offers and sharing questions belong
   on the page.
 - Allowed today: `InstallationFailureDialog` and the Send report sheet it
-  opens (errors), "File could not be confirmed as a map" (error),
+  opens (errors), "Map file not recognized" (error),
   `MapLifecycleConfirmationSheet` (Remove / Update confirmation),
   `CustomMapImportConfirmationSheet` (import confirmation), and the
   quit-while-writing `NSAlert`.

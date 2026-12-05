@@ -16,6 +16,15 @@ require_source() {
     fi
 }
 
+reject_source() {
+    local text="$1"
+    local message="$2"
+    if grep -Fq "$text" "$connect_screen"; then
+        print -u2 "FAIL: $message"
+        exit 1
+    fi
+}
+
 require_active() {
     local text="$1"
     local message="$2"
@@ -144,15 +153,21 @@ require_source 'withTransaction(transaction) { sweeping = false }' 'the indeterm
 require_source 'onManageMaps: mapEngine.installationResult?.mayHaveLeftMapOnWatch == true' 'leftover-map failures do not offer Manage maps'
 require_source 'selectedSection = .device' 'failure recovery does not navigate to Device'
 require_source 'title: "Installation stopped"' 'failure modal title is incorrect'
-require_source 'message: "The map could not be installed."' 'failure modal lacks the concise outcome'
-require_source 'detailMessage: reason' 'failure modal does not show the normalized reason'
+# Owner 2026-12-05: the reason is the one body line, at most one grey line,
+# two buttons at most (Close + Try again or Manage maps), Report issue is a
+# text link with the GitHub mark and its paste help is a tooltip.
+require_source 'message: reason,' 'failure modal does not show the normalized reason'
 require_source '"Your existing maps were not changed."' 'failure modal has no conditional safety reassurance'
-require_source 'secondaryLabel: "Report issue"' 'failure modal has no Report issue action'
-require_source 'secondaryAssetIcon: "GitHubMark"' 'Report issue has no canonical GitHub mark'
-require_source 'secondaryUsesCancelShortcut: false' 'Escape incorrectly activates Report issue'
-require_source 'primaryLabel: primaryAction?.label ?? "Back to device"' 'failure modal lacks the explicit primary recovery action'
-require_source 'tertiaryLabel: primaryAction == nil ? nil : "Back to device"' 'Back to device is not kept beside Try again or Manage maps'
-require_source '.keyboardShortcut(.defaultAction)' 'Back to device is not the safe default action'
+require_source 'onReportIssue: onReportIssue,' 'failure modal has no Report issue link'
+require_source 'Image("GitHubMark")' 'Report issue has no canonical GitHub mark'
+require_source 'Text("Report issue")' 'Report issue link has no label'
+require_source '.help(reportIssueHelp ?? "")' 'the GitHub paste help is not a tooltip on Report issue'
+require_source 'secondaryLabel: primaryAction == nil ? nil : "Close",' 'Close is not kept beside Try again or Manage maps'
+require_source 'primaryLabel: primaryAction?.label ?? "Close",' 'failure modal lacks the explicit primary recovery action'
+require_source 'return ("Manage maps", onManageMaps)' 'Manage maps action label is not short'
+require_source '.keyboardShortcut(.defaultAction)' 'the primary action is not the default action'
+reject_source 'gitHubReportGuidance' 'GitHub paste instructions are back in the dialog body'
+reject_source 'detailMessage:' 'the failure dialog repeats the outcome above the reason'
 require_source 'InstallationIssueReport.openGitHub(draft)' 'Report issue is not connected to the reviewable GitHub flow'
 test -f "$github_asset" || { print -u2 'FAIL: canonical GitHub mark asset is missing'; exit 1; }
 require_issue 'URLQueryItem(name: "body", value: body)' 'GitHub diagnostic form field is not pre-populated'

@@ -434,26 +434,6 @@ final class MapLifecycleViewModel: ObservableObject {
         }
     }
 
-    var confirmationMessage: String {
-        switch pendingConfirmation?.action {
-        case .remove:
-            if let itemID = pendingConfirmation?.itemID,
-               let context = contextProvider(itemID),
-               context.failedInstallRecovery != nil {
-                return "Terento will verify the map left by the failed installation, remove only that map file, and confirm that it is gone."
-            }
-            if let itemID = pendingConfirmation?.itemID,
-               contextProvider(itemID)?.item.classification == .externalRecognized {
-                return "Terento will verify this third-party map, remove only that map file, and confirm that it is gone. Other maps will be left untouched. No local backup is created."
-            }
-            return "Terento will verify the Terento-managed map, remove only that map file, and confirm that it is gone. Other maps will be left untouched. No local backup is created."
-        case .update:
-            return "Terento will download and verify the new map, install it while the current map remains on your Garmin, then remove only the old map after the new one is verified. No local backup is created during Update."
-        case .transferOwnership, .recoverOwnership, .none:
-            return "Terento will perform only the selected safe map action."
-        }
-    }
-
     var confirmationSubtitle: String {
         if let selection = externalSelection, pendingConfirmation?.itemID == selection.itemID {
             return selection.displayName

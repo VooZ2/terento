@@ -233,9 +233,9 @@ final class TerentoAppDelegate: NSObject, NSApplicationDelegate {
         guard writeActive else { return .terminateNow }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Terento is still working on your device"
-        alert.informativeText = "Quitting now can leave an incomplete map on your device. Wait until Terento finishes, then quit."
-        alert.addButton(withTitle: "Keep Terento open")
+        alert.messageText = "Terento is still writing to your device"
+        alert.informativeText = "Quitting now can leave an incomplete map."
+        alert.addButton(withTitle: "Keep open")
         alert.addButton(withTitle: "Quit anyway")
         return alert.runModal() == .alertFirstButtonReturn ? .terminateCancel : .terminateNow
     }

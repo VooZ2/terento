@@ -206,9 +206,9 @@ maps" with Try again; a map read stopped by other work (not by a newer read or
 a reset) ends the same way instead of staying on "Reading your maps", and
 closing the custom map warning never stops a map read. When an install fails
 after a map object was created, the original cause stays the primary message,
-followed by "First unplug the watch, wait 5 seconds and plug it back in. The
-map file may still be on it: then open Manage maps, remove it and install it
-again." and a "Go to Manage maps" action; automatic cleanup is still declined.
+followed by "Reconnect your device. If the map is still on it, remove it in
+Manage maps and install it again." and a "Manage maps" action; automatic
+cleanup is still declined.
 Remove reads the watch's file list before deleting in the bounded worker with
 the bound of the last map read (60 s plus 30 ms per object), so a watch that
 stopped answering ends Remove with the reconnect message instead of a silent
@@ -473,11 +473,14 @@ in place, all disabled until the new list is read, and the Device page's spinner
 "Reading your maps…" stands next to Refresh. While Remove or Update runs, the other
 Update/Remove buttons and Refresh are disabled. A button drawn disabled is disabled: the
 action itself refuses to run while a read or another operation is running, so a click
-never opens the Remove or Update dialog then. The Remove dialog title is "Remove <map>?", centred on
-the trash icon; the one line under that row, aligned with the title, is
-provider (as the provider filter names it, e.g. "BBBike (Ontrail)"), release
-and size in the secondary colour. There is no "can't be undone" line: a
-removed map can be installed again. VoiceOver names each row action with
+never opens the Remove or Update dialog then. Every dialog has one short
+title, at most one essential line and at most two buttons with one- or
+two-word labels that never wrap (Report issue, Send report to Terento and Help
+are text links). The Remove dialog is the title "Remove <map>?" alone, centred
+on the trash icon, with Cancel and Remove; Update is "Update <map>?" with the
+one line "The current map stays until the new one is verified." and Cancel and
+Update. There is no "can't be undone" line: a removed map can be installed
+again. VoiceOver names each row action with
 the map and provider ("Remove Lithuania, MapRando"). At 93%, the UI says “Confirming the map was removed”; repeated
 inventory checks hold that value rather than increasing it for each retry. Only
 confirmed absence completes removal. The existing settle delays and retry limits

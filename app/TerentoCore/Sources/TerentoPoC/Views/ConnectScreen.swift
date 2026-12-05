@@ -627,7 +627,6 @@ struct ConnectScreen: View {
                 WatchReconnectWaitPanel(
                     watchWasBusy: wait.watchWasBusy,
                     conflictingApps: wait.conflictingApps,
-                    mapWasImported: wait.mapWasImported,
                     isCheckingWatch: wait.watchWasDisconnected && deviceEngine.hasConnectedDevice,
                     onCancel: {
                         // Cancel ends the wait with the failure dialog, as before
@@ -1553,14 +1552,13 @@ struct ConnectScreen: View {
             )
         }
         .sheet(item: $lifecycleViewModel.pendingConfirmation) { confirmation in
+            // One short title naming the map; Update adds only its safety line.
             MapLifecycleConfirmationSheet(
                 title: mapConfirmationTitle(for: confirmation),
-                subtitle: confirmation.action == .remove
-                    ? mapConfirmationMetadata(for: confirmation)
-                    : mapConfirmationSubtitle(for: confirmation),
+                subtitle: "",
                 message: confirmation.action == .remove
-                    ? "" : lifecycleViewModel.confirmationMessage,
-                actionTitle: confirmation.action == .remove ? "Remove map" : "Update map",
+                    ? "" : MapLifecycleConfirmationCopy.updateMessage,
+                actionTitle: confirmation.action == .remove ? "Remove" : "Update",
                 isDestructive: confirmation.action == .remove,
                 onCancel: { lifecycleViewModel.cancelPendingAction() },
                 onConfirm: { lifecycleViewModel.confirmPendingAction() }
@@ -1695,23 +1693,7 @@ struct ConnectScreen: View {
         let name = confirmationItem(for: confirmation)?.item.title
         return confirmation.action == .remove
             ? MapLifecycleConfirmationCopy.removeTitle(mapName: name)
-            : "Update this map?"
-    }
-
-    /// "BBBike (Ontrail) · 2026-11-18 · 483 KB" for the Remove dialog.
-    private func mapConfirmationMetadata(for confirmation: MapLifecycleConfirmation) -> String {
-        guard let (item, provider) = confirmationItem(for: confirmation) else {
-            return lifecycleViewModel.confirmationSubtitle
-        }
-        return MapLifecycleConfirmationCopy.metadata(item: item, provider: provider)
-    }
-
-    private func mapConfirmationSubtitle(for confirmation: MapLifecycleConfirmation) -> String {
-        guard let (item, provider) = confirmationItem(for: confirmation) else {
-            return lifecycleViewModel.confirmationSubtitle
-        }
-        return [item.title, provider, item.manageMetadataLabel]
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+            : MapLifecycleConfirmationCopy.updateTitle(mapName: name)
     }
 
     private func connectedDeviceContent(_ snapshot: DeviceSnapshot) -> some View {
@@ -2228,10 +2210,11 @@ struct ConnectScreen: View {
             TerentoConfirmationDialog(
                 icon: "exclamationmark.triangle",
                 role: .warning,
-                title: "File could not be confirmed as a map",
-                message: warning.message,
+                title: "Map file not recognized",
+                subtitle: warning.filename,
+                message: "Choose another .img file.",
                 secondaryLabel: nil,
-                primaryLabel: "Choose another file",
+                primaryLabel: "Close",
                 isDestructive: false,
                 onConfirm: { mapEngine.dismissCustomMapImportWarning() }
             )
@@ -3557,9 +3540,8 @@ private struct CustomMapImportConfirmationSheet: View {
             role: .warning,
             title: "Import this map?",
             subtitle: safeFilename,
-            message: "Terento can verify that this is a Garmin map file, but cannot verify who created it or whether you trust its source.",
-            supportingMessage: "Imported map files are transferred directly from your Mac to your device. They are not sent to Terento servers.",
-            primaryLabel: "Continue import",
+            message: "Terento can't check who made this file. Import it only if you trust its source.",
+            primaryLabel: "Import",
             isDestructive: false,
             onCancel: onCancel,
             onConfirm: onContinue
@@ -3578,14 +3560,12 @@ private struct MapLifecycleConfirmationSheet: View {
 
     var body: some View {
         if isDestructive {
-            // Destructive: the title alone beside the icon (centred on it),
-            // then the map's provider, release and size as the one line under
-            // that row, aligned with the title. No Return shortcut on Remove.
+            // Destructive: the title names the map and stands alone (owner
+            // 2026-12-05: no size or other text). No Return shortcut on Remove.
             TerentoConfirmationDialog(
                 icon: "trash",
                 role: .error,
                 title: title,
-                detailsLine: subtitle,
                 message: message,
                 primaryLabel: actionTitle,
                 isDestructive: true,
@@ -3599,7 +3579,6 @@ private struct MapLifecycleConfirmationSheet: View {
                 title: title,
                 subtitle: subtitle,
                 message: message,
-                supportingMessage: "Terento will keep the current map until the new one is verified.",
                 primaryLabel: actionTitle,
                 isDestructive: false,
                 onCancel: onCancel,
@@ -3645,25 +3624,24 @@ private struct WatchReconnectWaitPanel: View {
     let watchWasBusy: Bool
     /// The known apps running when the watch was busy (nil: not checked).
     let conflictingApps: [InstallationFailureContext.ConflictingApp]?
-    let mapWasImported: Bool
     let isCheckingWatch: Bool
     let onCancel: () -> Void
 
+    /// One short step; the caption says that nothing was written and how
+    /// long Terento waits. Terento continues on its own once the device is back.
     private var message: String {
-        let map = mapWasImported ? "the map you imported" : "the map it already downloaded"
         if isCheckingWatch {
-            return "Your device is back. Terento is checking it again before it continues with \(map)."
+            return "Your device is back. Terento checks it, then continues."
         }
-        let next = "Terento then checks it again and continues with \(map)."
-        let steps = "Unplug your device, wait 5 seconds and plug it back in. " + next
-        guard watchWasBusy else { return "Terento could not reach your device before installing. " + steps }
+        let replug = "Unplug your device for 5 seconds, then plug it back in."
+        guard watchWasBusy else { return "Terento couldn't reach your device. " + replug }
         switch conflictingApps {
         case nil:
-            return "Your device may be in use by another app. Quit Garmin Express and similar apps. " + steps
+            return "Another app may be using your device. Quit Garmin Express. " + replug
         case let apps? where apps.isEmpty:
-            return "Your device is not responding. Unplug it, restart it and plug it back in. " + next
+            return "Your device is not responding. Unplug it, restart it, then plug it back in."
         case let apps?:
-            return UserFacingErrorMessage.conflictingAppsAdvice(apps.map(\.displayName)) + ". " + steps
+            return UserFacingErrorMessage.conflictingAppsAdvice(apps.map(\.displayName)) + ". " + replug
         }
     }
 
@@ -3744,49 +3722,46 @@ private struct InstallationFailureDialog: View {
     var helpTopic: TroubleshootingTopic? = nil
     var onSendSupportReport: (() -> Void)? = nil
 
-    private static let gitHubReportGuidance = "Report issue copies the full report and opens GitHub. If the form is not filled in, click its report field and press ⌘A, then ⌘V. Review before submitting."
-
-    private var reportGuidance: String {
-        onSendSupportReport == nil ? Self.gitHubReportGuidance
-            : Self.gitHubReportGuidance + " No GitHub account? Send the report to Terento instead."
-    }
+    /// How the GitHub form is filled in: a tooltip on Report issue, not body text.
+    static let gitHubReportHelp = "Copies the report and opens GitHub. If the form is empty, click its report field and paste (⌘V). Review before submitting."
 
     private var primaryAction: (label: String, action: () -> Void)? {
         if let onTryAgain { return ("Try again", onTryAgain) }
-        if let onManageMaps { return ("Go to Manage maps", onManageMaps) }
+        if let onManageMaps { return ("Manage maps", onManageMaps) }
         return nil
     }
 
+    /// At most one short grey line: what happened to the device, or the next
+    /// step for a map that may be left on it; a report save error if any.
     private var supportingMessage: String? {
-        [safetyMessage, onManageMaps == nil ? nil : InstallationFailure.leftoverMapFollowUp,
-         reportGuidance, reportError]
+        let deviceLine: String? = onManageMaps == nil ? safetyMessage : InstallationFailure.leftoverMapFollowUp
+        return [deviceLine, reportError]
             .compactMap { value in
                 let normalized = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 return normalized.isEmpty ? nil : normalized
             }
-            .joined(separator: "\n\n")
+            .joined(separator: " ")
             .nilIfEmpty
     }
 
     var body: some View {
+        // Two buttons at most: Close, and Try again or Manage maps when they
+        // apply. Reporting and Help are text links under the reason.
         TerentoConfirmationDialog(
             icon: "exclamationmark.circle",
             role: .error,
             title: "Installation stopped",
             subtitle: mapTitle ?? "",
-            message: "The map could not be installed.",
-            detailMessage: reason,
+            message: reason,
             supportingMessage: supportingMessage,
-            secondaryLabel: "Report issue",
-            secondaryAssetIcon: "GitHubMark",
-            secondaryUsesCancelShortcut: false,
-            tertiaryLabel: primaryAction == nil ? nil : "Back to device",
-            onTertiary: onBackToDevice,
-            primaryLabel: primaryAction?.label ?? "Back to device",
+            secondaryLabel: primaryAction == nil ? nil : "Close",
+            primaryLabel: primaryAction?.label ?? "Close",
             isDestructive: false,
-            onCancel: onReportIssue,
+            onCancel: onBackToDevice,
             onConfirm: primaryAction?.action ?? onBackToDevice,
             helpTopic: helpTopic,
+            onReportIssue: onReportIssue,
+            reportIssueHelp: Self.gitHubReportHelp,
             onSendSupportReport: onSendSupportReport
         )
         .accessibilityElement(children: .contain)
@@ -3859,18 +3834,10 @@ private struct TerentoConfirmationDialog: View {
     let role: TerentoDialogRole
     let title: String
     let subtitle: String
-    /// A line under the icon and title row, aligned with the title, in the
-    /// subtitle style (the Remove dialog's provider · release · size).
-    let detailsLine: String?
     let message: String
-    let detailMessage: String?
     let supportingMessage: String?
     /// nil leaves only the primary action (a result the user acknowledges).
     let secondaryLabel: String?
-    let secondaryAssetIcon: String?
-    let secondaryUsesCancelShortcut: Bool
-    let tertiaryLabel: String?
-    let onTertiary: () -> Void
     /// nil shows only the secondary action, for a dialog that only waits.
     let primaryLabel: String?
     let isDestructive: Bool
@@ -3878,9 +3845,12 @@ private struct TerentoConfirmationDialog: View {
     let onConfirm: () -> Void
     /// Extra content under the message, e.g. a sharing choice or a link.
     let accessory: AnyView?
-    /// Optional text links below the message: the matching guide section and
-    /// the Terento support report. Neither is a primary action.
+    /// Optional text links below the message: Report issue on GitHub, the
+    /// Terento support report and the matching guide section. None of them
+    /// is a button.
     var helpTopic: TroubleshootingTopic? = nil
+    var onReportIssue: (() -> Void)? = nil
+    var reportIssueHelp: String? = nil
     var onSendSupportReport: (() -> Void)? = nil
 
     init(
@@ -3889,39 +3859,31 @@ private struct TerentoConfirmationDialog: View {
         role: TerentoDialogRole,
         title: String,
         subtitle: String = "",
-        detailsLine: String? = nil,
         message: String,
-        detailMessage: String? = nil,
         supportingMessage: String? = nil,
         secondaryLabel: String? = "Cancel",
-        secondaryAssetIcon: String? = nil,
-        secondaryUsesCancelShortcut: Bool = true,
-        tertiaryLabel: String? = nil,
-        onTertiary: @escaping () -> Void = {},
         primaryLabel: String?,
         isDestructive: Bool,
         onCancel: @escaping () -> Void = {},
         onConfirm: @escaping () -> Void,
         accessory: AnyView? = nil,
         helpTopic: TroubleshootingTopic? = nil,
+        onReportIssue: (() -> Void)? = nil,
+        reportIssueHelp: String? = nil,
         onSendSupportReport: (() -> Void)? = nil
     ) {
         self.helpTopic = helpTopic
+        self.onReportIssue = onReportIssue
+        self.reportIssueHelp = reportIssueHelp
         self.onSendSupportReport = onSendSupportReport
         self.icon = icon
         self.iconIsAsset = iconIsAsset
         self.role = role
         self.title = title
         self.subtitle = subtitle
-        self.detailsLine = detailsLine
         self.message = message
-        self.detailMessage = detailMessage
         self.supportingMessage = supportingMessage
         self.secondaryLabel = secondaryLabel
-        self.secondaryAssetIcon = secondaryAssetIcon
-        self.secondaryUsesCancelShortcut = secondaryUsesCancelShortcut
-        self.tertiaryLabel = tertiaryLabel
-        self.onTertiary = onTertiary
         self.primaryLabel = primaryLabel
         self.isDestructive = isDestructive
         self.onCancel = onCancel
@@ -3929,83 +3891,82 @@ private struct TerentoConfirmationDialog: View {
         self.accessory = accessory
     }
 
+    private var hasLinks: Bool {
+        onReportIssue != nil || onSendSupportReport != nil || helpTopic != nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             TerentoDialogHeader(icon: icon, iconIsAsset: iconIsAsset, role: role, title: title, subtitle: subtitle)
 
             // Body text lines up with the title, not with the icon.
-            VStack(alignment: .leading, spacing: 0) {
-                if let detailsLine, !detailsLine.isEmpty {
-                    Text(detailsLine)
-                        .font(.terento(TerentoDialogMetrics.supportingRole, weight: .semibold))
-                        .foregroundStyle(TerentoColors.secondaryText)
-                        .lineLimit(2)
-                        .truncationMode(.middle)
-                }
-
-                if !message.isEmpty {
-                    Text(message)
-                        .font(.terento(TerentoDialogMetrics.bodyRole, weight: .regular))
-                        .foregroundStyle(TerentoColors.graphite)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, (detailsLine ?? "").isEmpty ? 0 : 10)
-                }
-
-                if let detailMessage, !detailMessage.isEmpty {
-                    Text(detailMessage)
-                        .font(.terento(TerentoDialogMetrics.bodyRole, weight: .semibold))
-                        .foregroundStyle(TerentoColors.error)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-                }
-
-                if let supportingMessage, !supportingMessage.isEmpty {
-                    Text(supportingMessage)
-                        .font(.terento(TerentoDialogMetrics.supportingRole, weight: .regular))
-                        .foregroundStyle(TerentoColors.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-                }
-
-                if let accessory {
-                    accessory.padding(.top, 14)
-                }
-
-                if helpTopic != nil || onSendSupportReport != nil {
-                    HStack(spacing: 18) {
-                        if let onSendSupportReport {
-                            Button(action: onSendSupportReport) {
-                                Label("Send report to Terento", systemImage: "paperplane")
-                            }
-                            .buttonStyle(.plain)
-                            .font(.terento(.meta, weight: .semibold))
-                            .foregroundStyle(TerentoColors.interactive)
-                            .accessibilityHint("Shows exactly what will be sent before anything is sent.")
-                        }
-                        if let helpTopic {
-                            TerentoHelpLink(topic: helpTopic)
-                        }
+            if !message.isEmpty || !(supportingMessage ?? "").isEmpty || accessory != nil || hasLinks {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !message.isEmpty {
+                        Text(message)
+                            .font(.terento(TerentoDialogMetrics.bodyRole, weight: .regular))
+                            .foregroundStyle(TerentoColors.graphite)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.top, 12)
+
+                    if let supportingMessage, !supportingMessage.isEmpty {
+                        Text(supportingMessage)
+                            .font(.terento(TerentoDialogMetrics.supportingRole, weight: .regular))
+                            .foregroundStyle(TerentoColors.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, message.isEmpty ? 0 : 8)
+                    }
+
+                    if let accessory {
+                        accessory.padding(.top, 14)
+                    }
+
+                    if hasLinks {
+                        HStack(spacing: 18) {
+                            if let onReportIssue {
+                                Button(action: onReportIssue) {
+                                    HStack(spacing: 6) {
+                                        Image("GitHubMark")
+                                            .renderingMode(.template)
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 13, height: 13)
+                                            .accessibilityHidden(true)
+                                        Text("Report issue")
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .help(reportIssueHelp ?? "")
+                                .accessibilityHint(reportIssueHelp ?? "")
+                            }
+                            if let onSendSupportReport {
+                                Button(action: onSendSupportReport) {
+                                    Label("Send report to Terento", systemImage: "paperplane")
+                                }
+                                .buttonStyle(.plain)
+                                .help("No GitHub account needed. You see exactly what is sent.")
+                                .accessibilityHint("Shows exactly what will be sent before anything is sent.")
+                            }
+                            if let helpTopic {
+                                TerentoHelpLink(topic: helpTopic)
+                            }
+                        }
+                        .font(.terento(.meta, weight: .semibold))
+                        .foregroundStyle(TerentoColors.interactive)
+                        .lineLimit(1)
+                        .padding(.top, message.isEmpty && (supportingMessage ?? "").isEmpty ? 0 : 12)
+                    }
                 }
+                .padding(.leading, TerentoDialogMetrics.iconCircle + TerentoDialogMetrics.iconTitleGap)
+                .padding(.top, 12)
             }
-            .padding(.leading, TerentoDialogMetrics.iconCircle + TerentoDialogMetrics.iconTitleGap)
-            .padding(.top, 12)
 
             HStack(spacing: TerentoDialogMetrics.buttonGap) {
                 Spacer(minLength: 0)
 
                 if let secondaryLabel {
-                    if secondaryUsesCancelShortcut {
-                        TerentoDialogButton(secondaryLabel, assetIcon: secondaryAssetIcon, action: onCancel)
-                            .keyboardShortcut(.cancelAction)
-                    } else {
-                        TerentoDialogButton(secondaryLabel, assetIcon: secondaryAssetIcon, action: onCancel)
-                    }
-                }
-
-                if let tertiaryLabel {
-                    TerentoDialogButton(tertiaryLabel, action: onTertiary)
+                    TerentoDialogButton(secondaryLabel, action: onCancel)
+                        .keyboardShortcut(.cancelAction)
                 }
 
                 if let primaryLabel {
