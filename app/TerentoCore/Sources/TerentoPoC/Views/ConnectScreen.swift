@@ -46,6 +46,7 @@ struct ConnectScreen: View {
     @State private var selectedInstallationPlan: InstallationPlan?
     @State private var importedMapsExpanded = false
     @State private var externalMapsExpanded = false
+    @State private var garminMapsExpanded = true
     @State private var expandedProviderMapGroups: Set<String> = []
     @State private var customMapImportExpanded = false
     @State private var customMapImportDidContinue = false
@@ -690,6 +691,7 @@ struct ConnectScreen: View {
         if section == .manageMaps {
             importedMapsExpanded = false
             externalMapsExpanded = false
+            garminMapsExpanded = true
             expandedProviderMapGroups.formUnion(mapEngine.availableMapProviders.map(\.id))
         }
 
@@ -1043,8 +1045,11 @@ struct ConnectScreen: View {
                     .accessibilityHidden(true)
             }
 
+            // A problem with a help box uses the smaller headline role, so a
+            // long cause ("Your device didn't get ready") stays on one or two
+            // lines above the box at every window size.
             Text(connectionStatusTitle)
-                .font(.terento(.pageTitle))
+                .font(.terento(showsConnectHelpBox ? .deviceName : .pageTitle))
                 .foregroundStyle(TerentoColors.graphite)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1337,6 +1342,7 @@ struct ConnectScreen: View {
             expandedProviderMapGroups.formUnion(inventory.providerGroups.map(\.id))
             importedMapsExpanded = true
             externalMapsExpanded = true
+            garminMapsExpanded = true
         }
     }
 
@@ -1638,10 +1644,17 @@ struct ConnectScreen: View {
                 }
 
                 if let garminSummary = visibleGarminSummary {
-                    // Read-only: one summary row at the bottom without a group
-                    // header (the row already says "Garmin maps"). It takes no
+                    // Read-only: one summary row at the bottom under its own
+                    // "Garmin" group header, so it never reads as part of the
+                    // provider group above it (owner 2026-12-05). It takes no
                     // actions and is not counted in "N maps".
-                    GarminMapsSummaryRow(summary: garminSummary)
+                    TerentoMapSection(
+                        title: "Garmin",
+                        count: garminSummary.fileCount,
+                        isExpanded: $garminMapsExpanded
+                    ) {
+                        GarminMapsSummaryRow(summary: garminSummary)
+                    }
                     .padding(
                         .top,
                         hasProviderMaps || !importedMaps.isEmpty || !externalMaps.isEmpty
@@ -4048,7 +4061,7 @@ private struct SidebarConnectionStatus: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 7) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Image(systemName: statusIcon)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(statusColor)
@@ -4121,7 +4134,8 @@ private enum ConnectionStatusPresentation {
         case .safeToDisconnect:
             return "Safe to disconnect"
         case .failed:
-            return "Couldn't connect to Garmin"
+            // Short enough for one sidebar line; the page names the cause.
+            return "Not connected"
         }
     }
 

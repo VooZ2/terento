@@ -79,15 +79,17 @@ struct UserFacingErrorMessageTests {
         expect(namedTimeout.finding == "MacDroid is running and may be using the device"
             && namedTimeout.steps.first?.text == "Quit MacDroid",
                "USB-present connection timeout names the detected app first")
-        expect(namedTimeout.steps.last?.text == "Unplug for 5 seconds, then reconnect or click Try again",
+        expect(namedTimeout.steps.last?.text == "Unplug it for 5 seconds, then connect it again",
                "USB-present timeout with a named app keeps the replug step")
         let plainTimeout = UserFacingErrorMessage.connectionTimeout(garminUSBPresent: true, detectedConflicts: [])
         expect(plainTimeout.title == "Your device didn't get ready"
-            && plainTimeout.reason == "The connection didn't become ready within 2 minutes."
-            && plainTimeout.finding == "Your Garmin is plugged in to this Mac"
-            && plainTimeout.steps.map(\.text).contains("Try another USB port or cable, plugged directly into the Mac")
-            && plainTimeout.steps.last?.text == "Unplug for 5 seconds, then reconnect or click Try again",
-               "USB-present timeout without conflicts gives concrete next steps and the replug step")
+            && plainTimeout.reason == "Your Garmin is plugged in but didn't respond within 2 minutes."
+            && plainTimeout.finding == "Try these steps"
+            && plainTimeout.steps.map(\.text) == ["Unlock the device",
+                                                  "Try another USB port or cable, plugged directly into the Mac",
+                                                  "Restart the device, then connect it again"]
+            && !plainTimeout.steps.contains { $0.text.contains("Try again") },
+               "USB-present timeout without conflicts gives three short steps; Try again is said only by the note and button")
         let absentTimeout = UserFacingErrorMessage.connectionTimeout(garminUSBPresent: false, detectedConflicts: ["MacDroid"])
         expect(absentTimeout.title == "Your device lost connection" && !absentTimeout.text.contains("MacDroid"),
                "a timeout after the device dropped off USB has its own title and no unrelated conflict")

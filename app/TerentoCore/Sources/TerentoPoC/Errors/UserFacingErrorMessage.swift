@@ -304,7 +304,9 @@ enum UserFacingErrorMessage {
     private static let reconnectStep = ConnectStep(systemImage: "arrow.triangle.2.circlepath",
                                                    text: "Unplug the device and connect it again, or click Try again")
     private static let replugAfterWaitStep = ConnectStep(systemImage: "arrow.triangle.2.circlepath",
-                                                         text: "Unplug for 5 seconds, then reconnect or click Try again")
+                                                         text: "Unplug it for 5 seconds, then connect it again")
+    private static let restartAndReconnectStep = ConnectStep(systemImage: "arrow.clockwise",
+                                                             text: "Restart the device, then connect it again")
     private static let connectAgainStep = ConnectStep(systemImage: "arrow.triangle.2.circlepath",
                                                       text: "Connect the device again, or click Try again")
 
@@ -384,14 +386,16 @@ enum UserFacingErrorMessage {
         return ConnectIssueMessage(
             outcome: .timeoutUSBPresent,
             title: "Your device didn't get ready",
-            reason: "The connection didn't become ready within 2 minutes.",
+            // The subtitle says what Terento saw; the box heading introduces
+            // the steps, and Try again is said once, in the note and button.
+            reason: "Your Garmin is plugged in but didn't respond within 2 minutes.",
             finding: named
                 ? "\(joinedNames(detectedConflicts)) \(detectedConflicts.count == 1 ? "is" : "are") running and may be using the device"
-                : "Your Garmin is plugged in to this Mac",
+                : "Try these steps",
             steps: named
                 ? [ConnectStep(systemImage: "xmark.app", text: "Quit \(joinedNames(detectedConflicts))"),
                    unlockStep, replugAfterWaitStep]
-                : [unlockStep, otherPortStep, restartStep, replugAfterWaitStep],
+                : [unlockStep, otherPortStep, restartAndReconnectStep],
             note: retryNote
         )
     }

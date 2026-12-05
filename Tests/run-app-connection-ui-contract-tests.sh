@@ -41,12 +41,14 @@ assert_contains 'return "This may take up to 2 minutes. Terento tells you if som
 assert_contains "return \"We couldn't connect to your Garmin. Reconnect it and try again.\"" "$connect_screen"
 assert_contains 'return message' "$connect_screen"
 assert_absent 'return "Garmin not found"' "$connect_screen"
-# A final failure names its cause; the generic title remains the fallback and
-# the sidebar label.
-if [[ "$(rg -Fxc "            return \"Couldn't connect to Garmin\"" "$connect_screen")" -ne 2 ]]; then
-    print -u2 "FAIL: failed connection title must stay the fallback and the sidebar label"
+# A final failure names its cause; the generic title remains the fallback.
+# The sidebar says "Not connected" on one line (owner 2026-12-05).
+if [[ "$(rg -Fxc "            return \"Couldn't connect to Garmin\"" "$connect_screen")" -ne 1 ]]; then
+    print -u2 "FAIL: failed connection title must stay the fallback"
     exit 1
 fi
+assert_contains 'return "Not connected"' "$connect_screen"
+assert_contains '.font(.terento(showsConnectHelpBox ? .deviceName : .pageTitle))' "$connect_screen"
 assert_contains 'if let failure = deviceEngine.connectFailure {' "$connect_screen"
 assert_contains 'return failure.title' "$connect_screen"
 assert_contains 'return failure.reason' "$connect_screen"
