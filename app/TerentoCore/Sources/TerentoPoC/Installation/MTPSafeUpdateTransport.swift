@@ -11,15 +11,20 @@ struct MTPSafeUpdateTransport: SafeUpdateTransport, Sendable {
     private let mapTransport: MTPMapInstallationTransport
     private let operationProfile: DeviceMapOperationProfile
     private let bbbikeMetadata: BBBikeMapMetadata?
+    /// Catalog region of a Lucky Maps main map being updated. Lucky headers
+    /// never name the provider, so they are read only against this region.
+    private let luckyMapsRegionId: String?
 
     init(
         operationProfile: DeviceMapOperationProfile,
         operationGate: MTPOperationGate = .shared,
         lifecycleLease: MTPOperationLease? = nil,
-        bbbikeMetadata: BBBikeMapMetadata? = nil
+        bbbikeMetadata: BBBikeMapMetadata? = nil,
+        luckyMapsRegionId: String? = nil
     ) {
         self.operationProfile = operationProfile
         self.bbbikeMetadata = bbbikeMetadata
+        self.luckyMapsRegionId = luckyMapsRegionId
         self.operationGate = operationGate
         self.lifecycleLease = lifecycleLease
         self.deviceReader = MTPTransport(
@@ -375,6 +380,10 @@ struct MTPSafeUpdateTransport: SafeUpdateTransport, Sendable {
     }
 
     private func contextualMetadata(_ prefix: [UInt8], filename: String) -> GarminIMGMetadata? {
+        if let luckyMapsRegionId {
+            // Update replaces the main map only; its header title must be the region.
+            return LuckyMapsIMGMetadata.metadata(prefix, regionId: luckyMapsRegionId, kind: .main)
+        }
         guard let context = bbbikeMetadata, let version = BBBikeIMGMetadata.version(prefix),
               TerentoManagedFilenameGenerator().matchesIdentity(filename, providerId: "bbbike",
                   regionId: context.canonicalRegion, version: version) else { return nil }

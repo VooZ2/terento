@@ -27,6 +27,8 @@ final class ResumableServerProtocol: URLProtocol {
         var rangeBehaviour: RangeBehaviour = .honour
         /// Redirect every range request to this host.
         var redirectRangeRequestsTo: String? = nil
+        /// Answer a request without Range for this URL with a 302 to the mapped URL.
+        var redirects: [String: String] = [:]
     }
 
     enum RangeBehaviour { case honour, ignore, wrongStart, notSatisfiable }
@@ -58,6 +60,14 @@ final class ResumableServerProtocol: URLProtocol {
             return (Self.scenario, next)
         }
         let url = request.url!
+        if range == nil, let location = scenario.redirects[url.absoluteString], let next = URL(string: location) {
+            let redirect = HTTPURLResponse(url: url, statusCode: 302, httpVersion: "HTTP/1.1",
+                                           headerFields: ["Location": location, "Content-Length": "0"])!
+            var nextRequest = request
+            nextRequest.url = next
+            client?.urlProtocol(self, wasRedirectedTo: nextRequest, redirectResponse: redirect)
+            return
+        }
         if range != nil, let host = scenario.redirectRangeRequestsTo, url.host != host {
             var components = URLComponents(url: url, resolvingAgainstBaseURL: false)!
             components.host = host
@@ -145,6 +155,7 @@ struct DownloadResumeTests {
         await testIgnoredRangeRestartsFromZero()
         await testRejectedPartialResponseRestartsCleanly()
         await testRedirectToAnotherHostNeverResumes()
+        await testLuckyMapsFollowsOneRedirectToTheSameFile()
         await testIneligibleResponsesKeepNothing()
         await testWeakETagAndLastModified()
         await testDroppedConnectionResumesAutomatically()
@@ -267,6 +278,55 @@ struct DownloadResumeTests {
         let requests = ResumableServerProtocol.requests
         expect(data == body && requests.last?.range == nil && requests.last?.url.host == "resume.example",
             "a range request redirected to another host is not resumed; the download restarts at the source")
+    }
+
+    /// Lucky Maps answers a full GET with one 302 to the same file in another
+    /// folder (live since 2026-12-05). Only that redirect is followed.
+    static func testLuckyMapsFollowsOneRedirectToTheSameFile() async {
+        let root = "https://luckymaps.ch/assets/maps/"
+        let versioned = root + "terento/v1/2026-11/andorra.img"
+        func luckyAttempt(_ redirects: [String: String]) async -> (Result<Data, Error>, [URL]) {
+            ResumableServerProtocol.configure(.init(body: body, redirects: redirects))
+            let client = FoundationMapPackageDownloadClient(
+                sourcePolicyRegistry: .bundled,
+                sessionConfiguration: {
+                    let configuration = URLSessionConfiguration.ephemeral
+                    configuration.protocolClasses = [ResumableServerProtocol.self]
+                    return configuration
+                },
+                resumeStore: MapDownloadResumeStore(),
+                automaticRetryDelays: [])
+            let lucky = MapPackage(id: "luckymaps-andorra", providerId: "luckymaps", regionId: "ANDORRA",
+                                   name: "Andorra", version: MapVersion(year: 2026, month: 10, day: 3)!,
+                                   sizeBytes: UInt64(body.count), sourceURL: URL(string: versioned)!,
+                                   releaseDate: "2026-10-03", identifier: "andorra")
+            do {
+                let response = try await client.download(package: lucky, onProgress: nil)
+                defer { try? FileManager.default.removeItem(at: response.temporaryFileURL) }
+                return (.success(try Data(contentsOf: response.temporaryFileURL)), ResumableServerProtocol.requests.map(\.url))
+            } catch {
+                return (.failure(error), ResumableServerProtocol.requests.map(\.url))
+            }
+        }
+        let (same, urls) = await luckyAttempt([versioned: root + "2026-11/andorra.img"])
+        if case .success(let data) = same {
+            expect(data == body && urls.map(\.absoluteString) == [versioned, root + "2026-11/andorra.img"],
+                "Lucky Maps follows one redirect to the same file name on luckymaps.ch")
+        } else {
+            fail("Lucky Maps same-file redirect")
+        }
+        let rejected: [(String, [String: String])] = [
+            ("another file", [versioned: root + "2026-11/lithuania.img"]),
+            ("a second redirect", [versioned: root + "2026-11/andorra.img",
+                                   root + "2026-11/andorra.img": root + "2026-10/andorra.img"]),
+            ("another host", [versioned: "https://mirror.example/assets/maps/2026-11/andorra.img"]),
+            ("an unreviewed path", [versioned: "https://luckymaps.ch/files/andorra.img"]),
+            ("plain HTTP", [versioned: "http://luckymaps.ch/assets/maps/2026-11/andorra.img"])
+        ]
+        for (name, redirects) in rejected {
+            let (result, _) = await luckyAttempt(redirects)
+            if case .success = result { fail("Lucky Maps redirect to \(name) is refused") }
+        }
     }
 
     static func testIneligibleResponsesKeepNothing() async {

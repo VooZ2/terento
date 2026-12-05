@@ -21,6 +21,8 @@ enum TerentoPageLayout: Sendable {
     /// up with the title uses this inset.
     static let sectionHeaderTitleInset: CGFloat = sectionHeaderChevronWidth + sectionHeaderItemSpacing
     static let footerMinHeight: CGFloat = 50
+    /// Height of the fade at the bottom edge of a scrolled page list.
+    static let listBottomFade: CGFloat = 24
     static let footerBottomPadding: CGFloat = 42
 }
 

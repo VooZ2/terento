@@ -41,12 +41,14 @@ assert_contains 'return "This may take up to 2 minutes. Terento tells you if som
 assert_contains "return \"We couldn't connect to your Garmin. Reconnect it and try again.\"" "$connect_screen"
 assert_contains 'return message' "$connect_screen"
 assert_absent 'return "Garmin not found"' "$connect_screen"
-# A final failure names its cause; the generic title remains the fallback and
-# the sidebar label.
-if [[ "$(rg -Fxc "            return \"Couldn't connect to Garmin\"" "$connect_screen")" -ne 2 ]]; then
-    print -u2 "FAIL: failed connection title must stay the fallback and the sidebar label"
+# A final failure names its cause; the generic title remains the fallback.
+# The sidebar says "Not connected" on one line (owner 2026-12-05).
+if [[ "$(rg -Fxc "            return \"Couldn't connect to Garmin\"" "$connect_screen")" -ne 1 ]]; then
+    print -u2 "FAIL: failed connection title must stay the fallback"
     exit 1
 fi
+assert_contains 'return "Not connected"' "$connect_screen"
+assert_contains '.font(.terento(showsConnectHelpBox ? .deviceName : .pageTitle))' "$connect_screen"
 assert_contains 'if let failure = deviceEngine.connectFailure {' "$connect_screen"
 assert_contains 'return failure.title' "$connect_screen"
 assert_contains 'return failure.reason' "$connect_screen"
@@ -56,6 +58,11 @@ assert_contains 'connectFailure = failure' "$device_engine"
 # finding, icon steps, the guide link and a note. There is no second list.
 assert_contains 'connectHelpBox(heading: issue.finding, steps: issue.steps, note: issue.note)' "$connect_screen"
 assert_contains 'troubleshootingRow(step.text, icon: step.systemImage)' "$connect_screen"
+# First-connection checklist: one block centred under the status, rows left-aligned,
+# every icon drawn into the same box (owner 2026-12-05).
+assert_contains 'troubleshootingRow("Use a USB data cable, not a charge-only cable", icon: "cable.connector", fillsWidth: false)' "$connect_screen"
+assert_contains '.frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .leading)' "$connect_screen"
+assert_contains '.frame(width: 15, height: 15)' "$connect_screen"
 assert_contains '.background(TerentoColors.helpSurface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))' "$connect_screen"
 assert_contains 'return ("exclamationmark.circle", TerentoColors.warning)' "$connect_screen"
 assert_contains 'return ("exclamationmark.triangle", TerentoColors.error)' "$connect_screen"
@@ -76,6 +83,32 @@ sidebar_status="$(awk '
 ' "$connect_screen")"
 if [[ "$sidebar_status" == *'Circle()'* ]]; then
     print -u2 "FAIL: sidebar status still relies on a colour dot"
+    exit 1
+fi
+# Owner 2026-12-05: the status row uses the section rows' icon column and gap,
+# its icon is centred on the text's cap height and the row height never changes.
+for needle in 'HStack(alignment: .firstTextBaseline, spacing: 13)' '.frame(width: 14, height: 14)' \
+    '.frame(width: 24)' '.alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }' \
+    '.frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)'; do
+    if [[ "$sidebar_status" != *"$needle"* ]]; then
+        print -u2 "FAIL: sidebar status row alignment: $needle"
+        exit 1
+    fi
+done
+# Owner 2026-12-05: the status text never truncates ("Conne…" next to Eject).
+# It keeps its full width and the spacer gives way; Eject is 22 pt wide and the
+# row has no trailing inset (127 pt for text, 99 pt next to Eject; widest
+# label "Safe to disconnect" is 124 pt in Inter 14 and never shows Eject).
+for needle in '.fixedSize(horizontal: true, vertical: false)' '.layoutPriority(1)' \
+    'Spacer(minLength: 6)' '.frame(width: 22, height: 28)'; do
+    if [[ "$sidebar_status" != *"$needle"* ]]; then
+        print -u2 "FAIL: sidebar status text can be truncated: $needle"
+        exit 1
+    fi
+done
+status_call="$(awk '/            SidebarConnectionStatus\(/,/\.padding\(\.bottom, 24\)/' "$connect_screen")"
+if [[ "$status_call" != *'.padding(.leading, 14)'* || "$status_call" == *'.padding(.horizontal, 14)'* ]]; then
+    print -u2 "FAIL: sidebar status row has a trailing inset that takes the label's width"
     exit 1
 fi
 assert_contains '.accessibilityLabel("\(connectionStatusTitle) \(connectionStatusDescription)")' "$connect_screen"

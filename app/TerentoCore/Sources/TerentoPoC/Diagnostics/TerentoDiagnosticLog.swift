@@ -152,7 +152,7 @@ enum TerentoDiagnosticLog {
         fileURL.deletingLastPathComponent().appendingPathComponent("failure-report.md")
     }
 
-    /// The structured fields of the same report, for "Send report to Terento".
+    /// The structured fields of the same report, for "Send report".
     static var failureSupportReportURL: URL {
         fileURL.deletingLastPathComponent().appendingPathComponent("failure-report.json")
     }

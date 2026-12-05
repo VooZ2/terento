@@ -789,7 +789,8 @@ struct MapInstallationCoordinator: Sendable {
 
             let metadataResult = verifyMetadata(
                 at: artifact.localIMGURL,
-                expectedPackage: request.selectedMap
+                expectedPackage: request.selectedMap,
+                artifactKind: artifact.artifactKind
             )
             if let metadataFailure = metadataResult.failure {
                 return failureResult(
@@ -1410,7 +1411,8 @@ struct MapInstallationCoordinator: Sendable {
 
     private func verifyMetadata(
         at url: URL,
-        expectedPackage: MapPackage
+        expectedPackage: MapPackage,
+        artifactKind: MapArtifactKind
     ) -> MetadataResult {
         do {
             let prefix = try MapPackageFormat.readPrefix(
@@ -1420,7 +1422,13 @@ struct MapInstallationCoordinator: Sendable {
             let bbbikeMetadata = BBBikeMapMetadata(package: expectedPackage).flatMap {
                 BBBikeIMGMetadata.metadata(prefix, context: $0, version: expectedPackage.version)
             }
-            guard let metadata = bbbikeMetadata ?? GarminIMGMetadataParser().parse(
+            // A Lucky Maps header never names its provider: it is read against
+            // the catalog region and the artifact kind, as source validation does.
+            let luckyMapsMetadata = expectedPackage.sourceKind != .custom
+                && MapIdentity.normalizeProvider(expectedPackage.providerId) == "luckymaps"
+                ? LuckyMapsIMGMetadata.metadata(prefix, regionId: expectedPackage.canonicalRegionId, kind: artifactKind)
+                : nil
+            guard let metadata = bbbikeMetadata ?? luckyMapsMetadata ?? GarminIMGMetadataParser().parse(
                 prefix,
                 filename: url.lastPathComponent
             ) else {
@@ -1472,10 +1480,13 @@ struct MapInstallationCoordinator: Sendable {
                 )
             }
 
-            let warning = metadata.version == nil
+            // Contour add-ons carry no package release in their header
+            // (MapSourceValidator applies the same rule).
+            let isLuckyContours = luckyMapsMetadata != nil && artifactKind == .contours
+            let warning = metadata.version == nil && !isLuckyContours
                 ? "The verified IMG identity is correct, but its release version could not be parsed again."
                 : nil
-            if let version = metadata.version, version != expectedPackage.version {
+            if !isLuckyContours, let version = metadata.version, version != expectedPackage.version {
                 return MetadataResult(
                     provider: metadata.provider,
                     region: metadata.region,

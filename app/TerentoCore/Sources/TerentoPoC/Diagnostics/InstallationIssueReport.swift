@@ -5,7 +5,7 @@ struct InstallationIssueDraft: Equatable, Sendable {
     let title: String
     let body: String
     let url: URL
-    /// The same report as structured fields for "Send report to Terento".
+    /// The same report as structured fields for "Send report".
     var supportReport: SavedSupportReport? = nil
 }
 
@@ -210,7 +210,7 @@ enum InstallationIssueReport {
     /// "Couldn't read your maps": the map scan of a connected watch failed.
     /// Nothing was written. The report names the watch, the read that failed
     /// and the detection class the caller passes as `errorCategory`, so
-    /// "Send report to Terento" from the Help menu is not empty.
+    /// "Send report" from the Help menu is not empty.
     static func mapScanFailure(
         identity: DeviceIdentity?,
         error: Error,
@@ -320,6 +320,7 @@ enum InstallationIssueReport {
             ("Component", context.componentKind?.rawValue),
             ("Write failure step", context.writeFailureStep?.rawValue),
             ("PTP response code", context.ptpResponseCode.map { String(format: "0x%04X", UInt32($0)) }),
+            ("Conflicting apps", context.conflictingApps.map { $0.isEmpty ? "none running" : $0.map(\.rawValue).joined(separator: ", ") }),
             ("Protection boundary", protection?.protectionBoundary.rawValue),
             ("Protection reason", protection?.protectionReason.rawValue),
             ("Comparison version", protection?.stableIdentityComparisonVersion.flatMap { (1...2).contains($0) ? String($0) : nil }),

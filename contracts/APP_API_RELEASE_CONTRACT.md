@@ -711,7 +711,7 @@ the API that accepts schema version 1 before any client build emits them.
 Support reports (`POST /support/reports`, migration 071,
 [`SUPPORT_REPORT_CONTRACT.md`](SUPPORT_REPORT_CONTRACT.md)) likewise require the
 API and its migration to be deployed and verified before an app build shows
-"Send report to Terento"; until then a client must keep the report locally and
+"Send report"; until then a client must keep the report locally and
 only offer the GitHub option.
 
 For build31, `INSTALL_FAILED_UNKNOWN` is the additive compatibility-event code;

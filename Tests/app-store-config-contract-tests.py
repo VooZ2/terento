@@ -497,7 +497,7 @@ class AppStoreConfigurationContract(unittest.TestCase):
         self.assertEqual(help_items(APP_STORE_ONLY), common_head + [
             "Rate on App Store", "Divider()", "Report an Issue", "Star on GitHub"])
         self.assertEqual(help_items(DMG_ONLY), common_head + [
-            "Divider()", "Report an Issue", "Send Report to Terento…", "Star on GitHub"])
+            "Divider()", "Report an Issue", "Send Report…", "Star on GitHub"])
         app_store = active_source(source, APP_STORE_ONLY)
         self.assertIn("openExternalURL(TerentoAppLinks.appStoreReview)", app_store)
         for defined in (APP_STORE_ONLY, DMG_ONLY):

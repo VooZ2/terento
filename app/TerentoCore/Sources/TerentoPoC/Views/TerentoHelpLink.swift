@@ -12,11 +12,19 @@ struct TerentoHelpLink: View {
     /// Aligns the icon to a list's icon column (fixed width, 10 pt spacing),
     /// as in the Connect help box; `nil` keeps the compact label.
     var iconColumnWidth: CGFloat? = nil
+    /// Dialog link rows: the icon is drawn at this size with the same gap as
+    /// the row's other links (`TerentoInlineLinkLabel`).
+    var inlineIconSize: CGFloat? = nil
 
     var body: some View {
         Link(destination: topic.url) {
-            Label(title, systemImage: "questionmark.circle")
-                .labelStyle(HelpLinkLabelStyle(iconColumnWidth: iconColumnWidth))
+            if let inlineIconSize {
+                TerentoInlineLinkLabel(icon: Image(systemName: "questionmark.circle"), title: title,
+                                       iconSize: inlineIconSize)
+            } else {
+                Label(title, systemImage: "questionmark.circle")
+                    .labelStyle(HelpLinkLabelStyle(iconColumnWidth: iconColumnWidth))
+            }
         }
         .buttonStyle(.plain)
         .font(.terento(role, weight: .semibold))
@@ -24,6 +32,26 @@ struct TerentoHelpLink: View {
         .help("Open the Terento troubleshooting guide")
         .accessibilityLabel(title)
         .accessibilityHint("Opens the Terento troubleshooting guide in your browser.")
+    }
+}
+
+/// One text link of a dialog's link row: every icon the same size, the same
+/// 6 pt gap to its text, icon centred on the text line.
+struct TerentoInlineLinkLabel: View {
+    let icon: Image
+    let title: String
+    let iconSize: CGFloat
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 6) {
+            icon
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSize, height: iconSize)
+                .accessibilityHidden(true)
+            Text(title)
+        }
     }
 }
 

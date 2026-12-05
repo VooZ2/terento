@@ -26,6 +26,8 @@ struct InstallationRetryTests {
         testWatchReconnectDecision()
         try await testRetainedDownloadSurvivesDisconnect()
         try await testDisconnectBeforeWriteKeepsDownloads()
+        try await testCustomImportWaitsForSameWatch()
+        testWatchReconnectWaitCopyFacts()
         testActivityPolicy()
         print("PASS: installation retry and keep-awake behavior")
     }
@@ -455,6 +457,91 @@ struct InstallationRetryTests {
               && !FileManager.default.fileExists(atPath: spain.workspaceRootURL!.path),
               "when the Mac is short of space, kept downloads of other maps are freed first")
         engine.purgeRetainedArtifacts()
+    }
+
+    /// 1.3.1: a custom map stopped before any write by a busy or missing
+    /// watch keeps its import through the unplug the wait asks for, and gets
+    /// it back only for the same watch after its maps were read again.
+    @MainActor static func testCustomImportWaitsForSameWatch() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("terento-custom-wait-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        var bytes = Array(repeating: UInt8(0), count: 8192)
+        for (offset, byte) in Array("DSKIMG".utf8).enumerated() { bytes[0x10 + offset] = byte }
+        for (offset, byte) in Array("GARMIN".utf8).enumerated() { bytes[0x41 + offset] = byte }
+        for (offset, byte) in Array("USER MAP".utf8).enumerated() { bytes[0x49 + offset] = byte }
+        let source = root.appendingPathComponent("own.img")
+        try Data(bytes).write(to: source)
+        let acquirer = CustomMapSourceAcquirer {
+            try MapAcquisitionWorkspace(rootURL: root.appendingPathComponent(UUID().uuidString))
+        }
+        func engine() -> MapEngine {
+            MapEngine(operationGate: MTPOperationGate(),
+                installationAuthorizationClient: InstallationAuthorizationClient(dataLoader: { _ in throw URLError(.cancelled) }))
+        }
+        check(MapEngine.heldCustomMapImportLifetime > WatchReconnectWait.timeout, "the kept import outlives the whole wait")
+
+        let candidate = try acquirer.prepare(fileURL: source)
+        let waiting = engine()
+        waiting.holdCustomMapImportForTesting(candidate, watchKey: "watch-a")
+        check(waiting.holdsCustomMapImport(for: [candidate.package.id], watchKey: "watch-a"),
+              "a custom map stopped before any write can wait for its watch")
+        check(!waiting.holdsCustomMapImport(for: [candidate.package.id], watchKey: "watch-b")
+              && !waiting.holdsCustomMapImport(for: ["another-map"], watchKey: "watch-a"),
+              "the kept import belongs to one watch and one map")
+        waiting.resetForDisconnectedDevice(presence: .absent)
+        try await Task.sleep(for: .milliseconds(100))
+        check(FileManager.default.fileExists(atPath: candidate.artifact.localIMGURL.path)
+              && waiting.retainedWorkspaceRoots.contains(candidate.workspaceRootURL),
+              "the unplug the wait asks for keeps the imported file")
+        check(waiting.customMapImportCandidate == nil, "while waiting, the page has no import of its own")
+        check(!waiting.restoreHeldCustomMapImport(forWatchKey: "watch-b")
+              && !FileManager.default.fileExists(atPath: candidate.workspaceRootURL.path),
+              "another watch never gets the import; it is removed")
+
+        let again = try acquirer.prepare(fileURL: source)
+        let resumed = engine()
+        resumed.holdCustomMapImportForTesting(again, watchKey: "watch-a")
+        resumed.resetForDisconnectedDevice(presence: .absent)
+        check(!resumed.holdsCustomMapImport(for: [again.package.id], watchKey: "watch-b"), "a different watch is never matched")
+        resumed.setScannedInventoryForTesting()
+        check(resumed.restoreHeldCustomMapImport(forWatchKey: "watch-a")
+              && resumed.customMapImportCandidate == again
+              && resumed.customMapImportReadyForInstallation
+              && resumed.result?.comparisons.contains(where: { $0.catalogMap.id == again.package.id }) == true,
+              "the same watch, read again, gets its confirmed import back as the selected map")
+        check(!resumed.holdsCustomMapImport(for: [again.package.id], watchKey: "watch-a")
+              && FileManager.default.fileExists(atPath: again.artifact.localIMGURL.path),
+              "the import is the page's own again, not a kept copy")
+        resumed.releaseHeldCustomMapImport()
+        check(FileManager.default.fileExists(atPath: again.artifact.localIMGURL.path),
+              "ending the wait never removes the page's own import")
+
+        let ended = try acquirer.prepare(fileURL: source)
+        let cancelled = engine()
+        cancelled.holdCustomMapImportForTesting(ended, watchKey: "watch-a")
+        cancelled.resetForDisconnectedDevice(presence: .absent)
+        cancelled.releaseHeldCustomMapImport()
+        check(!FileManager.default.fileExists(atPath: ended.workspaceRootURL.path)
+              && !cancelled.holdsCustomMapImport(for: [ended.package.id], watchKey: "watch-a"),
+              "a wait that ends without continuing removes the kept import")
+    }
+
+    /// The wait and the failure name what was running when the watch was busy.
+    static func testWatchReconnectWaitCopyFacts() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let plain = WatchReconnectWait(watchKey: "watch-a", selectedMapIDs: ["m"], selectedOptionalArtifactIDs: [:],
+            mapTitle: nil, failureReason: "busy", watchWasBusy: true, now: start)
+        check(plain.conflictingApps == nil && !plain.mapWasImported, "a wait without facts keeps the earlier behaviour")
+        let imported = WatchReconnectWait(watchKey: "watch-a", selectedMapIDs: ["m"], selectedOptionalArtifactIDs: [:],
+            mapTitle: nil, failureReason: "busy", watchWasBusy: true, conflictingApps: [.garminExpressService],
+            mapWasImported: true, now: start)
+        check(imported.conflictingApps == [.garminExpressService] && imported.mapWasImported,
+              "a wait keeps the running apps and whether the map was imported")
+        check(MTPConnectionConflictDiagnostics.knownCodes == InstallationFailureContext.ConflictingApp.allCases.map(\.rawValue),
+              "every recognised app has exactly one closed failure-context code")
+        check(InstallationFailureContext.ConflictingApp.garminExpressService.displayName == "Garmin Express",
+              "the Garmin Express service is named as the app the person can quit")
     }
 
     static func testActivityPolicy() {
