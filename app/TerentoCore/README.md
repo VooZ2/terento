@@ -127,12 +127,7 @@ snapshot every 2 s, at most 6 times, as detection does, and counts the retries i
 the failure context. Every map and contour of an installation rereads the watch
 before its own write, and each of those reads has its own 6 retries, so a watch
 still busy after an earlier map's write does not stop the rest; cancelling ends
-the wait. From 1.3.1 a busy answer that took 10 s or more is not retried: the
-open waited out a watch that did not answer (up to 60 s per open), so the
-retries would hold "Preparing" for minutes. It is reported at once with the
-retries so far. After a busy or stopped watch fails the batch header read of a
-map scan, the scan no longer reads headers file by file (one new session and
-full walk per file). If the session is still busy, apps newer than 1.3.0 record which
+the wait. If the session is still busy, apps newer than 1.3.0 record which
 known apps that can hold a Garmin were running at that moment (the closed
 `conflictingApps` codes of the failure context, `[]` when none; never a name or
 path) and the advice follows that fact: a running app is named ("Garmin Express
@@ -574,9 +569,19 @@ next read open another session to the same watch, and a stalled map-scope walk
 does not fall back to the full walk. Opening a session, writes, deletes and the
 sampled read-back keep libmtp's timeout.
 
-After a stall, the connect read and the map scan repeat the read once in a new
+After such a stall (`TERENTO_MTP_READ_STALLED`), the connect read and the map
+scan repeat the read once in a new
 helper and USB session, after a 2-second wait (owner decision 2026-11-22,
-`StalledReadRepeat`; one repeat per connect read and per scan). Only if that
+`StalledReadRepeat`; one repeat per connect read and per scan). A helper that
+reached its own bound is not repeated (2026-12-05): inside a session the
+20-second limit ends a silent read first, so the bound is reached only while
+the session is opened, and a second helper would wait the same bound again.
+The install-path reads, which run in the app process, follow the same idea
+without repeating anything: a session open that failed only after 10 seconds
+or longer is reported instead of retried as a busy watch
+(`MapEngine.readInitialSnapshot`), and after a stalled or slow-to-open header
+read the remaining file-by-file header reads fail at once
+(`UnresponsiveWatchReadGuard`). Only if that
 fails too does the user see the existing "stopped responding" message, and the
 first stall is what is reported even when the repeat could not open the watch
 (busy). Opening the repeat's session is the ordinary native open, which may
@@ -584,11 +589,6 @@ reset the USB link on models other than USB product `51b8`. Writes, deletes,
 Remove's checks, the install-path reads and the read-back are never repeated by
 this rule. In the 2026-11-22 incident a replug did not recover the watch and
 only a watch restart did, so the repeat is not expected to fix every stall.
-From 1.3.1 only `TERENTO_MTP_READ_STALLED` (a transfer that timed out in an
-open session) is repeated. A read that reached the helper's own bound is not:
-the 20-second transfer limit starts only after OpenSession, so that read's
-session never answered and a repeat would wait out the whole bound again
-(about 3 minutes of "Reading your maps" instead of 90 seconds).
 
 Each connect and Manage maps read step is logged with its time in log.txt
 ("MAP READ ...") and finishing.log (`map_read_step`, `wall=` epoch seconds):

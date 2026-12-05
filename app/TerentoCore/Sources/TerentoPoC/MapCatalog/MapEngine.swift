@@ -2517,7 +2517,7 @@ final class MapEngine: ObservableObject {
                             let inventory = try Self.readAtInstallationBoundary(.initialInventory,
                                 lastSuccessfulBoundary: .initialSnapshot, componentKind: component) {
                               try MapInventoryEngine(
-                                reader: lifecycleReader,
+                                reader: UnresponsiveWatchReadGuard(reader: lifecycleReader),
                                 catalog: catalog,
                                 ownershipRecords: Self.loadOwnershipRecords(
                                     forDeviceKeys: Self.manifestDeviceKeys(for: [sessionIdentity, identity]),
@@ -2772,32 +2772,33 @@ final class MapEngine: ObservableObject {
     /// still busy after the last retry, is reported as before with the
     /// retries counted.
     ///
-    /// A -5 that took `slowBusySnapshotAttempt` or longer is not a session
-    /// held for a moment: opening it waited out a watch that did not answer
-    /// (each open can take up to 60 s), so six more attempts would hold
-    /// "Preparing" for minutes. It is reported at once with the retries so
-    /// far, and the busy message tells the person to unplug and restart.
+    /// A busy watch refuses the session at once. A failed open that took
+    /// `busySnapshotSlowAttemptLimit` or longer means the watch did not answer
+    /// at all (libmtp waits up to 60 s per request while it opens a session),
+    /// so it is reported with the retries so far instead of being repeated:
+    /// seven such opens would keep "Preparing" for about seven minutes.
     nonisolated static let busySnapshotRetryLimit: UInt8 = 6
     nonisolated static let busySnapshotRetryInterval: Duration = .seconds(2)
-    nonisolated static let slowBusySnapshotAttempt: Duration = .seconds(10)
+    nonisolated static let busySnapshotSlowAttemptLimit: Duration = .seconds(10)
 
     nonisolated static func readInitialSnapshot<T>(
         componentKind: InstallationFailureContext.ComponentKind?,
         retryLimit: UInt8 = busySnapshotRetryLimit,
-        wait: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        slowAttemptLimit: Duration = busySnapshotSlowAttemptLimit,
         now: () -> ContinuousClock.Instant = { ContinuousClock.now },
+        wait: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         read: () throws -> T
     ) async throws -> T {
         var retries: UInt8 = 0
         while true {
-            let attemptStarted = now()
+            let attemptStartedAt = now()
             do {
                 return try readAtInstallationBoundary(.initialSnapshot, componentKind: componentKind, read: read)
             } catch let error as InstallationTransportError {
                 guard case .contextual(let failure, let message, let createdItemID, let context) = error,
                       context.isWatchSessionBusy else { throw error }
-                let watchDidNotAnswer = attemptStarted.duration(to: now()) >= slowBusySnapshotAttempt
-                guard retries < retryLimit, !watchDidNotAnswer else {
+                let refusedAtOnce = attemptStartedAt.duration(to: now()) < slowAttemptLimit
+                guard retries < retryLimit, refusedAtOnce else {
                     throw InstallationTransportError.contextual(failure: failure, message: message,
                         createdItemID: createdItemID, context: context.retried(retries))
                 }

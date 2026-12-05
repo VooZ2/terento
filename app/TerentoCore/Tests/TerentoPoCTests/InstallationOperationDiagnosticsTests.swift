@@ -846,47 +846,34 @@ private actor DelayedAuthorizationResponse {
             check(MapEngine.watchBusyMessage(classified) != nil, "the final busy failure keeps the busy-watch message")
         }
 
-        // A -5 that took 10 s or more means the watch did not answer while
-        // the session opened: no 2 s retries that would each wait as long.
-        for (attemptSeconds, busyFirst) in [(15, 0), (10, 0), (15, 2)] {
-            calls = 0; waits = []
-            let base = ContinuousClock.now
-            var clockReads = 0
-            do {
-                let _: Int = try await MapEngine.readInitialSnapshot(componentKind: .main,
-                    wait: { waits.append($0) },
-                    now: {
-                        // Start/end per attempt: fast busy attempts take 1 s, the slow one takes attemptSeconds.
-                        clockReads += 1
-                        let attempt = (clockReads - 1) / 2
-                        let seconds = attempt < busyFirst ? 1 : attemptSeconds
-                        return base.advanced(by: Duration.seconds(clockReads % 2 == 0 ? seconds : 0) + Duration.seconds(100 * attempt))
-                    }) {
-                    calls += 1
-                    throw nativeError(-5, category: 2)
-                }
-                fatalError("read unexpectedly succeeded")
-            } catch {
-                let classified = MapEngine.readFailureDiagnostic(error)
-                check(calls == busyFirst + 1 && waits.count == busyFirst,
-                      "a busy attempt of \(attemptSeconds) s after \(busyFirst) quick ones is not retried")
-                check(classified?.context.isWatchSessionBusy == true
-                      && classified?.context.retryCount == UInt8(busyFirst)
-                      && MapEngine.watchBusyMessage(classified) != nil,
-                      "a watch that did not answer keeps the busy classification, retries so far and message")
-            }
-        }
+        // A busy watch refuses the session at once. An open that failed only
+        // after a long wait means the watch did not answer at all: it is
+        // reported with the retries so far, never repeated for minutes.
         calls = 0; waits = []
-        var quickClockReads = 0
-        let quickBase = ContinuousClock.now
-        let quick: Int = try await MapEngine.readInitialSnapshot(componentKind: .main,
-            wait: { waits.append($0) },
-            now: { quickClockReads += 1; return quickBase.advanced(by: .milliseconds(9_999 * (quickClockReads % 2 == 0 ? 1 : 0))) }) {
-            calls += 1
-            if calls < 3 { throw nativeError(-5, category: 2) }
-            return 3
+        let origin = ContinuousClock.now
+        var clockReads = 0
+        do {
+            // Attempt 1 starts at 2 s and fails at 4 s (refused at once);
+            // attempt 2 starts at 6 s and fails at 100 s (no answer).
+            let _: Int = try await MapEngine.readInitialSnapshot(componentKind: .main,
+                now: {
+                    clockReads += 1
+                    return origin.advanced(by: .seconds(clockReads == 4 ? 100 : clockReads * 2))
+                },
+                wait: { waits.append($0) }) {
+                calls += 1
+                throw nativeError(-5, category: 2)
+            }
+            fatalError("read unexpectedly succeeded")
+        } catch {
+            let classified = MapEngine.readFailureDiagnostic(error)
+            check(calls == 2 && waits == [.seconds(2)] && clockReads == 4,
+                  "a session open that failed after a long wait is not repeated")
+            check(classified?.context.isWatchSessionBusy == true && classified?.context.retryCount == 1
+                  && MapEngine.watchBusyMessage(classified) != nil,
+                  "the slow failure keeps its classification, message and the retries so far")
         }
-        check(quick == 3 && calls == 3 && waits.count == 2, "a busy attempt under 10 s is still retried")
+        check(MapEngine.busySnapshotSlowAttemptLimit == .seconds(10), "the slow-open limit is 10 s")
 
         for code in [Int32(-2), -3, -10] {
             calls = 0; waits = []
