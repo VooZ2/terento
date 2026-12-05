@@ -5,7 +5,7 @@ canonical: https://terento.app/map-styles/
 
 # Free maps for your Garmin
 
-OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL and OpenFietsMap are free topographic maps made from OpenStreetMap, for Garmin watches and Edge bike computers. See how each one draws the same place, then install the one that fits your trips.
+OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap and Lucky Maps are free topographic maps made from OpenStreetMap, for Garmin watches and Edge bike computers. See how each one draws the same place, then install the one that fits your trips.
 
 Left map style Right map style
 
@@ -41,6 +41,10 @@ Previews are close, not exact: your watch draws the map itself, so colours and d
 | Europe
 | Included
 | Cycling with node networks
+| [Lucky Maps](https://terento.app/map-styles/#luckymaps)
+| Worldwide
+| Optional add-on
+| Hiking and cycling worldwide
 
 The OpenTopoMap map of the High Tatras
 
@@ -152,6 +156,23 @@ Benelux and Germany several times a year, the rest of Europe once a year.
 Licence
 Map data © OpenStreetMap contributors (ODbL). Cartography © Openfietsmap.nl (CC BY-NC-SA 3.0).
 
+The Lucky Maps map of the High Tatras
+
+## Lucky Maps
+
+For hiking and cycling in regions around the world.
+
+In the Mac app from version 1.3.1.
+
+A hiking and cycling map that marks trails in red over brown contour lines and green forest, without shaded relief.
+
+Covers
+Countries and regions in Europe, Asia, Africa, the Americas and Oceania, with one map per US state or a whole US region.
+Contour lines
+An optional add-on you choose when installing, offered for almost every region. It uses extra storage.
+Licence
+Map data © OpenStreetMap contributors (ODbL).
+
 ## Install a map
 
 Terento is free. Use the Mac app on a Mac with Apple Silicon, or the web installer in Chrome, Microsoft Edge, Opera or Brave.
@@ -176,7 +197,7 @@ No. The new map is added next to the maps already on your device. Your original 
 
 Do the maps show contour lines?
 
-Freizeitkarte and OpenFietsMap include them. OpenTopoMap offers them as an optional add-on, and OSMapaPL as a separate package. The BBBike OpenTopoMap look has none.
+Freizeitkarte and OpenFietsMap include them. OpenTopoMap and Lucky Maps offer them as an optional add-on, and OSMapaPL as a separate package. The BBBike OpenTopoMap look has none.
 
 How do I install one?
 

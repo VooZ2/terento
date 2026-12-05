@@ -33,7 +33,7 @@ Deine Karten sind installiert und auf deinem Garmin einsatzbereit.
 
 Terento zeigt Drittanbieter-Kartenanbieter und Regionen auf macOS
 
-Garmin Edge Fahrradcomputer mit der Freizeitkarte-Karte des Anstiegs nach Sa Calobra in der Serra de Tramuntana auf Mallorca
+Garmin Edge Fahrradcomputer mit der Lucky Maps-Karte des Anstiegs nach Sa Calobra in der Serra de Tramuntana auf Mallorca
 
 ## Auch auf dem Rad
 

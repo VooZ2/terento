@@ -1,7 +1,7 @@
 {
   "en": {
     "h1": "Free maps for your Garmin",
-    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL and OpenFietsMap are free topographic maps made from OpenStreetMap, for Garmin watches and Edge bike computers. See how each one draws the same place, then install the one that fits your trips.",
+    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap and Lucky Maps are free topographic maps made from OpenStreetMap, for Garmin watches and Edge bike computers. See how each one draws the same place, then install the one that fits your trips.",
     "picker_label": "Maps on this page",
     "image_alt": "The {name} map of the High Tatras",
     "fields": {
@@ -93,6 +93,17 @@
           "Included",
           "Cycling with node networks"
         ]
+      },
+      "luckymaps": {
+        "look": "A hiking and cycling map that marks trails in red over brown contour lines and green forest, without shaded relief.",
+        "covers": "Countries and regions in Europe, Asia, Africa, the Americas and Oceania, with one map per US state or a whole US region.",
+        "contours": "An optional add-on you choose when installing, offered for almost every region. It uses extra storage.",
+        "licence": "Map data © OpenStreetMap contributors (ODbL).",
+        "row": [
+          "Worldwide",
+          "Optional add-on",
+          "Hiking and cycling worldwide"
+        ]
       }
     },
     "table_title": "The maps at a glance",
@@ -130,7 +141,7 @@
       ],
       [
         "Do the maps show contour lines?",
-        "Freizeitkarte and OpenFietsMap include them. OpenTopoMap offers them as an optional add-on, and OSMapaPL as a separate package. The BBBike OpenTopoMap look has none."
+        "Freizeitkarte and OpenFietsMap include them. OpenTopoMap and Lucky Maps offer them as an optional add-on, and OSMapaPL as a separate package. The BBBike OpenTopoMap look has none."
       ],
       [
         "How do I install one?",
@@ -140,7 +151,7 @@
   },
   "de": {
     "h1": "Kostenlose Karten für deinen Garmin",
-    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL und OpenFietsMap sind kostenlose topografische Karten aus OpenStreetMap für Garmin-Uhren und Edge-Fahrradcomputer. Sieh dir an, wie jede denselben Ort darstellt, und installiere die, die zu deinen Touren passt.",
+    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap und Lucky Maps sind kostenlose topografische Karten aus OpenStreetMap für Garmin-Uhren und Edge-Fahrradcomputer. Sieh dir an, wie jede denselben Ort darstellt, und installiere die, die zu deinen Touren passt.",
     "picker_label": "Karten auf dieser Seite",
     "image_alt": "Die Karte {name} der Hohen Tatra",
     "fields": {
@@ -232,6 +243,17 @@
           "Enthalten",
           "Radfahren mit Knotenpunkten"
         ]
+      },
+      "luckymaps": {
+        "look": "Eine Wander- und Radkarte, die Wege rot über braunen Höhenlinien und grünem Wald markiert, ohne Reliefschattierung.",
+        "covers": "Länder und Regionen in Europa, Asien, Afrika, Amerika und Ozeanien, mit einer Karte pro US-Bundesstaat oder einer ganzen US-Region.",
+        "contours": "Ein optionales Extra, das du bei der Installation wählst, für fast alle Regionen verfügbar. Es braucht zusätzlichen Speicher.",
+        "licence": "Kartendaten © OpenStreetMap-Mitwirkende (ODbL).",
+        "row": [
+          "Weltweit",
+          "Optionales Extra",
+          "Wandern und Radfahren weltweit"
+        ]
       }
     },
     "table_title": "Die Karten im Überblick",
@@ -269,7 +291,7 @@
       ],
       [
         "Zeigen die Karten Höhenlinien?",
-        "Freizeitkarte und OpenFietsMap enthalten sie. OpenTopoMap bietet sie als optionales Extra an, OSMapaPL als eigenes Paket. Der OpenTopoMap-Stil von BBBike hat keine."
+        "Freizeitkarte und OpenFietsMap enthalten sie. OpenTopoMap und Lucky Maps bieten sie als optionales Extra an, OSMapaPL als eigenes Paket. Der OpenTopoMap-Stil von BBBike hat keine."
       ],
       [
         "Wie installiere ich eine Karte?",
@@ -279,7 +301,7 @@
   },
   "fr": {
     "h1": "Cartes gratuites pour votre Garmin",
-    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL et OpenFietsMap sont des cartes topographiques gratuites issues d’OpenStreetMap, pour les montres Garmin et les compteurs vélo Edge. Voyez comment chacune représente le même lieu, puis installez celle qui convient à vos sorties.",
+    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap et Lucky Maps sont des cartes topographiques gratuites issues d’OpenStreetMap, pour les montres Garmin et les compteurs vélo Edge. Voyez comment chacune représente le même lieu, puis installez celle qui convient à vos sorties.",
     "picker_label": "Cartes de cette page",
     "image_alt": "La carte {name} des Hautes Tatras",
     "fields": {
@@ -371,6 +393,17 @@
           "Incluses",
           "Vélo avec points-nœuds"
         ]
+      },
+      "luckymaps": {
+        "look": "Une carte de randonnée et de vélo qui marque les sentiers en rouge sur des courbes de niveau brunes et des forêts vertes, sans relief ombré.",
+        "covers": "Des pays et régions d’Europe, d’Asie, d’Afrique, des Amériques et d’Océanie, avec une carte par État américain ou une grande région des USA.",
+        "contours": "Une option à choisir lors de l’installation, proposée pour presque toutes les régions. Elle prend de la place en plus.",
+        "licence": "Données © contributeurs OpenStreetMap (ODbL).",
+        "row": [
+          "Monde entier",
+          "En option",
+          "Randonnée et vélo dans le monde entier"
+        ]
       }
     },
     "table_title": "Les cartes en un coup d’œil",
@@ -408,7 +441,7 @@
       ],
       [
         "Les cartes affichent-elles les courbes de niveau ?",
-        "Freizeitkarte et OpenFietsMap les incluent. OpenTopoMap les propose en option, et OSMapaPL dans un paquet séparé. Le style OpenTopoMap de BBBike n’en a pas."
+        "Freizeitkarte et OpenFietsMap les incluent. OpenTopoMap et Lucky Maps les proposent en option, et OSMapaPL dans un paquet séparé. Le style OpenTopoMap de BBBike n’en a pas."
       ],
       [
         "Comment en installer une ?",
@@ -418,7 +451,7 @@
   },
   "pl": {
     "h1": "Darmowe mapy na Twojego Garmina",
-    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL i OpenFietsMap to darmowe mapy topograficzne z OpenStreetMap na zegarki Garmin i liczniki rowerowe Edge. Zobacz, jak każda przedstawia to samo miejsce, i zainstaluj tę, która pasuje do Twoich wycieczek.",
+    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap i Lucky Maps to darmowe mapy topograficzne z OpenStreetMap na zegarki Garmin i liczniki rowerowe Edge. Zobacz, jak każda przedstawia to samo miejsce, i zainstaluj tę, która pasuje do Twoich wycieczek.",
     "picker_label": "Mapy na tej stronie",
     "image_alt": "Mapa {name} Tatr Wysokich",
     "fields": {
@@ -510,6 +543,17 @@
           "W zestawie",
           "Rower i sieci węzłów"
         ]
+      },
+      "luckymaps": {
+        "look": "Mapa piesza i rowerowa, która zaznacza szlaki na czerwono na tle brązowych poziomic i zielonych lasów, bez cieniowania rzeźby terenu.",
+        "covers": "Kraje i regiony w Europie, Azji, Afryce, obu Amerykach i Oceanii, z osobną mapą dla każdego stanu USA lub całego regionu USA.",
+        "contours": "Opcjonalny dodatek wybierany podczas instalacji, dostępny dla prawie wszystkich regionów. Zajmuje dodatkowe miejsce.",
+        "licence": "Dane mapy © autorzy OpenStreetMap (ODbL).",
+        "row": [
+          "Cały świat",
+          "Opcjonalny dodatek",
+          "Wędrówki i rower na całym świecie"
+        ]
       }
     },
     "table_title": "Mapy w skrócie",
@@ -547,7 +591,7 @@
       ],
       [
         "Czy mapy pokazują poziomice?",
-        "Freizeitkarte i OpenFietsMap mają je w zestawie. OpenTopoMap oferuje je jako opcjonalny dodatek, a OSMapaPL jako osobny pakiet. Styl OpenTopoMap od BBBike ich nie ma."
+        "Freizeitkarte i OpenFietsMap mają je w zestawie. OpenTopoMap i Lucky Maps oferują je jako opcjonalny dodatek, a OSMapaPL jako osobny pakiet. Styl OpenTopoMap od BBBike ich nie ma."
       ],
       [
         "Jak zainstalować mapę?",
@@ -557,7 +601,7 @@
   },
   "cs": {
     "h1": "Mapy zdarma pro váš Garmin",
-    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL a OpenFietsMap jsou bezplatné topografické mapy z OpenStreetMap pro hodinky Garmin a cyklopočítače Edge. Podívejte se, jak každá zobrazuje stejné místo, a nainstalujte tu, která sedí vašim výletům.",
+    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap a Lucky Maps jsou bezplatné topografické mapy z OpenStreetMap pro hodinky Garmin a cyklopočítače Edge. Podívejte se, jak každá zobrazuje stejné místo, a nainstalujte tu, která sedí vašim výletům.",
     "picker_label": "Mapy na této stránce",
     "image_alt": "Mapa {name} Vysokých Tater",
     "fields": {
@@ -649,6 +693,17 @@
           "Obsahuje",
           "Cyklistika s uzlovými sítěmi"
         ]
+      },
+      "luckymaps": {
+        "look": "Turistická a cyklistická mapa, která vyznačuje stezky červeně přes hnědé vrstevnice a zelené lesy, bez stínování reliéfu.",
+        "covers": "Země a regiony v Evropě, Asii, Africe, Americe a Oceánii, s mapou pro každý stát USA nebo celý region USA.",
+        "contours": "Volitelný doplněk, který zvolíte při instalaci, nabízený téměř pro všechny regiony. Zabere místo navíc.",
+        "licence": "Mapová data © přispěvatelé OpenStreetMap (ODbL).",
+        "row": [
+          "Celý svět",
+          "Volitelný doplněk",
+          "Turistika a cyklistika po celém světě"
+        ]
       }
     },
     "table_title": "Mapy v přehledu",
@@ -686,7 +741,7 @@
       ],
       [
         "Zobrazují mapy vrstevnice?",
-        "Freizeitkarte a OpenFietsMap je obsahují. OpenTopoMap je nabízí jako volitelný doplněk, OSMapaPL jako samostatný balíček. Styl OpenTopoMap od BBBike je nemá."
+        "Freizeitkarte a OpenFietsMap je obsahují. OpenTopoMap a Lucky Maps je nabízejí jako volitelný doplněk, OSMapaPL jako samostatný balíček. Styl OpenTopoMap od BBBike je nemá."
       ],
       [
         "Jak mapu nainstaluji?",
@@ -696,7 +751,7 @@
   },
   "it": {
     "h1": "Mappe gratuite per il tuo Garmin",
-    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL e OpenFietsMap sono mappe topografiche gratuite create da OpenStreetMap, per orologi Garmin e ciclocomputer Edge. Guarda come ognuna disegna lo stesso luogo, poi installa quella adatta alle tue uscite.",
+    "lead": "OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap e Lucky Maps sono mappe topografiche gratuite create da OpenStreetMap, per orologi Garmin e ciclocomputer Edge. Guarda come ognuna disegna lo stesso luogo, poi installa quella adatta alle tue uscite.",
     "picker_label": "Mappe in questa pagina",
     "image_alt": "La mappa {name} degli Alti Tatra",
     "fields": {
@@ -788,6 +843,17 @@
           "Incluse",
           "Bici con reti a nodi"
         ]
+      },
+      "luckymaps": {
+        "look": "Una mappa per escursioni e bici che segna i sentieri in rosso su curve di livello marroni e boschi verdi, senza rilievo ombreggiato.",
+        "covers": "Paesi e regioni in Europa, Asia, Africa, Americhe e Oceania, con una mappa per ogni stato USA o un’intera regione USA.",
+        "contours": "Un’aggiunta facoltativa da scegliere durante l’installazione, disponibile per quasi tutte le regioni. Occupa spazio in più.",
+        "licence": "Dati © contributori di OpenStreetMap (ODbL).",
+        "row": [
+          "Tutto il mondo",
+          "Aggiunta facoltativa",
+          "Escursioni e bici in tutto il mondo"
+        ]
       }
     },
     "table_title": "Le mappe in breve",
@@ -825,7 +891,7 @@
       ],
       [
         "Le mappe mostrano le curve di livello?",
-        "Freizeitkarte e OpenFietsMap le includono. OpenTopoMap le offre come aggiunta facoltativa, OSMapaPL in un pacchetto separato. Lo stile OpenTopoMap di BBBike non le ha."
+        "Freizeitkarte e OpenFietsMap le includono. OpenTopoMap e Lucky Maps le offrono come aggiunta facoltativa, OSMapaPL in un pacchetto separato. Lo stile OpenTopoMap di BBBike non le ha."
       ],
       [
         "Come ne installo una?",

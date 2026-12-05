@@ -8,7 +8,7 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 const styles = read("site/styles.css");
 const shellSource = read("site/site-shell.js");
 const languageSource = read("site/language.js");
-const styleVersion = "20261121-github-star-v1";
+const styleVersion = "20261205-switch-hover-v1";
 const mobileLanguageNames = { en: "English", de: "Deutsch", fr: "Français", pl: "Polski", cs: "Čeština", it: "Italiano" };
 
 const cssBlock = (selector) => {
@@ -225,10 +225,11 @@ for (const locale of Object.keys(locales)) {
   assert.match(html, /<a class="footer-project-link" data-project-link href="https:\/\/github\.com\/VooZ2\/terento"/, `${locale} footer links the source code`);
   assert.match(aboutMain, new RegExp(`href="/${prefix}map-styles/" data-umami-event="maps-link-click" data-umami-event-location="about-main"`), `${locale} About points to the map credits`);
   const mapStyles = read(`site/${prefix}map-styles/index.html`);
-  assert.equal((mapStyles.match(/© [^<]*OpenStreetMap[^<]* \(ODbL\)/g) || []).length, 6, `${locale} Map styles keeps the © OpenStreetMap (ODbL) credit for every map project`);
-  for (const project of ["OpenTopoMap", "Freizeitkarte", "MapRando", "BBBike", "OSMapaPL", "OpenFietsMap"]) assert.match(mapStyles, new RegExp(project), `${locale} Map styles credits ${project}`);
-  // Lucky Maps stays out of public text until its provider is ACTIVE (owner, 2026-11-22).
-  assert.doesNotMatch(mapStyles.replace(/<script[\s\S]*?<\/script>/g, ""), /Lucky Maps/, `${locale} Map styles does not name Lucky Maps outside the preview data`);
+  assert.equal((mapStyles.match(/© [^<]*OpenStreetMap[^<]* \(ODbL\)/g) || []).length, 7, `${locale} Map styles keeps the © OpenStreetMap (ODbL) credit for every map project`);
+  for (const project of ["OpenTopoMap", "Freizeitkarte", "MapRando", "BBBike", "OSMapaPL", "OpenFietsMap", "Lucky Maps"]) assert.match(mapStyles, new RegExp(project), `${locale} Map styles credits ${project}`);
+  // Lucky Maps is named here only from its activation (owner, 2026-12-05); a luckymaps.ch link needs the owner's word.
+  assert.match(mapStyles, /<h2 id="luckymaps-title">Lucky Maps<\/h2>/, `${locale} Map styles has a Lucky Maps section`);
+  assert.doesNotMatch(mapStyles, /luckymaps\.ch/, `${locale} Map styles has no Lucky Maps link`);
   const mentions = aboutMain.match(/<section class="block about-v2-mentions" aria-labelledby="about-mentions-title">[\s\S]*?<\/section>/)?.[0];
   assert.ok(mentions, `${locale} About lists who wrote about Terento`);
   assert.ok(aboutMain.indexOf('class="block about-main"') < aboutMain.indexOf('class="block about-v2-mentions"'), `${locale} mentions close the page`);

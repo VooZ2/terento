@@ -29,7 +29,7 @@
     updateControls();
   }
 
-  const API_URL = 'https://api.terento.app/maps/catalog-v6.json';
+  const API_URL = 'https://api.terento.app/maps/catalog-v7.json';
   const PUBLIC_PROVIDER_IDS = new Set(["freizeitkarte", "opentopomap", "maprando", "bbbike", "osmapa", "openfietsmap", "luckymaps"]);
   const render = (providers) => {
     const activeProviders = new Map(providers
