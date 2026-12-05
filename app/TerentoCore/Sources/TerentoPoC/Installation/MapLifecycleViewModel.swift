@@ -967,7 +967,9 @@ final class MapLifecycleViewModel: ObservableObject {
                             operationProfile: operationProfile,
                             operationGate: operationGate,
                             lifecycleLease: lease,
-                            bbbikeMetadata: BBBikeMapMetadata(package: request.selectedMap)
+                            bbbikeMetadata: BBBikeMapMetadata(package: request.selectedMap),
+                            luckyMapsRegionId: MapIdentity.normalizeProvider(request.selectedMap.providerId) == "luckymaps"
+                                ? request.selectedMap.canonicalRegionId : nil
                         ),
                         onProgress: { progress in relay.send(progress) }
                     )

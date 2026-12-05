@@ -32,6 +32,64 @@ private struct PathPrefixReader: DeviceFileReader {
     }
 }
 
+/// Device side of a full coordinator run: the first inventory read is the
+/// state before the write, later reads include the written target.
+private final class LuckyDeviceReader: InstallationDeviceReader, @unchecked Sendable {
+    let before: [DeviceFile]
+    let after: [DeviceFile]
+    private var reads = 0
+    init(before: [DeviceFile], after: [DeviceFile]) { self.before = before; self.after = after }
+    func readFileInventory() throws -> [DeviceFile] {
+        defer { reads += 1 }
+        return reads == 0 ? before : after
+    }
+    func readSnapshot() throws -> DeviceSnapshot {
+        DeviceSnapshot(manufacturer: "Garmin", model: "fenix 8 - 47mm", deviceVersion: "2243",
+                       vendorID: 0x091e, productID: 0x51b8,
+                       storages: [StorageInfo(id: 1, description: "Garmin storage", volumeIdentifier: "GARMIN",
+                                              maximumCapacity: 31 << 30, freeSpace: 14 << 30)])
+    }
+}
+
+/// Accepts the write and answers the sampled read-back with every region equal.
+private final class LuckyTransport: MapInstallationTransport, @unchecked Sendable {
+    let sizeBytes: UInt64
+    private(set) var deleteCount = 0
+    init(sizeBytes: UInt64) { self.sizeBytes = sizeBytes }
+    func write(sourceURL: URL, targetFilename: String,
+               progress: @escaping @Sendable (TransferProgress) -> Void) throws -> MTPWrittenMapObject {
+        progress(TransferProgress(bytesTransferred: sizeBytes, totalBytes: sizeBytes))
+        return MTPWrittenMapObject(itemID: 77, sizeBytes: sizeBytes)
+    }
+    func readBack(sourceURL: URL, targetFilename: String, expectedItemID: UInt32, targetPath: String,
+                  expectedSizeBytes: UInt64, sampleOffsets: [UInt64], sampleLength: UInt32,
+                  progress: @escaping @Sendable (TransferProgress) -> Void) throws -> MTPReadBackMapObject {
+        let sampled = UInt64(sampleOffsets.count) * UInt64(sampleLength)
+        return MTPReadBackMapObject(itemID: 77, targetPath: targetPath, reportedSizeBytes: sizeBytes,
+                                    sampledBytes: sampled, sampleCount: sampleOffsets.count,
+                                    matchedSampleCount: sampleOffsets.count)
+    }
+    func deleteExact(targetFilename: String, expectedItemID: UInt32, expectedSizeBytes: UInt64?) throws {
+        deleteCount += 1
+    }
+}
+
+private final class LuckyManifest: TerentoManifestStore, @unchecked Sendable {
+    private(set) var entries: [TerentoManifestEntry] = []
+    func record(_ entry: TerentoManifestEntry) throws { entries.append(entry) }
+}
+
+private final class LuckyRecovery: TerentoFailedInstallRecoveryStore, @unchecked Sendable {
+    private var records: [TerentoFailedInstallRecoveryRecord] = []
+    func read(deviceKey: String) throws -> [TerentoFailedInstallRecoveryRecord] { records }
+    func record(_ record: TerentoFailedInstallRecoveryRecord) throws { records.append(record) }
+    func remove(deviceKey: String, devicePath: String, filename: String) throws -> Bool {
+        let count = records.count
+        records.removeAll { $0.devicePath == devicePath && $0.filename == filename }
+        return records.count != count
+    }
+}
+
 /// Lucky Maps client rules. The IMG fixtures are built from the real
 /// luckymaps.ch Andorra header and MPS bytes; they are not hardware evidence.
 @main struct LuckyMapsTests {
@@ -123,6 +181,7 @@ private struct PathPrefixReader: DeviceFileReader {
         try catalogContract()
         try sourceValidation()
         try await acquisition()
+        try await coordinatorFinishing()
         try rescan()
         try providerOff()
     }
@@ -310,6 +369,65 @@ private struct PathPrefixReader: DeviceFileReader {
         try changed.write(to: main.localIMGURL)
         do { try Stage42ArtifactValidator().validate(artifact: main, package: package); fatalError("FAIL: tampered map accepted") }
         catch { print("PASS: a changed map is rejected at the final boundary") }
+    }
+
+    /// Full install of the map and then its contour add-on through the real
+    /// final validator, write, sampled read-back and the finishing metadata
+    /// check. 1.3.1-local failed here with metadataMismatch: the finishing
+    /// check read a Lucky header with the generic parser, which never names
+    /// the provider.
+    static func coordinatorFinishing() async throws {
+        let package = try package()
+        let identity = DeviceIdentity(
+            manufacturer: "Garmin", model: "fenix 8 - 47mm", family: "fēnix", variant: "47mm",
+            usbVendorId: 0x091e, usbProductId: 0x51b8, firmware: "2243",
+            storageCapacity: 31 << 30, freeSpace: 15 << 30, localHardwareIdentifier: "MTP-SERIAL-FENIX-47"
+        )
+        let authorization = InstallationAuthorizationState.approved(record: InstallationAuthorizationRecord(
+            id: identity.catalogDeviceID ?? "test-device", manufacturer: identity.manufacturer, model: identity.model,
+            baseModel: identity.canonicalModel ?? identity.model, canonicalModel: identity.canonicalModel ?? identity.model,
+            variant: identity.variant ?? "", caseSizeMm: identity.caseSizeMm, displayType: identity.displayType,
+            screenTechnology: identity.screenTechnology, solar: identity.solar, inReach: identity.inReach,
+            active: true, scope: "IN_SCOPE", installationAuthorization: "APPROVED"
+        ), policyVersion: 1)
+        var deviceFiles = [
+            DeviceFile(itemID: 9, parentID: 0, storageID: 1, path: "/GARMIN", filename: "GARMIN", sizeBytes: 0, isFolder: true),
+            DeviceFile(itemID: 2, parentID: 9, storageID: 1, path: "/GARMIN/gmapbmap.img", filename: "gmapbmap.img",
+                       sizeBytes: 1_000_000, isFolder: false)
+        ]
+        let steps: [(MapArtifactKind, MapArtifact?)] = [(.main, nil), (.contours, package.artifacts[1])]
+        for (kind, artifact) in steps {
+            let validated = try await acquire(package, artifact: artifact)
+            defer { try? FileManager.default.removeItem(at: validated.workspaceRootURL!) }
+            let written = DeviceFile(itemID: 77, parentID: 9, storageID: 1, path: "/GARMIN/" + validated.targetFilename,
+                                     filename: validated.targetFilename, sizeBytes: validated.installSizeBytes, isFolder: false)
+            let transport = LuckyTransport(sizeBytes: validated.installSizeBytes)
+            let manifest = LuckyManifest()
+            let request = MapInstallationRequest(
+                identity: identity, selectedMap: package,
+                comparison: MapComparison(providerName: "Lucky Maps", regionName: "Andorra", catalogMap: package,
+                                          installedMap: nil, status: .notInstalled),
+                installedMaps: [], inspectedFiles: [], beforeDeviceFiles: deviceFiles, availableStorage: 15 << 30,
+                profile: DeviceInstallProfileRegistry.local.profiles.first, artifact: validated, userConfirmed: true,
+                installationAuthorization: authorization
+            )
+            let result = MapInstallationCoordinator(
+                transport: transport,
+                deviceReader: LuckyDeviceReader(before: deviceFiles, after: deviceFiles + [written]),
+                manifestStore: manifest, recoveryStore: LuckyRecovery(),
+                transactionGate: InstallationTransactionGate(), now: { Date(timeIntervalSince1970: 0) }
+            ).run(request)
+            check(result.status == .installVerified && result.failure == nil && transport.deleteCount == 0,
+                  "Lucky Maps \(kind) install finishes verified (got \(result.status), \(String(describing: result.failure)))")
+            check(result.installedMap?.provider == "Lucky Maps" && result.installedMap?.region == "ANDORRA"
+                    && (kind == .contours || result.installedMap?.version == package.version),
+                  "the finished \(kind) row names Lucky Maps Andorra")
+            check(manifest.entries.count == 1 && manifest.entries[0].artifactKind == kind
+                    && manifest.entries[0].filename == validated.targetFilename,
+                  "the manifest records the \(kind) file once")
+            deviceFiles.append(DeviceFile(itemID: kind == .main ? 10 : 11, parentID: 9, storageID: 1, path: written.path,
+                                          filename: written.filename, sizeBytes: written.sizeBytes, isFolder: false))
+        }
     }
 
     static func rescan() throws {
