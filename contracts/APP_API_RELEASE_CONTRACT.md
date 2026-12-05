@@ -25,7 +25,8 @@ luckymaps.ch; 1.3.0 refuses it, 1.3.1 follows exactly that one redirect. So
 from this API on, v6 never lists `luckymaps`, even when it is `ACTIVE` (owner
 decision 2026-12-05), and v7 is its only route. Deploy and verify this API
 before any build that requests catalog-v7; the release live-catalog gate
-fails until v7 is served. The same API reads the author's Terento index
+(updated with the 1.3.1 app change) fails until v7 is served and rejects
+`luckymaps` in v6. The same API reads the author's Terento index
 (`/terento/v1/maps.json`), requires its size and SHA-256, and lets the preview
 worker follow the one redirect. No migration. Rollback: an API without the v7
 route answers 1.3.1 with 404, so 1.3.1 falls back to its cached or bundled
