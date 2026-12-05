@@ -52,6 +52,17 @@ Help menu, bundled brand fonts and one type scale) and the 1.3.0 QA fixes.
 The AppStore configuration carries the same 1.3.0 / 50 identity; the App Store
 build is prepared separately from the same tag.
 
+The next candidate is **1.3.1 / build 51** on the `stable` channel, a fix
+release built from the `release-1.3.1` branch (`Packaging/release-candidate.json`).
+It reads `catalog-v7.json` (Lucky Maps reaches only 1.3.1 and later; Lucky Maps
+downloads may follow one same-host, same-file redirect), says "available"
+instead of "free" for device storage, names a running app that can hold the
+watch when its session is busy (the closed `conflictingApps` list in the
+installation failure context) or asks to unplug and restart it, and keeps an
+imported custom map through the reconnect wait for the same watch. The API of
+PR #797 (catalog-v7, `conflictingApps`) must be deployed before 1.3.1 is
+published. The AppStore configuration carries the same 1.3.1 / 51 identity.
+
 The current published build is identified by `site/updates/macos-arm64.json`
 and `RELEASE_NOTES.md`. Packaging a new artifact does not publish it. Public
 labels never use `-local`; local device-test candidates do. The Xcode build
