@@ -1933,7 +1933,10 @@ folder segments, no query, port, user info, percent-encoding or redirect). A
 contour pairs only with `<stem>-ct.img`. A malformed or duplicate region is
 left out and logged; it never hides the others. A full GET of a file gets one
 302 to the same file below `/assets/maps/<release>/` (the author's download
-statistics); ranged GETs that name an end are answered directly with 206.
+statistics); ranged GETs that name an end are answered directly with 206. The
+preview worker follows exactly that one redirect for `luckymaps` (same reviewed
+host and path shape, same file name, no second redirect); every other provider
+still follows none. The 1.3.0 app refuses it; 1.3.1 follows it the same way.
 
 One package per region: id `luckymaps-<stem lower-cased, non-alphanumerics to
 ->`, `providerRegionId`/`identifier` = the file stem as published (for example

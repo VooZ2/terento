@@ -4,6 +4,7 @@ import json
 import re
 import struct
 import unittest
+import unittest.mock
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -430,6 +431,54 @@ class LuckyMapsTests(unittest.TestCase):
         for bad in ("https://luckymaps.ch/assets/maps.json", MAPS_ROOT + "andorra.poly", "https://evil.test/assets/maps/a.img"):
             with self.subTest(bad), self.assertRaises(Exception):
                 reviewed_url("luckymaps", bad)
+
+    def test_preview_download_follows_only_one_same_file_redirect(self):
+        import tempfile
+        from email.message import Message
+        from terento_catalog.map_preview.acquire import (AcquisitionError, Limits, _LuckyMapsRedirect,
+            _NoRedirect, download)
+        source = MAPS_ROOT + "terento/v1/2026-11/andorra.img"
+        same = MAPS_ROOT + "2026-11/andorra.img"
+
+        def follow(handler, newurl, origin=source):
+            request = SimpleNamespace(full_url=origin, headers={}, unredirected_hdrs={}, get_method=lambda: "GET",
+                                      origin_req_host="luckymaps.ch")
+            return handler.redirect_request(request, None, 302, "Found", Message(), newurl)
+
+        handler = _LuckyMapsRedirect(source)
+        with unittest.mock.patch("urllib.request.HTTPRedirectHandler.redirect_request", return_value="next"):
+            self.assertEqual(follow(handler, same), "next")
+            with self.assertRaises(AcquisitionError):  # a second redirect
+                follow(handler, MAPS_ROOT + "2026-10/andorra.img", same)
+            for bad in (MAPS_ROOT + "2026-11/lithuania.img", "https://mirror.example/assets/maps/2026-11/andorra.img",
+                        "http://luckymaps.ch/assets/maps/2026-11/andorra.img", "https://luckymaps.ch/files/andorra.img",
+                        source):
+                with self.subTest(bad), self.assertRaises(AcquisitionError):
+                    follow(_LuckyMapsRedirect(source), bad)
+            with self.assertRaises(AcquisitionError):  # every other provider still follows none
+                follow(_NoRedirect(), same)
+
+        built = []
+        real_build = __import__("terento_catalog.map_preview.acquire", fromlist=["build_opener"]).build_opener
+
+        def capture(*handlers):
+            built.extend(handlers)
+            return real_build(*handlers)
+
+        class Body:
+            def __init__(self): self.chunks = [b"x" * 10, b""]
+            def __enter__(self): return self
+            def __exit__(self, *_): return False
+            def read(self, _): return self.chunks.pop(0)
+
+        limits = Limits(max_source_bytes=10**6, min_free_bytes=0)
+        with tempfile.TemporaryDirectory() as work, \
+                unittest.mock.patch("terento_catalog.map_preview.acquire.build_opener", side_effect=capture), \
+                unittest.mock.patch("urllib.request.OpenerDirector.open", side_effect=lambda *_a, **_k: Body()):
+            download("luckymaps", source, Path(work) / "a.img", expected_bytes=10, limits=limits)
+            download("openfietsmap", "https://ligfietser.dev.openstreetmap.org/openfietsmap/benelux/full/OpenFietsMap.zip",
+                     Path(work) / "b.zip", expected_bytes=10, limits=limits)
+        self.assertEqual([type(h).__name__ for h in built], ["_LuckyMapsRedirect", "_NoRedirect"])
 
     def test_header_and_mps_parsers_on_measured_live_prefix(self):
         # First 4 KiB of luckymaps.ch andorra.img (2026-10-04) and its MPS, measured 2026-11-21.
