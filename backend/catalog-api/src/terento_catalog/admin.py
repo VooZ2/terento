@@ -7374,7 +7374,7 @@ def device_detail_page(
     public_copy = (
         f"Shown as {html.escape(status.value.title() if status else 'Unavailable')}."
         if publication.get("published") else
-        "Not shown." if publication.get("compatibilityIdentity") else "Not shown · no app installs"
+        "Not shown." if publication.get("eligible") else "Not shown · no successful installs"
     )
     public_form = ""
     if publication.get("eligible"):
@@ -8074,11 +8074,23 @@ def _admin_device_payload(
         public_identity = str(row.get("public_compatibility_identity") or "").strip()
         public_review_status = str(row.get("public_review_status") or "PENDING").upper()
         public_enabled = bool(row.get("public_statistics_enabled", False))
-        public_eligible = bool(public_identity and evidence_status)
+        # Web installer successes also make a model publishable, with or without
+        # an app identity (owner decision 2026-12-05); evidence status stays app-only.
+        web_evidence = web_successful > 0
+        device_review_status = str(row.get("device_review_status") or "").upper()
+        device_published = bool(
+            device_review_status == "APPROVED" and row.get("device_public_statistics_enabled")
+        )
+        if not public_identity and device_review_status:
+            public_review_status = device_review_status
+            public_enabled = bool(row.get("device_public_statistics_enabled"))
+        public_eligible = bool((public_identity and evidence_status) or web_evidence)
         public_published = bool(
             public_eligible
-            and public_review_status == "APPROVED"
-            and public_enabled
+            and (
+                (public_identity and public_review_status == "APPROVED" and public_enabled)
+                or device_published
+            )
         )
         if asset_url and not (source_image_url and row.get("asset_scope") == "GENERIC"):
             image = {"url": asset_url, "origin": "controlled", "status": "AVAILABLE"}
@@ -8117,6 +8129,7 @@ def _admin_device_payload(
                 "reviewStatus": public_review_status,
                 "statisticsEnabled": public_enabled,
                 "compatibilityIdentity": public_identity or None,
+                "webEvidence": web_evidence,
                 "displayName": row.get("public_display_name"),
             },
             "recordSource": str(row.get("record_source") or "CURRENT_RETAIL").upper(),
@@ -8783,7 +8796,7 @@ def _devices_script() -> str:
       const matching = () => {
         const query = search.value.trim().toLocaleLowerCase();
         return devices.filter((device) => {
-          if (publicationReview && !(device.publicCompatibility?.eligible && ['TESTED', 'SUPPORTED', 'VERIFIED'].includes(device.evidenceStatus) && !device.publicCompatibility?.published && device.publicCompatibility?.reviewStatus !== 'REJECTED')) return false;
+          if (publicationReview && !(device.publicCompatibility?.eligible && (['TESTED', 'SUPPORTED', 'VERIFIED'].includes(device.evidenceStatus) || device.publicCompatibility?.webEvidence) && !device.publicCompatibility?.published && device.publicCompatibility?.reviewStatus !== 'REJECTED')) return false;
           if (showNew) return device.catalog?.newInLatestSync === true;
           if (activeOnly && device.active === false) return false;
           const matchesSearch = !query || deviceSearch(device).includes(query);

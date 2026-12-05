@@ -367,7 +367,9 @@ stores maintainer-reviewed physical-device evidence, notes, review state, and
 the default-false public-statistics switch/display name. Readers match a
 review by `COALESCE(identity_key, model)`; when a legacy row already holds the
 identity text as its `model` key for another identity, a new review uses
-`identity:<identity>` as its primary key.
+`identity:<identity>` as its primary key. A model with web installer successes
+only has no identity: its review uses `device:<device_model_id>` as its primary
+key and sets `device_model_id` (migration 102).
 
 Migration 017 adds schema-v3 structured diagnostics. `operation_id` groups the
 per-map rows produced by one Install action; map index/count, app build/release,
@@ -932,3 +934,17 @@ Additive only (`asc_stats.py`; statistics contract, App Store Connect).
   stored before this migration gain their updates. The previous revision never
   writes the column, so instances it reads after a rollback are read again by
   this revision.
+
+### Migration102: web-only public compatibility
+
+Owner decision 2026-12-05 (Edge Explore 2). Additive and rollback-compatible.
+
+- `compatibility_model_review.device_model_id` (nullable, references
+  `device_model`) with a partial unique index: the publication decision for a
+  catalog model that has counted web installer successes but no app
+  compatibility identity. The row's `model` key is `device:<device_model_id>`,
+  which no reported identity matches, so `compatibility_model_statistics` is
+  unchanged. Public `models.json` lists such a model (app parts 0) and, once
+  app evidence arrives, shows its app row as published under the same decision.
+  The previous revision ignores the column, so after a rollback such a model is
+  simply not shown.

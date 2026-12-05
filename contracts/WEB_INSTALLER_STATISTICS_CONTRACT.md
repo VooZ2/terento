@@ -63,7 +63,11 @@ shared install statistics from the start, like app results.
   model page Installation history lists each counted web install with the Web
   icon), and the public Compatibility JSON and watch cards
   (`successfulInstallations` = app + web, with `appSuccessfulInstallations` and
-  `webSuccessfulInstallations`).
+  `webSuccessfulInstallations`). Counted web installer successes alone make an
+  exact catalog model publishable (owner decision 2026-12-05, Edge Explore 2):
+  after the operator's Approve and publish it appears with app parts 0 and
+  `compatibilityIdentity` null. Publication stays a separate operator decision
+  and never grants or revokes write authority.
 - **Same number everywhere**: every web install count is the
   `web_installer_map_result` population (operation `install`, all time or the
   selected period), so the Web part of the Dashboard, Installations and Maps

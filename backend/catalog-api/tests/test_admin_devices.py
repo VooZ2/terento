@@ -369,6 +369,47 @@ class AdminDevicesTests(unittest.TestCase):
         )["devices"][0]
         self.assertFalse(no_evidence["publicCompatibility"]["eligible"])
         self.assertFalse(no_evidence["publicCompatibility"]["published"])
+        self.assertFalse(no_evidence["publicCompatibility"]["webEvidence"])
+
+    def test_web_installer_successes_alone_make_a_model_publishable(self) -> None:
+        # Owner decision 2026-12-05 (Edge Explore 2): no app identity, web successes only.
+        web_only = dict(
+            device_id="garmin-edge-explore-2", model="Edge Explore 2", canonical_model="Edge Explore 2",
+            family_canonical_name="edge", family_name="Edge", variant=None,
+            attempted_install_count=0, successful_install_count=0, failed_install_count=0,
+            first_success=None, last_success=None, last_evidence=None,
+            public_compatibility_identity=None, public_review_status=None,
+            public_statistics_enabled=False,
+            web_attempted_install_count=2, web_successful_install_count=2,
+        )
+        pending = _admin_device_payload([device_row(**web_only)], None)["devices"][0]
+        self.assertTrue(pending["publicCompatibility"]["eligible"])
+        self.assertTrue(pending["publicCompatibility"]["webEvidence"])
+        self.assertFalse(pending["publicCompatibility"]["published"])
+        self.assertIsNone(pending["publicCompatibility"]["compatibilityIdentity"])
+        # Evidence status stays app-only.
+        self.assertEqual(pending["evidenceStatus"], "TESTING")
+        detail = device_detail_page(pending, {"username": "operator"}, "csrf").decode()
+        self.assertIn("<dt>Public compatibility</dt><dd>Not shown.</dd>", detail)
+        self.assertIn("value='PUBLISH'", detail)
+
+        published = _admin_device_payload([device_row(
+            **web_only, device_review_status="APPROVED", device_public_statistics_enabled=True,
+        )], None)["devices"][0]
+        self.assertTrue(published["publicCompatibility"]["published"])
+        self.assertEqual(published["publicCompatibility"]["reviewStatus"], "APPROVED")
+        self.assertIn("value='UNPUBLISH'", device_detail_page(published, {"username": "operator"}, "csrf").decode())
+
+        # Published before its first app install: a later app identity stays published.
+        later_app = _admin_device_payload([device_row(
+            **{**web_only, "public_compatibility_identity": "Edge Explore 2", "public_review_status": "PENDING"},
+            device_review_status="APPROVED", device_public_statistics_enabled=True,
+        )], None)["devices"][0]
+        self.assertTrue(later_app["publicCompatibility"]["published"])
+
+    def test_publication_review_filter_includes_web_only_models(self) -> None:
+        body = devices_page([device_row()], None, {"username": "operator"}, "csrf").decode()
+        self.assertIn("|| device.publicCompatibility?.webEvidence)", body)
 
     def test_official_model_photo_precedes_controlled_generic_fallback(self):
         source = "https://res.garmin.com/en/products/010-02809-01/v/cf-lg.jpg"
@@ -634,12 +675,12 @@ class AdminDevicesTests(unittest.TestCase):
         self.assertNotIn(" open", administration.split(">", 1)[0])
         self.assertEqual(administration.count("<article class='administration-card'>"), 1)
         self.assertIn("<dt>Public compatibility</dt><dd>Not shown.</dd>", administration)
-        # Without a public identity no app install is linked (web never creates one).
+        # Not publishable: no successful install from the app or the web installer.
         no_app = dict(payload["devices"][0])
         no_app["publicCompatibility"] = {**no_app["publicCompatibility"], "compatibilityIdentity": None,
                                          "eligible": False, "published": False}
         no_app_detail = device_detail_page(no_app, {"username": "operator"}, "csrf").decode()
-        self.assertIn("<dt>Public compatibility</dt><dd>Not shown · no app installs</dd>", no_app_detail)
+        self.assertIn("<dt>Public compatibility</dt><dd>Not shown · no successful installs</dd>", no_app_detail)
         # No optional note fields (owner decision 2026-10-06).
         self.assertNotIn("name='note'", administration)
 

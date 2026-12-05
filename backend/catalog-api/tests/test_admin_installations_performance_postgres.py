@@ -99,10 +99,11 @@ class InstallationsQueryCostTests(PGliteTestCase):
             for node in _plan_nodes(plan[0]["Plan"])
             if node.get("Relation Name") == "compatibility_model_review"
         )
-        # One review lookup per aggregate row; the per-device form needed
+        # One review lookup per aggregate row, plus one scan for the catalog
+        # model publication of migration 102; the per-device form needed
         # devices x aggregate rows.
         self.assertGreater(review_loops, 0)
-        self.assertLessEqual(review_loops, view_rows)
+        self.assertLessEqual(review_loops, view_rows + 1)
 
     def test_installations_page_uses_a_fixed_number_of_queries(self):
         statements = []

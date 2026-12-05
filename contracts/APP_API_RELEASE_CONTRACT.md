@@ -45,10 +45,13 @@ support reports, and Admin technical details and the GitHub issue body show
 it. Released clients through 1.3.0 never send it, so a -5 cannot say whether
 Garmin Express was running. An API without it rejects such a report with
 `400` (parked on the Mac within the "Rejected telemetry parking" limits), so
-this API must be deployed before 1.3.1 is published. It also changes two Admin
-labels only: a model without an app install reads `Not shown · no app
-installs` under Public compatibility, and hour buckets of App downloads name
-the App Store series `App Store (daily only)`.
+this API must be deployed before 1.3.1 is published. The same API batch, with
+no client change: a model with counted web installer successes and no app
+install can be published to public Compatibility (owner decision 2026-12-05,
+migration 102; `compatibilityIdentity` null in `models.json`, which the Mac
+app does not read and the site replaces with the model name), a model that cannot be published reads `Not shown · no
+successful installs`, and hour buckets of App downloads name the App Store
+series `App Store (daily only)`.
 
 ## 1.3.0 server-first acceptance (Lucky Maps)
 

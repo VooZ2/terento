@@ -786,7 +786,13 @@ current retail category. The response contains exact identity, evidence
 counts, `evidenceStatus`, family/variant display metadata, and an `image`
 object. `model` is the resolved catalog row's name (`model · variant`); only a
 row without a catalog model uses the reviewed display name, because a review is
-keyed by the reported identity, which two generations can share (`EPIX`). `image` follows controlled Terento asset → allowlisted Garmin
+keyed by the reported identity, which two generations can share (`EPIX`).
+A catalog model with counted web installer successes and no app identity is
+listed once the operator publishes it (owner decision 2026-12-05, migration
+102): `compatibilityIdentity` is null, the app parts are 0 and `evidenceStatus`
+stays app-only (`TESTING` or null). After its first app install the model's app
+row replaces it under the same publication decision. `top-models.json` stays
+app-only. `image` follows controlled Terento asset → allowlisted Garmin
 `garmin-source` URL → the neutral Terento `fallback` image at
 `https://terento.app/assets/generic-garmin-watch.png` (with a cache-busting
 version query in emitted URLs). The fallback is
