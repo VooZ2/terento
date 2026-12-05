@@ -236,6 +236,11 @@ raw IMG files whose header names only the file stem; the catalog proof binds
 each file (map and optional `-ct` contour add-on) to its URL, size, title,
 creation day and Garmin family ID, and the Mac rechecks size, header, MDR and
 MPS family, area and publisher (and SHA-256 once published) before writing.
+Lucky Maps answers a full download with one 302 to the same file name in
+another folder on luckymaps.ch (the author's download statistics); from 1.3.1
+the app follows exactly that one redirect. Any other target, host, file name
+or a second redirect stops the download, as it does for BBBike, OSMapaPL and
+OpenFietsMap, which follow no redirect. 1.3.0 refuses that redirect.
 On rescan a Lucky Maps file is Terento's only through its exact manifest
 record; the same bytes under another name stay an outside map. OpenFietsMap
 (catalog-v6, provider PAUSED until activated) publishes GPS ZIP archives with

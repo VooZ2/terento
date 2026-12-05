@@ -558,6 +558,7 @@ private final class ReviewedProviderRedirectDelegate: NSObject, URLSessionTaskDe
     private let policy: ReviewedProviderURLPolicy
     private let lock = NSLock()
     private var rejectedURL: URL?
+    private var followedLuckyMapsRedirect = false
 
     init(policy: ReviewedProviderURLPolicy) {
         self.policy = policy
@@ -577,10 +578,22 @@ private final class ReviewedProviderRedirectDelegate: NSObject, URLSessionTaskDe
 
         do {
             try policy.validate(url)
-            // Proof-bound providers are measured without redirects.
+            if policy.allowedHosts.contains(LuckyMapsProviderAdapter.sourceHost) {
+                // Exactly one redirect, to the same file name on luckymaps.ch.
+                let first = lock.withLock { () -> Bool in
+                    defer { followedLuckyMapsRedirect = true }
+                    return !followedLuckyMapsRedirect
+                }
+                guard first, let source = response.url,
+                      LuckyMapsProviderAdapter.isSameFileRedirect(from: source, to: url) else {
+                    throw MapAcquisitionError.untrustedSourceURL(url.absoluteString)
+                }
+                completionHandler(request)
+                return
+            }
+            // Other proof-bound providers are measured without redirects.
             guard !policy.allowedHosts.contains("data.bbbike.org"),
                   !policy.allowedHosts.contains(OSMapaProviderAdapter.sourceHost),
-                  !policy.allowedHosts.contains(LuckyMapsProviderAdapter.sourceHost),
                   !policy.allowedHosts.contains(OpenFietsMapProviderAdapter.sourceHost) else {
                 throw MapAcquisitionError.untrustedSourceURL(url.absoluteString)
             }
