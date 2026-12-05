@@ -374,12 +374,18 @@ enum DeviceOperationActivityPolicy {
         }
     }
 
-    /// True while quitting could leave an incomplete map on the watch.
+    /// True while quitting could leave an incomplete map on the watch. An
+    /// install writes only from its Installing phase (the coordinator reports
+    /// it right before the first device write) through Finishing; the
+    /// download and the read-only Preparing checks before it write nothing.
     static func writesToDevice(
         mapInstallActive: Bool,
+        installationPhase: InstallationProcessPhase,
         lifecycleOperations: [(action: MapLifecycleAction, phase: MapLifecycleOperationPhase)]
     ) -> Bool {
-        mapInstallActive || lifecycleOperations.contains { action, phase in
+        let installWriting = mapInstallActive
+            && (installationPhase == .installing || installationPhase == .finishing)
+        return installWriting || lifecycleOperations.contains { action, phase in
             switch phase {
             case .removing, .updating, .verifying, .installing, .removingOld, .finishing:
                 return true

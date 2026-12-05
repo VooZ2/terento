@@ -556,14 +556,28 @@ struct InstallationRetryTests {
         check(!DeviceOperationActivityPolicy.keepsMacAwake(installationPhase: .completed, mapPreparationActive: false,
                                                           lifecyclePhases: [.completed, .awaitingConfirmation]),
               "an idle app or a waiting dialog lets the Mac sleep")
-        check(DeviceOperationActivityPolicy.writesToDevice(mapInstallActive: true, lifecycleOperations: []),
-              "an active install warns on Quit")
-        check(DeviceOperationActivityPolicy.writesToDevice(mapInstallActive: false, lifecycleOperations: [(.update, .installing)]),
+        check(DeviceOperationActivityPolicy.writesToDevice(mapInstallActive: true, installationPhase: .installing,
+                                                           lifecycleOperations: []),
+              "an install that is writing warns on Quit")
+        check(DeviceOperationActivityPolicy.writesToDevice(mapInstallActive: true, installationPhase: .finishing,
+                                                           lifecycleOperations: []),
+              "an install that is verifying the written map warns on Quit")
+        for phase: InstallationProcessPhase in [.downloading, .preparing, .awaitingConfirmation, .failed] {
+            check(!DeviceOperationActivityPolicy.writesToDevice(mapInstallActive: true, installationPhase: phase,
+                                                                lifecycleOperations: []),
+                  "an install in \(phase) has written nothing and quits without the warning")
+        }
+        check(!DeviceOperationActivityPolicy.writesToDevice(mapInstallActive: false, installationPhase: .installing,
+                                                            lifecycleOperations: []),
+              "no install running: a stale phase does not warn")
+        check(DeviceOperationActivityPolicy.writesToDevice(mapInstallActive: false, installationPhase: .idle,
+                                                           lifecycleOperations: [(.update, .installing)]),
               "an Update write warns on Quit")
-        check(!DeviceOperationActivityPolicy.writesToDevice(mapInstallActive: false,
+        check(!DeviceOperationActivityPolicy.writesToDevice(mapInstallActive: false, installationPhase: .idle,
                                                             lifecycleOperations: [(.update, .downloading), (.update, .checking)]),
               "Update's download or pre-write check alone does not warn on Quit")
-        check(DeviceOperationActivityPolicy.writesToDevice(mapInstallActive: false, lifecycleOperations: [(.remove, .checking)]),
+        check(DeviceOperationActivityPolicy.writesToDevice(mapInstallActive: false, installationPhase: .idle,
+                                                           lifecycleOperations: [(.remove, .checking)]),
               "Remove's Checking after the delete warns on Quit")
     }
 }
