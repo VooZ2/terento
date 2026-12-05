@@ -273,7 +273,9 @@ struct MapCatalogLoader: Sendable {
         if MapCatalogTestSwitch.usesBundledCatalog {
             return nil
         }
-        var components = URLComponents(string: "https://api.terento.app/maps/catalog-v6.json")
+        // v7 = v6 plus Lucky Maps, whose one same-file download redirect this
+        // version follows; 1.3.0 reads v6, which never lists Lucky Maps.
+        var components = URLComponents(string: "https://api.terento.app/maps/catalog-v7.json")
         // The server leaves a never-activated provider out of the catalog;
         // a Debug hardware test names it to see it (still PAUSED there).
         if let preview = MapCatalogDebugUnpause.previewQuery(MapCatalogDebugUnpause.providerIDs) {

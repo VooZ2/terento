@@ -56,7 +56,7 @@ private struct PathPrefixReader: DeviceFileReader {
         ]
     }
 
-    /// One catalog-v6 package as the API publishes it, proofs bound to fixtures.
+    /// One catalog-v7 package as the API publishes it, proofs bound to fixtures.
     static func document(main mainFixture: String = "andorra", contour contourFixture: String? = "andorra-ct",
                          edit: (inout [String: Any], inout [String: Any], inout [String: Any]) -> Void = { _, _, _ in })
         throws -> [String: Any] {
@@ -128,9 +128,9 @@ private struct PathPrefixReader: DeviceFileReader {
     }
 
     /// While Lucky Maps has never been activated the server leaves it out of
-    /// catalog-v6; the app asks for it only in a Debug hardware test.
+    /// catalog-v7; the app asks for it only in a Debug hardware test.
     static func providerOff() throws {
-        try check(MapCatalogLoader.defaultEndpoint?.absoluteString == "https://api.terento.app/maps/catalog-v6.json", "default endpoint has no preview")
+        try check(MapCatalogLoader.defaultEndpoint?.absoluteString == "https://api.terento.app/maps/catalog-v7.json", "default endpoint has no preview")
         try check(MapCatalogDebugUnpause.previewQuery([]) == nil, "no preview without a named provider")
         try check(MapCatalogDebugUnpause.previewQuery(MapCatalogDebugUnpause.parse("openfietsmap, LuckyMaps")) == "luckymaps,openfietsmap",
                   "preview names sorted, normalized providers")
@@ -166,12 +166,12 @@ private struct PathPrefixReader: DeviceFileReader {
         check(andorra.mainArtifact?.luckyMapsSourceProof?.familyId == 55001
             && andorra.mainArtifact?.sourceProof == nil && andorra.mainArtifact?.osmapaSourceProof == nil
             && andorra.artifacts.last?.luckyMapsSourceProof?.familyId == 25001,
-              "catalog-v6 proofs decode only as Lucky Maps proofs")
+              "catalog-v7 proofs decode only as Lucky Maps proofs")
         check(compatible(andorra) && LuckyMapsProviderAdapter().expectedIMGIdentity(for: andorra) == andorra.identity,
               "a main map with its optional contour add-on is compatible")
         try check(compatible(try self.package(contour: nil)), "a map without contours is compatible")
-        check(MapCatalogLoader.defaultEndpoint?.absoluteString == "https://api.terento.app/maps/catalog-v6.json",
-              "the app reads catalog-v6")
+        check(MapCatalogLoader.defaultEndpoint?.absoluteString == "https://api.terento.app/maps/catalog-v7.json",
+              "the app reads catalog-v7 (v6 never lists Lucky Maps)")
         check(MapProviderDisplay.downloadName("luckymaps") == "Lucky Maps", "the provider is named Lucky Maps")
         let paused = try catalog([try document()], status: "PAUSED")
         check(paused.packages.allSatisfy { MapPackageAcquisitionPolicyResolver().availability(for: $0) != .available },
