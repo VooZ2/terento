@@ -127,11 +127,17 @@ snapshot every 2 s, at most 6 times, as detection does, and counts the retries i
 the failure context. Every map and contour of an installation rereads the watch
 before its own write, and each of those reads has its own 6 retries, so a watch
 still busy after an earlier map's write does not stop the rest; cancelling ends
-the wait. If the session is still busy, the failure says the watch may be
-in use by another app, asks to quit Garmin Express and similar apps and links the
-guide's busy-watch section; it names no running app after one failed open,
-says no map was written only when no earlier map or contour of the same
-installation was written, and the reported failure code is unchanged. When that
+the wait. If the session is still busy, apps newer than 1.3.0 record which
+known apps that can hold a Garmin were running at that moment (the closed
+`conflictingApps` codes of the failure context, `[]` when none; never a name or
+path) and the advice follows that fact: a running app is named ("Garmin Express
+may be using your device. Quit it, then try again."), and with none running the
+watch itself did not answer, so it asks to unplug, restart and plug the watch
+back in. Without the check (released clients through 1.3.0) it says the watch
+may be in use by another app and asks to quit Garmin Express and similar apps.
+It links the guide's busy-watch section, says no map was written only when no
+earlier map or contour of the same installation was written, and the reported
+failure code is unchanged. When that
 stop comes before any map or contour of the installation was written (a busy
 session after its retries, the snapshot no longer seeing a Garmin (-2/-3), or a
 confirmed unplug, at the reads before the write), the failure dialog is replaced
@@ -160,9 +166,14 @@ the disconnect. The
 wait never touches the watch and the first stop stays reported as before;
 apps newer than 1.2.2 report the wait to the first-run funnel
 (`RECONNECT_WAIT`: `SHOWN` when it appears, then `RESUMED`, `CANCELLED`,
-`TIMED_OUT` or `DIFFERENT_DEVICE`), which changes nothing in the wait. A disconnect keeps the downloads kept for Try again. Custom
-imports are not kept across a disconnect and stop as before. Quitting removes retained
-artifacts. While maps are downloaded, prepared, written or verified, and during
+`TIMED_OUT` or `DIFFERENT_DEVICE`), which changes nothing in the wait. A disconnect keeps the downloads kept for Try again. A custom
+import stopped that way (1.3.1) is kept too, for that one watch and no longer
+than the wait: only the same watch, read again, gets it back as the selected
+map, and the file is revalidated (size, SHA-256) before any write like every
+import; any other end of the wait removes it. A watch still busy right after
+the wait continued the installation does not wait a second time: the failure
+dialog says what to do (quit the named app, or restart the watch). Quitting
+removes retained artifacts and a kept import. While maps are downloaded, prepared, written or verified, and during
 Update and Remove, the app holds a user-initiated activity that prevents idle
 system sleep; Quit during a device write asks for confirmation. The app has one
 main window; reopening it shares the same engines and lifecycle model.
@@ -231,11 +242,16 @@ map of that type, an unreadable map file or another map with the same ID stops
 the install, and nothing is removed automatically. The download must be the
 single `gmapsupp.img` named by the catalog proof; size, CRC-32, header title,
 release date and the MDR and MPS map IDs are checked on the Mac before
-writing. Lucky Maps (catalog-v6, provider PAUSED until activated) publishes
+writing. Lucky Maps (catalog-v7 only, provider PAUSED until activated) publishes
 raw IMG files whose header names only the file stem; the catalog proof binds
 each file (map and optional `-ct` contour add-on) to its URL, size, title,
 creation day and Garmin family ID, and the Mac rechecks size, header, MDR and
 MPS family, area and publisher (and SHA-256 once published) before writing.
+Lucky Maps answers a full download with one 302 to the same file name in
+another folder on luckymaps.ch (the author's download statistics); from 1.3.1
+the app follows exactly that one redirect. Any other target, host, file name
+or a second redirect stops the download, as it does for BBBike, OSMapaPL and
+OpenFietsMap, which follow no redirect. 1.3.0 refuses that redirect.
 On rescan a Lucky Maps file is Terento's only through its exact manifest
 record; the same bytes under another name stay an outside map. OpenFietsMap
 (catalog-v6, provider PAUSED until activated) publishes GPS ZIP archives with
@@ -594,9 +610,10 @@ code fix. No new release or API deployment is implied. See
 
 ## Catalog and privacy contracts
 
-The current app uses `/maps/catalog-v6.json` (1.3.0 and later: v5 plus Lucky
-Maps and OpenFietsMap); 1.1.0 to 1.2.x use `/maps/catalog-v5.json` and 1.0.1 used
-`/maps/catalog-v4.json`. Legacy v2 to v5 routes retain
+The current app uses `/maps/catalog-v7.json` (1.3.1 and later: v6 plus Lucky
+Maps); 1.3.0 uses `/maps/catalog-v6.json` (v5 plus OpenFietsMap, never Lucky
+Maps, whose download redirect 1.3.0 refuses); 1.1.0 to 1.2.x use `/maps/catalog-v5.json` and 1.0.1 used
+`/maps/catalog-v4.json`. Legacy v2 to v6 routes retain
 provider sets understood by older clients. The full bundled fallback is a
 native decoder projection; it must not be silently rewritten into an API schema.
 See [shared contracts](../../contracts/README.md).

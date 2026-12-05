@@ -86,6 +86,31 @@ struct InstallationFailureContext: Codable, Equatable, Sendable {
         case cancelled = "cancelled"
         case objectMetadata = "object_metadata"
     }
+    /// A known app that can hold a Garmin and was running on the Mac when the
+    /// watch's file-transfer session could not be opened (snapshot -5), from
+    /// the closed recognition list of `MTPConnectionConflictDiagnostics`.
+    /// Codes only: never an app name, path or bundle identifier. A running
+    /// app is a candidate, not proof that it held the watch.
+    enum ConflictingApp: String, Codable, Sendable, CaseIterable {
+        case garminExpress = "garmin_express"
+        case garminExpressService = "garmin_express_service"
+        case openMTP = "openmtp"
+        case macDroid = "macdroid"
+        case androidFileTransfer = "android_file_transfer"
+        case imageCapture = "image_capture"
+
+        /// The name the person can quit. Garmin Express's background service
+        /// is shown under the app's name.
+        var displayName: String {
+            switch self {
+            case .garminExpress, .garminExpressService: return "Garmin Express"
+            case .openMTP: return "OpenMTP"
+            case .macDroid: return "MacDroid"
+            case .androidFileTransfer: return "Android File Transfer"
+            case .imageCapture: return "Image Capture"
+            }
+        }
+    }
 
     let boundary: Boundary
     let classificationSource: ClassificationSource
@@ -104,6 +129,9 @@ struct InstallationFailureContext: Codable, Equatable, Sendable {
     /// The PTP response the watch returned, or the Mac's PTP-layer error, for
     /// an `object_info` or `object_data` step (1...0xFFFF).
     let ptpResponseCode: UInt16?
+    /// Only with snapshot -5 (apps newer than 1.3.0): the known apps that
+    /// were running then; empty = checked, none running; nil = not checked.
+    let conflictingApps: [ConflictingApp]?
 
     init(
         boundary: Boundary,
@@ -120,7 +148,8 @@ struct InstallationFailureContext: Codable, Equatable, Sendable {
         componentKind: ComponentKind? = nil,
         protection: InstallationProtectionContext? = nil,
         writeFailureStep: WriteFailureStep? = nil,
-        ptpResponseCode: UInt16? = nil
+        ptpResponseCode: UInt16? = nil,
+        conflictingApps: [ConflictingApp]? = nil
     ) {
         self.boundary = boundary
         self.classificationSource = classificationSource
@@ -137,6 +166,7 @@ struct InstallationFailureContext: Codable, Equatable, Sendable {
         self.protection = protection
         self.writeFailureStep = writeFailureStep
         self.ptpResponseCode = ptpResponseCode
+        self.conflictingApps = conflictingApps
     }
 }
 
@@ -167,7 +197,8 @@ extension InstallationFailureContext {
              nativeCategory: nativeCategory, nativeCodeNamespace: nativeCodeNamespace,
              nativeResultCode: nativeResultCode, retryCount: retryCount,
              componentKind: componentKind ?? self.componentKind, protection: protection,
-             writeFailureStep: writeFailureStep, ptpResponseCode: ptpResponseCode)
+             writeFailureStep: writeFailureStep, ptpResponseCode: ptpResponseCode,
+             conflictingApps: conflictingApps)
     }
 
     /// The same facts with the number of retries made before this failure.
@@ -176,7 +207,22 @@ extension InstallationFailureContext {
              lastSuccessfulBoundary: lastSuccessfulBoundary, operation: operation, executionMode: executionMode,
              resultKind: resultKind, nativeCategory: nativeCategory, nativeCodeNamespace: nativeCodeNamespace,
              nativeResultCode: nativeResultCode, retryCount: count, componentKind: componentKind,
-             protection: protection, writeFailureStep: writeFailureStep, ptpResponseCode: ptpResponseCode)
+             protection: protection, writeFailureStep: writeFailureStep, ptpResponseCode: ptpResponseCode,
+             conflictingApps: conflictingApps)
+    }
+
+    /// The same facts with the known apps running when a busy session (-5)
+    /// stopped the read. Any other failure never carries them.
+    func withConflictingApps(_ apps: [ConflictingApp]) -> Self {
+        guard isWatchSessionBusy else { return self }
+        var unique: [ConflictingApp] = []
+        for app in apps where !unique.contains(app) { unique.append(app) }
+        return Self(boundary: boundary, classificationSource: classificationSource, devicePresence: devicePresence,
+                     lastSuccessfulBoundary: lastSuccessfulBoundary, operation: operation, executionMode: executionMode,
+                     resultKind: resultKind, nativeCategory: nativeCategory, nativeCodeNamespace: nativeCodeNamespace,
+                     nativeResultCode: nativeResultCode, retryCount: retryCount, componentKind: componentKind,
+                     protection: protection, writeFailureStep: writeFailureStep, ptpResponseCode: ptpResponseCode,
+                     conflictingApps: unique)
     }
 
     /// `terento_mtp_verify_managed_map_samples` -9: the fresh read-back

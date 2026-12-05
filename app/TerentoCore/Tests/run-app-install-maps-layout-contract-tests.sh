@@ -99,7 +99,7 @@ assert footer.index('MapSelectionStorageLine(') < footer.index('PrimaryButton(ti
 line = block('struct MapSelectionStorageLine: View {', '/// One look for the Install and Manage search field')
 assert 'private var lineText: String { summary.footerLine }' in line, 'Storage line copy changed'
 footer_line = block('fileprivate var footerLine: String {', 'fileprivate var selectedMapSummary: String {')
-assert ') free · 0 maps selected"' in footer_line and ') selected · "' in footer_line and ') free after installation"' in footer_line, 'Storage line is not "1 map · 4.07 MB selected · 14.77 GB free after installation"'
+assert ') available · 0 maps selected"' in footer_line and ') selected · "' in footer_line and ') available after installation"' in footer_line, 'Storage line is not "1 map · 4.07 MB selected · 14.77 GB available after installation"'
 assert 'appendSelectedProvider' not in footer_line, 'the Storage line repeats the provider of the selected rows'
 device = block('struct DeviceCard: View {', 'extension DeviceAuthorizationPresentation.Tone')
 assert 'if let authorization, authorization.tone != .success {' in device, '"Ready for maps" badge is shown in the ready state'

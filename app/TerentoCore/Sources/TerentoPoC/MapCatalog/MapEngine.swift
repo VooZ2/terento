@@ -448,6 +448,17 @@ final class MapEngine: ObservableObject {
         validatedArtifactSets = sets
     }
 
+    func holdCustomMapImportForTesting(_ candidate: CustomMapImportCandidate, watchKey: String) {
+        holdCustomMapImportForReconnect(candidate, packageIDs: [candidate.package.id], watchKey: watchKey)
+    }
+
+    /// The watch's maps were read again (an empty list).
+    func setScannedInventoryForTesting() {
+        result = MapInventoryResult(scan: MapScanResult(files: [], installedMaps: [], otherMaps: [],
+            parsingFailures: 0, skippedUnrecognizedProviderFiles: 0), deviceFiles: [], comparisons: [])
+        state = .scanned
+    }
+
     func setStoppedBeforeWriteForWatchReconnectForTesting(_ value: Bool) {
         stoppedBeforeWriteForWatchReconnect = value
     }
@@ -1466,7 +1477,76 @@ final class MapEngine: ObservableObject {
     private var retainedArtifacts: [RetainedArtifactKey: (artifact: ValidatedMapArtifact, expiresAt: Date)] = [:]
 
     var retainedWorkspaceRoots: Set<URL> {
-        Set(retainedArtifacts.values.compactMap(\.artifact.workspaceRootURL))
+        var roots = Set(retainedArtifacts.values.compactMap(\.artifact.workspaceRootURL))
+        if let held = heldCustomMapImport { roots.formUnion(held.workspaceRoots) }
+        return roots
+    }
+
+    /// A custom map import kept for the "Reconnect your device" wait after a
+    /// stop before any write (`WatchReconnectWaitPolicy`). Without it the
+    /// unplug the wait asks for would drop the imported file, so a custom map
+    /// could never wait. It belongs to one physical watch, lives no longer
+    /// than the wait, and comes back only for that watch after it was read
+    /// again; the file is revalidated (size, SHA-256) before any write, like
+    /// every import. It never touches the watch.
+    private struct HeldCustomMapImport {
+        let candidate: CustomMapImportCandidate
+        let watchKey: String
+        let expiresAt: Date
+        /// The import's workspace as the candidate and as its validated
+        /// artifact name it (the artifact's may end with a slash), so no
+        /// cleanup path misses it.
+        var workspaceRoots: Set<URL> {
+            Set([candidate.workspaceRootURL] + [candidate.artifact.workspaceRootURL].compactMap { $0 })
+        }
+    }
+    private var heldCustomMapImport: HeldCustomMapImport?
+    nonisolated static let heldCustomMapImportLifetime: TimeInterval = WatchReconnectWait.timeout + 60
+
+    /// Keeps the import of the stopped installation; called only when that
+    /// installation stopped before any write and may wait for the watch.
+    fileprivate func holdCustomMapImportForReconnect(_ candidate: CustomMapImportCandidate?,
+                                                     packageIDs: Set<String>, watchKey: String?) {
+        guard let candidate, packageIDs.contains(candidate.package.id), let watchKey else { return }
+        releaseHeldCustomMapImport()
+        heldCustomMapImport = HeldCustomMapImport(candidate: candidate, watchKey: watchKey,
+            expiresAt: Date().addingTimeInterval(Self.heldCustomMapImportLifetime))
+    }
+
+    /// Whether the import of these packages is kept for this watch.
+    func holdsCustomMapImport(for packageIDs: Set<String>, watchKey: String) -> Bool {
+        guard let held = heldCustomMapImport, held.expiresAt > Date() else { return false }
+        return held.watchKey == watchKey && packageIDs.contains(held.candidate.package.id)
+    }
+
+    /// The same watch is back and its maps were read again: the kept import
+    /// is the selected custom map again, as the person confirmed it before.
+    /// Returns false (and keeps nothing) for another watch, after the wait,
+    /// or when the page has another import or no map list.
+    @discardableResult
+    func restoreHeldCustomMapImport(forWatchKey watchKey: String) -> Bool {
+        guard let held = heldCustomMapImport, held.expiresAt > Date(), held.watchKey == watchKey,
+              state == .scanned, result != nil, customMapImportCandidate == nil else {
+            releaseHeldCustomMapImport()
+            return false
+        }
+        heldCustomMapImport = nil
+        customMapImportCandidate = held.candidate
+        customMapImportState = .ready
+        customMapImportErrorMessage = nil
+        customMapImportAcknowledged = true
+        appendCustomComparison(held.candidate.package)
+        return true
+    }
+
+    /// The wait ended without continuing: the kept import is removed unless
+    /// it is still the page's own import.
+    func releaseHeldCustomMapImport() {
+        guard let held = heldCustomMapImport else { return }
+        heldCustomMapImport = nil
+        let root = held.candidate.workspaceRootURL
+        guard customMapImportCandidate?.workspaceRootURL != root else { return }
+        try? MapAcquisitionWorkspace.cleanup(rootURL: root)
     }
 
     nonisolated static func retainsArtifactsForRetry(after failure: InstallationFailure?) -> Bool {
@@ -1582,6 +1662,7 @@ final class MapEngine: ObservableObject {
 
     /// Removes every retained artifact, for example when the app quits.
     func purgeRetainedArtifacts() {
+        releaseHeldCustomMapImport()
         purgeExpiredRetainedArtifacts(now: .distantFuture)
         MapDownloadResumeStore.shared.purgeAll()
     }
@@ -2296,7 +2377,8 @@ final class MapEngine: ObservableObject {
                         self?.installSelectedMaps()
                     }
                 }
-            } catch {
+            } catch let thrownError {
+                let error = Self.addingConflictingApps(to: thrownError)
                 let known = (error as? MapAcquisitionError).map(Self.evidenceDiagnostic)
                 let readFailure = Self.readFailureDiagnostic(error)
                 self?.retainReadFailureContext(error)
@@ -2377,6 +2459,9 @@ final class MapEngine: ObservableObject {
         let customPackages = plan.installItems
             .map(\.package)
             .filter { $0.sourceKind == .custom }
+        let customCandidate = customMapImportCandidate
+        let customPackageIDs = Set(customPackages.map(\.id))
+        let watchKey = sessionIdentity?.physicalManifestDeviceKey
         let catalog = loadedCatalog
         let authorizationClient = installationAuthorizationClient
         let progressRelay = MapEngineProgressRelay(engine: self)
@@ -2565,6 +2650,9 @@ final class MapEngine: ObservableObject {
                     && WatchReconnectWaitPolicy.qualifies(failure: finalResult.failure,
                         context: finalResult.failureContext,
                         wroteAnyComponent: Self.wroteAnyComponent(batch.componentResults))
+                if self?.stoppedBeforeWriteForWatchReconnect == true {
+                    self?.holdCustomMapImportForReconnect(customCandidate, packageIDs: customPackageIDs, watchKey: watchKey)
+                }
                 self?.installationPhase = (batchSucceeded || hasPartialSuccess) ? .completed : .failed
                 self?.installationPhaseProgress = (batchSucceeded || hasPartialSuccess) ? 1 : nil
                 self?.state = (batchSucceeded || hasPartialSuccess) ? .scanned : .failed
@@ -2585,7 +2673,8 @@ final class MapEngine: ObservableObject {
                         self?.refreshCurrentDeviceMaps()
                     }
                 }
-            } catch {
+            } catch let thrownError {
+                let error = Self.addingConflictingApps(to: thrownError)
                 let known = (error as? MapAcquisitionError).map(Self.evidenceDiagnostic)
                 let readFailure = Self.readFailureDiagnostic(error)
                 self?.retainReadFailureContext(error)
@@ -2617,6 +2706,9 @@ final class MapEngine: ObservableObject {
                 self?.stoppedBeforeWriteForWatchReconnect = WatchReconnectWaitPolicy.qualifies(
                     failure: readFailure?.failure, context: readFailure?.context,
                     wroteAnyComponent: componentLog.wroteAnyComponent)
+                if self?.stoppedBeforeWriteForWatchReconnect == true {
+                    self?.holdCustomMapImportForReconnect(customCandidate, packageIDs: customPackageIDs, watchKey: watchKey)
+                }
                 self?.installationPhase = .failed
                 self?.installationPhaseProgress = nil
                 self?.state = .failed
@@ -2705,6 +2797,23 @@ final class MapEngine: ObservableObject {
         }
     }
 
+    /// A busy session (-5) records which known apps that can hold a Garmin
+    /// were running at that moment (closed codes; an empty list means none).
+    /// It only observes: it never changes the failure or what happens next.
+    static func addingConflictingApps(
+        to error: Error,
+        running: () -> [InstallationFailureContext.ConflictingApp] = {
+            MTPConnectionConflictDiagnostics.runningApplicationCodes()
+                .compactMap(InstallationFailureContext.ConflictingApp.init(rawValue:))
+        }
+    ) -> Error {
+        guard let transport = error as? InstallationTransportError,
+              case .contextual(let failure, let message, let createdItemID, let context) = transport,
+              context.isWatchSessionBusy else { return error }
+        return InstallationTransportError.contextual(failure: failure, message: message,
+            createdItemID: createdItemID, context: context.withConflictingApps(running()))
+    }
+
     nonisolated static func readFailureDiagnostic(_ error: Error) -> (
         failure: InstallationFailure, native: EvidenceNativeFailureCode?,
         context: InstallationFailureContext
@@ -2731,7 +2840,8 @@ final class MapEngine: ObservableObject {
         afterEarlierWrite: Bool = false
     ) -> String? {
         guard let read, read.failure == .preflightMTPReadFailed, read.context.isWatchSessionBusy else { return nil }
-        return UserFacingErrorMessage.installationWatchBusy(afterEarlierWrite: afterEarlierWrite)
+        return UserFacingErrorMessage.installationWatchBusy(afterEarlierWrite: afterEarlierWrite,
+                                                            conflictingAppNames: read.context.conflictingApps?.map(\.displayName))
     }
 
     /// A pre-write read that found no Garmin with file transfer any more
@@ -2972,6 +3082,10 @@ struct WatchReconnectWait: Identifiable, Equatable, Sendable {
     /// cleared the engine's failure state.
     let failureReason: String
     let watchWasBusy: Bool
+    /// Only for a busy watch: the known apps running then (nil: not checked).
+    let conflictingApps: [InstallationFailureContext.ConflictingApp]?
+    /// The waiting installation is a custom map import kept by the engine.
+    let mapWasImported: Bool
     let deadline: Date
     /// The stopped session ended (unplug seen). Only a new connection after
     /// that can continue the installation.
@@ -2979,8 +3093,12 @@ struct WatchReconnectWait: Identifiable, Equatable, Sendable {
 
     init(watchKey: String, selectedMapIDs: Set<String>,
          selectedOptionalArtifactIDs: [String: Set<String>], mapTitle: String?,
-         failureReason: String, watchWasBusy: Bool, now: Date = Date()) {
+         failureReason: String, watchWasBusy: Bool,
+         conflictingApps: [InstallationFailureContext.ConflictingApp]? = nil,
+         mapWasImported: Bool = false, now: Date = Date()) {
         id = UUID()
+        self.conflictingApps = conflictingApps
+        self.mapWasImported = mapWasImported
         self.watchKey = watchKey
         self.selectedMapIDs = selectedMapIDs
         self.selectedOptionalArtifactIDs = selectedOptionalArtifactIDs

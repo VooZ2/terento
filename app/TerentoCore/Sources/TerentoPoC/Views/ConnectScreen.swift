@@ -95,6 +95,8 @@ struct ConnectScreen: View {
     @State private var installationFailureFollowUp: InstallationFailureFollowUp = .backToDevice
     @State private var retryInstallationAfterScan = false
     @State private var watchReconnectWait: WatchReconnectWait?
+    /// The running installation was started by the reconnect wait.
+    @State private var installationResumedAfterReconnectWait = false
     @State private var watchReconnectFollowUp: WatchReconnectFollowUp?
     @State private var installationFailureOverride: InstallationFailureOverride?
     @State private var installationFailureSnapshot: InstallationFailureSnapshot?
@@ -404,16 +406,24 @@ struct ConnectScreen: View {
             updatePresenceMonitoring(for: mapEngine.state)
             if phase == .failed {
                 installationFailureSnapshot = makeInstallationFailureSnapshot()
-                if let wait = makeWatchReconnectWait() {
+                // A watch still busy right after a wait continued the
+                // installation does not wait again: the failure says what
+                // to do (quit the named app, or restart the watch).
+                let resumedAfterWait = installationResumedAfterReconnectWait
+                installationResumedAfterReconnectWait = false
+                let busyAgain = resumedAfterWait && mapEngine.evidenceFailureContext?.isWatchSessionBusy == true
+                if !busyAgain, let wait = makeWatchReconnectWait() {
                     watchReconnectWait = wait
                     mapEngine.recordReconnectWait(.shown)
                 } else {
+                    mapEngine.releaseHeldCustomMapImport()
                     isShowingInstallationFailure = true
                 }
             } else {
                 diagnosticLogMessage = nil
             }
             if phase == .completed {
+                installationResumedAfterReconnectWait = false
                 selectedSection = .installMaps
                 localInstallStep = .done
                 // A partial installation is not a successful operation.
@@ -615,6 +625,8 @@ struct ConnectScreen: View {
 
                 WatchReconnectWaitPanel(
                     watchWasBusy: wait.watchWasBusy,
+                    conflictingApps: wait.conflictingApps,
+                    mapWasImported: wait.mapWasImported,
                     isCheckingWatch: wait.watchWasDisconnected && deviceEngine.hasConnectedDevice,
                     onCancel: {
                         // Cancel ends the wait with the failure dialog, as before
@@ -810,23 +822,31 @@ struct ConnectScreen: View {
 
     /// A stop before any write because the watch was busy or no longer
     /// visible waits for the same watch instead of ending the installation.
-    /// Custom maps are not kept across a disconnect, so they stop as before.
+    /// A custom map waits only while the engine keeps its import for this
+    /// watch; otherwise it stops as before.
     private func makeWatchReconnectWait() -> WatchReconnectWait? {
         guard mapEngine.stoppedBeforeWriteForWatchReconnect,
               mapEngine.canRetryFailedInstallation,
               let plan = selectedInstallationPlan,
               !plan.installItems.isEmpty,
-              !plan.installItems.contains(where: { $0.package.sourceKind == .custom }),
               let watchKey = identity?.physicalManifestDeviceKey else {
             return nil
         }
+        let customPackageIDs = Set(plan.installItems.map(\.package).filter { $0.sourceKind == .custom }.map(\.id))
+        guard customPackageIDs.isEmpty
+                || mapEngine.holdsCustomMapImport(for: customPackageIDs, watchKey: watchKey) else {
+            return nil
+        }
+        let busyContext = mapEngine.evidenceFailureContext.flatMap { $0.isWatchSessionBusy ? $0 : nil }
         return WatchReconnectWait(
             watchKey: watchKey,
             selectedMapIDs: selectedMapIDs,
             selectedOptionalArtifactIDs: selectedOptionalArtifactIDs,
             mapTitle: installationFailureMapTitle(in: plan),
             failureReason: installationFailureReason,
-            watchWasBusy: mapEngine.evidenceFailureContext?.isWatchSessionBusy == true
+            watchWasBusy: busyContext != nil,
+            conflictingApps: busyContext?.conflictingApps,
+            mapWasImported: !customPackageIDs.isEmpty
         )
     }
 
@@ -877,8 +897,10 @@ struct ConnectScreen: View {
         watchReconnectFollowUp = nil
         switch followUp {
         case .showFailure:
+            mapEngine.releaseHeldCustomMapImport()
             isShowingInstallationFailure = true
         case let .stop(mapTitle, reason):
+            mapEngine.releaseHeldCustomMapImport()
             installationFailureOverride = InstallationFailureOverride(mapTitle: mapTitle, reason: reason)
             isShowingInstallationFailure = true
         case let .resume(wait):
@@ -890,6 +912,14 @@ struct ConnectScreen: View {
     /// like Try again. Every check runs again; a kept download is reused only
     /// after it is revalidated.
     private func resumeInstallationAfterReconnect(_ wait: WatchReconnectWait) {
+        if wait.mapWasImported, !mapEngine.restoreHeldCustomMapImport(forWatchKey: wait.watchKey) {
+            selectedInstallationPlan = nil
+            localInstallStep = .choose
+            installationFailureOverride = InstallationFailureOverride(mapTitle: wait.mapTitle,
+                reason: "The selected custom map is no longer available. Nothing was written. Import it again.")
+            isShowingInstallationFailure = true
+            return
+        }
         selectedMapIDs = wait.selectedMapIDs
         selectedOptionalArtifactIDs = wait.selectedOptionalArtifactIDs
         selectedSection = .installMaps
@@ -909,6 +939,7 @@ struct ConnectScreen: View {
         }
         selectedInstallationPlan = plan
         localInstallStep = .install
+        installationResumedAfterReconnectWait = true
         beginInstallationAfterConsent(plan)
     }
 
@@ -1085,10 +1116,12 @@ struct ConnectScreen: View {
 
     private var connectChecklist: some View {
         VStack(alignment: .leading, spacing: 7) {
-            troubleshootingRow("Use a USB data cable, not a charge-only cable", icon: "cable.connector")
-            troubleshootingRow("Unlock your device", icon: "lock.open")
-            troubleshootingRow("Quit Garmin Express", icon: "xmark.app")
+            troubleshootingRow("Use a USB data cable, not a charge-only cable", icon: "cable.connector", fillsWidth: false)
+            troubleshootingRow("Unlock your device", icon: "lock.open", fillsWidth: false)
+            troubleshootingRow("Quit Garmin Express", icon: "xmark.app", fillsWidth: false)
         }
+        // Centred as one block under the status text; rows stay left-aligned.
+        .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Before you connect: use a USB data cable, unlock your device, and quit Garmin Express.")
     }
@@ -1236,12 +1269,21 @@ struct ConnectScreen: View {
         }
     }
 
-    private func troubleshootingRow(_ text: String, icon: String) -> some View {
+    /// Each symbol is drawn into the same 15 pt box, so a narrow glyph
+    /// (`cable.connector`) is as large as a square one (`xmark.app`), and
+    /// sits centred on the first line's capital height. `fillsWidth: false`
+    /// keeps the row only as wide as its text, so a short list can be
+    /// centred as one block while its rows stay left-aligned.
+    private func troubleshootingRow(_ text: String, icon: String, fillsWidth: Bool = true) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: icon)
+                .resizable()
+                .scaledToFit()
                 .font(.system(size: 14, weight: .regular))
                 .foregroundStyle(TerentoColors.secondaryText)
+                .frame(width: 15, height: 15)
                 .frame(width: 18)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
                 .accessibilityHidden(true)
 
             Text(text)
@@ -1249,7 +1291,7 @@ struct ConnectScreen: View {
                 .foregroundStyle(TerentoColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .leading)
     }
 
     private var deviceContent: some View {
@@ -3588,17 +3630,28 @@ private enum WatchReconnectFollowUp {
 /// reconnecting the same watch starts the normal installation again.
 private struct WatchReconnectWaitPanel: View {
     let watchWasBusy: Bool
+    /// The known apps running when the watch was busy (nil: not checked).
+    let conflictingApps: [InstallationFailureContext.ConflictingApp]?
+    let mapWasImported: Bool
     let isCheckingWatch: Bool
     let onCancel: () -> Void
 
     private var message: String {
+        let map = mapWasImported ? "the map you imported" : "the map it already downloaded"
         if isCheckingWatch {
-            return "Your device is back. Terento is checking it again before it continues with the map it already downloaded."
+            return "Your device is back. Terento is checking it again before it continues with \(map)."
         }
-        let steps = "Unplug your device, wait 5 seconds and plug it back in. Terento then checks it again and continues with the map it already downloaded."
-        return watchWasBusy
-            ? "Your device may be in use by another app. Quit Garmin Express and similar apps. " + steps
-            : "Terento could not reach your device before installing. " + steps
+        let next = "Terento then checks it again and continues with \(map)."
+        let steps = "Unplug your device, wait 5 seconds and plug it back in. " + next
+        guard watchWasBusy else { return "Terento could not reach your device before installing. " + steps }
+        switch conflictingApps {
+        case nil:
+            return "Your device may be in use by another app. Quit Garmin Express and similar apps. " + steps
+        case let apps? where apps.isEmpty:
+            return "Your device is not responding. Unplug it, restart it and plug it back in. " + next
+        case let apps?:
+            return UserFacingErrorMessage.conflictingAppsAdvice(apps.map(\.displayName)) + ". " + steps
+        }
     }
 
     private var title: String {
@@ -5430,7 +5483,7 @@ struct StorageCard: View {
                 .font(.terento(.rowTitle))
                 .foregroundStyle(TerentoColors.graphite)
 
-            Text("\(available) free of \(total)")
+            Text("\(available) available of \(total)")
                 .font(.terento(.meta))
                 .foregroundStyle(TerentoColors.graphite)
 
@@ -5438,7 +5491,7 @@ struct StorageCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Storage: \(available) free of \(total)")
+        .accessibilityLabel("Storage: \(available) available of \(total)")
         .accessibilityValue("\(Int(normalizedFillRatio * 100)) percent used")
     }
 
@@ -6350,7 +6403,7 @@ struct MapSelectionStorageSummary: View {
 
                 Spacer(minLength: 12)
 
-                Text("\(formatBytes(plan.storagePlan.currentFreeSpace)) free of \(formatBytes(totalCapacity))")
+                Text("\(formatBytes(plan.storagePlan.currentFreeSpace)) available of \(formatBytes(totalCapacity))")
                     .font(.terento(.meta))
                     .foregroundStyle(TerentoColors.graphite)
                     .multilineTextAlignment(.trailing)
@@ -6421,25 +6474,25 @@ struct MapSelectionStorageSummary: View {
     }
 
     fileprivate var storageAccessibilityValue: String {
-        "\(formatBytes(plan.storagePlan.currentFreeSpace)) free of \(formatBytes(totalCapacity)), \(selectedMapSummary), \(afterInstallationSummary), \(Int(projectedUsedFraction * 100)) percent used"
+        "\(formatBytes(plan.storagePlan.currentFreeSpace)) available of \(formatBytes(totalCapacity)), \(selectedMapSummary), \(afterInstallationSummary), \(Int(projectedUsedFraction * 100)) percent used"
             + (statusText.isEmpty ? "" : ". \(statusText)")
     }
 
     /// The Install maps footer line, one line at the default window size
-    /// (owner decision 2026-11-22): "14.77 GB free · 0 maps selected", and
-    /// with a selection "1 map · 4.07 MB selected · 14.77 GB free after
+    /// (owner decision 2026-11-22): "14.77 GB available · 0 maps selected", and
+    /// with a selection "1 map · 4.07 MB selected · 14.77 GB available after
     /// installation". The provider is already on the selected rows.
     fileprivate var footerLine: String {
         let count = plan.selectedItems.count
         guard count > 0 else {
-            return "\(formatBytes(plan.storagePlan.currentFreeSpace)) free · 0 maps selected"
+            return "\(formatBytes(plan.storagePlan.currentFreeSpace)) available · 0 maps selected"
         }
         let countLabel = "\(count) \(count == 1 ? "map" : "maps")"
         if plan.storagePlan.hasUnresolvedInstallSize {
             return "\(countLabel) selected · Size calculated before installation"
         }
         return "\(countLabel) · \(formatBytes(plan.storagePlan.selectedMapBytes)) selected · "
-            + "\(formatBytes(plan.storagePlan.projectedFreeSpace)) free after installation"
+            + "\(formatBytes(plan.storagePlan.projectedFreeSpace)) available after installation"
     }
 
     fileprivate var selectedMapSummary: String {
@@ -6494,7 +6547,7 @@ struct MapSelectionStorageSummary: View {
 }
 
 /// Install maps Storage on the footer row, left of Continue: the bar, then
-/// "14.77 GB free · 0 maps selected" and, with a selection, the free space
+/// "14.77 GB available · 0 maps selected" and, with a selection, the space
 /// after installation. A blocking note goes on its own line below.
 struct MapSelectionStorageLine: View {
     let plan: InstallationPlan

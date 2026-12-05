@@ -1683,6 +1683,15 @@ struct LuckyMapsProviderAdapter: MapProviderAdapter, Sendable {
         return String(path[stemRange])
     }
 
+    /// The one redirect a Lucky Maps download may follow: the author answers a
+    /// full GET of a file with a 302 to the same file name in another reviewed
+    /// folder on luckymaps.ch (his download statistics, live 2026-12-05). The
+    /// downloaded bytes are still bound to the catalog size and SHA-256.
+    static func isSameFileRedirect(from source: URL, to target: URL) -> Bool {
+        guard let stem = reviewedSource(source), let targetStem = reviewedSource(target) else { return false }
+        return stem == targetStem && source != target
+    }
+
     static func validIdentity(_ package: MapPackage) -> Bool {
         let stem = package.providerRegionId
         return MapIdentity.normalizeProvider(package.providerId) == "luckymaps"
