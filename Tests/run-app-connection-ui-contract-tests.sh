@@ -85,6 +85,16 @@ if [[ "$sidebar_status" == *'Circle()'* ]]; then
     print -u2 "FAIL: sidebar status still relies on a colour dot"
     exit 1
 fi
+# Owner 2026-12-05: the status row uses the section rows' icon column and gap,
+# its icon is centred on the text's cap height and the row height never changes.
+for needle in 'HStack(alignment: .firstTextBaseline, spacing: 13)' '.frame(width: 14, height: 14)' \
+    '.frame(width: 24)' '.alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }' \
+    '.frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)'; do
+    if [[ "$sidebar_status" != *"$needle"* ]]; then
+        print -u2 "FAIL: sidebar status row alignment: $needle"
+        exit 1
+    fi
+done
 assert_contains '.accessibilityLabel("\(connectionStatusTitle) \(connectionStatusDescription)")' "$connect_screen"
 assert_contains 'return "Waiting…"' "$connect_screen"
 assert_contains 'VStack(alignment: .center, spacing: 0)' "$connect_screen"

@@ -3427,7 +3427,7 @@ struct TerentoSidebar: View {
             )
                 .padding(.top, 7)
                 .padding(.horizontal, 14)
-                .padding(.bottom, 20)
+                .padding(.bottom, 24)
         }
         .padding(.horizontal, 20)
         .frame(width: 218)
@@ -4022,16 +4022,25 @@ private struct SidebarConnectionStatus: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
+            // Same columns as the section rows above: a 24 pt icon column and a
+            // 13 pt gap, so the icon centres under theirs and the text starts
+            // where their labels do. The 14 pt icon is centred on the cap
+            // height of the 14 pt text, on one line in every state.
+            HStack(alignment: .firstTextBaseline, spacing: 13) {
                 Image(systemName: statusIcon)
-                    .font(.system(size: 12, weight: .semibold))
+                    .resizable()
+                    .scaledToFit()
+                    .font(.system(size: 14, weight: .regular))
                     .foregroundStyle(statusColor)
-                    .frame(width: 14)
+                    .frame(width: 14, height: 14)
+                    .frame(width: 24)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
                     .accessibilityHidden(true)
 
                 Text(label)
                     .font(.terento(.meta))
                     .foregroundStyle(TerentoColors.secondaryText)
+                    .lineLimit(1)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(
@@ -4071,7 +4080,8 @@ private struct SidebarConnectionStatus: View {
                 )
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // One row height whether or not Eject is shown, so states never shift.
+        .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
     }
 
 }
