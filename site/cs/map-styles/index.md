@@ -5,7 +5,7 @@ canonical: https://terento.app/cs/map-styles/
 
 # Mapy zdarma pro váš Garmin
 
-OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL a OpenFietsMap jsou bezplatné topografické mapy z OpenStreetMap pro hodinky Garmin a cyklopočítače Edge. Podívejte se, jak každá zobrazuje stejné místo, a nainstalujte tu, která sedí vašim výletům.
+OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap a Lucky Maps jsou bezplatné topografické mapy z OpenStreetMap pro hodinky Garmin a cyklopočítače Edge. Podívejte se, jak každá zobrazuje stejné místo, a nainstalujte tu, která sedí vašim výletům.
 
 Styl levé mapy Styl pravé mapy
 
@@ -41,6 +41,10 @@ Náhledy jsou blízké, ale ne přesné: hodinky kreslí mapu samy, takže barvy
 | Evropa
 | Obsahuje
 | Cyklistika s uzlovými sítěmi
+| [Lucky Maps](https://terento.app/cs/map-styles/#luckymaps)
+| Celý svět
+| Volitelný doplněk
+| Turistika a cyklistika po celém světě
 
 Mapa OpenTopoMap Vysokých Tater
 
@@ -152,6 +156,23 @@ Benelux a Německo několikrát ročně, zbytek Evropy jednou ročně.
 Licence
 Mapová data © přispěvatelé OpenStreetMap (ODbL). Kartografie © Openfietsmap.nl (CC BY-NC-SA 3.0).
 
+Mapa Lucky Maps Vysokých Tater
+
+## Lucky Maps
+
+Na pěší a cyklistické výlety v regionech po celém světě.
+
+V aplikaci pro Mac od verze 1.3.1.
+
+Turistická a cyklistická mapa, která vyznačuje stezky červeně přes hnědé vrstevnice a zelené lesy, bez stínování reliéfu.
+
+Pokrytí
+Země a regiony v Evropě, Asii, Africe, Americe a Oceánii, s mapou pro každý stát USA nebo celý region USA.
+Vrstevnice
+Volitelný doplněk, který zvolíte při instalaci, nabízený téměř pro všechny regiony. Zabere místo navíc.
+Licence
+Mapová data © přispěvatelé OpenStreetMap (ODbL).
+
 ## Nainstalujte mapu
 
 Terento je zdarma. Použijte aplikaci na Macu s Apple Silicon, nebo webový instalátor v Chrome, Microsoft Edge, Opeře či Brave.
@@ -176,7 +197,7 @@ Ne. Nová mapa se přidá vedle map, které už v zařízení jsou. Původní ma
 
 Zobrazují mapy vrstevnice?
 
-Freizeitkarte a OpenFietsMap je obsahují. OpenTopoMap je nabízí jako volitelný doplněk, OSMapaPL jako samostatný balíček. Styl OpenTopoMap od BBBike je nemá.
+Freizeitkarte a OpenFietsMap je obsahují. OpenTopoMap a Lucky Maps je nabízejí jako volitelný doplněk, OSMapaPL jako samostatný balíček. Styl OpenTopoMap od BBBike je nemá.
 
 Jak mapu nainstaluji?
 

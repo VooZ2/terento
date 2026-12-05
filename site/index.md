@@ -33,7 +33,7 @@ Your maps are installed and ready to use on your Garmin.
 
 Terento showing third-party map providers and regions on macOS
 
-Garmin Edge bike computer showing the Freizeitkarte map of the Sa Calobra climb in Mallorca’s Serra de Tramuntana
+Garmin Edge bike computer showing the Lucky Maps map of the Sa Calobra climb in Mallorca’s Serra de Tramuntana
 
 ## On the bike, too
 

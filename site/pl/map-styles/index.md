@@ -5,7 +5,7 @@ canonical: https://terento.app/pl/map-styles/
 
 # Darmowe mapy na Twojego Garmina
 
-OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL i OpenFietsMap to darmowe mapy topograficzne z OpenStreetMap na zegarki Garmin i liczniki rowerowe Edge. Zobacz, jak każda przedstawia to samo miejsce, i zainstaluj tę, która pasuje do Twoich wycieczek.
+OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap i Lucky Maps to darmowe mapy topograficzne z OpenStreetMap na zegarki Garmin i liczniki rowerowe Edge. Zobacz, jak każda przedstawia to samo miejsce, i zainstaluj tę, która pasuje do Twoich wycieczek.
 
 Styl lewej mapy Styl prawej mapy
 
@@ -41,6 +41,10 @@ Podglądy są zbliżone, ale nie dokładne: zegarek sam rysuje mapę, więc kolo
 | Europa
 | W zestawie
 | Rower i sieci węzłów
+| [Lucky Maps](https://terento.app/pl/map-styles/#luckymaps)
+| Cały świat
+| Opcjonalny dodatek
+| Wędrówki i rower na całym świecie
 
 Mapa OpenTopoMap Tatr Wysokich
 
@@ -152,6 +156,23 @@ Benelux i Niemcy kilka razy w roku, reszta Europy raz w roku.
 Licencja
 Dane mapy © autorzy OpenStreetMap (ODbL). Kartografia © Openfietsmap.nl (CC BY-NC-SA 3.0).
 
+Mapa Lucky Maps Tatr Wysokich
+
+## Lucky Maps
+
+Na piesze i rowerowe wycieczki w regionach na całym świecie.
+
+W aplikacji na Maca od wersji 1.3.1.
+
+Mapa piesza i rowerowa, która zaznacza szlaki na czerwono na tle brązowych poziomic i zielonych lasów, bez cieniowania rzeźby terenu.
+
+Zasięg
+Kraje i regiony w Europie, Azji, Afryce, obu Amerykach i Oceanii, z osobną mapą dla każdego stanu USA lub całego regionu USA.
+Poziomice
+Opcjonalny dodatek wybierany podczas instalacji, dostępny dla prawie wszystkich regionów. Zajmuje dodatkowe miejsce.
+Licencja
+Dane mapy © autorzy OpenStreetMap (ODbL).
+
 ## Zainstaluj mapę
 
 Terento jest darmowe. Użyj aplikacji na Macu z Apple Silicon albo instalatora webowego w Chrome, Microsoft Edge, Operze lub Brave.
@@ -176,7 +197,7 @@ Nie. Nowa mapa zostaje dodana obok map, które już są na urządzeniu. Oryginal
 
 Czy mapy pokazują poziomice?
 
-Freizeitkarte i OpenFietsMap mają je w zestawie. OpenTopoMap oferuje je jako opcjonalny dodatek, a OSMapaPL jako osobny pakiet. Styl OpenTopoMap od BBBike ich nie ma.
+Freizeitkarte i OpenFietsMap mają je w zestawie. OpenTopoMap i Lucky Maps oferują je jako opcjonalny dodatek, a OSMapaPL jako osobny pakiet. Styl OpenTopoMap od BBBike ich nie ma.
 
 Jak zainstalować mapę?
 

@@ -5,7 +5,7 @@ canonical: https://terento.app/it/map-styles/
 
 # Mappe gratuite per il tuo Garmin
 
-OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL e OpenFietsMap sono mappe topografiche gratuite create da OpenStreetMap, per orologi Garmin e ciclocomputer Edge. Guarda come ognuna disegna lo stesso luogo, poi installa quella adatta alle tue uscite.
+OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap e Lucky Maps sono mappe topografiche gratuite create da OpenStreetMap, per orologi Garmin e ciclocomputer Edge. Guarda come ognuna disegna lo stesso luogo, poi installa quella adatta alle tue uscite.
 
 Stile della mappa a sinistra Stile della mappa a destra
 
@@ -41,6 +41,10 @@ Le anteprime sono vicine, ma non identiche: l’orologio disegna la mappa da sé
 | Europa
 | Incluse
 | Bici con reti a nodi
+| [Lucky Maps](https://terento.app/it/map-styles/#luckymaps)
+| Tutto il mondo
+| Aggiunta facoltativa
+| Escursioni e bici in tutto il mondo
 
 La mappa OpenTopoMap degli Alti Tatra
 
@@ -152,6 +156,23 @@ Benelux e Germania più volte l’anno, il resto d’Europa una volta l’anno.
 Licenza
 Dati © contributori di OpenStreetMap (ODbL). Cartografia © Openfietsmap.nl (CC BY-NC-SA 3.0).
 
+La mappa Lucky Maps degli Alti Tatra
+
+## Lucky Maps
+
+Per escursioni a piedi e in bici in regioni di tutto il mondo.
+
+Nell’app per Mac dalla versione 1.3.1.
+
+Una mappa per escursioni e bici che segna i sentieri in rosso su curve di livello marroni e boschi verdi, senza rilievo ombreggiato.
+
+Copertura
+Paesi e regioni in Europa, Asia, Africa, Americhe e Oceania, con una mappa per ogni stato USA o un’intera regione USA.
+Curve di livello
+Un’aggiunta facoltativa da scegliere durante l’installazione, disponibile per quasi tutte le regioni. Occupa spazio in più.
+Licenza
+Dati © contributori di OpenStreetMap (ODbL).
+
 ## Installa una mappa
 
 Terento è gratuito. Usa l’app su un Mac con Apple Silicon, oppure l’installer web in Chrome, Microsoft Edge, Opera o Brave.
@@ -176,7 +197,7 @@ No. La nuova mappa si aggiunge a quelle già presenti sul dispositivo. Le mappe 
 
 Le mappe mostrano le curve di livello?
 
-Freizeitkarte e OpenFietsMap le includono. OpenTopoMap le offre come aggiunta facoltativa, OSMapaPL in un pacchetto separato. Lo stile OpenTopoMap di BBBike non le ha.
+Freizeitkarte e OpenFietsMap le includono. OpenTopoMap e Lucky Maps le offrono come aggiunta facoltativa, OSMapaPL in un pacchetto separato. Lo stile OpenTopoMap di BBBike non le ha.
 
 Come ne installo una?
 

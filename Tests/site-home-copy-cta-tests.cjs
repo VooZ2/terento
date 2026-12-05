@@ -130,8 +130,12 @@ for (const [locale, expected] of locales) {
   assert.equal((heroDevice.match(/<button type="button" class="home-switch-button" data-map-style="[a-z]+"[^>]*aria-pressed="(?:true|false)"[^>]*>/g) || []).length, 3, `${locale}: three map styles`);
   assert.equal((heroDevice.match(/aria-pressed="true"/g) || []).length, 1);
   assert.doesNotMatch(heroDevice, /data-map-attribution/, `${locale}: owner removed the visible hero map credit`);
-  for (const style of ["opentopomap", "freizeitkarte", "maprando"]) {
-    assert.ok(fs.existsSync(path.join(root, "site", "assets", "home", `hero-${style}.webp`)), `hero-${style}.webp exists`);
+  // Owner 2026-12-05: Lucky Maps replaces Freizeitkarte as the second style (watch and Edge).
+  assert.deepEqual([...heroDevice.matchAll(/data-map-style="([a-z]+)"/g)].map((match) => match[1]), ["opentopomap", "luckymaps", "maprando"], `${locale}: hero styles in order`);
+  for (const style of ["opentopomap", "luckymaps", "maprando"]) {
+    for (const scene of ["hero", "edge"]) {
+      assert.ok(fs.existsSync(path.join(root, "site", "assets", "home", `${scene}-${style}.webp`)), `${scene}-${style}.webp exists`);
+    }
   }
   const h1 = page.match(/<h1 id="hero-title">([^<]+)<\/h1>/);
   assert.ok(h1, `${locale}: missing hero H1`);
@@ -166,6 +170,8 @@ for (const [locale, expected] of locales) {
   assert.ok(edge, `${locale}: Garmin Edge section`);
   assert.match(edge, /<div class="shell home-edge-grid">\s*<figure class="home-device home-edge-figure" data-map-switch>[\s\S]*?class="home-switch"[\s\S]*?<\/figure>\s*<div class="home-edge-copy">\s*<h2 id="edge-title">[^<]+<\/h2>\s*<p>[^<]*Edge 540, 840[^<]*<\/p>/, `${locale}: Edge device first, then H2 and the sentence; the same map switch as the hero`);
   assert.doesNotMatch(edge, /class="card/, `${locale}: Edge section has no card`);
+  assert.match(edge, /<img class="home-edge-map" data-map-image src="\/assets\/home\/edge-luckymaps\.webp\?v=[^"]+"/, `${locale}: the Edge opens on the second style, Lucky Maps`);
+  assert.deepEqual([...edge.matchAll(/data-map-style="([a-z]+)" data-map-alt="[^"]+" aria-pressed="(true|false)"/g)].map((match) => match.slice(1).join(":")), ["opentopomap:false", "luckymaps:true", "maprando:false"], `${locale}: Edge switch marks Lucky Maps`);
   if (locale === "en") assert.match(edge, /<h2 id="edge-title">On the bike, too<\/h2>[\s\S]*>Read the Garmin Edge guide<\/a>/);
   assert.match(edge, new RegExp(`href="${locale === "en" ? "" : `/${locale}`}/guides/install-garmin-maps-edge-mac/" data-umami-event="guide-link-click" data-umami-event-location="home-edge"`));
   // Home ends with the FAQ: no closing call to action.
@@ -198,7 +204,7 @@ for (const [locale, expected] of locales) {
   assert.equal((providerSection.match(/<article class="provider-card[ "]/g) || []).length, 7, `${locale}: one card per provider`);
   for (const [id, name] of [["openfietsmap", "OpenFietsMap"], ["luckymaps", "Lucky Maps"]]) {
     const card = providerSection.match(new RegExp(`<article class="provider-card[^"]*" data-provider-card="${id}" hidden>[\\s\\S]*?<\\/article>`))?.[0];
-    assert.ok(card, `${locale}: ${name} stays hidden until catalog-v6 lists it as active`);
+    assert.ok(card, `${locale}: ${name} stays hidden until catalog-v7 lists it as active`);
     assert.ok(card.includes(`<h3>${name}</h3>`));
     assert.match(card, new RegExp(`<img src="/assets/home/maps-${id}\\.webp`), `${locale}: ${name} card shows its High Tatras thumbnail`);
     assert.doesNotMatch(card, /luckymaps\.ch/, `${locale}: no Lucky Maps link before the owner approves one`);
@@ -236,7 +242,7 @@ for (const [locale, expected] of locales) {
   assert.ok(compareCard, `${locale}: Compare card is the last item of the provider grid`);
   assert.equal(compareCard[2], String(3 - ((providerSection.match(/<article class="provider-card[^"]*" data-provider-card="[^"]+">/g) || []).length % 3)), `${locale}: Compare card fills the last row`);
   assert.match(compareCard[1], new RegExp(`<div class="card-media home-compare-media"><img src="/assets/home/maps-[a-z-]+\\.webp[^"]*"[^>]*><img src="/assets/home/maps-[a-z-]+\\.webp[^"]*"[^>]*></div>[\\s\\S]*<h3><a class="home-compare-link" href="${locale === "en" ? "" : `/${locale}`}/map-styles/" data-umami-event="maps-link-click" data-umami-event-location="home-providers">[^<]+</a></h3>\\s*<p class="home-compare-line">[^<]+</p>`));
-  assert.match(page, /provider-list\.js\?v=20261121-catalog-v6/);
+  assert.match(page, /provider-list\.js\?v=20261205-catalog-v7/);
   assert.match(fs.readFileSync(path.join(root, "site", "provider-list.js"), "utf8"), /compare\.dataset\.span = String\(3 - \(cards\.filter\(\(card\) => !card\.hidden\)\.length % 3\)\)/, "provider-list.js keeps the Compare card filling the last row");
   assert.match(providerSection, /data-count-template="[^"]*\{count\}[^"]*"/);
   assert.match(providerSection, /63/);

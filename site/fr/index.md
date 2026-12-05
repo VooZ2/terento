@@ -33,7 +33,7 @@ Vos cartes sont installées et prêtes à être utilisées sur votre Garmin.
 
 Terento affiche les fournisseurs et les régions de cartes tierces sur macOS
 
-Compteur vélo Garmin Edge affichant la carte Freizeitkarte de la montée de Sa Calobra, dans la Serra de Tramuntana à Majorque
+Compteur vélo Garmin Edge affichant la carte Lucky Maps de la montée de Sa Calobra, dans la Serra de Tramuntana à Majorque
 
 ## À vélo aussi
 
