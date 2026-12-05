@@ -5430,7 +5430,7 @@ struct StorageCard: View {
                 .font(.terento(.rowTitle))
                 .foregroundStyle(TerentoColors.graphite)
 
-            Text("\(available) free of \(total)")
+            Text("\(available) available of \(total)")
                 .font(.terento(.meta))
                 .foregroundStyle(TerentoColors.graphite)
 
@@ -5438,7 +5438,7 @@ struct StorageCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Storage: \(available) free of \(total)")
+        .accessibilityLabel("Storage: \(available) available of \(total)")
         .accessibilityValue("\(Int(normalizedFillRatio * 100)) percent used")
     }
 
@@ -6350,7 +6350,7 @@ struct MapSelectionStorageSummary: View {
 
                 Spacer(minLength: 12)
 
-                Text("\(formatBytes(plan.storagePlan.currentFreeSpace)) free of \(formatBytes(totalCapacity))")
+                Text("\(formatBytes(plan.storagePlan.currentFreeSpace)) available of \(formatBytes(totalCapacity))")
                     .font(.terento(.meta))
                     .foregroundStyle(TerentoColors.graphite)
                     .multilineTextAlignment(.trailing)
@@ -6421,25 +6421,25 @@ struct MapSelectionStorageSummary: View {
     }
 
     fileprivate var storageAccessibilityValue: String {
-        "\(formatBytes(plan.storagePlan.currentFreeSpace)) free of \(formatBytes(totalCapacity)), \(selectedMapSummary), \(afterInstallationSummary), \(Int(projectedUsedFraction * 100)) percent used"
+        "\(formatBytes(plan.storagePlan.currentFreeSpace)) available of \(formatBytes(totalCapacity)), \(selectedMapSummary), \(afterInstallationSummary), \(Int(projectedUsedFraction * 100)) percent used"
             + (statusText.isEmpty ? "" : ". \(statusText)")
     }
 
     /// The Install maps footer line, one line at the default window size
-    /// (owner decision 2026-11-22): "14.77 GB free · 0 maps selected", and
-    /// with a selection "1 map · 4.07 MB selected · 14.77 GB free after
+    /// (owner decision 2026-11-22): "14.77 GB available · 0 maps selected", and
+    /// with a selection "1 map · 4.07 MB selected · 14.77 GB available after
     /// installation". The provider is already on the selected rows.
     fileprivate var footerLine: String {
         let count = plan.selectedItems.count
         guard count > 0 else {
-            return "\(formatBytes(plan.storagePlan.currentFreeSpace)) free · 0 maps selected"
+            return "\(formatBytes(plan.storagePlan.currentFreeSpace)) available · 0 maps selected"
         }
         let countLabel = "\(count) \(count == 1 ? "map" : "maps")"
         if plan.storagePlan.hasUnresolvedInstallSize {
             return "\(countLabel) selected · Size calculated before installation"
         }
         return "\(countLabel) · \(formatBytes(plan.storagePlan.selectedMapBytes)) selected · "
-            + "\(formatBytes(plan.storagePlan.projectedFreeSpace)) free after installation"
+            + "\(formatBytes(plan.storagePlan.projectedFreeSpace)) available after installation"
     }
 
     fileprivate var selectedMapSummary: String {
@@ -6494,7 +6494,7 @@ struct MapSelectionStorageSummary: View {
 }
 
 /// Install maps Storage on the footer row, left of Continue: the bar, then
-/// "14.77 GB free · 0 maps selected" and, with a selection, the free space
+/// "14.77 GB available · 0 maps selected" and, with a selection, the space
 /// after installation. A blocking note goes on its own line below.
 struct MapSelectionStorageLine: View {
     let plan: InstallationPlan
