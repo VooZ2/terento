@@ -2771,23 +2771,33 @@ final class MapEngine: ObservableObject {
     /// component has its own retry budget. Any other failure, or a session
     /// still busy after the last retry, is reported as before with the
     /// retries counted.
+    ///
+    /// A -5 that took `slowBusySnapshotAttempt` or longer is not a session
+    /// held for a moment: opening it waited out a watch that did not answer
+    /// (each open can take up to 60 s), so six more attempts would hold
+    /// "Preparing" for minutes. It is reported at once with the retries so
+    /// far, and the busy message tells the person to unplug and restart.
     nonisolated static let busySnapshotRetryLimit: UInt8 = 6
     nonisolated static let busySnapshotRetryInterval: Duration = .seconds(2)
+    nonisolated static let slowBusySnapshotAttempt: Duration = .seconds(10)
 
     nonisolated static func readInitialSnapshot<T>(
         componentKind: InstallationFailureContext.ComponentKind?,
         retryLimit: UInt8 = busySnapshotRetryLimit,
         wait: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        now: () -> ContinuousClock.Instant = { ContinuousClock.now },
         read: () throws -> T
     ) async throws -> T {
         var retries: UInt8 = 0
         while true {
+            let attemptStarted = now()
             do {
                 return try readAtInstallationBoundary(.initialSnapshot, componentKind: componentKind, read: read)
             } catch let error as InstallationTransportError {
                 guard case .contextual(let failure, let message, let createdItemID, let context) = error,
                       context.isWatchSessionBusy else { throw error }
-                guard retries < retryLimit else {
+                let watchDidNotAnswer = attemptStarted.duration(to: now()) >= slowBusySnapshotAttempt
+                guard retries < retryLimit, !watchDidNotAnswer else {
                     throw InstallationTransportError.contextual(failure: failure, message: message,
                         createdItemID: createdItemID, context: context.retried(retries))
                 }

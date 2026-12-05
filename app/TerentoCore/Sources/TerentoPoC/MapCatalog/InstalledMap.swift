@@ -789,11 +789,16 @@ struct GarminMapScanner: Sendable {
         for files: [DeviceFile],
         reader: DeviceFileReader
     ) -> [DeviceFileIdentity: [UInt8]] {
-        if let prefixes = try? reader.readFilePrefixes(
-            for: files,
-            maxLength: GarminIMGMetadataParser.prefixLength
-        ) {
-            return prefixes
+        do {
+            return try reader.readFilePrefixes(
+                for: files,
+                maxLength: GarminIMGMetadataParser.prefixLength
+            )
+        } catch {
+            // A busy (-5) or stopped (-27, helper bound) watch would refuse or
+            // stall each per-file session too, each opening a new session and
+            // walking the whole file tree: no file-by-file retry then.
+            if Self.watchUnavailableForRetry(error) { return [:] }
         }
 
         var prefixes: [DeviceFileIdentity: [UInt8]] = [:]
@@ -806,6 +811,13 @@ struct GarminMapScanner: Sendable {
             }
         }
         return prefixes
+    }
+
+    static func watchUnavailableForRetry(_ error: Error) -> Bool {
+        switch DeviceDetectionErrorClassifier.classify(error) {
+        case .busy, .stoppedResponding: return true
+        default: return false
+        }
     }
 
     private func isMapFile(_ file: DeviceFile) -> Bool {

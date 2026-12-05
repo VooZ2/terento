@@ -919,10 +919,13 @@ private struct BoundedInstallationDeviceReader: InstallationDeviceReader {
 }
 
 /// Owner decision 2026-11-22: a read-only connect or Manage maps read whose
-/// watch stopped answering (the helper's bound, or a USB transfer that timed
-/// out, `TERENTO_MTP_READ_STALLED`) is repeated once in a new helper and USB
-/// session, after a short wait, before the user is asked to unplug. Only these
-/// reads: never a write, a delete, a map read-back or an install-path read.
+/// watch stopped answering is repeated once in a new helper and USB session,
+/// after a short wait, before the user is asked to unplug. Only these reads:
+/// never a write, a delete, a map read-back or an install-path read.
+/// From 1.3.1 only a USB transfer that timed out inside an open session
+/// (`TERENTO_MTP_READ_STALLED`) is repeated. A read that reached the helper's
+/// own bound never got its session to answer (the 20 s transfer limit starts
+/// only after OpenSession), so a repeat would wait out the whole bound again.
 /// Opening the repeat's session is the ordinary native open, which may reset
 /// the USB link on models other than USB product `51b8` (ADR 0026 addendum).
 enum StalledReadRepeat {
@@ -930,6 +933,12 @@ enum StalledReadRepeat {
 
     static func isStall(_ error: Error) -> Bool {
         DeviceDetectionErrorClassifier.classify(error) == .stoppedResponding
+    }
+
+    /// A stall inside an open session; not the helper's bound (timeout).
+    static func isRepeatableStall(_ error: Error) -> Bool {
+        guard isStall(error) else { return false }
+        return (error as? any InstallationFailureContextProviding)?.failureContext?.isReadStalled == true
     }
 
     /// `body` runs once, and once more only after a stall when `mayRepeat`
@@ -944,7 +953,7 @@ enum StalledReadRepeat {
         do {
             return try body()
         } catch {
-            guard isStall(error), !cancelled(), mayRepeat() else { throw error }
+            guard isRepeatableStall(error), !cancelled(), mayRepeat() else { throw error }
             onRepeat()
             sleep(delay)
             guard !cancelled() else { throw error }

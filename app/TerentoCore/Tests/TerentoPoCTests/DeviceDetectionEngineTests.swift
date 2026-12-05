@@ -146,6 +146,7 @@ struct DeviceDetectionEngineTests {
         testStalledReadClassification()
         testStalledScanReadRepeatsOnce()
         testStalledReadRepeatReportsTheStall()
+        testUnavailableWatchSkipsPerFileHeaders()
         testStalledConnectReadRepeatsOnce()
         testMapReadStepTraceLines()
         print("PASS: device detection engine")
@@ -296,10 +297,14 @@ struct DeviceDetectionEngineTests {
             }, sleep: { _ in })
         check((try? reader.readFileInventory()) == nil, "a stalled inventory read fails")
         check(reader.stoppedRespondingError != nil, "the scan remembers that the device stopped responding")
-        check(calls.value == 2, "the stalled read was repeated exactly once in a new worker")
+        check(calls.value == 1, "a read that reached the helper's bound is not repeated (its session never answered)")
         let file = DeviceFile(itemID: 2, parentID: 1, storageID: 1, path: "/GARMIN/a.img", filename: "a.img", sizeBytes: 9, isFolder: false)
-        check((try? reader.readFilePrefix(for: file, maxLength: 4096)) == nil && calls.value == 2,
+        check((try? reader.readFilePrefix(for: file, maxLength: 4096)) == nil && calls.value == 1,
               "later reads fail immediately instead of starting another bounded worker")
+        check(StalledReadRepeat.isRepeatableStall(stalledError(.scanInventory))
+              && !StalledReadRepeat.isRepeatableStall(timeoutError(.scanInventory))
+              && !StalledReadRepeat.isRepeatableStall(timeoutError(.deviceSnapshot)),
+              "only a USB transfer stall inside an open session is repeated")
     }
 
     static func testBoundedScanReaderPrefixes() {
@@ -402,6 +407,36 @@ struct DeviceDetectionEngineTests {
             worker: { _ in plain.increment(); throw MTPFinishingWorker.failure(for: .scanInventory, kind: .processExit) },
             sleep: { _ in })
         check((try? failing.readFileInventory()) == nil && plain.value == 1, "an ordinary failure is never repeated")
+    }
+
+    /// Review S3 (1.3.1): after the batch header read failed because the watch
+    /// is busy or stopped answering, the scan does not open one session per
+    /// map file; any other batch failure still falls back file by file.
+    private final class HeaderReader: DeviceFileReader, @unchecked Sendable {
+        let batchError: Error
+        let perFile = CallCounter()
+        init(_ batchError: Error) { self.batchError = batchError }
+        func readFileInventory() throws -> [DeviceFile] { [] }
+        func readFilePrefix(for file: DeviceFile, maxLength: Int) throws -> [UInt8] {
+            perFile.increment(); throw batchError
+        }
+        func readFilePrefixes(for files: [DeviceFile], maxLength: Int) throws -> [DeviceFileIdentity: [UInt8]] {
+            throw batchError
+        }
+    }
+
+    static func testUnavailableWatchSkipsPerFileHeaders() {
+        let files = (0..<3).map { DeviceFile(itemID: UInt32($0 + 2), parentID: 1, storageID: 1,
+            path: "/GARMIN/m\($0).img", filename: "m\($0).img", sizeBytes: 9_000, isFolder: false) }
+        for (name, error) in [("busy", sessionBusyError()), ("stalled", stalledError(.prefixes, namespace: .terentoFilePrefix)),
+                              ("bound", timeoutError(.prefixes))] {
+            let reader = HeaderReader(error)
+            _ = GarminMapScanner().scan(files: files, reader: reader)
+            check(reader.perFile.value == 0, "a \(name) watch gets no per-file header sessions")
+        }
+        let other = HeaderReader(MTPFinishingWorker.failure(for: .prefixes, kind: .processExit))
+        _ = GarminMapScanner().scan(files: files, reader: other)
+        check(other.perFile.value == 3, "another batch failure still reads headers file by file")
     }
 
     static func testStalledReadRepeatReportsTheStall() {

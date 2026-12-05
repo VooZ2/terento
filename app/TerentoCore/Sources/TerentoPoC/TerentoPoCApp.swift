@@ -206,7 +206,6 @@ final class DeviceOperationActivityMonitor {
         let lifecyclePhases = lifecycle.operations.values.map(\.phase)
         isDeviceWriteActive = DeviceOperationActivityPolicy.writesToDevice(
             mapInstallActive: mapEngine.state == .installing,
-            installationPhase: mapEngine.installationPhase,
             lifecycleOperations: lifecycle.operations.values.map { (action: $0.action, phase: $0.phase) }
         )
         let keepAwake = DeviceOperationActivityPolicy.keepsMacAwake(
