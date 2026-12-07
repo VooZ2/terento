@@ -456,13 +456,13 @@ struct MapSelectionPlanner: Sendable {
             reason = "The selected map size will be calculated before installation approval."
         } else if storagePlan.status == .blockedInsufficientSpace {
             status = .blocked
-            reason = "There is not enough free space for this selection."
+            reason = "There is not enough space available for this selection."
         } else if !noActionItems.isEmpty || !blockedItems.isEmpty {
             status = .blocked
             reason = "Choose a map that is ready to install."
         } else if !storagePlan.isAllowed {
             status = .blocked
-            reason = "There is not enough free space for this selection."
+            reason = "There is not enough space available for this selection."
         } else {
             status = .ready
             reason = "The selected maps are ready for the next step."

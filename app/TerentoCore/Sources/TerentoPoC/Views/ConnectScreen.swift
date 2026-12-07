@@ -1567,7 +1567,7 @@ struct ConnectScreen: View {
             // One short title naming the map; Update adds only its safety line.
             MapLifecycleConfirmationSheet(
                 title: mapConfirmationTitle(for: confirmation),
-                subtitle: "",
+                subtitle: mapConfirmationSubtitle(for: confirmation),
                 message: confirmation.action == .remove
                     ? "" : MapLifecycleConfirmationCopy.updateMessage,
                 actionTitle: confirmation.action == .remove ? "Remove" : "Update",
@@ -1699,6 +1699,14 @@ struct ConnectScreen: View {
             group.items.contains(where: { $0.id == item.id })
         })?.title ?? item.provider
         return (item, provider)
+    }
+
+    /// The provider under the title only when another map has the same name.
+    private func mapConfirmationSubtitle(for confirmation: MapLifecycleConfirmation) -> String {
+        guard let inventory = mapEngine.mapLifecycleInventory(),
+              let item = confirmationItem(for: confirmation)?.item else { return "" }
+        return MapLifecycleConfirmationCopy.providerSubtitle(
+            for: item, among: inventory.providerGroups.flatMap(\.items) + inventory.otherMaps)
     }
 
     private func mapConfirmationTitle(for confirmation: MapLifecycleConfirmation) -> String {

@@ -446,6 +446,20 @@ enum MapLifecycleConfirmationCopy {
         return "Update \(mapName)?"
     }
 
+    /// Owner 2026-12-07: "Remove Andorra?" was ambiguous with Andorra from two
+    /// providers on the watch. When another map on the watch has the same
+    /// name, the dialog names this map's provider or style under the title,
+    /// as its Manage row does ("BBBike (OpenTopoMap)"); otherwise nothing.
+    static func providerSubtitle(for item: MapLifecycleItem, among items: [MapLifecycleItem]) -> String {
+        let sameName = items.contains { other in
+            other.id != item.id
+                && other.title.compare(item.title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
+        guard sameName else { return "" }
+        if let provider = item.manageProviderTitle { return provider }
+        return item.sourceKind == .custom ? "Imported map" : ""
+    }
+
     /// The one line Update keeps: the safety order in plain words.
     static let updateMessage = "The current map stays until the new one is verified."
 

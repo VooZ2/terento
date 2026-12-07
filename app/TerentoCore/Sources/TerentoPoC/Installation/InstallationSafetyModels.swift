@@ -52,7 +52,7 @@ enum InstallationFailure: String, Codable, Error, Equatable, Sendable {
         case .sourceArtifactInvalid:
             return "The downloaded map didn't pass Terento's checks, so it wasn't installed. Try installing it again."
         case .insufficientSpace:
-            return "There is not enough free space for a safe installation."
+            return "There is not enough space available for a safe installation."
         case .unknownInstallSize:
             return "Terento couldn't work out how much space this map needs on the device, so it wasn't installed."
         case .unknownInstallTarget:

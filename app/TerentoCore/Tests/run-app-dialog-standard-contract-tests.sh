@@ -73,8 +73,16 @@ remove_call = screen[screen.index('MapLifecycleConfirmationSheet('):]
 remove_call = remove_call[:remove_call.index('onConfirm:')]
 # Owner 2026-12-05: Remove has the title only (no provider, release or size);
 # Update adds one safety line. Escape cancels, Return never removes.
-assert 'subtitle: "",' in remove_call and 'mapConfirmationMetadata' not in screen, \
+# Owner 2026-12-07: the only line under the title is the provider, and only
+# when another map on the watch has the same name (never release or size).
+assert 'subtitle: mapConfirmationSubtitle(for: confirmation),' in remove_call and 'mapConfirmationMetadata' not in screen, \
     'Remove or Update shows a metadata line under the title'
+subtitle_rule = (views.parent / 'Installation' / 'MapLifecyclePresentation.swift').read_text()
+subtitle_rule = subtitle_rule[subtitle_rule.index('static func providerSubtitle('):]
+subtitle_rule = subtitle_rule[:subtitle_rule.index('\n    }\n')]
+assert 'guard sameName else { return "" }' in subtitle_rule and 'manageProviderTitle' in subtitle_rule \
+    and 'sizeBytes' not in subtitle_rule and 'version' not in subtitle_rule, \
+    'the Remove/Update subtitle is more than the provider of a same-named map'
 assert 'MapLifecycleConfirmationCopy.updateMessage' in remove_call, 'Update lost its one safety line'
 remove_sheet = screen[screen.index('private struct MapLifecycleConfirmationSheet'):]
 remove_sheet = remove_sheet[:remove_sheet.index('} else {')]
