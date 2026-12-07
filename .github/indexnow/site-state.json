@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "status": "published",
   "published": {
-    "commit": "9777fde73e354598ee84476a0ddc74625ba93c6c",
+    "commit": "b6d9656ea02e27c4ec616b84a1538a4c9accd03d",
     "pages": [
       {
         "path": "/",
@@ -9870,16 +9870,16 @@
     "pending": [],
     "lastSubmissionAt": "2026-12-07T19:09:47Z",
     "lastSuccessfulSubmissionAt": "2026-12-07T19:09:47Z",
-    "lastResult": "submitted",
+    "lastResult": "no_changes",
     "lastErrorCode": null
   },
   "lastRun": {
-    "at": "2026-12-07T19:09:48Z",
-    "status": "accepted",
+    "at": "2026-12-07T21:17:19Z",
+    "status": "no-eligible-notifications",
     "bootstrap": false,
-    "planned": 12,
-    "accepted": 12,
+    "planned": 0,
+    "accepted": 0,
     "pending": 0,
-    "previousAccepted": 1539
+    "previousAccepted": 1551
   }
 }
