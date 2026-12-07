@@ -13,9 +13,9 @@ Terento nahraje mapy zdarma z projektů OpenStreetMap do hodinek Garmin a cyklop
 
 Hodinky Garmin s mapou OpenTopoMap okolí jezera Königssee v Bavorských Alpách
 
-- **47** modely s úspěšnými instalacemi
-- **463** úspěšných instalací
-- **18. listopadu 202618. 11. 2026** Poslední úspěšná instalace
+- **50** modely s úspěšnými instalacemi
+- **573** úspěšných instalací
+- **6. prosince 20266. 12. 2026** Poslední úspěšná instalace
 
 ## Jak to funguje
 

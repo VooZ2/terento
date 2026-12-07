@@ -13,9 +13,9 @@ Terento installe des cartes gratuites issues de projets OpenStreetMap sur les mo
 
 Montre Garmin affichant la carte OpenTopoMap du lac Königssee, dans les Alpes bavaroises
 
-- **47** modèles avec des installations réussies
-- **463** installations réussies
-- **18 novembre 202618 nov. 2026** Dernière installation réussie
+- **50** modèles avec des installations réussies
+- **573** installations réussies
+- **6 décembre 20266 déc. 2026** Dernière installation réussie
 
 ## Comment ça marche
 
