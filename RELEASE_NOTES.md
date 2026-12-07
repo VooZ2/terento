@@ -1,5 +1,4 @@
 # Terento v1.3.1 (build 51)
-<!-- DRAFT: staged 1.3.1 build 51; not published until the signed, notarized DMG is on GitHub. -->
 
 Terento 1.3.1 is a fix release for Terento 1.3.0, the free, open-source app for installing community maps on map-capable Garmin smartwatches and Edge bike computers from Apple Silicon Macs running macOS 13 or later. Compatibility is still evaluated model by model.
 
@@ -18,6 +17,8 @@ Installed 1.3.0 and earlier builds are offered it by the in-app update check. Th
 - If the device stops responding, Terento now says so within a couple of minutes instead of staying on "Preparing" or "Reading your maps" for much longer.
 - Dialogs are shorter: one clear line, two buttons at most, and button labels that no longer wrap.
 - Remove and Update now name the map source when two installed maps have the same name.
+
+<!-- DMG SHA-256: 3b8c64391418dad8103ec3885caf85a3c4eb91d8bd03e6d80efdd5dd51433a1b -->
 
 # Terento v1.3.0 (build 50)
 

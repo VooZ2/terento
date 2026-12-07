@@ -1,5 +1,20 @@
 # App–API compatibility and release contract
 
+## Stable release 1.3.1 build 51 — published
+
+Published on 2026-12-07 from GitHub-verified source
+`b6d9656ea02e27c4ec616b84a1538a4c9accd03d` (main after PR #798), tag
+`v1.3.1-build51`, on the `stable` update channel. It is the first client that
+requests `catalog-v7.json`; that route was live before publication with Lucky
+Maps still `PAUSED`. The tag is listed in
+`contracts/released-catalog-clients.json` with `catalog-v7.json`.
+
+DMG: 8,774,207 bytes, SHA-256
+`3b8c64391418dad8103ec3885caf85a3c4eb91d8bd03e6d80efdd5dd51433a1b`.
+ZIP: 7,878,656 bytes, SHA-256
+`2acf6aec7b3c21180831af0df99207e3cc913f0622f3bb593cfbaaa057d9631c`.
+Public GitHub asset digests match independently downloaded files.
+
 ## Stable release 1.3.0 build 50 — published
 
 Published on 2026-11-22 from GitHub-verified source
@@ -35,9 +50,8 @@ worker follow the one redirect. No migration. Rollback: an API without the v7
 route answers 1.3.1 with 404, so 1.3.1 falls back to its cached or bundled
 catalog and cannot download until the route is back; never roll the API back
 below v7 once 1.3.1 is published. Activating Lucky Maps stays an Admin change
-after 1.3.1 is published and the hardware test passes. When 1.3.1 is published,
-add its tag to `contracts/released-catalog-clients.json` with
-`catalog-v7.json`.
+after 1.3.1 is published and the hardware test passes. The 1.3.1 tag is listed
+in `contracts/released-catalog-clients.json` with `catalog-v7.json`.
 
 The same API accepts the optional failure-context field `conflictingApps`
 ([shared contract](README.md#structured-installation-failure-context)): with
