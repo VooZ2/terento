@@ -62,12 +62,13 @@ function createGeneratedSite(additionalModels) {
     "--input", payloadPath,
     "--output", path.join(testRoot, "site/compatibility/public-models.snapshot.json"),
   ], { cwd: testRoot, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
+  // The refresh also rewrites the Home trust strip, so Home Markdown must follow it.
   run("python3", [path.join(testRoot, "scripts/build-markdown-pages.py"), "--check",
-    ...["", "de/", "fr/", "pl/", "cs/", "it/"].flatMap(prefix => ["--page", `/${prefix}compatibility/`])], {
+    ...["", "de/", "fr/", "pl/", "cs/", "it/"].flatMap(prefix => ["--page", `/${prefix}compatibility/`, "--page", `/${prefix}`])], {
     cwd: testRoot,
     env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
   });
-  const before = sourceFiles.filter(file => file.endsWith("index.html") && file.includes("compatibility/"))
+  const before = sourceFiles.filter(file => file.endsWith("index.html"))
     .flatMap(file => [file, file.replace("index.html", "index.md")])
     .map(file => [file, fs.readFileSync(path.join(testRoot, file), "utf8")]);
   run("python3", [path.join(testRoot, "scripts/update-compatibility-snapshot.py"),
