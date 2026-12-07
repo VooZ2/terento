@@ -84,7 +84,7 @@ fi
 # up?" steps). Plain waiting, connecting and other normal, in-progress and
 # inline states stay uncluttered.
 require "$connect_screen" 'helpTopic: installationFailureHelpTopic' 'installation failure dialog has no Help link'
-require "$connect_screen" 'TerentoHelpLink(topic: helpTopic)' 'error dialog does not render its Help link'
+require "$connect_screen" 'TerentoHelpLink(topic: helpTopic, inlineIconSize:' 'error dialog does not render its Help link'
 require "$diagnostics" 'TerentoHelpLink(topic: .sendReport)' 'Diagnostics failure report has no Help link'
 python3 - "$project_root/Sources/TerentoPoC" <<'PYHELP'
 from pathlib import Path
@@ -101,7 +101,7 @@ assert uses == {'ConnectScreen.swift': 2, 'DiagnosticsView.swift': 1}, uses
 screen = (views / 'ConnectScreen.swift').read_text()
 start = screen.index('private struct TerentoConfirmationDialog: View {')
 end = screen.index('\n}\n', start)
-assert 'TerentoHelpLink(topic: helpTopic)' in screen[start:end], 'Help link outside the error dialog'
+assert 'TerentoHelpLink(topic: helpTopic, inlineIconSize:' in screen[start:end], 'Help link outside the error dialog'
 # Connect's other Help link sits in the help box, chosen by
 # TroubleshootingHelp.connectHelpTopic (nil while plainly waiting or connecting).
 box = screen[screen.index('private func connectHelpBox('):]

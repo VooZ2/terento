@@ -99,8 +99,8 @@ struct InstallationSafetyTests {
                 && !shortPlan.isAllowed
                 && shortPlan.shortfallBytes == gigabyte / 2
                 && shortPlan.insufficientSpaceMessage(formatBytes: wholeGigabytes)
-                    == "Not enough space: the selected maps need 3 GiB and Terento keeps 1 GiB free on the device, "
-                        + "but 7 half GiB is available. Free up 1 half GiB or select fewer maps.",
+                    == "Not enough space: the selected maps need 3 GiB and Terento keeps 1 GiB unused on the device, "
+                        + "but 7 half GiB is available. Make 1 half GiB more available or select fewer maps.",
             "a storage shortfall is explained with the map size, the reserve, the free space and the missing amount"
         )
         passed += expect(
@@ -113,7 +113,7 @@ struct InstallationSafetyTests {
         passed += expect(
             StoragePlanner(safetyReserve: 0).plan(currentFreeSpace: gigabyte, selectedMapSizes: [2 * gigabyte])
                 .insufficientSpaceMessage(formatBytes: wholeGigabytes)
-                == "Not enough space: the selected maps need 2 GiB, but 1 GiB is available. Free up 1 GiB or select fewer maps.",
+                == "Not enough space: the selected maps need 2 GiB, but 1 GiB is available. Make 1 GiB more available or select fewer maps.",
             "a plan without a reserve does not mention one"
         )
 

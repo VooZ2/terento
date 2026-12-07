@@ -441,15 +441,30 @@ enum MapLifecycleConfirmationCopy {
         return "Remove \(mapName)?"
     }
 
-    /// Provider label as the Manage provider filter shows it ("BBBike (Ontrail)").
-    static func metadata(item: MapLifecycleItem, provider: String?) -> String {
-        let providerLabel = MapProviderDisplay.title(providerID: item.provider ?? "",
-            regionID: item.region, fallback: provider ?? "")
-        return [providerLabel, item.manageMetadataLabel]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
+    static func updateTitle(mapName: String?) -> String {
+        guard let mapName, !mapName.isEmpty else { return "Update this map?" }
+        return "Update \(mapName)?"
     }
 
-    // The Remove dialog names the map in its title and shows `metadata` as
-    // its only line under the title row. No "can't be undone": a removed map
-    // can be installed again (owner 2026-11-22).
+    /// Owner 2026-12-07: "Remove Andorra?" was ambiguous with Andorra from two
+    /// providers on the watch. When another map on the watch has the same
+    /// name, the dialog names this map's provider or style under the title,
+    /// as its Manage row does ("BBBike (OpenTopoMap)"); otherwise nothing.
+    static func providerSubtitle(for item: MapLifecycleItem, among items: [MapLifecycleItem]) -> String {
+        let sameName = items.contains { other in
+            other.id != item.id
+                && other.title.compare(item.title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
+        guard sameName else { return "" }
+        if let provider = item.manageProviderTitle { return provider }
+        return item.sourceKind == .custom ? "Imported map" : ""
+    }
+
+    /// The one line Update keeps: the safety order in plain words.
+    static let updateMessage = "The current map stays until the new one is verified."
+
+    // Owner 2026-12-05: a dialog has one short title and at most one
+    // essential line. Remove names the map in its title and adds nothing (no
+    // provider, release or size); no "can't be undone": a removed map can be
+    // installed again (owner 2026-11-22).
 }

@@ -43,6 +43,31 @@ struct UserFacingErrorMessageTests {
             MTPRunningApplication(bundleIdentifier: "com.other.renu.service", displayName: "Garmin Express Service",
                                   isUserApplication: false)
         ]).isEmpty, "only the exact service identifier counts; other background processes stay unnamed")
+        // 1.3.1: the same recognition as closed codes for a busy install (-5).
+        expect(MTPConnectionConflictDiagnostics.detectedApplicationCodes([
+            MTPRunningApplication(bundleIdentifier: "com.vendor.openmtp", displayName: "OpenMTP"),
+            MTPRunningApplication(bundleIdentifier: "com.garmin.renu.service", displayName: nil, isUserApplication: false),
+            MTPRunningApplication(bundleIdentifier: "com.garmin.renu.client", displayName: "Garmin Express"),
+            MTPRunningApplication(bundleIdentifier: "com.apple.Preview", displayName: "Preview"),
+            MTPRunningApplication(bundleIdentifier: "com.eltima.MacDroid.AFTFinderSync", displayName: "AFTFinderSync", isUserApplication: false)
+        ]) == ["garmin_express", "garmin_express_service", "openmtp"],
+               "running apps become closed codes in list order; helpers and unknown apps never do")
+        expect(MTPConnectionConflictDiagnostics.detectedApplicationCodes([]).isEmpty
+            && MTPConnectionConflictDiagnostics.knownCodes == ["garmin_express", "garmin_express_service", "openmtp",
+                                                               "macdroid", "android_file_transfer", "image_capture"],
+               "the code list is closed")
+        let unchecked = UserFacingErrorMessage.installationWatchBusy(afterEarlierWrite: false)
+        expect(unchecked == "Your device may be in use by another app. Quit Garmin Express and similar apps, then try again. No map was written.",
+               "a busy watch without the running-app check keeps the general advice")
+        expect(UserFacingErrorMessage.installationWatchBusy(afterEarlierWrite: false, conflictingAppNames: ["Garmin Express", "Garmin Express"])
+               == "Garmin Express may be using your device. Quit it, then try again. No map was written.",
+               "a busy watch names the running app once")
+        expect(UserFacingErrorMessage.installationWatchBusy(afterEarlierWrite: true, conflictingAppNames: ["Garmin Express", "OpenMTP"])
+               == "Garmin Express and OpenMTP may be using your device. Quit them, then try again.",
+               "two running apps are both named; after an earlier write nothing claims no map was written")
+        expect(UserFacingErrorMessage.installationWatchBusy(afterEarlierWrite: false, conflictingAppNames: [])
+               == "Your device is not responding. Unplug it, restart it, plug it back in and try again. No map was written.",
+               "a busy watch with no known app running asks for a restart of the watch")
         expect(MTPConnectionConflictDiagnostics.detectedApplicationNames([
             MTPRunningApplication(bundleIdentifier: "com.apple.Preview", displayName: "Preview"),
             MTPRunningApplication(bundleIdentifier: "com.apple.Photos", displayName: "Photos")
@@ -54,15 +79,17 @@ struct UserFacingErrorMessageTests {
         expect(namedTimeout.finding == "MacDroid is running and may be using the device"
             && namedTimeout.steps.first?.text == "Quit MacDroid",
                "USB-present connection timeout names the detected app first")
-        expect(namedTimeout.steps.last?.text == "Unplug for 5 seconds, then reconnect or click Try again",
+        expect(namedTimeout.steps.last?.text == "Unplug it for 5 seconds, then connect it again",
                "USB-present timeout with a named app keeps the replug step")
         let plainTimeout = UserFacingErrorMessage.connectionTimeout(garminUSBPresent: true, detectedConflicts: [])
         expect(plainTimeout.title == "Your device didn't get ready"
-            && plainTimeout.reason == "The connection didn't become ready within 2 minutes."
-            && plainTimeout.finding == "Your Garmin is plugged in to this Mac"
-            && plainTimeout.steps.map(\.text).contains("Try another USB port or cable, plugged directly into the Mac")
-            && plainTimeout.steps.last?.text == "Unplug for 5 seconds, then reconnect or click Try again",
-               "USB-present timeout without conflicts gives concrete next steps and the replug step")
+            && plainTimeout.reason == "Your Garmin is plugged in but didn't respond within 2 minutes."
+            && plainTimeout.finding == "Try these steps"
+            && plainTimeout.steps.map(\.text) == ["Unlock the device",
+                                                  "Try another USB port or cable, plugged directly into the Mac",
+                                                  "Restart the device, then connect it again"]
+            && !plainTimeout.steps.contains { $0.text.contains("Try again") },
+               "USB-present timeout without conflicts gives three short steps; Try again is said only by the note and button")
         let absentTimeout = UserFacingErrorMessage.connectionTimeout(garminUSBPresent: false, detectedConflicts: ["MacDroid"])
         expect(absentTimeout.title == "Your device lost connection" && !absentTimeout.text.contains("MacDroid"),
                "a timeout after the device dropped off USB has its own title and no unrelated conflict")
@@ -174,8 +201,11 @@ struct UserFacingErrorMessageTests {
             expect(titles.insert(message.title).inserted, "\(outcome) has a distinct title: \(message.title)")
             expect(message.title != "Couldn't connect to Garmin", "\(outcome) names the cause instead of the generic title")
             expect(message.steps.count >= 2, "\(outcome) has actionable steps before the retry")
+            // The last step reconnects; Try again may be said only by the note
+            // and the button (owner 2026-12-05: short steps, Try again once).
             let last = message.steps.last
-            expect(last?.systemImage == "arrow.triangle.2.circlepath" && last?.text.hasSuffix("click Try again") == true,
+            expect(["arrow.triangle.2.circlepath", "arrow.clockwise"].contains(last?.systemImage ?? "")
+                    && (last?.text.hasSuffix("click Try again") == true || last?.text.hasSuffix("connect it again") == true),
                    "\(outcome) ends with how to retry")
             expect(message.note == "Terento checks again only after you reconnect or click Try again.",
                    "\(outcome) says detection resumes only after a reconnect or Try again")

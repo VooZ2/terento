@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Review-and-send sheet for "Send report to Terento". It shows exactly the
+/// Review-and-send sheet for "Send report". It shows exactly the
 /// JSON that Send uploads; nothing is sent until the user presses Send.
 struct SupportReportSheet: View {
     @StateObject private var controller: SupportReportController
@@ -22,8 +22,8 @@ struct SupportReportSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // The wide variant of the shared dialog standard.
-            TerentoDialogHeader(icon: "paperplane", role: .info, title: "Send report to Terento")
-            Text("No GitHub account needed. Terento receives exactly what is shown below, only when you press Send.")
+            TerentoDialogHeader(icon: "paperplane", role: .info, title: "Send report")
+            Text("Terento receives only what is shown below, and only when you press Send.")
                 .font(.terento(TerentoDialogMetrics.bodyRole, weight: .regular))
                 .foregroundStyle(TerentoColors.graphite)
                 .fixedSize(horizontal: false, vertical: true)
@@ -209,6 +209,9 @@ enum TerentoDialogMetrics {
     static let iconCircle: CGFloat = 36
     static let iconTintOpacity: Double = 0.12
     static let iconTitleGap: CGFloat = 12
+    /// Text links under a dialog's message: one icon size, one gap between links.
+    static let linkIconSize: CGFloat = 13
+    static let linkSpacing: CGFloat = 18
     static let titleRole: TerentoTypography.Role = .lede
     static let bodyRole: TerentoTypography.Role = .meta
     static let supportingRole: TerentoTypography.Role = .meta
@@ -216,6 +219,8 @@ enum TerentoDialogMetrics {
     static let width: CGFloat = 440
     static let wideWidth: CGFloat = 560
     static let buttonHeight: CGFloat = 40
+    /// Buttons share one height and never wrap; short labels keep equal widths.
+    static let buttonMinWidth: CGFloat = 96
     static let buttonGap: CGFloat = 8
     static let sheetRadius: CGFloat = TerentoGeneratedTokens.Radius.large
     static let buttonRadius: CGFloat = TerentoGeneratedTokens.Radius.control
@@ -314,10 +319,13 @@ struct TerentoDialogButton: View {
                 }
                 Text(label)
                     .font(.terento(TerentoDialogMetrics.bodyRole, weight: .semibold))
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .foregroundStyle(kind == .secondary ? TerentoColors.graphite : .white)
             .padding(.horizontal, 16)
-            .frame(minHeight: TerentoDialogMetrics.buttonHeight)
+            .frame(minWidth: TerentoDialogMetrics.buttonMinWidth)
+            .frame(height: TerentoDialogMetrics.buttonHeight)
             .background(background, in: RoundedRectangle(cornerRadius: TerentoDialogMetrics.buttonRadius, style: .continuous))
             .overlay {
                 if kind == .secondary {

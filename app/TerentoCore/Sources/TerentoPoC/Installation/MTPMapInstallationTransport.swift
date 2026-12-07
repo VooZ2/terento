@@ -919,17 +919,23 @@ private struct BoundedInstallationDeviceReader: InstallationDeviceReader {
 }
 
 /// Owner decision 2026-11-22: a read-only connect or Manage maps read whose
-/// watch stopped answering (the helper's bound, or a USB transfer that timed
+/// watch stopped answering inside an open session (a USB transfer that timed
 /// out, `TERENTO_MTP_READ_STALLED`) is repeated once in a new helper and USB
 /// session, after a short wait, before the user is asked to unplug. Only these
 /// reads: never a write, a delete, a map read-back or an install-path read.
 /// Opening the repeat's session is the ordinary native open, which may reset
 /// the USB link on models other than USB product `51b8` (ADR 0026 addendum).
+///
+/// A helper that reached its own bound is not repeated (2026-12-05): inside a
+/// session a silent watch ends the read as `TERENTO_MTP_READ_STALLED` after
+/// 20 s, so the bound is reached only while the session is being opened,
+/// where libmtp's 60 s per request applies. A second helper would wait the
+/// same bound again and be ended in the middle of a transfer once more.
 enum StalledReadRepeat {
     static let delay: TimeInterval = 2
 
     static func isStall(_ error: Error) -> Bool {
-        DeviceDetectionErrorClassifier.classify(error) == .stoppedResponding
+        (error as? any InstallationFailureContextProviding)?.failureContext?.isReadStalled == true
     }
 
     /// `body` runs once, and once more only after a stall when `mayRepeat`
@@ -1108,6 +1114,72 @@ final class BoundedMapScanReader: DeviceFileReader, @unchecked Sendable {
         } catch {
             if DeviceDetectionErrorClassifier.classify(error) == .stoppedResponding {
                 lock.withLock { if deadlineError == nil { deadlineError = error } }
+            }
+            throw error
+        }
+    }
+}
+
+/// Install-path map reads run in the app process. When the header read of all
+/// map files fails, `MapInventoryEngine` repeats it file by file, and every
+/// repeat opens a new session that lists the whole watch. Once a read showed
+/// that the watch is not answering, this reader fails the remaining reads at
+/// once with that first error, like `BoundedMapScanReader` does after a
+/// stall: a USB transfer that timed out (`TERENTO_MTP_READ_STALLED`), or a
+/// session that could not be opened after `slowOpenLimit` or longer (a busy
+/// watch refuses at once; libmtp waits up to 60 s per request on a silent
+/// one). What is read, and how, is unchanged; any other failure (one
+/// unreadable header, a session refused at once) still gets the file-by-file
+/// read.
+final class UnresponsiveWatchReadGuard: DeviceFileReader, @unchecked Sendable {
+    static let slowOpenLimit: Duration = .seconds(10)
+
+    private let reader: any DeviceFileReader
+    private let slowOpenLimit: Duration
+    private let now: @Sendable () -> ContinuousClock.Instant
+    private let lock = NSLock()
+    private var firstError: Error?
+
+    init(reader: any DeviceFileReader,
+         slowOpenLimit: Duration = UnresponsiveWatchReadGuard.slowOpenLimit,
+         now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }) {
+        self.reader = reader
+        self.slowOpenLimit = slowOpenLimit
+        self.now = now
+    }
+
+    /// The read that showed the watch is not answering, if any.
+    var unresponsiveError: Error? { lock.withLock { firstError } }
+
+    static func showsUnresponsiveWatch(_ error: Error, elapsed: Duration, slowOpenLimit: Duration) -> Bool {
+        guard let context = (error as? any InstallationFailureContextProviding)?.failureContext else {
+            return false
+        }
+        if context.isReadStalled { return true }
+        return context.nativeCategory == .sessionOpen && elapsed >= slowOpenLimit
+    }
+
+    func readFileInventory() throws -> [DeviceFile] {
+        try guarded { try reader.readFileInventory() }
+    }
+
+    func readFilePrefix(for file: DeviceFile, maxLength: Int) throws -> [UInt8] {
+        try guarded { try reader.readFilePrefix(for: file, maxLength: maxLength) }
+    }
+
+    func readFilePrefixes(for files: [DeviceFile], maxLength: Int) throws -> [DeviceFileIdentity: [UInt8]] {
+        try guarded { try reader.readFilePrefixes(for: files, maxLength: maxLength) }
+    }
+
+    private func guarded<T>(_ read: () throws -> T) throws -> T {
+        if let error = unresponsiveError { throw error }
+        let startedAt = now()
+        do {
+            return try read()
+        } catch {
+            if Self.showsUnresponsiveWatch(error, elapsed: startedAt.duration(to: now()),
+                                           slowOpenLimit: slowOpenLimit) {
+                lock.withLock { if firstError == nil { firstError = error } }
             }
             throw error
         }

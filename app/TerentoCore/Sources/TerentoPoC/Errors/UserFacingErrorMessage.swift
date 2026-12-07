@@ -23,6 +23,9 @@ enum MTPConnectionConflictDiagnostics {
         /// can quit, so it is shown under the app's name. Only an exact
         /// bundle identifier is matched for such a candidate.
         var backgroundProcessLabel: String? = nil
+        /// The closed code sent with a busy-session failure (snapshot -5),
+        /// the raw value of `InstallationFailureContext.ConflictingApp`.
+        let code: String
     }
 
     private static let candidates = [
@@ -30,7 +33,8 @@ enum MTPConnectionConflictDiagnostics {
             exactBundleIdentifiers: ["com.garmin.renu.client"],
             exactNames: ["garmin express"],
             bundleIdentifierFragments: [],
-            namePrefixes: []
+            namePrefixes: [],
+            code: "garmin_express"
         ),
         // Garmin Express keeps this service running, and holding the device,
         // after its window is closed. Whoever has Garmin Express installed
@@ -41,31 +45,36 @@ enum MTPConnectionConflictDiagnostics {
             exactNames: [],
             bundleIdentifierFragments: [],
             namePrefixes: [],
-            backgroundProcessLabel: "Garmin Express"
+            backgroundProcessLabel: "Garmin Express",
+            code: "garmin_express_service"
         ),
         Candidate(
             exactBundleIdentifiers: [],
             exactNames: ["openmtp"],
             bundleIdentifierFragments: ["openmtp"],
-            namePrefixes: []
+            namePrefixes: [],
+            code: "openmtp"
         ),
         Candidate(
             exactBundleIdentifiers: [],
             exactNames: ["macdroid"],
             bundleIdentifierFragments: ["macdroid"],
-            namePrefixes: []
+            namePrefixes: [],
+            code: "macdroid"
         ),
         Candidate(
             exactBundleIdentifiers: [],
             exactNames: ["android file transfer"],
             bundleIdentifierFragments: ["androidfiletransfer"],
-            namePrefixes: []
+            namePrefixes: [],
+            code: "android_file_transfer"
         ),
         Candidate(
             exactBundleIdentifiers: ["com.apple.imagecapture"],
             exactNames: ["image capture"],
             bundleIdentifierFragments: [],
-            namePrefixes: []
+            namePrefixes: [],
+            code: "image_capture"
         ),
     ]
     // Preview, Photos and Lightroom are not listed: they only claim a device
@@ -73,50 +82,70 @@ enum MTPConnectionConflictDiagnostics {
     // because it is running would be wrong advice.
 
     static func runningApplicationNames() -> [String] {
-        detectedApplicationNames(
-            NSWorkspace.shared.runningApplications.map {
-                MTPRunningApplication(
-                    bundleIdentifier: $0.bundleIdentifier,
-                    displayName: $0.localizedName,
-                    // MacDroid runs as a menu bar app (accessory policy).
-                    isUserApplication: $0.activationPolicy != .prohibited
-                        && $0.bundleURL?.pathExtension.lowercased() != "appex"
-                )
-            }
-        )
+        detectedApplicationNames(currentApplications())
     }
 
+    private static func currentApplications() -> [MTPRunningApplication] {
+        NSWorkspace.shared.runningApplications.map {
+            MTPRunningApplication(
+                bundleIdentifier: $0.bundleIdentifier,
+                displayName: $0.localizedName,
+                // MacDroid runs as a menu bar app (accessory policy).
+                isUserApplication: $0.activationPolicy != .prohibited
+                    && $0.bundleURL?.pathExtension.lowercased() != "appex"
+            )
+        }
+    }
+
+    /// The closed codes of the known apps that are running, for the
+    /// installation failure context of a busy session (-5). Read only.
+    static func runningApplicationCodes() -> [String] {
+        detectedApplicationCodes(currentApplications())
+    }
+
+    /// Every code of the recognition list, in list order.
+    static var knownCodes: [String] { candidates.map(\.code) }
+
     static func detectedApplicationNames(_ applications: [MTPRunningApplication]) -> [String] {
+        let names = applications.compactMap { match($0)?.label }
+        return Array(Set(names)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    /// The same recognition as the names, as closed codes in list order.
+    static func detectedApplicationCodes(_ applications: [MTPRunningApplication]) -> [String] {
+        let codes = Set(applications.compactMap { match($0)?.code })
+        return knownCodes.filter { codes.contains($0) }
+    }
+
+    private static func match(_ application: MTPRunningApplication) -> (label: String, code: String)? {
         // An app extension can survive after its parent has quit. Do not turn
         // that into a claim that the main app is running. Labels come from the
         // actual running application, never from the candidate recognition
         // list; the one exception is a reviewed background process of a known
         // app, matched by its exact bundle identifier and shown under the
         // app's name.
-        let names = applications.compactMap { application -> String? in
-            let exactIdentifier = normalize(application.bundleIdentifier)
-            if !exactIdentifier.isEmpty,
-               let label = candidates.first(where: {
-                   $0.backgroundProcessLabel != nil && $0.exactBundleIdentifiers.contains(exactIdentifier)
-               })?.backgroundProcessLabel {
-                return label
-            }
-            guard application.isUserApplication,
-                  let name = application.displayName?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !name.isEmpty else { return nil }
-            let bundleIdentifier = normalize(application.bundleIdentifier)
-            let displayName = normalize(name)
-            let recognized = candidates.contains { candidate in
-                candidate.exactBundleIdentifiers.contains(bundleIdentifier)
-                    || candidate.exactNames.contains(displayName)
-                    || candidate.bundleIdentifierFragments.contains {
-                        !bundleIdentifier.isEmpty && bundleIdentifier.contains($0)
-                    }
-                    || candidate.namePrefixes.contains { displayName.hasPrefix($0) }
-            }
-            return recognized ? name : nil
+        let exactIdentifier = normalize(application.bundleIdentifier)
+        if !exactIdentifier.isEmpty,
+           let candidate = candidates.first(where: {
+               $0.backgroundProcessLabel != nil && $0.exactBundleIdentifiers.contains(exactIdentifier)
+           }),
+           let label = candidate.backgroundProcessLabel {
+            return (label, candidate.code)
         }
-        return Array(Set(names)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        guard application.isUserApplication,
+              let name = application.displayName?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !name.isEmpty else { return nil }
+        let bundleIdentifier = normalize(application.bundleIdentifier)
+        let displayName = normalize(name)
+        let recognized = candidates.first { candidate in
+            candidate.exactBundleIdentifiers.contains(bundleIdentifier)
+                || candidate.exactNames.contains(displayName)
+                || candidate.bundleIdentifierFragments.contains {
+                    !bundleIdentifier.isEmpty && bundleIdentifier.contains($0)
+                }
+                || candidate.namePrefixes.contains { displayName.hasPrefix($0) }
+        }
+        return recognized.map { (name, $0.code) }
     }
 
     private static func normalize(_ value: String?) -> String {
@@ -275,7 +304,9 @@ enum UserFacingErrorMessage {
     private static let reconnectStep = ConnectStep(systemImage: "arrow.triangle.2.circlepath",
                                                    text: "Unplug the device and connect it again, or click Try again")
     private static let replugAfterWaitStep = ConnectStep(systemImage: "arrow.triangle.2.circlepath",
-                                                         text: "Unplug for 5 seconds, then reconnect or click Try again")
+                                                         text: "Unplug it for 5 seconds, then connect it again")
+    private static let restartAndReconnectStep = ConnectStep(systemImage: "arrow.clockwise",
+                                                             text: "Restart the device, then connect it again")
     private static let connectAgainStep = ConnectStep(systemImage: "arrow.triangle.2.circlepath",
                                                       text: "Connect the device again, or click Try again")
 
@@ -355,14 +386,16 @@ enum UserFacingErrorMessage {
         return ConnectIssueMessage(
             outcome: .timeoutUSBPresent,
             title: "Your device didn't get ready",
-            reason: "The connection didn't become ready within 2 minutes.",
+            // The subtitle says what Terento saw; the box heading introduces
+            // the steps, and Try again is said once, in the note and button.
+            reason: "Your Garmin is plugged in but didn't respond within 2 minutes.",
             finding: named
                 ? "\(joinedNames(detectedConflicts)) \(detectedConflicts.count == 1 ? "is" : "are") running and may be using the device"
-                : "Your Garmin is plugged in to this Mac",
+                : "Try these steps",
             steps: named
                 ? [ConnectStep(systemImage: "xmark.app", text: "Quit \(joinedNames(detectedConflicts))"),
                    unlockStep, replugAfterWaitStep]
-                : [unlockStep, otherPortStep, restartStep, replugAfterWaitStep],
+                : [unlockStep, otherPortStep, restartAndReconnectStep],
             note: retryNote
         )
     }
@@ -438,11 +471,36 @@ enum UserFacingErrorMessage {
 
     /// Installation stopped before the current write because the watch's
     /// file-transfer session could not be opened: the condition detection
-    /// reports as busy. One failed open does not name a running app. "No map
-    /// was written" holds only when no earlier component of the operation wrote.
-    static func installationWatchBusy(afterEarlierWrite: Bool) -> String {
-        let advice = "Your device may be in use by another app. Quit Garmin Express and similar apps, then try again."
+    /// reports as busy. The advice follows what was running then: the known
+    /// apps by name, or, when none was running, a restart of the watch (it
+    /// is then the watch itself that does not answer). Without that check
+    /// (nil) the general advice stays. "No map was written" holds only when
+    /// no earlier component of the operation wrote.
+    static func installationWatchBusy(
+        afterEarlierWrite: Bool,
+        conflictingAppNames: [String]? = nil
+    ) -> String {
+        let advice: String
+        switch conflictingAppNames {
+        case nil:
+            advice = "Your device may be in use by another app. Quit Garmin Express and similar apps, then try again."
+        case let names? where names.isEmpty:
+            advice = watchNotAnsweringAdvice
+        case let names?:
+            advice = conflictingAppsAdvice(names) + ", then try again."
+        }
         return afterEarlierWrite ? advice : advice + " No map was written."
+    }
+
+    /// A busy session with none of the known apps running.
+    static let watchNotAnsweringAdvice = "Your device is not responding. Unplug it, restart it, plug it back in and try again."
+
+    /// "Garmin Express may be using your device. Quit it" (no end mark), for
+    /// the failure text and the reconnect wait.
+    static func conflictingAppsAdvice(_ appNames: [String]) -> String {
+        var names: [String] = []
+        for name in appNames where !names.contains(name) { names.append(name) }
+        return "\(joinedNames(names)) may be using your device. Quit \(names.count == 1 ? "it" : "them")"
     }
 
     private static func isBusyConnectionError(_ message: String) -> Bool {

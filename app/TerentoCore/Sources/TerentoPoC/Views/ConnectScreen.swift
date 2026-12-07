@@ -46,6 +46,7 @@ struct ConnectScreen: View {
     @State private var selectedInstallationPlan: InstallationPlan?
     @State private var importedMapsExpanded = false
     @State private var externalMapsExpanded = false
+    @State private var garminMapsExpanded = true
     @State private var expandedProviderMapGroups: Set<String> = []
     @State private var customMapImportExpanded = false
     @State private var customMapImportDidContinue = false
@@ -95,6 +96,8 @@ struct ConnectScreen: View {
     @State private var installationFailureFollowUp: InstallationFailureFollowUp = .backToDevice
     @State private var retryInstallationAfterScan = false
     @State private var watchReconnectWait: WatchReconnectWait?
+    /// The running installation was started by the reconnect wait.
+    @State private var installationResumedAfterReconnectWait = false
     @State private var watchReconnectFollowUp: WatchReconnectFollowUp?
     @State private var installationFailureOverride: InstallationFailureOverride?
     @State private var installationFailureSnapshot: InstallationFailureSnapshot?
@@ -404,16 +407,24 @@ struct ConnectScreen: View {
             updatePresenceMonitoring(for: mapEngine.state)
             if phase == .failed {
                 installationFailureSnapshot = makeInstallationFailureSnapshot()
-                if let wait = makeWatchReconnectWait() {
+                // A watch still busy right after a wait continued the
+                // installation does not wait again: the failure says what
+                // to do (quit the named app, or restart the watch).
+                let resumedAfterWait = installationResumedAfterReconnectWait
+                installationResumedAfterReconnectWait = false
+                let busyAgain = resumedAfterWait && mapEngine.evidenceFailureContext?.isWatchSessionBusy == true
+                if !busyAgain, let wait = makeWatchReconnectWait() {
                     watchReconnectWait = wait
                     mapEngine.recordReconnectWait(.shown)
                 } else {
+                    mapEngine.releaseHeldCustomMapImport()
                     isShowingInstallationFailure = true
                 }
             } else {
                 diagnosticLogMessage = nil
             }
             if phase == .completed {
+                installationResumedAfterReconnectWait = false
                 selectedSection = .installMaps
                 localInstallStep = .done
                 // A partial installation is not a successful operation.
@@ -615,6 +626,7 @@ struct ConnectScreen: View {
 
                 WatchReconnectWaitPanel(
                     watchWasBusy: wait.watchWasBusy,
+                    conflictingApps: wait.conflictingApps,
                     isCheckingWatch: wait.watchWasDisconnected && deviceEngine.hasConnectedDevice,
                     onCancel: {
                         // Cancel ends the wait with the failure dialog, as before
@@ -678,6 +690,7 @@ struct ConnectScreen: View {
         if section == .manageMaps {
             importedMapsExpanded = false
             externalMapsExpanded = false
+            garminMapsExpanded = true
             expandedProviderMapGroups.formUnion(mapEngine.availableMapProviders.map(\.id))
         }
 
@@ -810,23 +823,31 @@ struct ConnectScreen: View {
 
     /// A stop before any write because the watch was busy or no longer
     /// visible waits for the same watch instead of ending the installation.
-    /// Custom maps are not kept across a disconnect, so they stop as before.
+    /// A custom map waits only while the engine keeps its import for this
+    /// watch; otherwise it stops as before.
     private func makeWatchReconnectWait() -> WatchReconnectWait? {
         guard mapEngine.stoppedBeforeWriteForWatchReconnect,
               mapEngine.canRetryFailedInstallation,
               let plan = selectedInstallationPlan,
               !plan.installItems.isEmpty,
-              !plan.installItems.contains(where: { $0.package.sourceKind == .custom }),
               let watchKey = identity?.physicalManifestDeviceKey else {
             return nil
         }
+        let customPackageIDs = Set(plan.installItems.map(\.package).filter { $0.sourceKind == .custom }.map(\.id))
+        guard customPackageIDs.isEmpty
+                || mapEngine.holdsCustomMapImport(for: customPackageIDs, watchKey: watchKey) else {
+            return nil
+        }
+        let busyContext = mapEngine.evidenceFailureContext.flatMap { $0.isWatchSessionBusy ? $0 : nil }
         return WatchReconnectWait(
             watchKey: watchKey,
             selectedMapIDs: selectedMapIDs,
             selectedOptionalArtifactIDs: selectedOptionalArtifactIDs,
             mapTitle: installationFailureMapTitle(in: plan),
             failureReason: installationFailureReason,
-            watchWasBusy: mapEngine.evidenceFailureContext?.isWatchSessionBusy == true
+            watchWasBusy: busyContext != nil,
+            conflictingApps: busyContext?.conflictingApps,
+            mapWasImported: !customPackageIDs.isEmpty
         )
     }
 
@@ -877,8 +898,10 @@ struct ConnectScreen: View {
         watchReconnectFollowUp = nil
         switch followUp {
         case .showFailure:
+            mapEngine.releaseHeldCustomMapImport()
             isShowingInstallationFailure = true
         case let .stop(mapTitle, reason):
+            mapEngine.releaseHeldCustomMapImport()
             installationFailureOverride = InstallationFailureOverride(mapTitle: mapTitle, reason: reason)
             isShowingInstallationFailure = true
         case let .resume(wait):
@@ -890,6 +913,14 @@ struct ConnectScreen: View {
     /// like Try again. Every check runs again; a kept download is reused only
     /// after it is revalidated.
     private func resumeInstallationAfterReconnect(_ wait: WatchReconnectWait) {
+        if wait.mapWasImported, !mapEngine.restoreHeldCustomMapImport(forWatchKey: wait.watchKey) {
+            selectedInstallationPlan = nil
+            localInstallStep = .choose
+            installationFailureOverride = InstallationFailureOverride(mapTitle: wait.mapTitle,
+                reason: "The selected custom map is no longer available. Nothing was written. Import it again.")
+            isShowingInstallationFailure = true
+            return
+        }
         selectedMapIDs = wait.selectedMapIDs
         selectedOptionalArtifactIDs = wait.selectedOptionalArtifactIDs
         selectedSection = .installMaps
@@ -909,6 +940,7 @@ struct ConnectScreen: View {
         }
         selectedInstallationPlan = plan
         localInstallStep = .install
+        installationResumedAfterReconnectWait = true
         beginInstallationAfterConsent(plan)
     }
 
@@ -1012,8 +1044,11 @@ struct ConnectScreen: View {
                     .accessibilityHidden(true)
             }
 
+            // A problem with a help box uses the smaller headline role, so a
+            // long cause ("Your device didn't get ready") stays on one or two
+            // lines above the box at every window size.
             Text(connectionStatusTitle)
-                .font(.terento(.pageTitle))
+                .font(.terento(showsConnectHelpBox ? .deviceName : .pageTitle))
                 .foregroundStyle(TerentoColors.graphite)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1085,10 +1120,12 @@ struct ConnectScreen: View {
 
     private var connectChecklist: some View {
         VStack(alignment: .leading, spacing: 7) {
-            troubleshootingRow("Use a USB data cable, not a charge-only cable", icon: "cable.connector")
-            troubleshootingRow("Unlock your device", icon: "lock.open")
-            troubleshootingRow("Quit Garmin Express", icon: "xmark.app")
+            troubleshootingRow("Use a USB data cable, not a charge-only cable", icon: "cable.connector", fillsWidth: false)
+            troubleshootingRow("Unlock your device", icon: "lock.open", fillsWidth: false)
+            troubleshootingRow("Quit Garmin Express", icon: "xmark.app", fillsWidth: false)
         }
+        // Centred as one block under the status text; rows stay left-aligned.
+        .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Before you connect: use a USB data cable, unlock your device, and quit Garmin Express.")
     }
@@ -1236,12 +1273,21 @@ struct ConnectScreen: View {
         }
     }
 
-    private func troubleshootingRow(_ text: String, icon: String) -> some View {
+    /// Each symbol is drawn into the same 15 pt box, so a narrow glyph
+    /// (`cable.connector`) is as large as a square one (`xmark.app`), and
+    /// sits centred on the first line's capital height. `fillsWidth: false`
+    /// keeps the row only as wide as its text, so a short list can be
+    /// centred as one block while its rows stay left-aligned.
+    private func troubleshootingRow(_ text: String, icon: String, fillsWidth: Bool = true) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: icon)
+                .resizable()
+                .scaledToFit()
                 .font(.system(size: 14, weight: .regular))
                 .foregroundStyle(TerentoColors.secondaryText)
+                .frame(width: 15, height: 15)
                 .frame(width: 18)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
                 .accessibilityHidden(true)
 
             Text(text)
@@ -1249,7 +1295,7 @@ struct ConnectScreen: View {
                 .foregroundStyle(TerentoColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .leading)
     }
 
     private var deviceContent: some View {
@@ -1295,6 +1341,7 @@ struct ConnectScreen: View {
             expandedProviderMapGroups.formUnion(inventory.providerGroups.map(\.id))
             importedMapsExpanded = true
             externalMapsExpanded = true
+            garminMapsExpanded = true
         }
     }
 
@@ -1439,9 +1486,21 @@ struct ConnectScreen: View {
                 ScrollView {
                     managedMapGroups(lifecycleInventory)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
-                        .padding(.vertical, 2)
+                        .padding(.top, 2)
+                        // Owner 2026-12-05: the last row was cut at the list's
+                        // bottom edge. Scrolled to the end it now sits above
+                        // the fade with room to spare.
+                        .padding(.bottom, TerentoPageLayout.listBottomFade + 8)
                 }
                 .scrollIndicators(.automatic)
+                // A row passing the bottom edge fades out instead of being cut.
+                .mask {
+                    VStack(spacing: 0) {
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: TerentoPageLayout.listBottomFade)
+                    }
+                }
                 // As in Install maps: a 12 pt gap under the count line (4 + 8)
                 // outside the scroll view, and rows clipped at its edge under
                 // the shared list divider, so they never scroll under the count line.
@@ -1505,14 +1564,13 @@ struct ConnectScreen: View {
             )
         }
         .sheet(item: $lifecycleViewModel.pendingConfirmation) { confirmation in
+            // One short title naming the map; Update adds only its safety line.
             MapLifecycleConfirmationSheet(
                 title: mapConfirmationTitle(for: confirmation),
-                subtitle: confirmation.action == .remove
-                    ? mapConfirmationMetadata(for: confirmation)
-                    : mapConfirmationSubtitle(for: confirmation),
+                subtitle: mapConfirmationSubtitle(for: confirmation),
                 message: confirmation.action == .remove
-                    ? "" : lifecycleViewModel.confirmationMessage,
-                actionTitle: confirmation.action == .remove ? "Remove map" : "Update map",
+                    ? "" : MapLifecycleConfirmationCopy.updateMessage,
+                actionTitle: confirmation.action == .remove ? "Remove" : "Update",
                 isDestructive: confirmation.action == .remove,
                 onCancel: { lifecycleViewModel.cancelPendingAction() },
                 onConfirm: { lifecycleViewModel.confirmPendingAction() }
@@ -1596,10 +1654,17 @@ struct ConnectScreen: View {
                 }
 
                 if let garminSummary = visibleGarminSummary {
-                    // Read-only: one summary row at the bottom without a group
-                    // header (the row already says "Garmin maps"). It takes no
+                    // Read-only: one summary row at the bottom under its own
+                    // "Garmin" group header, so it never reads as part of the
+                    // provider group above it (owner 2026-12-05). It takes no
                     // actions and is not counted in "N maps".
-                    GarminMapsSummaryRow(summary: garminSummary)
+                    TerentoMapSection(
+                        title: "Garmin",
+                        count: garminSummary.fileCount,
+                        isExpanded: $garminMapsExpanded
+                    ) {
+                        GarminMapsSummaryRow(summary: garminSummary)
+                    }
                     .padding(
                         .top,
                         hasProviderMaps || !importedMaps.isEmpty || !externalMaps.isEmpty
@@ -1636,27 +1701,19 @@ struct ConnectScreen: View {
         return (item, provider)
     }
 
+    /// The provider under the title only when another map has the same name.
+    private func mapConfirmationSubtitle(for confirmation: MapLifecycleConfirmation) -> String {
+        guard let inventory = mapEngine.mapLifecycleInventory(),
+              let item = confirmationItem(for: confirmation)?.item else { return "" }
+        return MapLifecycleConfirmationCopy.providerSubtitle(
+            for: item, among: inventory.providerGroups.flatMap(\.items) + inventory.otherMaps)
+    }
+
     private func mapConfirmationTitle(for confirmation: MapLifecycleConfirmation) -> String {
         let name = confirmationItem(for: confirmation)?.item.title
         return confirmation.action == .remove
             ? MapLifecycleConfirmationCopy.removeTitle(mapName: name)
-            : "Update this map?"
-    }
-
-    /// "BBBike (Ontrail) · 2026-11-18 · 483 KB" for the Remove dialog.
-    private func mapConfirmationMetadata(for confirmation: MapLifecycleConfirmation) -> String {
-        guard let (item, provider) = confirmationItem(for: confirmation) else {
-            return lifecycleViewModel.confirmationSubtitle
-        }
-        return MapLifecycleConfirmationCopy.metadata(item: item, provider: provider)
-    }
-
-    private func mapConfirmationSubtitle(for confirmation: MapLifecycleConfirmation) -> String {
-        guard let (item, provider) = confirmationItem(for: confirmation) else {
-            return lifecycleViewModel.confirmationSubtitle
-        }
-        return [item.title, provider, item.manageMetadataLabel]
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+            : MapLifecycleConfirmationCopy.updateTitle(mapName: name)
     }
 
     private func connectedDeviceContent(_ snapshot: DeviceSnapshot) -> some View {
@@ -2173,10 +2230,11 @@ struct ConnectScreen: View {
             TerentoConfirmationDialog(
                 icon: "exclamationmark.triangle",
                 role: .warning,
-                title: "File could not be confirmed as a map",
-                message: warning.message,
+                title: "Map file not recognized",
+                subtitle: warning.filename,
+                message: "Choose another .img file.",
                 secondaryLabel: nil,
-                primaryLabel: "Choose another file",
+                primaryLabel: "Close",
                 isDestructive: false,
                 onConfirm: { mapEngine.dismissCustomMapImportWarning() }
             )
@@ -3388,8 +3446,8 @@ struct TerentoSidebar: View {
                 onEject: onEject
             )
                 .padding(.top, 7)
-                .padding(.horizontal, 14)
-                .padding(.bottom, 20)
+                .padding(.leading, 14)
+                .padding(.bottom, 24)
         }
         .padding(.horizontal, 20)
         .frame(width: 218)
@@ -3502,9 +3560,8 @@ private struct CustomMapImportConfirmationSheet: View {
             role: .warning,
             title: "Import this map?",
             subtitle: safeFilename,
-            message: "Terento can verify that this is a Garmin map file, but cannot verify who created it or whether you trust its source.",
-            supportingMessage: "Imported map files are transferred directly from your Mac to your device. They are not sent to Terento servers.",
-            primaryLabel: "Continue import",
+            message: "Terento can't check who made this file. Import it only if you trust its source.",
+            primaryLabel: "Import",
             isDestructive: false,
             onCancel: onCancel,
             onConfirm: onContinue
@@ -3523,14 +3580,12 @@ private struct MapLifecycleConfirmationSheet: View {
 
     var body: some View {
         if isDestructive {
-            // Destructive: the title alone beside the icon (centred on it),
-            // then the map's provider, release and size as the one line under
-            // that row, aligned with the title. No Return shortcut on Remove.
+            // Destructive: the title names the map and stands alone (owner
+            // 2026-12-05: no size or other text). No Return shortcut on Remove.
             TerentoConfirmationDialog(
                 icon: "trash",
                 role: .error,
                 title: title,
-                detailsLine: subtitle,
                 message: message,
                 primaryLabel: actionTitle,
                 isDestructive: true,
@@ -3544,7 +3599,6 @@ private struct MapLifecycleConfirmationSheet: View {
                 title: title,
                 subtitle: subtitle,
                 message: message,
-                supportingMessage: "Terento will keep the current map until the new one is verified.",
                 primaryLabel: actionTitle,
                 isDestructive: false,
                 onCancel: onCancel,
@@ -3588,17 +3642,27 @@ private enum WatchReconnectFollowUp {
 /// reconnecting the same watch starts the normal installation again.
 private struct WatchReconnectWaitPanel: View {
     let watchWasBusy: Bool
+    /// The known apps running when the watch was busy (nil: not checked).
+    let conflictingApps: [InstallationFailureContext.ConflictingApp]?
     let isCheckingWatch: Bool
     let onCancel: () -> Void
 
+    /// One short step; the caption says that nothing was written and how
+    /// long Terento waits. Terento continues on its own once the device is back.
     private var message: String {
         if isCheckingWatch {
-            return "Your device is back. Terento is checking it again before it continues with the map it already downloaded."
+            return "Your device is back. Terento checks it, then continues."
         }
-        let steps = "Unplug your device, wait 5 seconds and plug it back in. Terento then checks it again and continues with the map it already downloaded."
-        return watchWasBusy
-            ? "Your device may be in use by another app. Quit Garmin Express and similar apps. " + steps
-            : "Terento could not reach your device before installing. " + steps
+        let replug = "Unplug your device for 5 seconds, then plug it back in."
+        guard watchWasBusy else { return "Terento couldn't reach your device. " + replug }
+        switch conflictingApps {
+        case nil:
+            return "Another app may be using your device. Quit Garmin Express. " + replug
+        case let apps? where apps.isEmpty:
+            return "Your device is not responding. Unplug it, restart it, then plug it back in."
+        case let apps?:
+            return UserFacingErrorMessage.conflictingAppsAdvice(apps.map(\.displayName)) + ". " + replug
+        }
     }
 
     private var title: String {
@@ -3678,49 +3742,46 @@ private struct InstallationFailureDialog: View {
     var helpTopic: TroubleshootingTopic? = nil
     var onSendSupportReport: (() -> Void)? = nil
 
-    private static let gitHubReportGuidance = "Report issue copies the full report and opens GitHub. If the form is not filled in, click its report field and press ⌘A, then ⌘V. Review before submitting."
-
-    private var reportGuidance: String {
-        onSendSupportReport == nil ? Self.gitHubReportGuidance
-            : Self.gitHubReportGuidance + " No GitHub account? Send the report to Terento instead."
-    }
+    /// How the GitHub form is filled in: a tooltip on Report issue, not body text.
+    static let gitHubReportHelp = "Copies the report and opens GitHub. If the form is empty, click its report field and paste (⌘V). Review before submitting."
 
     private var primaryAction: (label: String, action: () -> Void)? {
         if let onTryAgain { return ("Try again", onTryAgain) }
-        if let onManageMaps { return ("Go to Manage maps", onManageMaps) }
+        if let onManageMaps { return ("Manage maps", onManageMaps) }
         return nil
     }
 
+    /// At most one short grey line: what happened to the device, or the next
+    /// step for a map that may be left on it; a report save error if any.
     private var supportingMessage: String? {
-        [safetyMessage, onManageMaps == nil ? nil : InstallationFailure.leftoverMapFollowUp,
-         reportGuidance, reportError]
+        let deviceLine: String? = onManageMaps == nil ? safetyMessage : InstallationFailure.leftoverMapFollowUp
+        return [deviceLine, reportError]
             .compactMap { value in
                 let normalized = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 return normalized.isEmpty ? nil : normalized
             }
-            .joined(separator: "\n\n")
+            .joined(separator: " ")
             .nilIfEmpty
     }
 
     var body: some View {
+        // Two buttons at most: Close, and Try again or Manage maps when they
+        // apply. Reporting and Help are text links under the reason.
         TerentoConfirmationDialog(
             icon: "exclamationmark.circle",
             role: .error,
             title: "Installation stopped",
             subtitle: mapTitle ?? "",
-            message: "The map could not be installed.",
-            detailMessage: reason,
+            message: reason,
             supportingMessage: supportingMessage,
-            secondaryLabel: "Report issue",
-            secondaryAssetIcon: "GitHubMark",
-            secondaryUsesCancelShortcut: false,
-            tertiaryLabel: primaryAction == nil ? nil : "Back to device",
-            onTertiary: onBackToDevice,
-            primaryLabel: primaryAction?.label ?? "Back to device",
+            secondaryLabel: primaryAction == nil ? nil : "Close",
+            primaryLabel: primaryAction?.label ?? "Close",
             isDestructive: false,
-            onCancel: onReportIssue,
+            onCancel: onBackToDevice,
             onConfirm: primaryAction?.action ?? onBackToDevice,
             helpTopic: helpTopic,
+            onReportIssue: onReportIssue,
+            reportIssueHelp: Self.gitHubReportHelp,
             onSendSupportReport: onSendSupportReport
         )
         .accessibilityElement(children: .contain)
@@ -3793,18 +3854,10 @@ private struct TerentoConfirmationDialog: View {
     let role: TerentoDialogRole
     let title: String
     let subtitle: String
-    /// A line under the icon and title row, aligned with the title, in the
-    /// subtitle style (the Remove dialog's provider · release · size).
-    let detailsLine: String?
     let message: String
-    let detailMessage: String?
     let supportingMessage: String?
     /// nil leaves only the primary action (a result the user acknowledges).
     let secondaryLabel: String?
-    let secondaryAssetIcon: String?
-    let secondaryUsesCancelShortcut: Bool
-    let tertiaryLabel: String?
-    let onTertiary: () -> Void
     /// nil shows only the secondary action, for a dialog that only waits.
     let primaryLabel: String?
     let isDestructive: Bool
@@ -3812,9 +3865,12 @@ private struct TerentoConfirmationDialog: View {
     let onConfirm: () -> Void
     /// Extra content under the message, e.g. a sharing choice or a link.
     let accessory: AnyView?
-    /// Optional text links below the message: the matching guide section and
-    /// the Terento support report. Neither is a primary action.
+    /// Optional text links below the message: Report issue on GitHub, the
+    /// Terento support report and the matching guide section. None of them
+    /// is a button.
     var helpTopic: TroubleshootingTopic? = nil
+    var onReportIssue: (() -> Void)? = nil
+    var reportIssueHelp: String? = nil
     var onSendSupportReport: (() -> Void)? = nil
 
     init(
@@ -3823,39 +3879,31 @@ private struct TerentoConfirmationDialog: View {
         role: TerentoDialogRole,
         title: String,
         subtitle: String = "",
-        detailsLine: String? = nil,
         message: String,
-        detailMessage: String? = nil,
         supportingMessage: String? = nil,
         secondaryLabel: String? = "Cancel",
-        secondaryAssetIcon: String? = nil,
-        secondaryUsesCancelShortcut: Bool = true,
-        tertiaryLabel: String? = nil,
-        onTertiary: @escaping () -> Void = {},
         primaryLabel: String?,
         isDestructive: Bool,
         onCancel: @escaping () -> Void = {},
         onConfirm: @escaping () -> Void,
         accessory: AnyView? = nil,
         helpTopic: TroubleshootingTopic? = nil,
+        onReportIssue: (() -> Void)? = nil,
+        reportIssueHelp: String? = nil,
         onSendSupportReport: (() -> Void)? = nil
     ) {
         self.helpTopic = helpTopic
+        self.onReportIssue = onReportIssue
+        self.reportIssueHelp = reportIssueHelp
         self.onSendSupportReport = onSendSupportReport
         self.icon = icon
         self.iconIsAsset = iconIsAsset
         self.role = role
         self.title = title
         self.subtitle = subtitle
-        self.detailsLine = detailsLine
         self.message = message
-        self.detailMessage = detailMessage
         self.supportingMessage = supportingMessage
         self.secondaryLabel = secondaryLabel
-        self.secondaryAssetIcon = secondaryAssetIcon
-        self.secondaryUsesCancelShortcut = secondaryUsesCancelShortcut
-        self.tertiaryLabel = tertiaryLabel
-        self.onTertiary = onTertiary
         self.primaryLabel = primaryLabel
         self.isDestructive = isDestructive
         self.onCancel = onCancel
@@ -3863,83 +3911,87 @@ private struct TerentoConfirmationDialog: View {
         self.accessory = accessory
     }
 
+    @ViewBuilder
+    private var dialogLinks: some View {
+        if let onReportIssue {
+            Button(action: onReportIssue) {
+                TerentoInlineLinkLabel(icon: Image("GitHubMark"), title: "Report issue",
+                                       iconSize: TerentoDialogMetrics.linkIconSize)
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .help(reportIssueHelp ?? "")
+            .accessibilityHint(reportIssueHelp ?? "")
+        }
+        if let onSendSupportReport {
+            Button(action: onSendSupportReport) {
+                TerentoInlineLinkLabel(icon: Image(systemName: "paperplane"), title: "Send report",
+                                       iconSize: TerentoDialogMetrics.linkIconSize)
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .help("Send a report to Terento. No GitHub account needed. You see exactly what is sent.")
+            .accessibilityHint("Shows exactly what will be sent to Terento before anything is sent.")
+        }
+        if let helpTopic {
+            TerentoHelpLink(topic: helpTopic, inlineIconSize: TerentoDialogMetrics.linkIconSize)
+                .fixedSize()
+        }
+    }
+
+    private var hasLinks: Bool {
+        onReportIssue != nil || onSendSupportReport != nil || helpTopic != nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             TerentoDialogHeader(icon: icon, iconIsAsset: iconIsAsset, role: role, title: title, subtitle: subtitle)
 
             // Body text lines up with the title, not with the icon.
-            VStack(alignment: .leading, spacing: 0) {
-                if let detailsLine, !detailsLine.isEmpty {
-                    Text(detailsLine)
-                        .font(.terento(TerentoDialogMetrics.supportingRole, weight: .semibold))
-                        .foregroundStyle(TerentoColors.secondaryText)
-                        .lineLimit(2)
-                        .truncationMode(.middle)
-                }
-
-                if !message.isEmpty {
-                    Text(message)
-                        .font(.terento(TerentoDialogMetrics.bodyRole, weight: .regular))
-                        .foregroundStyle(TerentoColors.graphite)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, (detailsLine ?? "").isEmpty ? 0 : 10)
-                }
-
-                if let detailMessage, !detailMessage.isEmpty {
-                    Text(detailMessage)
-                        .font(.terento(TerentoDialogMetrics.bodyRole, weight: .semibold))
-                        .foregroundStyle(TerentoColors.error)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-                }
-
-                if let supportingMessage, !supportingMessage.isEmpty {
-                    Text(supportingMessage)
-                        .font(.terento(TerentoDialogMetrics.supportingRole, weight: .regular))
-                        .foregroundStyle(TerentoColors.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-                }
-
-                if let accessory {
-                    accessory.padding(.top, 14)
-                }
-
-                if helpTopic != nil || onSendSupportReport != nil {
-                    HStack(spacing: 18) {
-                        if let onSendSupportReport {
-                            Button(action: onSendSupportReport) {
-                                Label("Send report to Terento", systemImage: "paperplane")
-                            }
-                            .buttonStyle(.plain)
-                            .font(.terento(.meta, weight: .semibold))
-                            .foregroundStyle(TerentoColors.interactive)
-                            .accessibilityHint("Shows exactly what will be sent before anything is sent.")
-                        }
-                        if let helpTopic {
-                            TerentoHelpLink(topic: helpTopic)
-                        }
+            if !message.isEmpty || !(supportingMessage ?? "").isEmpty || accessory != nil || hasLinks {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !message.isEmpty {
+                        Text(message)
+                            .font(.terento(TerentoDialogMetrics.bodyRole, weight: .regular))
+                            .foregroundStyle(TerentoColors.graphite)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.top, 12)
+
+                    if let supportingMessage, !supportingMessage.isEmpty {
+                        Text(supportingMessage)
+                            .font(.terento(TerentoDialogMetrics.supportingRole, weight: .regular))
+                            .foregroundStyle(TerentoColors.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, message.isEmpty ? 0 : 8)
+                    }
+
+                    if let accessory {
+                        accessory.padding(.top, 14)
+                    }
+
+                    if hasLinks {
+                        // One row when it fits the dialog width, otherwise one
+                        // link per line: a link label is never truncated.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: TerentoDialogMetrics.linkSpacing) { dialogLinks }
+                            VStack(alignment: .leading, spacing: 8) { dialogLinks }
+                        }
+                        .font(.terento(.meta, weight: .semibold))
+                        .foregroundStyle(TerentoColors.interactive)
+                        .lineLimit(1)
+                        .padding(.top, message.isEmpty && (supportingMessage ?? "").isEmpty ? 0 : 12)
+                    }
                 }
+                .padding(.leading, TerentoDialogMetrics.iconCircle + TerentoDialogMetrics.iconTitleGap)
+                .padding(.top, 12)
             }
-            .padding(.leading, TerentoDialogMetrics.iconCircle + TerentoDialogMetrics.iconTitleGap)
-            .padding(.top, 12)
 
             HStack(spacing: TerentoDialogMetrics.buttonGap) {
                 Spacer(minLength: 0)
 
                 if let secondaryLabel {
-                    if secondaryUsesCancelShortcut {
-                        TerentoDialogButton(secondaryLabel, assetIcon: secondaryAssetIcon, action: onCancel)
-                            .keyboardShortcut(.cancelAction)
-                    } else {
-                        TerentoDialogButton(secondaryLabel, assetIcon: secondaryAssetIcon, action: onCancel)
-                    }
-                }
-
-                if let tertiaryLabel {
-                    TerentoDialogButton(tertiaryLabel, action: onTertiary)
+                    TerentoDialogButton(secondaryLabel, action: onCancel)
+                        .keyboardShortcut(.cancelAction)
                 }
 
                 if let primaryLabel {
@@ -3994,18 +4046,34 @@ private struct SidebarConnectionStatus: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 7) {
+        // Sidebar 218 pt: 20 pt sidebar padding each side, 14 pt leading
+        // inset, no trailing inset. Text width is 127 pt without Eject
+        // ("Safe to disconnect" 124 pt in Inter 14) and 99 pt with it (Eject
+        // shows only for Connected 73 pt / Installing… 71 pt). The label
+        // never truncates: it keeps its full width and the spacer gives way.
+        HStack(spacing: 0) {
+            // Same columns as the section rows above: a 24 pt icon column and a
+            // 13 pt gap, so the icon centres under theirs and the text starts
+            // where their labels do. The 14 pt icon is centred on the cap
+            // height of the 14 pt text, on one line in every state.
+            HStack(alignment: .firstTextBaseline, spacing: 13) {
                 Image(systemName: statusIcon)
-                    .font(.system(size: 12, weight: .semibold))
+                    .resizable()
+                    .scaledToFit()
+                    .font(.system(size: 14, weight: .regular))
                     .foregroundStyle(statusColor)
-                    .frame(width: 14)
+                    .frame(width: 14, height: 14)
+                    .frame(width: 24)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
                     .accessibilityHidden(true)
 
                 Text(label)
                     .font(.terento(.meta))
                     .foregroundStyle(TerentoColors.secondaryText)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
+            .layoutPriority(1)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(
                 isInstalling
@@ -4013,7 +4081,7 @@ private struct SidebarConnectionStatus: View {
                     : "Connection status: \(label)"
             )
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
 
             if showsEject, ejectPresentation != .hidden {
                 Button(action: onEject) {
@@ -4024,7 +4092,7 @@ private struct SidebarConnectionStatus: View {
                                 ? TerentoColors.interactive
                                 : TerentoColors.inactiveBorder
                         )
-                        .frame(width: 28, height: 28)
+                        .frame(width: 22, height: 28)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -4044,7 +4112,8 @@ private struct SidebarConnectionStatus: View {
                 )
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // One row height whether or not Eject is shown, so states never shift.
+        .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
     }
 
 }
@@ -4068,7 +4137,8 @@ private enum ConnectionStatusPresentation {
         case .safeToDisconnect:
             return "Safe to disconnect"
         case .failed:
-            return "Couldn't connect to Garmin"
+            // Short enough for one sidebar line; the page names the cause.
+            return "Not connected"
         }
     }
 
@@ -5430,7 +5500,7 @@ struct StorageCard: View {
                 .font(.terento(.rowTitle))
                 .foregroundStyle(TerentoColors.graphite)
 
-            Text("\(available) free of \(total)")
+            Text("\(available) available of \(total)")
                 .font(.terento(.meta))
                 .foregroundStyle(TerentoColors.graphite)
 
@@ -5438,7 +5508,7 @@ struct StorageCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Storage: \(available) free of \(total)")
+        .accessibilityLabel("Storage: \(available) available of \(total)")
         .accessibilityValue("\(Int(normalizedFillRatio * 100)) percent used")
     }
 
@@ -6350,7 +6420,7 @@ struct MapSelectionStorageSummary: View {
 
                 Spacer(minLength: 12)
 
-                Text("\(formatBytes(plan.storagePlan.currentFreeSpace)) free of \(formatBytes(totalCapacity))")
+                Text("\(formatBytes(plan.storagePlan.currentFreeSpace)) available of \(formatBytes(totalCapacity))")
                     .font(.terento(.meta))
                     .foregroundStyle(TerentoColors.graphite)
                     .multilineTextAlignment(.trailing)
@@ -6421,25 +6491,25 @@ struct MapSelectionStorageSummary: View {
     }
 
     fileprivate var storageAccessibilityValue: String {
-        "\(formatBytes(plan.storagePlan.currentFreeSpace)) free of \(formatBytes(totalCapacity)), \(selectedMapSummary), \(afterInstallationSummary), \(Int(projectedUsedFraction * 100)) percent used"
+        "\(formatBytes(plan.storagePlan.currentFreeSpace)) available of \(formatBytes(totalCapacity)), \(selectedMapSummary), \(afterInstallationSummary), \(Int(projectedUsedFraction * 100)) percent used"
             + (statusText.isEmpty ? "" : ". \(statusText)")
     }
 
     /// The Install maps footer line, one line at the default window size
-    /// (owner decision 2026-11-22): "14.77 GB free · 0 maps selected", and
-    /// with a selection "1 map · 4.07 MB selected · 14.77 GB free after
+    /// (owner decision 2026-11-22): "14.77 GB available · 0 maps selected", and
+    /// with a selection "1 map · 4.07 MB selected · 14.77 GB available after
     /// installation". The provider is already on the selected rows.
     fileprivate var footerLine: String {
         let count = plan.selectedItems.count
         guard count > 0 else {
-            return "\(formatBytes(plan.storagePlan.currentFreeSpace)) free · 0 maps selected"
+            return "\(formatBytes(plan.storagePlan.currentFreeSpace)) available · 0 maps selected"
         }
         let countLabel = "\(count) \(count == 1 ? "map" : "maps")"
         if plan.storagePlan.hasUnresolvedInstallSize {
             return "\(countLabel) selected · Size calculated before installation"
         }
         return "\(countLabel) · \(formatBytes(plan.storagePlan.selectedMapBytes)) selected · "
-            + "\(formatBytes(plan.storagePlan.projectedFreeSpace)) free after installation"
+            + "\(formatBytes(plan.storagePlan.projectedFreeSpace)) available after installation"
     }
 
     fileprivate var selectedMapSummary: String {
@@ -6494,7 +6564,7 @@ struct MapSelectionStorageSummary: View {
 }
 
 /// Install maps Storage on the footer row, left of Continue: the bar, then
-/// "14.77 GB free · 0 maps selected" and, with a selection, the free space
+/// "14.77 GB available · 0 maps selected" and, with a selection, the space
 /// after installation. A blocking note goes on its own line below.
 struct MapSelectionStorageLine: View {
     let plan: InstallationPlan

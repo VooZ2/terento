@@ -281,8 +281,8 @@ python3 "$project_root/Tests/TerentoPoCTests/ReadTransferTimeoutPatchTests.py" \
 # stalled read releases USB without CloseSession and never takes the fallback
 # full walk. Writes, deletes and the sampled read-back keep libmtp's timeout.
 build_script="$project_root/../../Packaging/NativeDependencies/build.sh"
-if ! grep -q 'patch-read-transfer-timeout.py" "$libmtp_source/src/libusb1-glue.c" "$libmtp_source/src/libmtp.sym"' "$build_script" \
-    || ! grep -q '^LIBMTP_LOCAL_PATCH=".*-read-timeout-v1"$' "$build_script"; then
+if ! grep -q 'patch-read-transfer-timeout.py" "$libmtp_source/src/libusb1-glue.c" "$libmtp_source/src/libmtp.sym" "$libmtp_source/src/libmtp.c"' "$build_script" \
+    || ! grep -q '^LIBMTP_LOCAL_PATCH=".*-read-timeout-v2"$' "$build_script"; then
     print -u2 "FAIL: the bundled libmtp build does not apply the read transfer timeout patch"
     exit 1
 fi
