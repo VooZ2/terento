@@ -40,28 +40,19 @@ same override is used by the web, native, backend, and release checks.
 
 ## Full release validation
 
-The published release is **1.3.0 / build 50** on the `stable` channel (see
+The published release is **1.3.1 / build 51** on the `stable` channel (see
 [versioning](../VERSIONING.md)), from GitHub-verified source
-`9ab9f22f9ce7c3f65c6edcc8313e28ad98c85f94` (main after PR #782, tag
-`v1.3.0-build50`), published 2026-11-22. 1.2.3 was never released; its changes
-ship in 1.3.0. Installed 1.2.2 and earlier builds are offered it by the in-app
-update check. It is the first client that reads `catalog-v6.json` and adds
-OpenFietsMap. It carries the changes of #759, #760, #763, #765, #766 and #770
-(downloads kept for Try again, connection support report, Garmin maps row,
-Help menu, bundled brand fonts and one type scale) and the 1.3.0 QA fixes.
-The AppStore configuration carries the same 1.3.0 / 50 identity; the App Store
-build is prepared separately from the same tag.
-
-The next candidate is **1.3.1 / build 51** on the `stable` channel, a fix
-release built from the `release-1.3.1` branch (`Packaging/release-candidate.json`).
-It reads `catalog-v7.json` (Lucky Maps reaches only 1.3.1 and later; Lucky Maps
-downloads may follow one same-host, same-file redirect), says "available"
+`b6d9656ea02e27c4ec616b84a1538a4c9accd03d` (main after PR #798, tag
+`v1.3.1-build51`), published 2026-12-07. Installed 1.3.0 and earlier builds
+are offered it by the in-app update check. It is the first client that reads
+`catalog-v7.json` (Lucky Maps reaches only 1.3.1 and later; Lucky Maps
+downloads may follow one same-host, same-file redirect). It says "available"
 instead of "free" for device storage, names a running app that can hold the
 watch when its session is busy (the closed `conflictingApps` list in the
 installation failure context) or asks to unplug and restart it, and keeps an
-imported custom map through the reconnect wait for the same watch. The API of
-PR #797 (catalog-v7, `conflictingApps`) must be deployed before 1.3.1 is
-published. The AppStore configuration carries the same 1.3.1 / 51 identity.
+imported custom map through the reconnect wait for the same watch. The
+AppStore configuration carries the same 1.3.1 / 51 identity; the App Store
+build is prepared separately from the same tag.
 
 The current published build is identified by `site/updates/macos-arm64.json`
 and `RELEASE_NOTES.md`. Packaging a new artifact does not publish it. Public
