@@ -25,10 +25,12 @@ def verify_refresh_flow():
     spec.loader.exec_module(flow)
     flow.allowed(flow.FACT_FILES)
     flow.allowed(flow.GENERATED_METADATA_FILES)
-    expected_markdown = {f"site/{prefix}compatibility/index.md"
-                         for prefix in ("", "de/", "fr/", "pl/", "cs/", "it/")}
+    # build-compatibility-pages.py rewrites the Home trust strip, so Home is a refresh fact too.
+    expected_markdown = {f"site/{prefix}{page}index.md"
+                         for prefix in ("", "de/", "fr/", "pl/", "cs/", "it/") for page in ("compatibility/", "")}
     assert {p for p in flow.FACT_FILES if p.endswith(".md")} == expected_markdown
-    for unrelated in ("site/index.md", "site/de/guide/index.md"):
+    assert {p.replace(".md", ".html") for p in expected_markdown} <= set(flow.FACT_FILES)
+    for unrelated in ("site/download/index.md", "site/de/guides/install-garmin-maps-mac/index.md"):
         try:
             flow.allowed([unrelated])
         except RuntimeError:
@@ -37,7 +39,7 @@ def verify_refresh_flow():
             raise AssertionError("unrelated Markdown accepted")
 
     try:
-        flow.allowed(["site/index.html"])
+        flow.allowed(["site/download/index.html"])
     except RuntimeError:
         pass
     else:

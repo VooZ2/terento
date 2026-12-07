@@ -15,9 +15,9 @@ BRANCH = "terento/compatibility-snapshot-refresh"
 MARKER = "<!-- terento-compatibility-snapshot-refresh -->"
 TITLE = "chore: refresh compatibility snapshot"
 SITEMAP_TITLE = "chore: refresh compatibility sitemap metadata"
-FACT_FILES = ["site/compatibility/public-models.snapshot.json", "site/compatibility/index.html"] + [
-    f"site/{locale}/compatibility/index.html" for locale in ("de", "fr", "pl", "cs", "it")
-]
+FACT_FILES = ["site/compatibility/public-models.snapshot.json", "site/compatibility/index.html", "site/index.html"] + [
+    f"site/{locale}/{page}index.html" for locale in ("de", "fr", "pl", "cs", "it") for page in ("compatibility/", "")
+]  # Home pages carry the trust strip numbers written by build-compatibility-pages.py.
 FACT_FILES += [path.replace("index.html", "index.md") for path in FACT_FILES if path.endswith("index.html")]
 GENERATED_METADATA_FILES = ["site/sitemap.xml"]
 OWNED_FILES = FACT_FILES + GENERATED_METADATA_FILES
