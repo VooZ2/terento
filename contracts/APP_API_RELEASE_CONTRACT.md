@@ -18,7 +18,10 @@ Public GitHub asset digests match independently downloaded files.
 
 ## 1.3.1 server-first acceptance (Lucky Maps in catalog-v7)
 
-Not deployed yet. The 1.3.1 app requests `/maps/catalog-v7.json`, the closed
+Deployed on 2026-12-05 (PR #797, main `c2ec402`) and live before 1.3.1 is
+published: `catalog-v7.json` is served and `catalog-v6.json` does not list
+`luckymaps`; Lucky Maps is still `PAUSED`, so v7 lists the same providers as
+v6 until it is activated. The 1.3.1 app requests `/maps/catalog-v7.json`, the closed
 projection of catalog-v6 plus Lucky Maps (`luckymaps`). Lucky Maps answers a
 full download with one 302 to the same file name in another folder on
 luckymaps.ch; 1.3.0 refuses it, 1.3.1 follows exactly that one redirect. So
@@ -45,7 +48,8 @@ support reports, and Admin technical details and the GitHub issue body show
 it. Released clients through 1.3.0 never send it, so a -5 cannot say whether
 Garmin Express was running. An API without it rejects such a report with
 `400` (parked on the Mac within the "Rejected telemetry parking" limits), so
-this API must be deployed before 1.3.1 is published. The same API batch, with
+this API must be deployed before 1.3.1 is published (deployed with PR #797 on
+2026-12-05). The same API batch, with
 no client change: a model with counted web installer successes and no app
 install can be published to public Compatibility (owner decision 2026-12-05,
 migration 102; `compatibilityIdentity` null in `models.json`, which the Mac
