@@ -7,7 +7,7 @@ canonical: https://terento.app/cs/compatibility/
 
 Terento funguje s hodinkami Garmin a cyklopočítači Edge, které umí zobrazit mapy. Níže jsou přesné modely, do kterých už někdo nainstaloval mapu přes Terento. Seznam roste s každou sdílenou instalací.
 
-Úspěšné instalace: 573 na 50 modelech. Poslední instalace: 6. prosince 2026.
+Úspěšné instalace: 575 na 50 modelech. Poslední instalace: 7. prosince 2026.
 
 50 modelů
 
@@ -117,11 +117,11 @@ Poslední instalace 20. 11. 2026
 
 ### fēnix 7 47 mm, Solar
 
-13 úspěšných instalací
+15 úspěšných instalací
 
-App 12 Web 1
+App 14 Web 1
 
-Poslední instalace 14. 11. 2026
+Poslední instalace 7. 12. 2026
 
 ### fēnix 8 51 mm, AMOLED
 
