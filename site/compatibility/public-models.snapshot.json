@@ -220,10 +220,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-02540-01/v/cf-lg-f8d67916-945d-46c2-b5a7-768e40f3acd4.jpg",
-      "successfulInstallations": 13,
-      "appSuccessfulInstallations": 12,
+      "successfulInstallations": 15,
+      "appSuccessfulInstallations": 14,
       "webSuccessfulInstallations": 1,
-      "lastSuccessfulInstallation": "2026-11-14T07:44:27+00:00"
+      "lastSuccessfulInstallation": "2026-12-07T20:03:33+00:00"
     },
     {
       "model": "fēnix 8 · 51 mm, AMOLED",
@@ -802,5 +802,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-07T19:03:48.078712+00:00"
+  "generatedAt": "2026-12-08T01:43:06.513709+00:00"
 }
