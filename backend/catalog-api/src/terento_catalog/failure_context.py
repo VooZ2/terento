@@ -21,6 +21,16 @@ CONTEXT_ENUMS = {
     'writeFailureStep': ('unknown', 'source_open', 'object_info', 'object_data', 'cancelled', 'object_metadata'),
 }
 PTP_RESPONSE_STEPS = ('object_info', 'object_data')
+# conflictingApps (apps newer than 1.3.0), only with terento_snapshot -5 (the
+# watch's file-transfer session could not be opened): the known apps that can
+# hold a Garmin which were running on the Mac at that moment, from the app's
+# closed recognition list; [] = checked, none running. Codes only, never an
+# app name, path or bundle identifier. A running app is a candidate, not proof
+# that it held the watch.
+CONFLICTING_APPS = (
+    'garmin_express', 'garmin_express_service', 'openmtp', 'macdroid',
+    'android_file_transfer', 'image_capture',
+)
 # Names of the PTP responses and PTP-layer errors defined by the pinned
 # libmtp 1.1.23 ptp.h, for display only. Any 0x0001-0xFFFF value is accepted.
 PTP_RESPONSE_NAMES = {
@@ -84,7 +94,7 @@ def _integer(value: Any, minimum: int, maximum: int) -> bool:
 
 
 def validate_context(context: Any) -> None:
-    allowed = set(CONTEXT_ENUMS) | {'nativeResultCode', 'retryCount', 'protection', 'ptpResponseCode'}
+    allowed = set(CONTEXT_ENUMS) | {'nativeResultCode', 'retryCount', 'protection', 'ptpResponseCode', 'conflictingApps'}
     if not isinstance(context, dict) or set(context) - allowed:
         raise ValueError('invalid_failure_context_fields')
     if not {'boundary', 'classificationSource', 'devicePresence'} <= set(context):
@@ -107,6 +117,13 @@ def validate_context(context: Any) -> None:
         or context.get('writeFailureStep') not in PTP_RESPONSE_STEPS
     ):
         raise ValueError('invalid_ptp_response_code')
+    if 'conflictingApps' in context:
+        apps = context['conflictingApps']
+        if (not isinstance(apps, list) or len(apps) > len(CONFLICTING_APPS)
+                or any(app not in CONFLICTING_APPS for app in apps) or len(set(apps)) != len(apps)):
+            raise ValueError('invalid_conflicting_apps')
+        if context.get('nativeCodeNamespace') != 'terento_snapshot' or context.get('nativeResultCode') != -5:
+            raise ValueError('conflicting_apps_requires_busy_session')
     if 'protection' not in context:
         return
     protection = context['protection']

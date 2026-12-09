@@ -71,25 +71,47 @@ assert 'MapLifecycleConfirmationCopy.removeTitle(' in screen and 'removeMessage'
 assert "This can't be undone" not in (views.parent / 'Installation' / 'MapLifecyclePresentation.swift').read_text()
 remove_call = screen[screen.index('MapLifecycleConfirmationSheet('):]
 remove_call = remove_call[:remove_call.index('onConfirm:')]
-assert '? mapConfirmationMetadata(for: confirmation)' in remove_call, 'Remove shows its metadata as the subtitle'
+# Owner 2026-12-05: Remove has the title only (no provider, release or size);
+# Update adds one safety line. Escape cancels, Return never removes.
+# Owner 2026-12-07: the only line under the title is the provider, and only
+# when another map on the watch has the same name (never release or size).
+assert 'subtitle: mapConfirmationSubtitle(for: confirmation),' in remove_call and 'mapConfirmationMetadata' not in screen, \
+    'Remove or Update shows a metadata line under the title'
+subtitle_rule = (views.parent / 'Installation' / 'MapLifecyclePresentation.swift').read_text()
+subtitle_rule = subtitle_rule[subtitle_rule.index('static func providerSubtitle('):]
+subtitle_rule = subtitle_rule[:subtitle_rule.index('\n    }\n')]
+assert 'guard sameName else { return "" }' in subtitle_rule and 'manageProviderTitle' in subtitle_rule \
+    and 'sizeBytes' not in subtitle_rule and 'version' not in subtitle_rule, \
+    'the Remove/Update subtitle is more than the provider of a same-named map'
+assert 'MapLifecycleConfirmationCopy.updateMessage' in remove_call, 'Update lost its one safety line'
 remove_sheet = screen[screen.index('private struct MapLifecycleConfirmationSheet'):]
 remove_sheet = remove_sheet[:remove_sheet.index('} else {')]
-# Owner 2026-11-22: the title alone beside the icon (centred on it); the
-# details line under that row, aligned with the title; VoiceOver reads title
-# then details; Escape cancels, Return never removes.
-assert 'detailsLine: subtitle,' in remove_sheet and 'subtitle: subtitle,' not in remove_sheet, \
-    'the Remove details line belongs under the icon and title row, not beside the icon'
+assert 'detailsLine' not in screen and 'subtitle: subtitle,' not in remove_sheet, \
+    'the Remove dialog shows a line under its title'
 dialog = screen[screen.index('private struct TerentoConfirmationDialog: View {'):]
 dialog = dialog[dialog.index('var body: some View {'):]
 dialog_body = dialog[:dialog.index('HStack(spacing: TerentoDialogMetrics.buttonGap)')]
-assert dialog_body.index('TerentoDialogHeader(') < dialog_body.index('if let detailsLine, !detailsLine.isEmpty {') < dialog_body.index('if !message.isEmpty {'), \
-    'details follow the title row and come before any body text'
+assert dialog_body.index('TerentoDialogHeader(') < dialog_body.index('if !message.isEmpty {'), \
+    'body text follows the title row'
 assert '.padding(.leading, TerentoDialogMetrics.iconCircle + TerentoDialogMetrics.iconTitleGap)' in dialog_body, \
-    'the details line is aligned with the title'
+    'body text is aligned with the title'
 buttons = dialog[dialog.index('HStack(spacing: TerentoDialogMetrics.buttonGap)'):]
 buttons = buttons[:buttons.index('.padding(.top, 20)')]
 assert '.keyboardShortcut(.cancelAction)' in buttons and 'kind: .destructive, action: onConfirm)\n' in buttons, \
     'Escape cancels and Return never confirms Remove'
+# Two buttons at most (Cancel/Close + one action); extra actions are text links.
+assert 'tertiary' not in dialog and buttons.count('if let secondaryLabel {') == 1, \
+    'a dialog has more than two buttons'
+button = sources['SupportReportSheet.swift']
+button = button[button.index('struct TerentoDialogButton: View {'):]
+button = button[:button.index('\n}\n')]
+assert '.lineLimit(1)' in button and '.fixedSize()' in button, 'a dialog button label can wrap'
+assert '.frame(minWidth: TerentoDialogMetrics.buttonMinWidth)' in button \
+    and '.frame(height: TerentoDialogMetrics.buttonHeight)' in button, 'dialog buttons differ in height or width'
+# Button labels are one or two words.
+for label in re.findall(r'(?:primaryLabel|secondaryLabel|actionTitle): [^\n]*', everything):
+    for word in re.findall(r'"([^"]+)"', label):
+        assert len(word.split()) <= 2, f'dialog button label is longer than two words: {word}'
 assert "HStack(alignment: .center, spacing: TerentoDialogMetrics.iconTitleGap)" in sources['SupportReportSheet.swift'], \
     'the title is centred on the icon circle'
 
@@ -107,7 +129,7 @@ def branch(body, label):
 call_start = screen.find('MapLifecycleConfirmationSheet(')
 check(call_start >= 0, 'the map Remove confirmation sheet is not presented')
 call = screen[call_start:screen.index('onConfirm:', call_start)]
-check('"Remove map"' in call and 'isDestructive: confirmation.action == .remove' in call,
+check('"Remove"' in call and 'isDestructive: confirmation.action == .remove' in call,
       'the map Remove confirmation is not presented as destructive')
 check('isDestructive: true' in branch(struct_body('MapLifecycleConfirmationSheet'), 'MapLifecycleConfirmationSheet'),
       'the map Remove sheet does not open the shared dialog as destructive')
@@ -121,7 +143,7 @@ POPUP_ALLOWLIST = {
     'SupportReportSheet',                 # error follow-up from the failure dialog
     'MapLifecycleConfirmationSheet',      # confirmation: Remove / Update
     'CustomMapImportConfirmationSheet',   # confirmation: import an unrecognized file
-    'File could not be confirmed as a map',  # error (shared dialog, by title)
+    'Map file not recognized',            # error (shared dialog, by title)
 }
 popups = []
 for view in presented:

@@ -7,105 +7,121 @@ canonical: https://terento.app/cs/compatibility/
 
 Terento funguje s hodinkami Garmin a cyklopočítači Edge, které umí zobrazit mapy. Níže jsou přesné modely, do kterých už někdo nainstaloval mapu přes Terento. Seznam roste s každou sdílenou instalací.
 
-Úspěšné instalace: 463 na 47 modelech. Poslední instalace: 18. listopadu 2026.
+Úspěšné instalace: 582 na 50 modelech. Poslední instalace: 8. prosince 2026.
 
-47 modelů
+50 modelů
 
 ### fēnix 8 47 mm, AMOLED
 
-65 úspěšných instalací
+78 úspěšných instalací
 
-App 64 Web 1
+App 75 Web 3
 
-Poslední instalace 15. 11. 2026
+Poslední instalace 6. 12. 2026
 
 ### Forerunner 970 AMOLED
 
-60 úspěšných instalací
+70 úspěšných instalací
 
-App 59 Web 1
+App 69 Web 1
 
-Poslední instalace 18. 11. 2026
+Poslední instalace 25. 11. 2026
 
 ### Forerunner 965
 
-32 úspěšných instalací
+39 úspěšných instalací
 
-App 29 Web 3
+App 36 Web 3
 
-Poslední instalace 1. 11. 2026
+Poslední instalace 29. 11. 2026
 
 ### fēnix 9 Pro 51 mm, AMOLED
 
-26 úspěšných instalací
+35 úspěšných instalací
 
-App 26
+App 35
 
-Poslední instalace 16. 11. 2026
+Poslední instalace 25. 11. 2026
 
 ### epix Pro (Gen 2) 51 mm, AMOLED
 
-22 úspěšných instalací
+30 úspěšných instalací
 
-App 21 Web 1
+App 29 Web 1
 
-Poslední instalace 16. 11. 2026
+Poslední instalace 8. 12. 2026
+
+### Edge 1050
+
+24 úspěšných instalací
+
+App 19 Web 5
+
+Poslední instalace 29. 11. 2026
 
 ### fēnix 7X Pro Solar
 
-22 úspěšných instalací
+23 úspěšných instalací
 
-App 17 Web 5
+App 17 Web 6
 
-Poslední instalace 17. 11. 2026
+Poslední instalace 1. 12. 2026
 
 ### fēnix 8 47 mm, MIP, Solar
+
+22 úspěšných instalací
+
+App 22
+
+Poslední instalace 5. 12. 2026
+
+### Enduro 3 MIP, Solar
+
+18 úspěšných instalací
+
+App 18
+
+Poslední instalace 5. 12. 2026
+
+### fēnix 9 Pro 47 mm, AMOLED
+
+18 úspěšných instalací
+
+App 16 Web 2
+
+Poslední instalace 6. 12. 2026
+
+### fēnix 7 Pro Solar
 
 17 úspěšných instalací
 
 App 17
 
-Poslední instalace 9. 11. 2026
-
-### fēnix 9 Pro 47 mm, AMOLED
-
-16 úspěšných instalací
-
-App 14 Web 2
-
-Poslední instalace 16. 11. 2026
-
-### Forerunner 955 Solar
-
-15 úspěšných instalací
-
-App 15
-
-Poslední instalace 16. 11. 2026
+Poslední instalace 2. 12. 2026
 
 ### fēnix 9 Pro 51 mm, AMOLED, inReach
 
-15 úspěšných instalací
+17 úspěšných instalací
 
-App 15
+App 16 Web 1
 
-Poslední instalace 31. 10. 2026
+Poslední instalace 1. 12. 2026
 
-### fēnix 7 Pro Solar
+### Forerunner 955 Solar
 
-14 úspěšných instalací
+16 úspěšných instalací
 
-App 14
+App 16
 
-Poslední instalace 30. 10. 2026
+Poslední instalace 20. 11. 2026
 
 ### fēnix 7 47 mm, Solar
 
-13 úspěšných instalací
+15 úspěšných instalací
 
-App 12 Web 1
+App 14 Web 1
 
-Poslední instalace 14. 11. 2026
+Poslední instalace 7. 12. 2026
 
 ### fēnix 8 51 mm, AMOLED
 
@@ -123,6 +139,14 @@ App 11
 
 Poslední instalace 16. 11. 2026
 
+### Edge 540
+
+10 úspěšných instalací
+
+App 8 Web 2
+
+Poslední instalace 8. 12. 2026
+
 ### epix Pro (Gen 2) 47 mm, AMOLED
 
 10 úspěšných instalací
@@ -131,13 +155,13 @@ App 6 Web 4
 
 Poslední instalace 3. 11. 2026
 
-### Edge 1050
+### fēnix 8 43 mm, AMOLED
 
-8 úspěšných instalací
+10 úspěšných instalací
 
-App 8
+App 10
 
-Poslední instalace 18. 11. 2026
+Poslední instalace 29. 11. 2026
 
 ### epix (Gen 2) 47 mm
 
@@ -155,14 +179,6 @@ App 8
 
 Poslední instalace 1. 11. 2026
 
-### fēnix 8 43 mm, AMOLED
-
-8 úspěšných instalací
-
-App 8
-
-Poslední instalace 7. 11. 2026
-
 ### fēnix 9 Pro 47 mm, AMOLED, inReach
 
 8 úspěšných instalací
@@ -171,13 +187,13 @@ App 8
 
 Poslední instalace 13. 11. 2026
 
-### Enduro 3 MIP, Solar
+### Edge 850
 
-6 úspěšných instalací
+7 úspěšných instalací
 
-App 6
+App 7
 
-Poslední instalace 17. 11. 2026
+Poslední instalace 1. 12. 2026
 
 ### fēnix 6 Pro 47 mm, MIP
 
@@ -195,13 +211,13 @@ App 6
 
 Poslední instalace 11. 11. 2026
 
-### Edge 540
+### Edge 840
 
 5 úspěšných instalací
 
-App 4 Web 1
+App 5
 
-Poslední instalace 17. 11. 2026
+Poslední instalace 27. 11. 2026
 
 ### Enduro 4 MIP, Solar
 
@@ -227,6 +243,22 @@ App 4
 
 Poslední instalace 23. 9. 2026
 
+### fēnix E 47 mm, AMOLED
+
+4 úspěšných instalací
+
+App 4
+
+Poslední instalace 6. 12. 2026
+
+### Edge 1040
+
+3 úspěšných instalací
+
+App 3
+
+Poslední instalace 22. 11. 2026
+
 ### fēnix 5 Plus
 
 3 úspěšných instalací
@@ -242,6 +274,14 @@ Poslední instalace 29. 10. 2026
 App 3
 
 Poslední instalace 14. 11. 2026
+
+### fēnix 9 Pro 43 mm, AMOLED
+
+3 úspěšných instalací
+
+App 3
+
+Poslední instalace 8. 12. 2026
 
 ### fēnix 9 Pro 51 mm, MIP, Solar, inReach
 
@@ -259,6 +299,14 @@ App 3
 
 Poslední instalace 16. 10. 2026
 
+### Venu X1 AMOLED
+
+3 úspěšných instalací
+
+App 3
+
+Poslední instalace 20. 11. 2026
+
 ### Approach S72 47 mm, AMOLED
 
 2 úspěšných instalací
@@ -275,21 +323,13 @@ App 2
 
 Poslední instalace 14. 10. 2026
 
-### Edge 1040
+### Edge Explore 2
 
 2 úspěšných instalací
 
-App 2
+Web 2
 
-Poslední instalace 14. 11. 2026
-
-### Edge 840
-
-2 úspěšných instalací
-
-App 2
-
-Poslední instalace 17. 11. 2026
+Poslední instalace 24. 11. 2026
 
 ### Enduro 2
 
@@ -323,21 +363,13 @@ App 2
 
 Poslední instalace 29. 10. 2026
 
-### Venu X1 AMOLED
+### quatix 8 47 mm, AMOLED
 
 2 úspěšných instalací
 
 App 2
 
-Poslední instalace 29. 10. 2026
-
-### Edge 850
-
-1 úspěšná instalace
-
-App 1
-
-Poslední instalace 17. 11. 2026
+Poslední instalace 22. 11. 2026
 
 ### fēnix 8 51 mm, MIP, Solar
 
@@ -347,14 +379,6 @@ Web 1
 
 Poslední instalace 18. 10. 2026
 
-### fēnix 9 Pro 43 mm, AMOLED
-
-1 úspěšná instalace
-
-App 1
-
-Poslední instalace 12. 10. 2026
-
 ### fēnix 9 Pro 47 mm, MIP, Solar, inReach
 
 1 úspěšná instalace
@@ -363,14 +387,6 @@ App 1
 
 Poslední instalace 27. 9. 2026
 
-### fēnix E 47 mm, AMOLED
-
-1 úspěšná instalace
-
-App 1
-
-Poslední instalace 17. 11. 2026
-
 ### quatix 7
 
 1 úspěšná instalace
@@ -378,6 +394,14 @@ Poslední instalace 17. 11. 2026
 App 1
 
 Poslední instalace 17. 10. 2026
+
+### tactix 8 51 mm, MIP, Solar
+
+1 úspěšná instalace
+
+App 1
+
+Poslední instalace 18. 11. 2026
 
 ### tactix Delta Solar
 

@@ -7,105 +7,121 @@ canonical: https://terento.app/fr/compatibility/
 
 Terento fonctionne avec les montres Garmin et les compteurs vélo Edge qui peuvent afficher des cartes. Voici les modèles exacts sur lesquels quelqu’un a déjà installé une carte avec Terento. La liste s’allonge à chaque installation partagée.
 
-463 installations réussies sur 47 modèles. Dernière installation le 18 novembre 2026.
+582 installations réussies sur 50 modèles. Dernière installation le 8 décembre 2026.
 
-47 modèles
+50 modèles
 
 ### fēnix 8 47 mm, AMOLED
 
-65 installations réussies
+78 installations réussies
 
-App 64 Web 1
+App 75 Web 3
 
-Dernière installation 15 nov. 2026
+Dernière installation 6 déc. 2026
 
 ### Forerunner 970 AMOLED
 
-60 installations réussies
+70 installations réussies
 
-App 59 Web 1
+App 69 Web 1
 
-Dernière installation 18 nov. 2026
+Dernière installation 25 nov. 2026
 
 ### Forerunner 965
 
-32 installations réussies
+39 installations réussies
 
-App 29 Web 3
+App 36 Web 3
 
-Dernière installation 1 nov. 2026
+Dernière installation 29 nov. 2026
 
 ### fēnix 9 Pro 51 mm, AMOLED
 
-26 installations réussies
+35 installations réussies
 
-App 26
+App 35
 
-Dernière installation 16 nov. 2026
+Dernière installation 25 nov. 2026
 
 ### epix Pro (Gen 2) 51 mm, AMOLED
 
-22 installations réussies
+30 installations réussies
 
-App 21 Web 1
+App 29 Web 1
 
-Dernière installation 16 nov. 2026
+Dernière installation 8 déc. 2026
+
+### Edge 1050
+
+24 installations réussies
+
+App 19 Web 5
+
+Dernière installation 29 nov. 2026
 
 ### fēnix 7X Pro Solar
 
-22 installations réussies
+23 installations réussies
 
-App 17 Web 5
+App 17 Web 6
 
-Dernière installation 17 nov. 2026
+Dernière installation 1 déc. 2026
 
 ### fēnix 8 47 mm, MIP, Solar
+
+22 installations réussies
+
+App 22
+
+Dernière installation 5 déc. 2026
+
+### Enduro 3 MIP, Solar
+
+18 installations réussies
+
+App 18
+
+Dernière installation 5 déc. 2026
+
+### fēnix 9 Pro 47 mm, AMOLED
+
+18 installations réussies
+
+App 16 Web 2
+
+Dernière installation 6 déc. 2026
+
+### fēnix 7 Pro Solar
 
 17 installations réussies
 
 App 17
 
-Dernière installation 9 nov. 2026
-
-### fēnix 9 Pro 47 mm, AMOLED
-
-16 installations réussies
-
-App 14 Web 2
-
-Dernière installation 16 nov. 2026
-
-### Forerunner 955 Solar
-
-15 installations réussies
-
-App 15
-
-Dernière installation 16 nov. 2026
+Dernière installation 2 déc. 2026
 
 ### fēnix 9 Pro 51 mm, AMOLED, inReach
 
-15 installations réussies
+17 installations réussies
 
-App 15
+App 16 Web 1
 
-Dernière installation 31 oct. 2026
+Dernière installation 1 déc. 2026
 
-### fēnix 7 Pro Solar
+### Forerunner 955 Solar
 
-14 installations réussies
+16 installations réussies
 
-App 14
+App 16
 
-Dernière installation 30 oct. 2026
+Dernière installation 20 nov. 2026
 
 ### fēnix 7 47 mm, Solar
 
-13 installations réussies
+15 installations réussies
 
-App 12 Web 1
+App 14 Web 1
 
-Dernière installation 14 nov. 2026
+Dernière installation 7 déc. 2026
 
 ### fēnix 8 51 mm, AMOLED
 
@@ -123,6 +139,14 @@ App 11
 
 Dernière installation 16 nov. 2026
 
+### Edge 540
+
+10 installations réussies
+
+App 8 Web 2
+
+Dernière installation 8 déc. 2026
+
 ### epix Pro (Gen 2) 47 mm, AMOLED
 
 10 installations réussies
@@ -131,13 +155,13 @@ App 6 Web 4
 
 Dernière installation 3 nov. 2026
 
-### Edge 1050
+### fēnix 8 43 mm, AMOLED
 
-8 installations réussies
+10 installations réussies
 
-App 8
+App 10
 
-Dernière installation 18 nov. 2026
+Dernière installation 29 nov. 2026
 
 ### epix (Gen 2) 47 mm
 
@@ -155,14 +179,6 @@ App 8
 
 Dernière installation 1 nov. 2026
 
-### fēnix 8 43 mm, AMOLED
-
-8 installations réussies
-
-App 8
-
-Dernière installation 7 nov. 2026
-
 ### fēnix 9 Pro 47 mm, AMOLED, inReach
 
 8 installations réussies
@@ -171,13 +187,13 @@ App 8
 
 Dernière installation 13 nov. 2026
 
-### Enduro 3 MIP, Solar
+### Edge 850
 
-6 installations réussies
+7 installations réussies
 
-App 6
+App 7
 
-Dernière installation 17 nov. 2026
+Dernière installation 1 déc. 2026
 
 ### fēnix 6 Pro 47 mm, MIP
 
@@ -195,13 +211,13 @@ App 6
 
 Dernière installation 11 nov. 2026
 
-### Edge 540
+### Edge 840
 
 5 installations réussies
 
-App 4 Web 1
+App 5
 
-Dernière installation 17 nov. 2026
+Dernière installation 27 nov. 2026
 
 ### Enduro 4 MIP, Solar
 
@@ -227,6 +243,22 @@ App 4
 
 Dernière installation 23 sept. 2026
 
+### fēnix E 47 mm, AMOLED
+
+4 installations réussies
+
+App 4
+
+Dernière installation 6 déc. 2026
+
+### Edge 1040
+
+3 installations réussies
+
+App 3
+
+Dernière installation 22 nov. 2026
+
 ### fēnix 5 Plus
 
 3 installations réussies
@@ -242,6 +274,14 @@ Dernière installation 29 oct. 2026
 App 3
 
 Dernière installation 14 nov. 2026
+
+### fēnix 9 Pro 43 mm, AMOLED
+
+3 installations réussies
+
+App 3
+
+Dernière installation 8 déc. 2026
 
 ### fēnix 9 Pro 51 mm, MIP, Solar, inReach
 
@@ -259,6 +299,14 @@ App 3
 
 Dernière installation 16 oct. 2026
 
+### Venu X1 AMOLED
+
+3 installations réussies
+
+App 3
+
+Dernière installation 20 nov. 2026
+
 ### Approach S72 47 mm, AMOLED
 
 2 installations réussies
@@ -275,21 +323,13 @@ App 2
 
 Dernière installation 14 oct. 2026
 
-### Edge 1040
+### Edge Explore 2
 
 2 installations réussies
 
-App 2
+Web 2
 
-Dernière installation 14 nov. 2026
-
-### Edge 840
-
-2 installations réussies
-
-App 2
-
-Dernière installation 17 nov. 2026
+Dernière installation 24 nov. 2026
 
 ### Enduro 2
 
@@ -323,21 +363,13 @@ App 2
 
 Dernière installation 29 oct. 2026
 
-### Venu X1 AMOLED
+### quatix 8 47 mm, AMOLED
 
 2 installations réussies
 
 App 2
 
-Dernière installation 29 oct. 2026
-
-### Edge 850
-
-1 installation réussie
-
-App 1
-
-Dernière installation 17 nov. 2026
+Dernière installation 22 nov. 2026
 
 ### fēnix 8 51 mm, MIP, Solar
 
@@ -347,14 +379,6 @@ Web 1
 
 Dernière installation 18 oct. 2026
 
-### fēnix 9 Pro 43 mm, AMOLED
-
-1 installation réussie
-
-App 1
-
-Dernière installation 12 oct. 2026
-
 ### fēnix 9 Pro 47 mm, MIP, Solar, inReach
 
 1 installation réussie
@@ -363,14 +387,6 @@ App 1
 
 Dernière installation 27 sept. 2026
 
-### fēnix E 47 mm, AMOLED
-
-1 installation réussie
-
-App 1
-
-Dernière installation 17 nov. 2026
-
 ### quatix 7
 
 1 installation réussie
@@ -378,6 +394,14 @@ Dernière installation 17 nov. 2026
 App 1
 
 Dernière installation 17 oct. 2026
+
+### tactix 8 51 mm, MIP, Solar
+
+1 installation réussie
+
+App 1
+
+Dernière installation 18 nov. 2026
 
 ### tactix Delta Solar
 

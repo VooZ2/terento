@@ -12,10 +12,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://api.terento.app/assets/devices/garmin/fenix-8-47-amoled.webp",
-      "successfulInstallations": 65,
-      "appSuccessfulInstallations": 64,
-      "webSuccessfulInstallations": 1,
-      "lastSuccessfulInstallation": "2026-11-15T20:35:02+00:00"
+      "successfulInstallations": 78,
+      "appSuccessfulInstallations": 75,
+      "webSuccessfulInstallations": 3,
+      "lastSuccessfulInstallation": "2026-12-06T20:26:42+00:00"
     },
     {
       "model": "Forerunner 970",
@@ -28,10 +28,10 @@
       "family": "forerunner",
       "familyName": "Forerunner",
       "imageUrl": "https://res.garmin.com/en/products/010-02969-12/g/cf-lg.jpg",
-      "successfulInstallations": 60,
-      "appSuccessfulInstallations": 59,
+      "successfulInstallations": 70,
+      "appSuccessfulInstallations": 69,
       "webSuccessfulInstallations": 1,
-      "lastSuccessfulInstallation": "2026-11-18T14:52:42+00:00"
+      "lastSuccessfulInstallation": "2026-11-25T07:37:10+00:00"
     },
     {
       "model": "Forerunner 965 · Historical",
@@ -44,10 +44,10 @@
       "family": "forerunner",
       "familyName": "Forerunner",
       "imageUrl": "https://res.garmin.com/en/products/010-02809-01/v/cf-lg.jpg",
-      "successfulInstallations": 32,
-      "appSuccessfulInstallations": 29,
+      "successfulInstallations": 39,
+      "appSuccessfulInstallations": 36,
       "webSuccessfulInstallations": 3,
-      "lastSuccessfulInstallation": "2026-11-01T16:37:09+00:00"
+      "lastSuccessfulInstallation": "2026-11-29T09:26:47+00:00"
     },
     {
       "model": "fēnix 9 Pro · 51 mm",
@@ -60,10 +60,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-04337-05/g/cf-lg.jpg",
-      "successfulInstallations": 26,
-      "appSuccessfulInstallations": 26,
+      "successfulInstallations": 35,
+      "appSuccessfulInstallations": 35,
       "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-16T15:38:26+00:00"
+      "lastSuccessfulInstallation": "2026-11-25T10:18:14+00:00"
     },
     {
       "model": "epix Pro (Gen 2) · 51 mm, AMOLED",
@@ -76,10 +76,26 @@
       "family": "epix",
       "familyName": "epix",
       "imageUrl": "https://res.garmin.com/en/products/010-02804-00/v/cf-lg.jpg",
-      "successfulInstallations": 22,
-      "appSuccessfulInstallations": 21,
+      "successfulInstallations": 30,
+      "appSuccessfulInstallations": 29,
       "webSuccessfulInstallations": 1,
-      "lastSuccessfulInstallation": "2026-11-16T16:43:38+00:00"
+      "lastSuccessfulInstallation": "2026-12-08T06:25:55+00:00"
+    },
+    {
+      "model": "Edge 1050",
+      "variant": null,
+      "caseSizeMm": null,
+      "displayType": null,
+      "screenTechnology": null,
+      "solar": null,
+      "inReach": null,
+      "family": "edge",
+      "familyName": "Edge",
+      "imageUrl": "https://res.garmin.com/en/products/010-02890-01/g/cf-lg.jpg",
+      "successfulInstallations": 24,
+      "appSuccessfulInstallations": 19,
+      "webSuccessfulInstallations": 5,
+      "lastSuccessfulInstallation": "2026-11-29T09:46:32+00:00"
     },
     {
       "model": "fēnix 7X Pro · Historical",
@@ -92,10 +108,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-02778-01/g/cf-lg.jpg",
-      "successfulInstallations": 22,
+      "successfulInstallations": 23,
       "appSuccessfulInstallations": 17,
-      "webSuccessfulInstallations": 5,
-      "lastSuccessfulInstallation": "2026-11-17T20:20:11+00:00"
+      "webSuccessfulInstallations": 6,
+      "lastSuccessfulInstallation": "2026-12-01T23:51:20+00:00"
     },
     {
       "model": "fēnix 8 · 47 mm, Solar",
@@ -108,10 +124,26 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-02906-10/g/cf-lg.jpg",
-      "successfulInstallations": 17,
-      "appSuccessfulInstallations": 17,
+      "successfulInstallations": 22,
+      "appSuccessfulInstallations": 22,
       "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-09T06:09:24+00:00"
+      "lastSuccessfulInstallation": "2026-12-05T19:19:56+00:00"
+    },
+    {
+      "model": "Enduro 3",
+      "variant": null,
+      "caseSizeMm": null,
+      "displayType": null,
+      "screenTechnology": "MIP",
+      "solar": true,
+      "inReach": null,
+      "family": "enduro",
+      "familyName": "Enduro",
+      "imageUrl": "https://res.garmin.com/en/products/010-02751-00/g/cf-lg.jpg",
+      "successfulInstallations": 18,
+      "appSuccessfulInstallations": 18,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-12-05T07:03:27+00:00"
     },
     {
       "model": "fēnix 9 Pro · 47 mm",
@@ -124,42 +156,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-04336-05/g/cf-lg.jpg",
-      "successfulInstallations": 16,
-      "appSuccessfulInstallations": 14,
+      "successfulInstallations": 18,
+      "appSuccessfulInstallations": 16,
       "webSuccessfulInstallations": 2,
-      "lastSuccessfulInstallation": "2026-11-16T05:14:42+00:00"
-    },
-    {
-      "model": "Forerunner 955 · Historical",
-      "variant": "Historical",
-      "caseSizeMm": null,
-      "displayType": "Solar",
-      "screenTechnology": null,
-      "solar": null,
-      "inReach": null,
-      "family": "forerunner",
-      "familyName": "Forerunner",
-      "imageUrl": "https://res.garmin.com/en/products/010-02638-10/v/cf-lg-d0a186df-582c-4f80-aeef-7eb37b60471b.jpg",
-      "successfulInstallations": 15,
-      "appSuccessfulInstallations": 15,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-16T17:48:17+00:00"
-    },
-    {
-      "model": "fēnix 9 Pro · inReach, 51 mm",
-      "variant": "inReach, 51 mm",
-      "caseSizeMm": 51,
-      "displayType": null,
-      "screenTechnology": "AMOLED",
-      "solar": null,
-      "inReach": true,
-      "family": "fenix",
-      "familyName": "fēnix",
-      "imageUrl": "https://res.garmin.com/en/products/010-04337-00/g/cf-lg.jpg",
-      "successfulInstallations": 15,
-      "appSuccessfulInstallations": 15,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-10-31T15:37:44+00:00"
+      "lastSuccessfulInstallation": "2026-12-06T09:05:57+00:00"
     },
     {
       "model": "fēnix 7 Pro · Historical",
@@ -172,10 +172,42 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-02777-10/v/cf-lg.jpg",
-      "successfulInstallations": 14,
-      "appSuccessfulInstallations": 14,
+      "successfulInstallations": 17,
+      "appSuccessfulInstallations": 17,
       "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-10-30T13:26:07+00:00"
+      "lastSuccessfulInstallation": "2026-12-02T21:41:28+00:00"
+    },
+    {
+      "model": "fēnix 9 Pro · inReach, 51 mm",
+      "variant": "inReach, 51 mm",
+      "caseSizeMm": 51,
+      "displayType": null,
+      "screenTechnology": "AMOLED",
+      "solar": null,
+      "inReach": true,
+      "family": "fenix",
+      "familyName": "fēnix",
+      "imageUrl": "https://res.garmin.com/en/products/010-04337-00/g/cf-lg.jpg",
+      "successfulInstallations": 17,
+      "appSuccessfulInstallations": 16,
+      "webSuccessfulInstallations": 1,
+      "lastSuccessfulInstallation": "2026-12-01T11:12:29+00:00"
+    },
+    {
+      "model": "Forerunner 955 · Historical",
+      "variant": "Historical",
+      "caseSizeMm": null,
+      "displayType": "Solar",
+      "screenTechnology": null,
+      "solar": null,
+      "inReach": null,
+      "family": "forerunner",
+      "familyName": "Forerunner",
+      "imageUrl": "https://res.garmin.com/en/products/010-02638-10/v/cf-lg-d0a186df-582c-4f80-aeef-7eb37b60471b.jpg",
+      "successfulInstallations": 16,
+      "appSuccessfulInstallations": 16,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-11-20T15:33:53+00:00"
     },
     {
       "model": "fēnix 7 · 47 mm",
@@ -188,10 +220,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-02540-01/v/cf-lg-f8d67916-945d-46c2-b5a7-768e40f3acd4.jpg",
-      "successfulInstallations": 13,
-      "appSuccessfulInstallations": 12,
+      "successfulInstallations": 15,
+      "appSuccessfulInstallations": 14,
       "webSuccessfulInstallations": 1,
-      "lastSuccessfulInstallation": "2026-11-14T07:44:27+00:00"
+      "lastSuccessfulInstallation": "2026-12-07T20:03:33+00:00"
     },
     {
       "model": "fēnix 8 · 51 mm, AMOLED",
@@ -226,6 +258,22 @@
       "lastSuccessfulInstallation": "2026-11-16T11:27:02+00:00"
     },
     {
+      "model": "Edge 540",
+      "variant": null,
+      "caseSizeMm": null,
+      "displayType": null,
+      "screenTechnology": null,
+      "solar": null,
+      "inReach": null,
+      "family": "edge",
+      "familyName": "Edge",
+      "imageUrl": "https://res.garmin.com/en/products/010-02694-00/g/cf-lg.jpg",
+      "successfulInstallations": 10,
+      "appSuccessfulInstallations": 8,
+      "webSuccessfulInstallations": 2,
+      "lastSuccessfulInstallation": "2026-12-08T15:45:53+00:00"
+    },
+    {
       "model": "epix Pro (Gen 2) · 47 mm, AMOLED",
       "variant": "47 mm, AMOLED",
       "caseSizeMm": 47,
@@ -242,20 +290,20 @@
       "lastSuccessfulInstallation": "2026-11-03T08:38:35+00:00"
     },
     {
-      "model": "Edge 1050",
-      "variant": null,
-      "caseSizeMm": null,
-      "displayType": null,
-      "screenTechnology": null,
+      "model": "fēnix 8 · 43 mm, AMOLED",
+      "variant": "43 mm, AMOLED",
+      "caseSizeMm": 43,
+      "displayType": "AMOLED",
+      "screenTechnology": "AMOLED",
       "solar": null,
       "inReach": null,
-      "family": "edge",
-      "familyName": "Edge",
-      "imageUrl": "https://res.garmin.com/en/products/010-02890-01/g/cf-lg.jpg",
-      "successfulInstallations": 8,
-      "appSuccessfulInstallations": 8,
+      "family": "fenix",
+      "familyName": "fēnix",
+      "imageUrl": "https://res.garmin.com/en/products/010-02903-10/g/cf-lg.jpg",
+      "successfulInstallations": 10,
+      "appSuccessfulInstallations": 10,
       "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-18T09:23:15+00:00"
+      "lastSuccessfulInstallation": "2026-11-29T17:03:20+00:00"
     },
     {
       "model": "epix (Gen 2) · 47 mm",
@@ -290,22 +338,6 @@
       "lastSuccessfulInstallation": "2026-11-01T13:53:32+00:00"
     },
     {
-      "model": "fēnix 8 · 43 mm, AMOLED",
-      "variant": "43 mm, AMOLED",
-      "caseSizeMm": 43,
-      "displayType": "AMOLED",
-      "screenTechnology": "AMOLED",
-      "solar": null,
-      "inReach": null,
-      "family": "fenix",
-      "familyName": "fēnix",
-      "imageUrl": "https://res.garmin.com/en/products/010-02903-10/g/cf-lg.jpg",
-      "successfulInstallations": 8,
-      "appSuccessfulInstallations": 8,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-07T18:03:52+00:00"
-    },
-    {
       "model": "fēnix 9 Pro · inReach, 47 mm",
       "variant": "inReach, 47 mm",
       "caseSizeMm": 47,
@@ -322,20 +354,20 @@
       "lastSuccessfulInstallation": "2026-11-13T12:55:51+00:00"
     },
     {
-      "model": "Enduro 3",
+      "model": "Edge 850",
       "variant": null,
       "caseSizeMm": null,
       "displayType": null,
-      "screenTechnology": "MIP",
-      "solar": true,
+      "screenTechnology": null,
+      "solar": null,
       "inReach": null,
-      "family": "enduro",
-      "familyName": "Enduro",
-      "imageUrl": "https://res.garmin.com/en/products/010-02751-00/g/cf-lg.jpg",
-      "successfulInstallations": 6,
-      "appSuccessfulInstallations": 6,
+      "family": "edge",
+      "familyName": "Edge",
+      "imageUrl": "https://res.garmin.com/en/products/010-03023-01/g/cf-lg.jpg",
+      "successfulInstallations": 7,
+      "appSuccessfulInstallations": 7,
       "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-17T14:18:50+00:00"
+      "lastSuccessfulInstallation": "2026-12-01T17:21:58+00:00"
     },
     {
       "model": "fēnix 6 Pro · Historical",
@@ -370,7 +402,7 @@
       "lastSuccessfulInstallation": "2026-11-11T10:05:46+00:00"
     },
     {
-      "model": "Edge 540",
+      "model": "Edge 840",
       "variant": null,
       "caseSizeMm": null,
       "displayType": null,
@@ -379,11 +411,11 @@
       "inReach": null,
       "family": "edge",
       "familyName": "Edge",
-      "imageUrl": "https://res.garmin.com/en/products/010-02694-00/g/cf-lg.jpg",
+      "imageUrl": "https://res.garmin.com/en/products/010-02695-00/g/cf-lg.jpg",
       "successfulInstallations": 5,
-      "appSuccessfulInstallations": 4,
-      "webSuccessfulInstallations": 1,
-      "lastSuccessfulInstallation": "2026-11-17T17:19:37+00:00"
+      "appSuccessfulInstallations": 5,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-11-27T11:08:49+00:00"
     },
     {
       "model": "Enduro 4",
@@ -434,6 +466,38 @@
       "lastSuccessfulInstallation": "2026-09-23T18:33:25+00:00"
     },
     {
+      "model": "fēnix E · 47 mm, AMOLED",
+      "variant": "47 mm, AMOLED",
+      "caseSizeMm": 47,
+      "displayType": null,
+      "screenTechnology": "AMOLED",
+      "solar": null,
+      "inReach": null,
+      "family": "fenix",
+      "familyName": "fēnix",
+      "imageUrl": "https://res.garmin.com/en/products/010-03025-13/g/cf-lg.jpg",
+      "successfulInstallations": 4,
+      "appSuccessfulInstallations": 4,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-12-06T18:55:33+00:00"
+    },
+    {
+      "model": "Edge 1040",
+      "variant": null,
+      "caseSizeMm": null,
+      "displayType": null,
+      "screenTechnology": null,
+      "solar": null,
+      "inReach": null,
+      "family": "edge",
+      "familyName": "Edge",
+      "imageUrl": "https://res.garmin.com/en/products/010-02503-00/v/cf-lg.jpg",
+      "successfulInstallations": 3,
+      "appSuccessfulInstallations": 3,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-11-22T07:22:58+00:00"
+    },
+    {
       "model": "fēnix 5 Plus · Historical",
       "variant": "Historical",
       "caseSizeMm": null,
@@ -464,6 +528,22 @@
       "appSuccessfulInstallations": 3,
       "webSuccessfulInstallations": 0,
       "lastSuccessfulInstallation": "2026-11-14T14:58:57+00:00"
+    },
+    {
+      "model": "fēnix 9 Pro · 43mm",
+      "variant": "43mm",
+      "caseSizeMm": 43,
+      "displayType": null,
+      "screenTechnology": "AMOLED",
+      "solar": null,
+      "inReach": null,
+      "family": "fenix",
+      "familyName": "fēnix",
+      "imageUrl": "https://res.garmin.com/en/products/010-04335-05/g/cf-lg.jpg",
+      "successfulInstallations": 3,
+      "appSuccessfulInstallations": 3,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-12-08T06:32:43+00:00"
     },
     {
       "model": "fēnix 9 Pro · inReach, Solar, 51 mm",
@@ -498,6 +578,22 @@
       "lastSuccessfulInstallation": "2026-10-16T12:42:44+00:00"
     },
     {
+      "model": "Venu X1",
+      "variant": null,
+      "caseSizeMm": null,
+      "displayType": null,
+      "screenTechnology": "AMOLED",
+      "solar": null,
+      "inReach": null,
+      "family": "venu",
+      "familyName": "Venu",
+      "imageUrl": "https://res.garmin.com/en/products/010-02980-04/g/cf-lg.jpg",
+      "successfulInstallations": 3,
+      "appSuccessfulInstallations": 3,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-11-20T04:56:03+00:00"
+    },
+    {
       "model": "Approach S72 · 47 mm",
       "variant": "47 mm",
       "caseSizeMm": 47,
@@ -530,7 +626,7 @@
       "lastSuccessfulInstallation": "2026-10-14T05:38:14+00:00"
     },
     {
-      "model": "Edge 1040",
+      "model": "Edge Explore 2",
       "variant": null,
       "caseSizeMm": null,
       "displayType": null,
@@ -539,27 +635,11 @@
       "inReach": null,
       "family": "edge",
       "familyName": "Edge",
-      "imageUrl": "https://res.garmin.com/en/products/010-02503-00/v/cf-lg.jpg",
+      "imageUrl": "https://res.garmin.com/en/products/010-02703-00/g/cf-lg.jpg",
       "successfulInstallations": 2,
-      "appSuccessfulInstallations": 2,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-14T15:18:55+00:00"
-    },
-    {
-      "model": "Edge 840",
-      "variant": null,
-      "caseSizeMm": null,
-      "displayType": null,
-      "screenTechnology": null,
-      "solar": null,
-      "inReach": null,
-      "family": "edge",
-      "familyName": "Edge",
-      "imageUrl": "https://res.garmin.com/en/products/010-02695-00/g/cf-lg.jpg",
-      "successfulInstallations": 2,
-      "appSuccessfulInstallations": 2,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-17T17:57:39+00:00"
+      "appSuccessfulInstallations": 0,
+      "webSuccessfulInstallations": 2,
+      "lastSuccessfulInstallation": "2026-11-24T13:43:45+00:00"
     },
     {
       "model": "Enduro 2 · Historical",
@@ -626,36 +706,20 @@
       "lastSuccessfulInstallation": "2026-10-29T10:00:10+00:00"
     },
     {
-      "model": "Venu X1",
-      "variant": null,
-      "caseSizeMm": null,
-      "displayType": null,
+      "model": "quatix 8 · 47 mm, AMOLED",
+      "variant": "47 mm, AMOLED",
+      "caseSizeMm": 47,
+      "displayType": "AMOLED",
       "screenTechnology": "AMOLED",
       "solar": null,
       "inReach": null,
-      "family": "venu",
-      "familyName": "Venu",
-      "imageUrl": "https://res.garmin.com/en/products/010-02980-04/g/cf-lg.jpg",
+      "family": "quatix",
+      "familyName": "quatix",
+      "imageUrl": "https://res.garmin.com/en/products/010-02904-50/g/cf-lg.jpg",
       "successfulInstallations": 2,
       "appSuccessfulInstallations": 2,
       "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-10-29T08:52:55+00:00"
-    },
-    {
-      "model": "Edge 850",
-      "variant": null,
-      "caseSizeMm": null,
-      "displayType": null,
-      "screenTechnology": null,
-      "solar": null,
-      "inReach": null,
-      "family": "edge",
-      "familyName": "Edge",
-      "imageUrl": "https://res.garmin.com/en/products/010-03023-01/g/cf-lg.jpg",
-      "successfulInstallations": 1,
-      "appSuccessfulInstallations": 1,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-17T09:54:18+00:00"
+      "lastSuccessfulInstallation": "2026-11-22T11:02:48+00:00"
     },
     {
       "model": "fēnix 8 · 51 mm, Solar",
@@ -674,22 +738,6 @@
       "lastSuccessfulInstallation": "2026-10-18T09:03:33+00:00"
     },
     {
-      "model": "fēnix 9 Pro · 43mm",
-      "variant": "43mm",
-      "caseSizeMm": 43,
-      "displayType": null,
-      "screenTechnology": "AMOLED",
-      "solar": null,
-      "inReach": null,
-      "family": "fenix",
-      "familyName": "fēnix",
-      "imageUrl": "https://res.garmin.com/en/products/010-04335-05/g/cf-lg.jpg",
-      "successfulInstallations": 1,
-      "appSuccessfulInstallations": 1,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-10-12T16:01:30+00:00"
-    },
-    {
       "model": "fēnix 9 Pro · inReach, Solar, 47 mm",
       "variant": "inReach, Solar, 47 mm",
       "caseSizeMm": 47,
@@ -704,22 +752,6 @@
       "appSuccessfulInstallations": 1,
       "webSuccessfulInstallations": 0,
       "lastSuccessfulInstallation": "2026-09-27T09:13:24+00:00"
-    },
-    {
-      "model": "fēnix E · 47 mm, AMOLED",
-      "variant": "47 mm, AMOLED",
-      "caseSizeMm": 47,
-      "displayType": null,
-      "screenTechnology": "AMOLED",
-      "solar": null,
-      "inReach": null,
-      "family": "fenix",
-      "familyName": "fēnix",
-      "imageUrl": "https://res.garmin.com/en/products/010-03025-13/g/cf-lg.jpg",
-      "successfulInstallations": 1,
-      "appSuccessfulInstallations": 1,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-17T18:48:36+00:00"
     },
     {
       "model": "quatix 7 · Historical",
@@ -738,6 +770,22 @@
       "lastSuccessfulInstallation": "2026-10-17T00:00:59+00:00"
     },
     {
+      "model": "tactix 8 · 51 mm, Solar",
+      "variant": "51 mm, Solar",
+      "caseSizeMm": 51,
+      "displayType": "Solar",
+      "screenTechnology": "MIP",
+      "solar": true,
+      "inReach": null,
+      "family": "tactix",
+      "familyName": "tactix",
+      "imageUrl": "https://res.garmin.com/en/products/010-03407-02/g/cf-lg.jpg",
+      "successfulInstallations": 1,
+      "appSuccessfulInstallations": 1,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-11-18T23:44:14+00:00"
+    },
+    {
       "model": "tactix Delta · Historical",
       "variant": "Historical",
       "caseSizeMm": null,
@@ -754,5 +802,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-11-18T15:27:51.288650+00:00"
+  "generatedAt": "2026-12-09T03:36:17.868927+00:00"
 }

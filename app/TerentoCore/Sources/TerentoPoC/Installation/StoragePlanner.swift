@@ -30,19 +30,19 @@ extension StoragePlan {
     }
 
     /// The storage shortfall in numbers. It names the reserve, which no other
-    /// text shows: a selection smaller than the free space can still be
-    /// refused because Terento keeps the reserve free on the device.
+    /// text shows: a selection smaller than the available space can still be
+    /// refused because Terento keeps the reserve unused on the device.
     func insufficientSpaceMessage(formatBytes: (UInt64) -> String) -> String {
         let shortfall = shortfallBytes
         guard shortfall > 0 else {
             return "Not enough space available. Remove a map or select fewer maps."
         }
         let reserve = safetyReserve > 0
-            ? " and Terento keeps \(formatBytes(safetyReserve)) free on the device"
+            ? " and Terento keeps \(formatBytes(safetyReserve)) unused on the device"
             : ""
         return "Not enough space: the selected maps need \(formatBytes(selectedMapBytes))\(reserve), "
             + "but \(formatBytes(currentFreeSpace)) is available. "
-            + "Free up \(formatBytes(shortfall)) or select fewer maps."
+            + "Make \(formatBytes(shortfall)) more available or select fewer maps."
     }
 }
 

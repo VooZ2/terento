@@ -190,7 +190,7 @@ struct SupportReportTests {
         return SupportReportPayload(category: saved.category, operationID: nil, userMessage: nil, report: report)
     }
 
-    /// The engine's save rule and the path to Help > Send Report to Terento:
+    /// The engine's save rule and the path to Help > Send Report:
     /// saved report, structured fields read back, offered without an unsent one.
     @MainActor
     static func testMapScanReportReachesHelpMenu() -> SupportReportPayload {
@@ -218,7 +218,7 @@ struct SupportReportTests {
         let source = SupportReportSource.latest(outbox: SupportReportOutbox(rootURL: outboxRoot))
         expect(source.payload.category == .connection && source.payload.operationId == nil
             && source.payload.report == draft.supportReport?.report && !source.allowsCategoryChoice,
-            "Help > Send Report to Terento offers the saved map scan report, not an empty one")
+            "Help > Send Report offers the saved map scan report, not an empty one")
         expect(source.summary?.hasPrefix("Last saved report: \(draft.title) · ") == true,
             "the Help menu report says what failed and when")
         return source.payload

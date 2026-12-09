@@ -1,0 +1,4521 @@
+[
+ {
+  "name": "Europe",
+  "updated": "2026-12-02",
+  "children": [
+   {
+    "id": "albania",
+    "name": "Albania",
+    "poly": "albania.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/albania.img",
+     "size": 50798592,
+     "sha256": "779bede13df2a3c6694238c8aed75a1850f53ce259d5b72e79bed94a20738fcd",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/albania-ct.img",
+     "size": 24211456,
+     "sha256": "56b6745bea93e69248d6afde34d2d9d7816754507e1a7732854bed83fe81dba2",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "andorra",
+    "name": "Andorra",
+    "poly": "andorra.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/andorra.img",
+     "size": 3159040,
+     "sha256": "563898e7b7a3f49fce12ec7651c0080ba84aa690f158e912bafaa2629bfce707",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/andorra-ct.img",
+     "size": 950272,
+     "sha256": "9b1a1e0db7f6b180a7f30ee35ad8422367622860b53952a66967918e6ec8cbb8",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "austria",
+    "name": "Austria",
+    "poly": "austria.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/austria.img",
+     "size": 639533056,
+     "sha256": "2d5f858bdab5cec552b7f59d48ec7f83d2986921781d5793b6439e9653593725",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/austria-ct.img",
+     "size": 106684416,
+     "sha256": "d76249da828e639dbdac60a570dd705f49911c63012905361970755f622a6702",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "azores",
+    "name": "Azores",
+    "poly": "azores.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/azores.img",
+     "size": 14598144,
+     "sha256": "3a6dccd64eb94225fc62e0572974caf66ad41c68f5c610a15b5f344e2161508a",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/azores-ct.img",
+     "size": 1292288,
+     "sha256": "dadb071bf128819173afec257f0c4bc21944ce64ac90057b83b648eba7e68f18",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "belgium",
+    "name": "Belgium",
+    "poly": "belgium.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/belgium.img",
+     "size": 470474752,
+     "sha256": "88d96e668adc539297233fef4e709b18482da9acea25b4634abc4b86d349f29d",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/belgium-ct.img",
+     "size": 6704128,
+     "sha256": "42a3b17fddebbae7d8fbca9fe7b834f9cfd52b7298dc949812c6a59e5af5d6fa",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "bosnia-herzegovina",
+    "name": "Bosnia-Herzegovina",
+    "poly": "bosnia-herzegovina.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bosnia-herzegovina.img",
+     "size": 158089216,
+     "sha256": "9d22f048fe44eeac2f176e1e8b0fb6aaa4cd535e4eedcac39bbcad4d0f421f3d",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bosnia-herzegovina-ct.img",
+     "size": 33052672,
+     "sha256": "f5c30c131fcfe1fa977ad9065b4d45d723e1353a97c96407d3b45e68fe24bd9e",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "bulgaria",
+    "name": "Bulgaria",
+    "poly": "bulgaria.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bulgaria.img",
+     "size": 180842496,
+     "sha256": "ab157c7fc970fb2ba7249edc7bf979d2200ed946143772f04e6dfab46e9e6751",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bulgaria-ct.img",
+     "size": 47579136,
+     "sha256": "6ab49b2ef49ad5bd723f0241afead20345e5ae614b9f72ffd3ce5a0d8dd7656c",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "croatia",
+    "name": "Croatia",
+    "poly": "croatia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/croatia.img",
+     "size": 187056128,
+     "sha256": "6c905e3dac4282587932c7ff911da9e1ad12c27d7e68f05c0447d8293f762f66",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/croatia-ct.img",
+     "size": 22386688,
+     "sha256": "4c517d73f86539e46b4af6a45f371c53f9cbe92621607b5c582bf226727f0dd8",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "cyprus",
+    "name": "Cyprus",
+    "poly": "cyprus.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cyprus.img",
+     "size": 41072640,
+     "sha256": "f1738737ed9a9683bbb0c71d5555409600313f0110f01f9c341dd906b210e184",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cyprus-ct.img",
+     "size": 4007936,
+     "sha256": "d3763098d83e7109c1c4837e47a59793b2dfb5dd78fcdf3d079b8c47c7d56612",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "czech-republic",
+    "name": "Czech-Republic",
+    "poly": "czech-republic.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/czech-republic.img",
+     "size": 594493440,
+     "sha256": "02098645b2c755d1535779dad534aea5a784929f8f525f038e97d84ec7571098",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/czech-republic-ct.img",
+     "size": 31098880,
+     "sha256": "67f17575928d78379441b7ba0e0e4c4c70896274b21093d29af4f961082f8066",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "denmark",
+    "name": "Denmark",
+    "poly": "denmark.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/denmark.img",
+     "size": 373309440,
+     "sha256": "53a9fcfeceefd60dcc3666ec7c84be45a06591623ed7862c51576ebed91dcabb",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/denmark-ct.img",
+     "size": 6308864,
+     "sha256": "72b7287d7c68b3648382d55b83657c85a20be9388b053c3e135a568d6674607c",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "estonia",
+    "name": "Estonia",
+    "poly": "estonia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/estonia.img",
+     "size": 103174144,
+     "sha256": "1504a8855268ed7052e64e9dde25edde49122068b45e6c4bbf2b790745a41cfc",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/estonia-ct.img",
+     "size": 4948992,
+     "sha256": "699ce72ff9e67e0972f7cca8c2a3f6b3fb6ecbbe5a9bdcc7de809dbd74508ce2",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "faroe-islands",
+    "name": "Faroe-Islands",
+    "poly": "faroe-islands.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/faroe-islands.img",
+     "size": 6726656,
+     "sha256": "7c041f1d8c70f68b783f63245dddeb4c192a7c6dd0adc4b1d412ada3fbf58a75",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/faroe-islands-ct.img",
+     "size": 1150976,
+     "sha256": "0011c74fb9a4bdb136ffc3bf293ea3d152d9a6ed401efa50cf8a12d082e8f822",
+     "built": "2024-03-01"
+    }
+   },
+   {
+    "id": "finland",
+    "name": "Finland",
+    "poly": "finland.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/finland.img",
+     "size": 758300672,
+     "sha256": "0373e9f0d0ac0c9a2e4f7108bf1416cc78cf1ff10a3f35c0ae4c1cf628e02a88",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/finland-ct.img",
+     "size": 85839872,
+     "sha256": "5dbc57a8dd4d6356da67ef4b72c1400a7347f8cf4142d1d54d85e433b82be855",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "france",
+    "name": "France",
+    "poly": "france.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/france.img",
+     "size": 3631874048,
+     "sha256": "6b7c68e3cb667e20070b868276b844cfd8072dc170f416f172956d7d667197a9",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/france-ct.img",
+     "size": 247033856,
+     "sha256": "ec3cb9b0d7692ebd8a0515e549adc6fdb51bf6d6a54c05d087e1ac39b27a8759",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "fr-corse",
+    "name": "Corsica",
+    "poly": "fr-corse.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-12/fr-corse.img",
+     "size": 25378816,
+     "sha256": "440a90b74a0fce85579549dc7f0f4c6577f3cb7358058f95bd1ce87343bca2f7",
+     "built": "2026-12-02"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-12/fr-corse-ct.img",
+     "size": 12465152,
+     "sha256": "eb2508ab886c9a0d1965f1239875f1d7860fa861290520e483307143fced04f9",
+     "built": "2026-12-02"
+    }
+   },
+   {
+    "id": "georgia",
+    "name": "Georgia",
+    "poly": "georgia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/georgia.img",
+     "size": 97601536,
+     "sha256": "32f59dc19ad4595124eac5e09619e1b4c8cfbdc64b7f3b9b66c690462fe1fb38",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/georgia-ct.img",
+     "size": 62289920,
+     "sha256": "743d0978cfe890acb06f232dec9059022ef89b14508a85c8a9b5aa2b33c397ec",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "germany",
+    "name": "Germany",
+    "poly": "germany.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/germany.img",
+     "size": 3750690816,
+     "sha256": "25f9194aef0ade0cee9c6291c4d76851236849f2b63c8a3575811d25aa56e054",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/germany-ct.img",
+     "size": 97333248,
+     "sha256": "5297cb54c4e5f72f701a1a0307054121e3d6d8df62c396e31da69f4addcf2acb",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "great-britain",
+    "name": "Great-Britain",
+    "poly": "great-britain.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/great-britain.img",
+     "size": 1840021504,
+     "sha256": "8558965ac86557c75158b5fff3b8b75ddfb41ad067c8f53e7938c05612ca3c58",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/great-britain-ct.img",
+     "size": 77023232,
+     "sha256": "92c42cf17017b189537418882840d567461e5dff7023727446a4f8a904cff005",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "united-kingdom",
+    "name": "United Kingdom",
+    "poly": "united-kingdom.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-12/united-kingdom.img",
+     "size": 1936424960,
+     "sha256": "4ae3ba5f82ac2fec683d487ab7aa6b8c653bda6d7dfcfcb5f3528b0056d05da7",
+     "built": "2026-12-02"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-12/united-kingdom-ct.img",
+     "size": 84496384,
+     "sha256": "a42cef000aff9f872f7ef5b50b55481bb55652a5cbdcf316b91a9d799a431ddf",
+     "built": "2026-12-02"
+    }
+   },
+   {
+    "id": "greece",
+    "name": "Greece",
+    "poly": "greece.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/greece.img",
+     "size": 311435264,
+     "sha256": "fca2d53127f84a6776ee871a237901818eb8a8fcc37070f905a0978a58d1eb0d",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/greece-ct.img",
+     "size": 84099072,
+     "sha256": "2b34ed6aedf34963289a2d2def1feeb01d382b4d244f572bc489c07715bcd9af",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "guernsey-jersey",
+    "name": "Guernsey-Jersey",
+    "poly": "guernsey-jersey.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/guernsey-jersey.img",
+     "size": 4284416,
+     "sha256": "1a9bbb1f4399f56bed4f072fcdfecade5305cf117f1072fde38f0758bc5a954b",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/guernsey-jersey-ct.img",
+     "size": 60928,
+     "sha256": "9f257c6335c12f303272dcd216451e7384dfa3d77d6587aa3ed86bce2266e972",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "hungary",
+    "name": "Hungary",
+    "poly": "hungary.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/hungary.img",
+     "size": 289677312,
+     "sha256": "f20b7303dc2ae7d4883d3fbb097ff9cae2cad0e992791885fcb556dd74051b7b",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/hungary-ct.img",
+     "size": 14252032,
+     "sha256": "7eedf13f7d0ee7e921eb71029825f410644cabaebdd5c2b44289eae0787f4d0f",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "iceland",
+    "name": "Iceland",
+    "poly": "iceland.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/iceland.img",
+     "size": 76845056,
+     "sha256": "0d740f09f81c385813540a75f5dcaf582c943b7058b2e607727f91ed30fcbb42",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/iceland-ct.img",
+     "size": 28381184,
+     "sha256": "c7813c9b34cd540f23732d66a18b9413152fd4f211e5b77609a052d0645a3514",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "ireland-and-northern-ireland",
+    "name": "Ireland-And-Northern-Ireland",
+    "poly": "ireland-and-northern-ireland.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ireland-and-northern-ireland.img",
+     "size": 368132096,
+     "sha256": "66211ffe01e337b0af0437c42b82f52cd8ef36c87b5cc8b0b431e2d8b8181480",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ireland-and-northern-ireland-ct.img",
+     "size": 18462720,
+     "sha256": "1c7efbb9d4289cddfa4c0ee29100f1bd4fca87892ed97a45e95eaa8d21f94378",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "isle-of-man",
+    "name": "Isle-Of-Man",
+    "poly": "isle-of-man.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/isle-of-man.img",
+     "size": 5797888,
+     "sha256": "2276ef2a8ef6b7b4bff12aca35476153ed6fb4692b8e67a32dcb60c694fd6b97",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/isle-of-man-ct.img",
+     "size": 204288,
+     "sha256": "9ab786350c3bbab88201f380c10b5e706debf6b90c5ddbd09d313e4c0524e4a6",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "italy",
+    "name": "Italy",
+    "poly": "italy.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/italy.img",
+     "size": 1808105472,
+     "sha256": "70f84112220c46f068bf51c4182539445b80f7c92ea9912fb1d1b760457a9b08",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/italy-ct.img",
+     "size": 285687808,
+     "sha256": "75266507402a899d9d57ff3fb608b69fccf45d0cebf07bf5785fed1b5597ca0e",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "kosovo",
+    "name": "Kosovo",
+    "poly": "kosovo.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/kosovo.img",
+     "size": 30609408,
+     "sha256": "9e5db61f99433272e69936042505f1a158f3953381c79ab5305d2302577d0075",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/kosovo-ct.img",
+     "size": 6871040,
+     "sha256": "ad6ab702dad818c89e893475a84072cec6ff805b13495750127cbca76edd2425",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "latvia",
+    "name": "Latvia",
+    "poly": "latvia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/latvia.img",
+     "size": 128413696,
+     "sha256": "c404a0f3e42ceca8bd8fa0616e034246f6ae5915b0c261fec798e303ec051e3d",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/latvia-ct.img",
+     "size": 9646080,
+     "sha256": "7b2c54100dfe81e7614b1754759d6f47875733d8e8d83d4b4853661ce68827a1",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "liechtenstein",
+    "name": "Liechtenstein",
+    "poly": "liechtenstein.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/liechtenstein.img",
+     "size": 2961408,
+     "sha256": "c3be895dcc8f34700ddcef063ec975a9310d6a4fe57aa958c2bf8cf37c6665d0",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/liechtenstein-ct.img",
+     "size": 268288,
+     "sha256": "149a37972c064e4ac7967a03e8f46658f0f67b4db2f9ec672ffce25b2ccde562",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "lithuania",
+    "name": "Lithuania",
+    "poly": "lithuania.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/lithuania.img",
+     "size": 198569984,
+     "sha256": "074ad59d9a1b29fcd1420e783f7e6664e0c0b092cf34833c360a3f309993247d",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/lithuania-ct.img",
+     "size": 8396800,
+     "sha256": "23c81f15f40b75d12acfbdac8f90696b465bcf6a18204e29763b46ac5f7fdfa4",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "luxembourg",
+    "name": "Luxembourg",
+    "poly": "luxembourg.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/luxembourg.img",
+     "size": 39065600,
+     "sha256": "7679954845ac787d3260f04b3160cd321a05a5c8b0a72c8e3b75d82f55f61d8f",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/luxembourg-ct.img",
+     "size": 1314816,
+     "sha256": "4945445c099285ec3bbc2664a9ee53abd172f384c4ca908bbab1f31cb86dc347",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "macedonia",
+    "name": "Macedonia",
+    "poly": "macedonia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/macedonia.img",
+     "size": 28911616,
+     "sha256": "e4e25d4d0a79dc6637658f85c9e10132e085cb60a60dc98635b0b46df17f24e6",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/macedonia-ct.img",
+     "size": 17367040,
+     "sha256": "4d89b4f2e8c24c52749869c84f3683c017755d1e978424074ebbab777e55b421",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "malta",
+    "name": "Malta",
+    "poly": "malta.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/malta.img",
+     "size": 8392704,
+     "sha256": "a58dd5c2fcdd67ed350080ae3267ab3b3bf3846bb6c4226dc363c67778cf4c23",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/malta-ct.img",
+     "size": 82432,
+     "sha256": "0074272c6ab77cd07acab4cfcd544105e6e1148d4e5f0065ce1925535eceda10",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "moldova",
+    "name": "Moldova",
+    "poly": "moldova.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/moldova.img",
+     "size": 85542912,
+     "sha256": "2ec21d30e9aec7528dcf5d66a7bc7d988bcc0c40b9898a550654805a75f817cb",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/moldova-ct.img",
+     "size": 6083584,
+     "sha256": "dd1d506d7147c8eda642dd4e58475e4d3f65e440667f85d0fd06e927cda8d814",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "monaco",
+    "name": "Monaco",
+    "poly": "monaco.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/monaco.img",
+     "size": 606720,
+     "sha256": "855ef56a5d75e525da91b18b48436144d91b818842daf3dab46b96a3b7ba8bb7",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/monaco-ct.img",
+     "size": 11264,
+     "sha256": "dbaec48fcdc74f6168e305623901cd025ab9950fee01e81a374a304949807f30",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "montenegro",
+    "name": "Montenegro",
+    "poly": "montenegro.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/montenegro.img",
+     "size": 32403456,
+     "sha256": "43db7e37bcc7e3eec997fa8e8432a084f2ddd8c68dc70a68ab8708c2070f3511",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/montenegro-ct.img",
+     "size": 11440128,
+     "sha256": "ca24bb82cb895c0379b48c695ff24037577ecc5840b73dbcfee3938fa5775fec",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "netherlands",
+    "name": "Netherlands",
+    "poly": "netherlands.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/netherlands.img",
+     "size": 807993344,
+     "sha256": "2a5b18f2c2d4cb57eaf03da5e624b7955db509350b0e320a95ad531aee0a464d",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/netherlands-ct.img",
+     "size": 4858880,
+     "sha256": "c5548507b3ac0116ca6407ac098bb9dc5c92d388ee758f64b1112e6d7a7b4639",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "norway",
+    "name": "Norway",
+    "poly": "norway.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/norway.img",
+     "size": 1060569088,
+     "sha256": "32adf9c189d71e27e5e83f826014fc64489aa06eb45f20b8e069d03ee54ea225",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/norway-ct.img",
+     "size": 313999360,
+     "sha256": "9a825077df5d597feb40607dbef12ce9efb6382e28b98de7e10ef77b01240692",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "poland",
+    "name": "Poland",
+    "poly": "poland.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/poland.img",
+     "size": 1748860928,
+     "sha256": "34f55c4d16b5c4d710664b481c660004e5c90e4c02fc9defe47fcfdb5484dd55",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/poland-ct.img",
+     "size": 65826816,
+     "sha256": "5cb9161ca2fa86655de9847b8e6f2c003337f98c49f3bd6426f6c361d4b7f984",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "portugal",
+    "name": "Portugal",
+    "poly": "portugal.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/portugal.img",
+     "size": 398991360,
+     "sha256": "42ac7b84b0e3b1b7fe53f61ae2e87ecdaa64e96f8ad92e843ee7a7e9aa644074",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/portugal-ct.img",
+     "size": 34918400,
+     "sha256": "0eac28fec71d3c5a4df295a1487b04cca6b1ceff80141cd0ad8326b06b04da8f",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "romania",
+    "name": "Romania",
+    "poly": "romania.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/romania.img",
+     "size": 328687616,
+     "sha256": "953e6ecf7f5c392d1f5a7814307ec0ca933e3fd1c8ab7dfa86fdab097b1815f1",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/romania-ct.img",
+     "size": 116496384,
+     "sha256": "aa15613ceac67eb725462270c21e61218eaf2b25a125d58dd3c7638766d23a0c",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "serbia",
+    "name": "Serbia",
+    "poly": "serbia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/serbia.img",
+     "size": 173981696,
+     "sha256": "bcded457661944b56f05bbcea02a93c6871f868858b573e00231c638b9e21be3",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/serbia-ct.img",
+     "size": 33144832,
+     "sha256": "551b372d00a8acf4b9bf55ab96164362bff52dda1bc407a6f61bd77e486b28ea",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "slovakia",
+    "name": "Slovakia",
+    "poly": "slovakia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/slovakia.img",
+     "size": 246591488,
+     "sha256": "75e74878b45645f2e8765f725e0023e9745cc3ea6aa3f55080c588d39515e0c4",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/slovakia-ct.img",
+     "size": 29081600,
+     "sha256": "261dffed3e822f5027cd3b81daf12846e1fcdbf5441bfbc5e85ba3eeab6b30b2",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "slovenia",
+    "name": "Slovenia",
+    "poly": "slovenia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/slovenia.img",
+     "size": 228913152,
+     "sha256": "655cbf057cafa839c3ea1454f8fc464d1dffd7257f05236e802aae387b4d5f5d",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/slovenia-ct.img",
+     "size": 26376192,
+     "sha256": "ae984eb4ff12d7e8307d930a001a6c44dbf65586f4e1fcf41fc1452ecc5e8769",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "spain",
+    "name": "Spain",
+    "poly": "spain.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/spain.img",
+     "size": 1382678528,
+     "sha256": "122f97d3b653430427de54f0b8bebc2b83a57e93388832e5b39c6f46152bef75",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/spain-ct.img",
+     "size": 349044736,
+     "sha256": "ff690bfd21c290849a5a3a874f929cd6d9cd3892ea1358d72c3b0d6b54c37a5a",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "sweden",
+    "name": "Sweden",
+    "poly": "sweden.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/sweden.img",
+     "size": 863617024,
+     "sha256": "accb2175ef195a8818d73299094fe6eed9cb521bb58fd8171b82c5e6d6609826",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/sweden-ct.img",
+     "size": 116846592,
+     "sha256": "ecf115f547659e367ea64502fbc12acc9457008d62c8b8c4c1251668a3486e8f",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "switzerland",
+    "name": "Switzerland",
+    "poly": "switzerland.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/switzerland.img",
+     "size": 411320320,
+     "sha256": "19af76e0c56514312d6547a7bc8c5e611abdd2bffaddd6075195e65d42d73e0c",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/switzerland-ct.img",
+     "size": 59746304,
+     "sha256": "a8890db79874d5881319060db235f601699df27f8b06f691c43515dc14dd4b08",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "turkey",
+    "name": "Turkey",
+    "poly": "turkey.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/turkey.img",
+     "size": 722616320,
+     "sha256": "88beab99300811b5edaf7cbd8257d1c349b54f43bb6b147c65c2cb87f6aca997",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/turkey-ct.img",
+     "size": 432914432,
+     "sha256": "34b2240453be167e4bac65030bfa1eb87e74e4ee07f11f59831f90c18af00777",
+     "built": "2024-03-02"
+    }
+   }
+  ]
+ },
+ {
+  "name": "Europe Special Regions",
+  "updated": "2026-10-03",
+  "children": [
+   {
+    "id": "southde_at_fl",
+    "name": "South Germany, Austria, Liechtenstein",
+    "poly": "SouthDE_AT_FL.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/SouthDE_AT_FL.img",
+     "size": 1838809088,
+     "sha256": "3dd26bf7d31fe516754d321cd0edd3732fc04ce1ef847712e8ab164bf50bbb2b",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/SouthDE_AT_FL-ct.img",
+     "size": 147480576,
+     "sha256": "9a972684ca45ac38b9626b48b19d862edad4d5c9f52e9cccdf613073bcff5e30",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "alps",
+    "name": "Alps",
+    "poly": "Alps.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/Alps.img",
+     "size": 1726480384,
+     "sha256": "4854d8988833c15940b9b4d60014ad7a611e0312ba3532ab090dbb673be39ac7",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/Alps-ct.img",
+     "size": 346955776,
+     "sha256": "4a1484348f9a7a926169ab2c03dff2f6eda180c72943421f119b43574bdc50fc",
+     "built": "2025-11-16"
+    }
+   }
+  ]
+ },
+ {
+  "name": "Africa",
+  "updated": "2026-10-04",
+  "children": [
+   {
+    "id": "algeria",
+    "name": "Algeria",
+    "poly": "algeria.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/algeria.img",
+     "size": 221196288,
+     "sha256": "d4fce8391f18f9c62c767693df7e16eead311862320330413a8b4c8ee35b0455",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/algeria-ct.img",
+     "size": 526491648,
+     "sha256": "c1c41f2710be3e0ec214d582a06e6b0b9517a3e3686198b4ab537ffad1828280",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "angola",
+    "name": "Angola",
+    "poly": "angola.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/angola.img",
+     "size": 90730496,
+     "sha256": "469a04544fd2f8ae188eaed755fbf8008119803f806c769d405b52f910fa113b",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/angola-ct.img",
+     "size": 220958720,
+     "sha256": "3b23c9094b7f6d183eccb4e3bb1e27d312984da5e52bcc9cadd2547679298918",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "benin",
+    "name": "Benin",
+    "poly": "benin.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/benin.img",
+     "size": 41852928,
+     "sha256": "6ad1067af6b2151edd40e224613e5ea2f80cab72b0e9a1f4dde46e51ec8be641",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/benin-ct.img",
+     "size": 11847680,
+     "sha256": "d84025b869d5f4deb5306f1841276be5433c479e1f500a4c9452ff160cab9bd2",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "botswana",
+    "name": "Botswana",
+    "poly": "botswana.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/botswana.img",
+     "size": 68780032,
+     "sha256": "28d9ee7b85bf5b1a66aef27c48730c756d0f732178d5e1940114841bb6c43c98",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/botswana-ct.img",
+     "size": 49324032,
+     "sha256": "9fe5c54e510877be17b2b971f17677f52ff40a16019ff4b49ed79ede246ac671",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "burkina-faso",
+    "name": "Burkina-Faso",
+    "poly": "burkina-faso.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/burkina-faso.img",
+     "size": 84764672,
+     "sha256": "74b1b454de8e7044f0b3afeedda60e15b8bf78245aec7a2c8aa93b83a4a9b224",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/burkina-faso-ct.img",
+     "size": 28291072,
+     "sha256": "16ad2124d1440523439de2a1d37b66a8c2215d0c85e3f18ebe2bae620f709b9a",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "burundi",
+    "name": "Burundi",
+    "poly": "burundi.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/burundi.img",
+     "size": 41275392,
+     "sha256": "e0255842ba0578a01bacb53af4ce61b13bf36c50f4d7d5b70d60ed0111770a9d",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/burundi-ct.img",
+     "size": 13053952,
+     "sha256": "a8e9ada570b44fefee569c10c37ab878f2e90d3f1d226c609973903d1d0fec10",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "cameroon",
+    "name": "Cameroon",
+    "poly": "cameroon.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cameroon.img",
+     "size": 248348672,
+     "sha256": "510f1e7bae76cf31ba0b21467121e7f4e6a41aefc70ec8c2a4d8d3b7a5546945",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cameroon-ct.img",
+     "size": 145649664,
+     "sha256": "f731e9408133b0c724947bb758e28792089c9edab35cf5d258bd252e6c37e3f7",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "canary-islands",
+    "name": "Canary-Islands",
+    "poly": "canary-islands.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/canary-islands.img",
+     "size": 49104896,
+     "sha256": "a0c765f4e9ca162fe3198df0172d4401dd09935bbc45d90713c75f79b507ac94",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/canary-islands-ct.img",
+     "size": 5073920,
+     "sha256": "812da9223cdba140dcb542712ec91630b509cfb2a984852b9fcee4cd4dc3ac30",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "cape-verde",
+    "name": "Cape-Verde",
+    "poly": "cape-verde.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cape-verde.img",
+     "size": 9889792,
+     "sha256": "252b301cc3bd297267ac3b64f8c1129e00f6577a46db70151a6f31e10f173220",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cape-verde-ct.img",
+     "size": 2502656,
+     "sha256": "a090ca3a0284a803d5d0f9bf6f79d0ec7eabd3c8da07384db1a418536ef4d204",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "central-african-republic",
+    "name": "Central-African-Republic",
+    "poly": "central-african-republic.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/central-african-republic.img",
+     "size": 144392192,
+     "sha256": "72e5daea491b10685a3c334308743bd645549c2d4bc80b691477723790cb89b4",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/central-african-republic-ct.img",
+     "size": 96851968,
+     "sha256": "c8e6d9145d825bdc5c47ac0ed47640f93676379334c8a46476f4b06c022ac048",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "chad",
+    "name": "Chad",
+    "poly": "chad.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/chad.img",
+     "size": 93167616,
+     "sha256": "674017d7665583c88db3a698edb94a942887ad11ef1360ace9625a22f171c180",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/chad-ct.img",
+     "size": 266240000,
+     "sha256": "09863a7b31371dccbd15fc2fd9b5b38bca480fcb27f519202ca4f68b1794e213",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "comores",
+    "name": "Comores",
+    "poly": "comores.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/comores.img",
+     "size": 2848768,
+     "sha256": "ced4356d412a1610d605fbb3c492ed57b6d6ab8305234fb2a646a5a08a77a5ac",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/comores-ct.img",
+     "size": 935936,
+     "sha256": "4bfa961a7676fd0fc79092f2bfb6f7f56d589e8961b4055bb8be2c6a52f723ee",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "congo-brazzaville",
+    "name": "Congo-Brazzaville",
+    "poly": "congo-brazzaville.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/congo-brazzaville.img",
+     "size": 36976640,
+     "sha256": "cb0e76865a763620f6f93585485bb809b7e2c4080d3eecd6305fb9e28338c337",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/congo-brazzaville-ct.img",
+     "size": 92477440,
+     "sha256": "23564a1fcdb5bed5dc0308e00b6d912d089896b6c3e9dc21f03ce3ea6ae40758",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "congo-democratic-republic",
+    "name": "Congo-Democratic-Republic",
+    "poly": "congo-democratic-republic.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/congo-democratic-republic.img",
+     "size": 381878272,
+     "sha256": "988cae70b591110d837e4a7879f9ee6f4d9ed94a1abc7a59f7d61b5d6488cb9a",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/congo-democratic-republic-ct.img",
+     "size": 590610432,
+     "sha256": "610e1000e5da9abe92a001619d42eb2aa2090e5413e109c58d40493a090bddb1",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "djibouti",
+    "name": "Djibouti",
+    "poly": "djibouti.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/djibouti.img",
+     "size": 5248000,
+     "sha256": "3c1e41cf25cc659a6833115819b16388fa00979a3bdf51ec35503739b3177c44",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/djibouti-ct.img",
+     "size": 8329216,
+     "sha256": "b1807144f1832cba7b54da17916ede3116b19fb21e0c6daa54e621c56280d2b9",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "egypt",
+    "name": "Egypt",
+    "poly": "egypt.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/egypt.img",
+     "size": 257245184,
+     "sha256": "94529b5c813c081e0319cb9a26cae81a72cd642b57783e162993dfc205466c75",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/egypt-ct.img",
+     "size": 233172992,
+     "sha256": "729236e22922c72ff1fd1be3280b4f05b3410735bf22408944d43df985776799",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "equatorial-guinea",
+    "name": "Equatorial-Guinea",
+    "poly": "equatorial-guinea.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/equatorial-guinea.img",
+     "size": 6805504,
+     "sha256": "8fb9dca1fd2426ec1dfb2857fb85e55dd74b4d3d8facb063701ce0ae637287c5",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/equatorial-guinea-ct.img",
+     "size": 12548096,
+     "sha256": "11735ad09e3a84ce31550d8515f92ed5275a5c2f4bab695111bc671b1e03084d",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "eritrea",
+    "name": "Eritrea",
+    "poly": "eritrea.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/eritrea.img",
+     "size": 18530304,
+     "sha256": "e2e992805a5bfeabec301d630baeb647d7d08319f9694be309cc13985e3d559d",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/eritrea-ct.img",
+     "size": 61038592,
+     "sha256": "87c5fac365ea858c10803e2e890986fbe21817e37a01dd7cd74542e829a3903c",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "ethiopia",
+    "name": "Ethiopia",
+    "poly": "ethiopia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ethiopia.img",
+     "size": 141557760,
+     "sha256": "f36387823aa6402275fe0e85c4b3bcebfc119d67cca8717ea37f4c7a3223d31d",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ethiopia-ct.img",
+     "size": 399810560,
+     "sha256": "7eb590da2223e73cfb612dad08a3ec9b75c643701b6e69a8bd2c4d35b7e8fc59",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "fr-reunion",
+    "name": "Reunion",
+    "poly": "fr-reunion.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/fr-reunion.img",
+     "size": 20727808,
+     "sha256": "79a171b383438b51239af13d85575304ca0356f39f000b01a3afe2d75ee078e3",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/fr-reunion-ct.img",
+     "size": 2020352,
+     "sha256": "72f8540ce37d2a33db984092f03a02cf23f32760682f79f85cd69f1c1e137bcf",
+     "built": "2026-05-20"
+    }
+   },
+   {
+    "id": "fr-mayotte",
+    "name": "Mayotte",
+    "poly": "fr-mayotte.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/fr-mayotte.img",
+     "size": 6051840,
+     "sha256": "c8308d1c32987af8ee95b9b26a50671d5776191598624e14cb5473d7a4dbfc6b",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/fr-mayotte-ct.img",
+     "size": 198144,
+     "sha256": "e2c646f2eea2c7fcaaad7ca14ec737396bfef3a3214c13c92270dab02c6486b8",
+     "built": "2026-05-20"
+    }
+   },
+   {
+    "id": "gabon",
+    "name": "Gabon",
+    "poly": "gabon.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/gabon.img",
+     "size": 28688384,
+     "sha256": "012015675b23d7809f9678efdf0db2b5f746077bd518d595cde26395099cf075",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/gabon-ct.img",
+     "size": 113317888,
+     "sha256": "0dc5814ac52d19702d7d7b9bb928191843147567f382a0172230211f3a96d540",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "ghana",
+    "name": "Ghana",
+    "poly": "ghana.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ghana.img",
+     "size": 105119744,
+     "sha256": "38bc678273d4a7cd047cde631ab1afa8abdd5e845abb7dee3d85cfa0aff9f67b",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ghana-ct.img",
+     "size": 42123264,
+     "sha256": "b9fefa29d67be45c30cb8a1b0f17f6ceaecac8152d1ea42a57ab1a072fcf571d",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "guinea",
+    "name": "Guinea",
+    "poly": "guinea.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/guinea.img",
+     "size": 96919552,
+     "sha256": "114e9da1fc87647b9f721b927dcc2ac1d3fee574477e4c2c78d8ec95c9b3565c",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/guinea-ct.img",
+     "size": 66234368,
+     "sha256": "adae91e71284dafdaee37d5e466dc5b5ad2f72eed16db4652205047e4fe5df4b",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "guinea-bissau",
+    "name": "Guinea-Bissau",
+    "poly": "guinea-bissau.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/guinea-bissau.img",
+     "size": 10815488,
+     "sha256": "a4b92f76b38f7b3810a0b5d24dd86821403e7d0a2eedf09ed206e2b529c098ea",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/guinea-bissau-ct.img",
+     "size": 2152448,
+     "sha256": "a86d77ac684dbc5985b3c99eaf768c5cf851973768c05bab366690293c0c4153",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "ivory-coast",
+    "name": "Ivory-Coast",
+    "poly": "ivory-coast.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ivory-coast.img",
+     "size": 76273664,
+     "sha256": "deb0770e07a351ed7b6bf89896bd22c178698fb8cb9bc81c074f09d9087e991a",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ivory-coast-ct.img",
+     "size": 61036544,
+     "sha256": "fe3de062ae8ae16930ab3e915d660deff1c4fc45efdb64aa08fea36a610adea5",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "kenya",
+    "name": "Kenya",
+    "poly": "kenya.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/kenya.img",
+     "size": 258170880,
+     "sha256": "bbf873fb618253b431354590cf41a2c3fa2b02ddd81fefba1462454a1c7f432b",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/kenya-ct.img",
+     "size": 98560000,
+     "sha256": "bc443ffc20cc8a77850728be91ff9e129f0a7ac0c2d99b2da9e788aca10047df",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "lesotho",
+    "name": "Lesotho",
+    "poly": "lesotho.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/lesotho.img",
+     "size": 74321920,
+     "sha256": "ab1da97311cd2576c30f67649374ff8de943a7edaf93b06b66774aeef411e6c0",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/lesotho-ct.img",
+     "size": 23529472,
+     "sha256": "6951996c935d28ee976030fc11feef65e385fff50a9c1513b377a7dc46e0482c",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "liberia",
+    "name": "Liberia",
+    "poly": "liberia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/liberia.img",
+     "size": 28497920,
+     "sha256": "44ff85031011be112f42d349982d7203a34c7827e0cce4f66897393d167e48ad",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/liberia-ct.img",
+     "size": 34070528,
+     "sha256": "08c3046884f9be1ab22ef922d68d7482246287c6719fd44b9f831dd34f9f6660",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "libya",
+    "name": "Libya",
+    "poly": "libya.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/libya.img",
+     "size": 77219840,
+     "sha256": "3b03889fb5ce75e37747f243c2e2389ac17b80a10c4b131da38533d8f4f0c8f3",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/libya-ct.img",
+     "size": 317145088,
+     "sha256": "05aa81209c2df5f362b820fdc5eb972bf650e7d22137c35d0cd455ab498059c5",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "madagascar",
+    "name": "Madagascar",
+    "poly": "madagascar.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/madagascar.img",
+     "size": 344154112,
+     "sha256": "2c8373f382ed37256f8268025a3e564f879f6e7d605e2230163a83222373d07f",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/madagascar-ct.img",
+     "size": 239808512,
+     "sha256": "4b766375a2330e7cc42655a8ef27ee4fcafd5636ee58b7b8b56db7f8ad4a49dd",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "malawi",
+    "name": "Malawi",
+    "poly": "malawi.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/malawi.img",
+     "size": 123269120,
+     "sha256": "59fc8a6886c2ee4419e82477d1a1b35a19ef4f43427f66f9996acbabdd713b0d",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/malawi-ct.img",
+     "size": 27506688,
+     "sha256": "36983709bc969db1b2ea4d6688e0f5a27edf430caa913de0bad7fa111b98923c",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "mali",
+    "name": "Mali",
+    "poly": "mali.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mali.img",
+     "size": 188829696,
+     "sha256": "542f466302f152d7f46d8aefe8abd8ac1b70483d3200e140041074db8e05efc3",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mali-ct.img",
+     "size": 199585792,
+     "sha256": "0ba05282ba479ab49c56e97fe04c7c0edb4d9a6674d42e9a1a32533571425f7f",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "mauritania",
+    "name": "Mauritania",
+    "poly": "mauritania.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mauritania.img",
+     "size": 27879424,
+     "sha256": "781bfd5ea9d765fb547628bc441faf0b22880eb1450d1f8568002e7fd85e213c",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mauritania-ct.img",
+     "size": 209547264,
+     "sha256": "d484184a90c22c232567788bf8b85db6744cf3dfb628a3de40445ef2233b84b3",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "mauritius",
+    "name": "Mauritius",
+    "poly": "mauritius.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mauritius.img",
+     "size": 10928128,
+     "sha256": "97b3aa1a58ebf5445d13a7cbe87d717656bdcfb9bdd43ba51344c5967847dd25",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mauritius-ct.img",
+     "size": 515072,
+     "sha256": "93411843cf1a6f3ba3f243abc016f2bac3b7412d50d1ba18d0af8eb4f2b827f9",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "morocco",
+    "name": "Morocco",
+    "poly": "morocco.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/morocco.img",
+     "size": 208912384,
+     "sha256": "e144abc3033bf9088bd7d07438407d2fd4f7c051b9224e85974df712aefed3a6",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/morocco-ct.img",
+     "size": 197292032,
+     "sha256": "af9529e0ad9b8f5b9b5ae2a1723296963230844eda4a6a36512a8981d16a1627",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "mozambique",
+    "name": "Mozambique",
+    "poly": "mozambique.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mozambique.img",
+     "size": 193728512,
+     "sha256": "1b2c0b7e8e1d99ea7719bf7d7678cf92bd1ae11859d9bfb8002803dd6d981624",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mozambique-ct.img",
+     "size": 125894656,
+     "sha256": "963e2404e165834f73e041c9e3ce56598ec57ef2a5096e3829dc192f1e6e06a4",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "namibia",
+    "name": "Namibia",
+    "poly": "namibia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/namibia.img",
+     "size": 44595200,
+     "sha256": "1171916969f79df93b73f9c576070ad8da5d869b4b9257eb75d10768ee36988d",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/namibia-ct.img",
+     "size": 157679616,
+     "sha256": "f739bf6fd224ac1d79744b3a1e6727db46e70d510f1d0570bcf92d34384ae949",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "niger",
+    "name": "Niger",
+    "poly": "niger.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/niger.img",
+     "size": 73312256,
+     "sha256": "e377e94133e2ed90def3d599d989002aa3dfa075e00d1db98f1149b355200b47",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/niger-ct.img",
+     "size": 248688640,
+     "sha256": "eac97fc1b62447d00cc2c7517771c703933611a2062d48aede0cc92758ab3e40",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "nigeria",
+    "name": "Nigeria",
+    "poly": "nigeria.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/nigeria.img",
+     "size": 589365248,
+     "sha256": "c1c0fe28210f6bfded227bf993fe3cd809aceb1bb14427d9685b49cc9eb75242",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/nigeria-ct.img",
+     "size": 133941248,
+     "sha256": "aef4085e219766605f4c86babd0be0b788327b46d78a733306e0826be56a41aa",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "rwanda",
+    "name": "Rwanda",
+    "poly": "rwanda.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/rwanda.img",
+     "size": 58132480,
+     "sha256": "fbc3fc4d984be41d1d2be71ca229cdae8a3429801d23fbe53f484136f039d858",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/rwanda-ct.img",
+     "size": 14667776,
+     "sha256": "65c37af9c33fc7bc766efb6386bbd2f3ab1c27adbdbd05d29c07ff34e548f888",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "sainthelena-tristan",
+    "name": "SaintHelena-Tristan",
+    "poly": "SaintHelena-Tristan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/SaintHelena-Tristan.img",
+     "size": 969216,
+     "sha256": "e6ebdac019dc5b8bbc699dd31a45a2823210644d22dd047b7ecc5915b3fd4508",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/SaintHelena-Tristan-ct.img",
+     "size": 399872,
+     "sha256": "8d12a73486db22b3e27e1b50a17437a8092798adecb14948ee2e21f17ae06bff",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "sao-tome-and-principe",
+    "name": "Sao-Tome-And-Principe",
+    "poly": "sao-tome-and-principe.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/sao-tome-and-principe.img",
+     "size": 1313792,
+     "sha256": "8675fdfb3c5ae53c0c50c29ae115ed6e589a1017f838e02b16696b31cd142275",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/sao-tome-and-principe-ct.img",
+     "size": 756736,
+     "sha256": "a8c983d61948ac911949285990ff111b4782c1f066a536618cacfc4914e2231f",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "senegal-and-gambia",
+    "name": "Senegal-And-Gambia",
+    "poly": "senegal-and-gambia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/senegal-and-gambia.img",
+     "size": 115083264,
+     "sha256": "70f7d9b5172651fba603639f174a84b50c4cfee3b873e9a137a0979222abcb91",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/senegal-and-gambia-ct.img",
+     "size": 12525568,
+     "sha256": "436d57c28bb14a01d40364af729a75f8546a3b3f89dbf6df6778ca3ea7e8fdd4",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "seychelles",
+    "name": "Seychelles",
+    "poly": "seychelles.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/seychelles.img",
+     "size": 2179072,
+     "sha256": "de9ef62b7dde298ff46415a6801e31ef869b315dc54f878b376634f0923c9146",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/seychelles-ct.img",
+     "size": 200704,
+     "sha256": "402ae497bfef88ce448a3b50c5267fac847c693fa242919d71b03b053e004896",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "sierra-leone",
+    "name": "Sierra-Leone",
+    "poly": "sierra-leone.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/sierra-leone.img",
+     "size": 35676160,
+     "sha256": "0101afa6aa19beed7fcddf8556bc990d388304645eb6516ce6c1c555e1da7ae1",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/sierra-leone-ct.img",
+     "size": 21319680,
+     "sha256": "9ea1499347614d3a91c205dfb7027d8a40a3b339afcaf64697f4437cd60e8c50",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "somalia",
+    "name": "Somalia",
+    "poly": "somalia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/somalia.img",
+     "size": 198000640,
+     "sha256": "185bf7d010f3360e27dc3cc57a10e3b4aaf077525fd63b77f2232c7b2af97773",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/somalia-ct.img",
+     "size": 90810368,
+     "sha256": "2c2e621955eac092950ffb0c041cced60786041770b8d66eafee52733a8566e6",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "south-africa",
+    "name": "South-Africa",
+    "poly": "south-africa.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/south-africa.img",
+     "size": 462290944,
+     "sha256": "64e6d2984d04dabb803b39331f0250f74f0da4a3df1e3e3486116a9bc40a1ced",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/south-africa-ct.img",
+     "size": 308764672,
+     "sha256": "0f9853ac83e74b6b2a7cf88ae4b8707249dd3d571f48d291c35d293814bf928f",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "south-sudan",
+    "name": "South-Sudan",
+    "poly": "south-sudan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/south-sudan.img",
+     "size": 102533120,
+     "sha256": "ecd90efd2d359738bdd8e319fea8fe44bb3353bbe1397e6d795d36e9c38f0c9a",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/south-sudan-ct.img",
+     "size": 76122112,
+     "sha256": "a80d35f5da7dccfedf33eb422dcb93e968d9c1b5edb84a0ce50990a05457875e",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "sudan",
+    "name": "Sudan",
+    "poly": "sudan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/sudan.img",
+     "size": 195063808,
+     "sha256": "e7e76c75232e4c0c508140aa92300c8e4b066cf512c6a9f4d86c6f85738ee4cd",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/sudan-ct.img",
+     "size": 330891264,
+     "sha256": "e06b7c200ae780da28cd9db9076043293e2bc6f296a4eb14ceee71cb5d7a9026",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "swaziland",
+    "name": "Swaziland",
+    "poly": "swaziland.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/swaziland.img",
+     "size": 21465088,
+     "sha256": "7290c4d50e29e9c3c39d016e2b91a82c505373f7c049f7d536e4cdff97a56c52",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/swaziland-ct.img",
+     "size": 6440960,
+     "sha256": "ecdb8fb95dad69d2f618c5fbfc51e91faa66b961dad8effb80e0478b832c4bf7",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "tanzania",
+    "name": "Tanzania",
+    "poly": "tanzania.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tanzania.img",
+     "size": 563118080,
+     "sha256": "b749942e87b974ef5d04bd86fbea6e5d8a9108bb41711ec8c1e9419e7e45901f",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tanzania-ct.img",
+     "size": 187355136,
+     "sha256": "ca396d53a98c37cbc715e5e2c0125cffb269b4d885b4923dda9af1862330baf6",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "togo",
+    "name": "Togo",
+    "poly": "togo.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/togo.img",
+     "size": 46987264,
+     "sha256": "fb3a558cfdfb64bf24a5133973c8fb5d65c6188d9dd25b72934d0b95eef98c14",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/togo-ct.img",
+     "size": 9449472,
+     "sha256": "23d8882e6e46cf6951b43c055369de7fcfb65649e8c32891e17d54e4a202b0c8",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "tunisia",
+    "name": "Tunisia",
+    "poly": "tunisia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tunisia.img",
+     "size": 81127424,
+     "sha256": "739cb214a64923347e203aa5216613745cfe5bfc3f8870570c0e7ecf984d4f39",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tunisia-ct.img",
+     "size": 29480960,
+     "sha256": "a52df7c534e011d80fced8c6b677062808e2041d70c4e3790cad508448927d9a",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "uganda",
+    "name": "Uganda",
+    "poly": "uganda.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/uganda.img",
+     "size": 279715840,
+     "sha256": "fa8cb7b6e222424285b18ef86cbb3cd3f5a39fdd23ff934145ab9173b1943c5e",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/uganda-ct.img",
+     "size": 44507136,
+     "sha256": "86dd2c042d2efd6432ffddbea83f7449e6bcbbbecd7c760a4abc908ee3165df6",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "zambia",
+    "name": "Zambia",
+    "poly": "zambia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/zambia.img",
+     "size": 178429952,
+     "sha256": "8b675913b985d9c8aceedc064e91c37f8f150fde2561c0efa49ce3243456dcda",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/zambia-ct.img",
+     "size": 99547136,
+     "sha256": "cd1ca84c2984e1e3beda70c0cbf89cd538c668357e736ae929a8fd7bff2db089",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "zimbabwe",
+    "name": "Zimbabwe",
+    "poly": "zimbabwe.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/zimbabwe.img",
+     "size": 112885760,
+     "sha256": "3403aea53ece765f267cc688251ad4baf51510b403897648c9484ed3dc38952d",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/zimbabwe-ct.img",
+     "size": 74162176,
+     "sha256": "f185d44f0d99f6db6b49932e675584c769e44684965189211e655cc3fa48ea67",
+     "built": "2024-03-03"
+    }
+   }
+  ]
+ },
+ {
+  "name": "Australia",
+  "updated": "2026-10-03",
+  "children": [
+   {
+    "id": "cook-islands",
+    "name": "Cook-Islands",
+    "poly": "cook-islands.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cook-islands.img",
+     "size": 1126912,
+     "sha256": "5d601c8983ef8178970c8695021a747adc41e82308d4bbf93f48b8af16d47709",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cook-islands-ct.img",
+     "size": 86016,
+     "sha256": "321f51a648a5621ed0a7a3b72aeb26e8dd91ffc5f7b4a6414fcfc90e82b6b387",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "fiji",
+    "name": "Fiji",
+    "poly": "fiji.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/fiji.img",
+     "size": 12862464,
+     "sha256": "97be829d824b9eef0b1680abd48381504697fa4f8f8edf6445fd5ab52ebfa9f7",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/fiji-ct.img",
+     "size": 10546176,
+     "sha256": "9495c1fd5d5e8d61878d89b2f8aa96d35ecb958a04fc0f7c2c445f8e40155bc8",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "ile-de-clipperton",
+    "name": "Ile-De-Clipperton",
+    "poly": "ile-de-clipperton.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ile-de-clipperton.img",
+     "size": 55296,
+     "sha256": "eab32d62fb27afd073100433de1f7df44792471a79c193ca6cea23b572b7b234",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ile-de-clipperton-ct.img",
+     "size": 9728,
+     "sha256": "45b5230a4e9c763ac46ea4648f04524aa8d3cb24c720e292373dc781eb48fd3d",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "kiribati",
+    "name": "Kiribati",
+    "poly": "kiribati.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/kiribati.img",
+     "size": 2419712,
+     "sha256": "57c3dbe323c6fff3042c0c154474a6c8c9f4c16d0d945d19d6d915f2f617bc38",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/kiribati-ct.img",
+     "size": 84480,
+     "sha256": "75275242dc951c05decfc391cab9cd4e02c6db9239680186d2416b1700a02815",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "marshall-islands",
+    "name": "Marshall-Islands",
+    "poly": "marshall-islands.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/marshall-islands.img",
+     "size": 1568768,
+     "sha256": "910eddadcfeb11cd70c1ad5f28e10df3f61b6e8b9aee5df966a6394bf618d9b3",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/marshall-islands-ct.img",
+     "size": 70144,
+     "sha256": "8fdbad22ba14ecad87122c777a3d2c8447f4e2945760d725e841e514bee061a7",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "micronesia",
+    "name": "Micronesia",
+    "poly": "micronesia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/micronesia.img",
+     "size": 1937408,
+     "sha256": "f6c7b87ffd68e1077c2b8cb2895aa79dfcd1e04cef0a0ea4d628bf1bdd2bb39d",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/micronesia-ct.img",
+     "size": 333312,
+     "sha256": "8ed4fdcbe9c71df843c1df0bc47d84d9a8191ac87e0a3b265b2799f76d7fe6d2",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "nauru",
+    "name": "Nauru",
+    "poly": "nauru.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/nauru.img",
+     "size": 263680,
+     "sha256": "a1ebad098389f39df7a72231f8779008acbeef2c9ea77320403769cac38acce0",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/nauru-ct.img",
+     "size": 12288,
+     "sha256": "ef50477d7ac13c0a3578e926a4eef675afe31a13b2211e4afc296cba77beead0",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "new-caledonia",
+    "name": "New-Caledonia",
+    "poly": "new-caledonia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/new-caledonia.img",
+     "size": 13256704,
+     "sha256": "da788dc742dedb4f400c70900aa0e636051522121f40d53dc0d5b1ee11e4dbc4",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/new-caledonia-ct.img",
+     "size": 12060672,
+     "sha256": "aabd1857d724994cd70dab159c43bfaa558f21ad92bafe91aacefe1213094b26",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "new-zealand",
+    "name": "New-Zealand",
+    "poly": "new-zealand.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/new-zealand.img",
+     "size": 298811392,
+     "sha256": "db6d7e63f5b122a2d26723be4aea24868fcfe7b44cb63ea8db9f88d7783c9fb3",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/new-zealand-ct.img",
+     "size": 204525568,
+     "sha256": "d0a432498e4f33d13323e6eb7043cfecbeaaa89177eaa88d3fc9552d858fc458",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "niue",
+    "name": "Niue",
+    "poly": "niue.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/niue.img",
+     "size": 375296,
+     "sha256": "b469bad565fbd358d78bc40e0909d018c596d491dc2f9d728a9eca36b54201b0",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/niue-ct.img",
+     "size": 33792,
+     "sha256": "ea0cfa4a86104e7ee10c277584c4ed5606f8ae68df03da666de78c58d0aa49cd",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "palau",
+    "name": "Palau",
+    "poly": "palau.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/palau.img",
+     "size": 967168,
+     "sha256": "73119a116792f606ceb1b24f0b9fdd816bf6199c64f1b13976ffb86932de96a6",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/palau-ct.img",
+     "size": 175616,
+     "sha256": "0bca43144a5a23989785c2c32e09e47d1a2581f72bb94513cc211b07935b1523",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "papua-new-guinea",
+    "name": "Papua-New-Guinea",
+    "poly": "papua-new-guinea.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/papua-new-guinea.img",
+     "size": 52535296,
+     "sha256": "091cf3f0a8e228ac15b2b24deca6c72e06e32100e964c665b461bde59059be30",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/papua-new-guinea-ct.img",
+     "size": 260861952,
+     "sha256": "bb50230cc71d9a1a5bcfa99fa0db6bc6bbdec3de0c9a4dbdb04300de111f9133",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "pitcairn-islands",
+    "name": "Pitcairn-Islands",
+    "poly": "pitcairn-islands.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/pitcairn-islands.img",
+     "size": 190464,
+     "sha256": "b276d939800503e1bb870b719f9fe5c14c5e4281a9e4fa8a402fc02349600a42",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/pitcairn-islands-ct.img",
+     "size": 17408,
+     "sha256": "b8b82f289a96bfdee16eb3f613f6b918fd0673d9ee5dc7fd370795ae28006da6",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "polynesie-francaise",
+    "name": "Polynesie-Francaise",
+    "poly": "polynesie-francaise.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/polynesie-francaise.img",
+     "size": 12407808,
+     "sha256": "654beea6c1e65c635b917d43f41d62940b895c56f8d4fcc0a51d2b5c3d1e945b",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/polynesie-francaise-ct.img",
+     "size": 3091456,
+     "sha256": "39bc9a72aa58ee41d798fd74b27e0849a21f73d319d9cbfc4098c68685794d1b",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "samoa",
+    "name": "Samoa",
+    "poly": "samoa.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/samoa.img",
+     "size": 2783232,
+     "sha256": "e844413e3b1d474f1fa212a897bc30a4940c58185197cb106e8e51976e1a4f2a",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/samoa-ct.img",
+     "size": 896000,
+     "sha256": "c5b60a2b725785941a621bc5324932f1877948543302cab490ac02e60db202bb",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "solomon-islands",
+    "name": "Solomon-Islands",
+    "poly": "solomon-islands.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/solomon-islands.img",
+     "size": 11728896,
+     "sha256": "f499e91357923c4114610b9fddbd2a8b5446da878aede484946f51db970f5504",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/solomon-islands-ct.img",
+     "size": 18677760,
+     "sha256": "e6127b24ba73926cfbafb1c5dab0524b12cebe6557c875deafdc0721b0d3c6a3",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "tokelau",
+    "name": "Tokelau",
+    "poly": "tokelau.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tokelau.img",
+     "size": 192000,
+     "sha256": "10ec8da36ad770977d2bde059ea5bbd75685a21932f9dc977f9e3db56faff469",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tokelau-ct.img",
+     "size": 13312,
+     "sha256": "57fa072ec654befb45cfcf12e8ab6b023536b9d4fa8c07dadc2747c3598935e7",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "tonga",
+    "name": "Tonga",
+    "poly": "tonga.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tonga.img",
+     "size": 3363840,
+     "sha256": "32c172ef5fae6c3c3c3d19b3401d386cd42bad3f40647aeba855563d8346adc6",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tonga-ct.img",
+     "size": 175616,
+     "sha256": "196a2c6e3d95e374840905262de9f441e96a51380cf2228c5f94fe5d3597be0d",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "tuvalu",
+    "name": "Tuvalu",
+    "poly": "tuvalu.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tuvalu.img",
+     "size": 349184,
+     "sha256": "f97720162aa75da0c98769b0694dc56be9355a152e531f4133a690e2530c56e3",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tuvalu-ct.img",
+     "size": 16384,
+     "sha256": "ede2f064ec396afca3e11cc8ffade3b5d8eacbdd32209b27899fc1a0f80d1c2f",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "vanuatu",
+    "name": "Vanuatu",
+    "poly": "vanuatu.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/vanuatu.img",
+     "size": 5804032,
+     "sha256": "dffc0b992431e845ad213ecde48939117a142d0fd9e76e13db5dde69180989f4",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/vanuatu-ct.img",
+     "size": 7450624,
+     "sha256": "7e009badfd5d6b567d341014af20bb882fd0dc0c264e0cb1ef117690942494dc",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "wallis-et-futuna",
+    "name": "Wallis-Et-Futuna",
+    "poly": "wallis-et-futuna.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/wallis-et-futuna.img",
+     "size": 617472,
+     "sha256": "5597b33c86e359ef82a3370264d992074ebf82205d845166656764f07703d533",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/wallis-et-futuna-ct.img",
+     "size": 63488,
+     "sha256": "083df820887af8799581431c8d0698dbba5aafdc13f838c51e49b5922f2bc88c",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "american-oceania",
+    "name": "American-Oceania",
+    "poly": "american-oceania.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/american-oceania.img",
+     "size": 6032384,
+     "sha256": "3ec0e47bc1817d0e80bdf5fd2831cd00dbcb12b45fa9be2039a9d47b841ffcc6",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/american-oceania-ct.img",
+     "size": 525824,
+     "sha256": "e21e73caadeb3dfc22442a3701c9fcbe70265dbb47475ccfd8cbfd1219a248a5",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "australia",
+    "name": "Australia",
+    "poly": "australia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/australia.img",
+     "size": 918601728,
+     "sha256": "ace2cd128c2317a9e5e5007e1448d515ddf8a7fe48c52fe4a051340eda920360",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/australia-ct.img",
+     "size": 1062486016,
+     "sha256": "4c5944cad53a89d0a89eef671d2eaf33b2c839f9f67d49d137a9c19a24633f50",
+     "built": "2024-03-02"
+    }
+   }
+  ]
+ },
+ {
+  "name": "South America",
+  "updated": "2026-12-02",
+  "children": [
+   {
+    "id": "uk-falkland-islands",
+    "name": "Falkland Islands",
+    "poly": "uk-falkland-islands.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-12/uk-falkland-islands.img",
+     "size": 3980288,
+     "sha256": "be5f8cfd6719e874c43da0d1f04c96ab7021692134f5ade8efbdf7a6150026a5",
+     "built": "2026-12-02"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-12/uk-falkland-islands-ct.img",
+     "size": 2084864,
+     "sha256": "10f76636f1dcd5d746a8c4379ebbc0d74131734f15e2fb8d4f367fefa80552b1",
+     "built": "2026-12-02"
+    }
+   },
+   {
+    "id": "suriname",
+    "name": "Suriname",
+    "poly": "suriname.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/suriname.img",
+     "size": 22224896,
+     "sha256": "4a28cb82230a0183ba7f8ab2e8056314da27ea3ebff23cc28346614d30a992fc",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/suriname-ct.img",
+     "size": 53719040,
+     "sha256": "bec36dfa52c24ac261e5743a3bb27b1db760fdea5688017d23eb3b987f98ca4b",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "uruguay",
+    "name": "Uruguay",
+    "poly": "uruguay.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/uruguay.img",
+     "size": 38115328,
+     "sha256": "94954d1d3f3aaac6761c3190410b16e2f5c0424e2f4edbb3d9a9351649c34df1",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/uruguay-ct.img",
+     "size": 21694464,
+     "sha256": "7df0ceb9b7f60f4d2a16d6b99b463f101197801bbddd0b1f21aa822d321f3702",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "venezuela",
+    "name": "Venezuela",
+    "poly": "venezuela.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/venezuela.img",
+     "size": 138215424,
+     "sha256": "6dc28aaf1be8dabaf517e8cc0c2f659bd8993bc2b989b116a65473e69e070649",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/venezuela-ct.img",
+     "size": 315260928,
+     "sha256": "c2b21290afdb0880b90b18c3f50d0d85eaf6f7906ae74bb33d0c561d20f93d03",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "argentina",
+    "name": "Argentina",
+    "poly": "argentina.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/argentina.img",
+     "size": 486948864,
+     "sha256": "c9794adcc3f50e72a78b0afbdd9b4a23662a81fead3109f6a2190472b1c4e352",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/argentina-ct.img",
+     "size": 611434496,
+     "sha256": "0ddc09e27550a1c3916636bee1cb1e6fb27b5ffea8bff0a5bb13e94b8a71d8fe",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "bolivia",
+    "name": "Bolivia",
+    "poly": "bolivia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bolivia.img",
+     "size": 166006784,
+     "sha256": "1ca4d4b796fe93fd3f5e77bbaabc11d064d431268cbe1550664e953d90e749c4",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bolivia-ct.img",
+     "size": 394002432,
+     "sha256": "b93232da9b8e9b0aec67eaa44dcafbd5a20ecc074398b96ab0810f321b56b03e",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "brazil",
+    "name": "Brazil",
+    "poly": "brazil.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/brazil.img",
+     "size": 2286747648,
+     "sha256": "28aaa8d48beee557ec7a19e82e9aa3063bf7b679a047838407b319f295eca842",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/brazil-ct.img",
+     "size": 2072543232,
+     "sha256": "6b45ddd2d797cf425336683f378c8304607c1acdb77c7644a5ba185c8e9f8ce1",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "fr-guyane",
+    "name": "French Guiana",
+    "poly": "fr-guyane.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-12/fr-guyane.img",
+     "size": 13490176,
+     "sha256": "510d5c0aaa8487129ed0c2fd3c949929dafbb4e13cf287788cc2f92719d31294",
+     "built": "2026-12-02"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-12/fr-guyane-ct.img",
+     "size": 38748160,
+     "sha256": "8fb1ce47f3ace644dce0ab749fbbe50e9c29f502e246ad51ff42db665fda1ffd",
+     "built": "2026-12-02"
+    }
+   },
+   {
+    "id": "chile",
+    "name": "Chile",
+    "poly": "chile.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/chile.img",
+     "size": 305463296,
+     "sha256": "0176846e9167acc4d018f4d5e938086a645a7621d71b24192736ee94bd6643de",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/chile-ct.img",
+     "size": 526385152,
+     "sha256": "4db3160cfa3af7ff7f8a6d220ff0d000e4a0f1d80e83ebbfe4d8d0e6f3f3aba6",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "colombia",
+    "name": "Colombia",
+    "poly": "colombia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/colombia.img",
+     "size": 314851328,
+     "sha256": "b99612975fb00092028ffc10ee52f4db0508d478c82dc9a36e25de962b2ad3d9",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/colombia-ct.img",
+     "size": 469712896,
+     "sha256": "e6697ba05bbde4e092a4e52ef1ad6997803d09daaa2779a367376d2dfa92d747",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "ecuador",
+    "name": "Ecuador",
+    "poly": "ecuador.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ecuador.img",
+     "size": 131803136,
+     "sha256": "414bb91d8818852ae52d7cb5d7442b4810924a729fb664866ee024db8c36b09e",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/ecuador-ct.img",
+     "size": 154288128,
+     "sha256": "8aece6a440b299a21cbb91566f784e0b2a5b5042c8bcc33d5f010a28e17fa122",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "guyana",
+    "name": "Guyana",
+    "poly": "guyana.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/guyana.img",
+     "size": 13968384,
+     "sha256": "b7e1a489f730ef16830b3138d7103fc300da0533020a0cbf9960c02116d4a6f2",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/guyana-ct.img",
+     "size": 68380672,
+     "sha256": "27a55be2033759eb131597a9d6eeaa806e8680ac7b48949bae4bfa29adc4529e",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "paraguay",
+    "name": "Paraguay",
+    "poly": "paraguay.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/paraguay.img",
+     "size": 102266880,
+     "sha256": "308ee9977e0d9f040a2274821a75e75457314dab55b129cf880ba04bf1447228",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/paraguay-ct.img",
+     "size": 41338880,
+     "sha256": "91c0cd295122bfe6a6d563cc0b2c582d2db30bacbe4e9f08b1a6e8abaaaaa55c",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "peru",
+    "name": "Peru",
+    "poly": "peru.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/peru.img",
+     "size": 263344128,
+     "sha256": "b9ff61d67c617d026f729d352c261176c90c53a8c33c4190d47869d8e2ddeea8",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/peru-ct.img",
+     "size": 769015808,
+     "sha256": "fc390df6a861951eeda703e98426490cb02a930aaab890d4fd6ed55a526d27da",
+     "built": "2024-03-02"
+    }
+   }
+  ]
+ },
+ {
+  "name": "Central America",
+  "updated": "2026-10-04",
+  "children": [
+   {
+    "id": "central-america",
+    "name": "Central America and Caribbean",
+    "poly": "central-america.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/central-america.img",
+     "size": 701169664,
+     "sha256": "5d0ae24fc3ec45f2000411b8f55a0d39259f19d6465dfd91ed846e7b84ddb388",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/central-america-ct.img",
+     "size": 340271104,
+     "sha256": "033f98c3ac2785f8fce7522aa101789ca9ce76e15fb0688faf20c2eddcd20793",
+     "built": "2026-09-20"
+    }
+   },
+   {
+    "id": "costa-rica",
+    "name": "Costa-Rica",
+    "poly": "costa-rica.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/costa-rica.img",
+     "size": 48044032,
+     "sha256": "05a312aa9d61ac6f68a777790f445b0f94d863114ec0096fa094f26ef0160a91",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/costa-rica-ct.img",
+     "size": 27308032,
+     "sha256": "a06332c5ac0d632eea4dfbe9c3e7acc1200d4cf718eafb315a260bf3df5dd349",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "cuba",
+    "name": "Cuba",
+    "poly": "cuba.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cuba.img",
+     "size": 71770112,
+     "sha256": "33d9cec8ca631a59772a826eec9c65ca6ab54532871b69ec138b40b01594d36b",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cuba-ct.img",
+     "size": 20025344,
+     "sha256": "839e74cd447fa9726e13220be5eb11109caaab90cfeb8dfbb26f0f24f1ed848e",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "el-salvador",
+    "name": "El-Salvador",
+    "poly": "el-salvador.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/el-salvador.img",
+     "size": 34211840,
+     "sha256": "aadd77ee28219b3de6d0e9b744e8f836dd5d41912d619260c1d2ffb9e29f4120",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/el-salvador-ct.img",
+     "size": 10967040,
+     "sha256": "32671103165d1b8df1bd0bed0049eabf34f643c88f6bae69c139512016097203",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "guatemala",
+    "name": "Guatemala",
+    "poly": "guatemala.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/guatemala.img",
+     "size": 111206400,
+     "sha256": "865565508206d9fc07dc4cdbe05119e9b501f31da910b59c12f711accd389a4c",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/guatemala-ct.img",
+     "size": 64325632,
+     "sha256": "f71b57f94ec13f255fcd2f23e875d1a84e74c8989729b95f71699015645fe930",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "haiti-and-domrep",
+    "name": "Haiti-And-Domrep",
+    "poly": "haiti-and-domrep.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/haiti-and-domrep.img",
+     "size": 83566592,
+     "sha256": "46a4e61bbdddbae87d2829345b5133cb15f4427724a42e1e7bd7d26fb7797e95",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/haiti-and-domrep-ct.img",
+     "size": 38561792,
+     "sha256": "6939efda068424bd0c0cbf8f5c8d13eca41c6e287ffa989a66c56176f4ae5eac",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "honduras",
+    "name": "Honduras",
+    "poly": "honduras.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/honduras.img",
+     "size": 65212416,
+     "sha256": "fb04e24d9f9e7514de9b1f0ea3f67caf16b1d3794222ce1a6ffc721168d08998",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/honduras-ct.img",
+     "size": 75206656,
+     "sha256": "82b9dc30a90ee48b8bdb057a4f2b539f889d1d85fabb681d86120930e0b613c1",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "jamaica",
+    "name": "Jamaica",
+    "poly": "jamaica.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/jamaica.img",
+     "size": 28350464,
+     "sha256": "beed53e0b1e566695b8820d6472c6790b172945a547d636e74b8e460a75a8534",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/jamaica-ct.img",
+     "size": 6779904,
+     "sha256": "7404bcaed8e16186c42c2fe92aabcc9024314801db7c48e37cf8a611966f4bb7",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "nicaragua",
+    "name": "Nicaragua",
+    "poly": "nicaragua.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/nicaragua.img",
+     "size": 48175104,
+     "sha256": "e768c56fcf093d0c238862b176ed1b761782d0840fd087ef4df87ed32baf30a1",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/nicaragua-ct.img",
+     "size": 43118592,
+     "sha256": "911f4272597ee9e64523e20a47156292d7b00468a70d5ed1474cb7de4ce54ae9",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "panama",
+    "name": "Panama",
+    "poly": "panama.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/panama.img",
+     "size": 37740544,
+     "sha256": "2b0836c23d1747e69e82ac5ad553138d15c5db6206ebe5ea8091b9294d8a5061",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/panama-ct.img",
+     "size": 39806976,
+     "sha256": "084c1571f74b42f040095d3e8d2f79fd03038173f838e97cfb3ad9930d3d12eb",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "bahamas",
+    "name": "Bahamas",
+    "poly": "bahamas.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bahamas.img",
+     "size": 14796800,
+     "sha256": "b377bdf2e3da4c67c19102817894a6e34698097f7ce8b6ce906fc5076e8a3f35",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bahamas-ct.img",
+     "size": 668672,
+     "sha256": "cbfd2e401c19b62886f3551d8b47e288e45041af60cf4c7274b88b0eb2b7c471",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "belize",
+    "name": "Belize",
+    "poly": "belize.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/belize.img",
+     "size": 24279040,
+     "sha256": "d89748951dd674e91d2ecdd8af43791ac8f82c463efd3c9ce3bda711de52f399",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/belize-ct.img",
+     "size": 6588416,
+     "sha256": "7669959e70d6f65e6d90f9ccf0b39867dc1b111be80f734ac09d47f8dff50256",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "fr-martinique",
+    "name": "Martinique",
+    "poly": "fr-martinique.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/fr-martinique.img",
+     "size": 12220416,
+     "sha256": "cfe8fdf768a3c4b2155ccb106de55d92735813cb74237a4a917aff077366002b",
+     "built": "2026-10-03"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/fr-martinique-ct.img",
+     "size": 609792,
+     "sha256": "4c004c2f666e4070bb3cce75f87f55f8c0dad54f20967f8a04b58bcfedb1983a",
+     "built": "2026-05-20"
+    }
+   }
+  ]
+ },
+ {
+  "name": "North America",
+  "updated": "2026-12-02",
+  "children": [
+   {
+    "id": "uk-bermuda",
+    "name": "Bermuda",
+    "poly": "uk-bermuda.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-12/uk-bermuda.img",
+     "size": 1970176,
+     "sha256": "95dee0648fe5576ddd8474c15e58d7c4cbbd32fb455e13a8212bab511d71b5e9",
+     "built": "2026-12-02"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-12/uk-bermuda-ct.img",
+     "size": 22528,
+     "sha256": "7882a7456212edd6ec61129551dd7fa7fddded621485c5e079170ebd16307ffb",
+     "built": "2026-12-02"
+    }
+   },
+   {
+    "id": "us-alabama",
+    "name": "USA Alabama",
+    "poly": "us-alabama.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-alabama.img",
+     "size": 174571520,
+     "sha256": "aa7e6203732c03c63d96d75ab684ae98c7ca48b8ce0d5ffb9cee72d013baeffb",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-alabama-ct.img",
+     "size": 45836288,
+     "sha256": "880aa8360ccd9547c535d0894ba4204f57d33fa430f11bef46f715dfa457215b",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-alaska",
+    "name": "USA Alaska",
+    "poly": "us-alaska.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-alaska.img",
+     "size": 138817536,
+     "sha256": "8ad2d3ef1151563625c9af8ed5c2b068a823770dfb2da7331dd8ba5851aafe34",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-alaska-ct.img",
+     "size": 680280064,
+     "sha256": "1a649f45bdd87cc5dff489534c80f53c9068f99c64dc83cafc9e829fcc5696cb",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-arizona",
+    "name": "USA Arizona",
+    "poly": "us-arizona.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-arizona.img",
+     "size": 278921216,
+     "sha256": "f8cd3c90b776b70541123eca042494108d0171bb35039f5d6270f8f3c3578932",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-arizona-ct.img",
+     "size": 171556864,
+     "sha256": "7811b15af2f2318e62ca851b2ecd0dd1e2a3a506bdc07dedb0b457c725a92950",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-arkansas",
+    "name": "USA Arkansas",
+    "poly": "us-arkansas.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-arkansas.img",
+     "size": 115515392,
+     "sha256": "9bc34182e506d7e69e1cadc7902534f9777a59ca72167fc96229748a3ee6cd62",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-arkansas-ct.img",
+     "size": 38262784,
+     "sha256": "eac0ffc4a2f366e1d855fd880ce4d517f30ff080af3d41922332a5f7ca989d85",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-california",
+    "name": "USA California",
+    "poly": "us-california.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-california.img",
+     "size": 910065664,
+     "sha256": "c7d2b818f495ea659aa6649f047c3cc9a4e19356574881f27a43324c2110c5a7",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-california-ct.img",
+     "size": 340885504,
+     "sha256": "7604eb2b4dc37056269d5288f28fad9c777af7e187be4592d540a789ef6cec50",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-colorado",
+    "name": "USA Colorado",
+    "poly": "us-colorado.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-colorado.img",
+     "size": 287563776,
+     "sha256": "d74f275e54f456c80452d8d08b21a11f6844415d422eddd49b115bf21892239e",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-colorado-ct.img",
+     "size": 151920640,
+     "sha256": "f2c33f68d071c208ce4cf397579013668df29a2067cbcb1b9b8cd3bfb8f2d44d",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-connecticut",
+    "name": "USA Connecticut",
+    "poly": "us-connecticut.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-connecticut.img",
+     "size": 128327680,
+     "sha256": "e6b2871458009ba612277c7341a4f4cb80080f42006d4f95652cc64dc51521cf",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-connecticut-ct.img",
+     "size": 4722688,
+     "sha256": "d7ba8bfe7774da7f3cbc0ad0403897236178a61e9065eed4e49920c74803aebe",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-delaware",
+    "name": "USA Delaware",
+    "poly": "us-delaware.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-delaware.img",
+     "size": 26433536,
+     "sha256": "6b607985c3fa670d638ca9e5a394d32ce1f79524df4dfd99a34031f9da4556de",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-delaware-ct.img",
+     "size": 401408,
+     "sha256": "6f3c6822cda2137515e1368afe982d3d304f46822d57a0f6b75d794802ae5ede",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-district-of-columbia",
+    "name": "USA District-of-Columbia",
+    "poly": "us-district-of-columbia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-district-of-columbia.img",
+     "size": 13862912,
+     "sha256": "5c77c265af27db2b75e1519f83b059de1d19f0f9f3b4f19c967a78d7a6e3669a",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-district-of-columbia-ct.img",
+     "size": 47616,
+     "sha256": "b3ea9d284a66a8b5d772d64e26f40d5e087cbf14c0b9974d54d537c620c66ea2",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-florida",
+    "name": "USA Florida",
+    "poly": "us-florida.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-florida.img",
+     "size": 766459904,
+     "sha256": "c11104b8c67918f9bf4a3e45a2413d7778f1d2b8fe35ccd0ee157c3ac2599092",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-florida-ct.img",
+     "size": 7014400,
+     "sha256": "72a6668953bb76fe69ac24036423fdda7dac36d09ce5af99983087508f6958b1",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-georgia",
+    "name": "USA Georgia",
+    "poly": "us-georgia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-georgia.img",
+     "size": 319053824,
+     "sha256": "0df35f300a48a0e4e1a6c977be63a6ada2dca0ce6f9f331843372cda8f0e10e4",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-georgia-ct.img",
+     "size": 38508544,
+     "sha256": "cd77d4e014d3516678d5f35bf17cb82e0f99fb9bc9faaba23d4100b7545af3d9",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-hawaii",
+    "name": "USA Hawaii",
+    "poly": "us-hawaii.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-hawaii.img",
+     "size": 23932928,
+     "sha256": "c72d1dd0252550e36cfc0469e85ee23496c6e9061c805e8727494fd664a88375",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-hawaii-ct.img",
+     "size": 6082560,
+     "sha256": "a91106382558a0e24425cb7618b986b1643c2413497a217da96e460ff7f71bb7",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-idaho",
+    "name": "USA Idaho",
+    "poly": "us-idaho.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-idaho.img",
+     "size": 117489664,
+     "sha256": "6bf5251e80b1cd2f6e4ae0b5a5a63e9967a570dc70ae7106b25d3bb0b30a5715",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-idaho-ct.img",
+     "size": 189976576,
+     "sha256": "84577536cdc1322ca7406ad648ad767705bf107054575d7cfadfb3ae0098662e",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-illinois",
+    "name": "USA Illinois",
+    "poly": "us-illinois.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-illinois.img",
+     "size": 365527040,
+     "sha256": "a69571af3e0bfd6c3097cb803980c68d4f4d530bbe65d75e8e4a5795ade12353",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-illinois-ct.img",
+     "size": 24582144,
+     "sha256": "28147130d5d4a8833f5dcb555c97d38e4be762be856a08ef3a39d22be42a34e4",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-indiana",
+    "name": "USA Indiana",
+    "poly": "us-indiana.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-indiana.img",
+     "size": 235098112,
+     "sha256": "7e5f0bddd8bd2497357012bd7d996a578b9d5aabe90b19915eada4ee68b00f07",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-indiana-ct.img",
+     "size": 21796864,
+     "sha256": "10a4c5d1a2cadb7498f80838f12c1266e2d4b53ef85c48e51b7acde403af3f17",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-iowa",
+    "name": "USA Iowa",
+    "poly": "us-iowa.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-iowa.img",
+     "size": 139534336,
+     "sha256": "07d2ad8fd15888b95269ad8100572351a4c58f5a0b3de41896a4c74ab600796a",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-iowa-ct.img",
+     "size": 37433344,
+     "sha256": "fece820b73bdd264c0323f7098185fccddda63e39dde1f1c2e7df32913ef1098",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-kansas",
+    "name": "USA Kansas",
+    "poly": "us-kansas.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-kansas.img",
+     "size": 147861504,
+     "sha256": "489f8825379a9e1b79bdf3f2dfa0b483715c8f909eb22cb40b80f9a967bd8c35",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-kansas-ct.img",
+     "size": 35264512,
+     "sha256": "fbe8ee4e98735b63b6090cb126fa89476a91d934b7421895797c01a899c3a163",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-kentucky",
+    "name": "USA Kentucky",
+    "poly": "us-kentucky.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-kentucky.img",
+     "size": 144625664,
+     "sha256": "7a231861ff61348a5f6e2dbb1fa151d3a223a02d6d0fcb696e648869f2e4e4ec",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-kentucky-ct.img",
+     "size": 80105472,
+     "sha256": "2f58039519b338eaa988593105bbf94a9661ac3dae9171588c5f6c62021fcb65",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-louisiana",
+    "name": "USA Louisiana",
+    "poly": "us-louisiana.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-louisiana.img",
+     "size": 133738496,
+     "sha256": "94fb1bbb34b9405615603ad2cf97cf0d2717fc0a57c8ccbbea404a6cb1e86630",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-louisiana-ct.img",
+     "size": 10694656,
+     "sha256": "1f1bc7c9bcc9684f588f11d91c0ef6b6142da9b7c1ac064a28348c37ed9aef2e",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-maine",
+    "name": "USA Maine",
+    "poly": "us-maine.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-maine.img",
+     "size": 83060736,
+     "sha256": "c519b0c2929e2ac8a1b0f750c8c094efa8b254df5738f95cd948f34d3d133e2b",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-maine-ct.img",
+     "size": 23453696,
+     "sha256": "dbc0420b6b0c86774c68fac02928c9368d841159b54e38b9d5688c8f9d3b67e3",
+     "built": "2024-03-02"
+    }
+   },
+   {
+    "id": "us-maryland",
+    "name": "USA Maryland",
+    "poly": "us-maryland.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-maryland.img",
+     "size": 190578688,
+     "sha256": "1567e6456d4a962d2538798e27521168e9068983d6308c5d690a20dbaf196dc0",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-maryland-ct.img",
+     "size": 7406592,
+     "sha256": "7d6b7b41d260ce31e44344144002d63c7adc5da1f2bd363b48c72f30bae0c5ad",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-massachusetts",
+    "name": "USA Massachusetts",
+    "poly": "us-massachusetts.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-massachusetts.img",
+     "size": 219529216,
+     "sha256": "a5b195156fd292fc692354c4dfe26880b0d24b283adfbf59d9aa3cb5312d93e6",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-massachusetts-ct.img",
+     "size": 6753280,
+     "sha256": "09e921e9ab00c33bdaca391ca95af6a349b33212293bd522404f2979ef0348af",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-michigan",
+    "name": "USA Michigan",
+    "poly": "us-michigan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-michigan.img",
+     "size": 373915648,
+     "sha256": "917e79e0eac6418bccf063995912a43e21954053ad6a8cc171e8fe05e0b799de",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-michigan-ct.img",
+     "size": 28667904,
+     "sha256": "44c56382ec52515e877988d2a9e3676d47d01f6ee2348478eb95e2d4c7fa89e8",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-minnesota",
+    "name": "USA Minnesota",
+    "poly": "us-minnesota.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-minnesota.img",
+     "size": 256450560,
+     "sha256": "f61b0288faf374145b85ac6fc93c4c35286e66a7a324d27b5bf3212c00bd114a",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-minnesota-ct.img",
+     "size": 42575872,
+     "sha256": "909dd82e2d8f236efc9ca514aefb95ea9982650f8e71a24680476c93fd127c9b",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-mississippi",
+    "name": "USA Mississippi",
+    "poly": "us-mississippi.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-mississippi.img",
+     "size": 89704448,
+     "sha256": "09ac0f4b255dc1fe226cf9034ddefcfe4491a531a2009de2a00a545173aa84db",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-mississippi-ct.img",
+     "size": 28266496,
+     "sha256": "31182c7115598698c3bba9bb0ad39d3fc0b1e09a1e5996581842e21c72d9e46f",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-missouri",
+    "name": "USA Missouri",
+    "poly": "us-missouri.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-missouri.img",
+     "size": 242511872,
+     "sha256": "d2f313ed5f5cea4aebbd9a64159f0f4400b52d7e71bbc9dbcccbe4803cd9bec3",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-missouri-ct.img",
+     "size": 61810688,
+     "sha256": "be30d8015521ece32c85e3ac0784bf06d02a55da94c5451333c2e5e159b181f4",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-montana",
+    "name": "USA Montana",
+    "poly": "us-montana.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-montana.img",
+     "size": 96460800,
+     "sha256": "f0a47ca7ad0b1058198d84b77487dcab16ebc498bd1e629c9a12d98387658701",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-montana-ct.img",
+     "size": 230322176,
+     "sha256": "f8fc17e94c552b0c48e6a7934ec451db7a3d0b29981800550c264aac146fbfb3",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-nebraska",
+    "name": "USA Nebraska",
+    "poly": "us-nebraska.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-nebraska.img",
+     "size": 101777408,
+     "sha256": "dc7e691a398a3bce4e0a023803cf90d4bd8166de7a93bbe19fc75f622aabe88b",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-nebraska-ct.img",
+     "size": 57327616,
+     "sha256": "fe847a1c332bfd6c1c65d5d1d0c728b50f36e03b6e95112f56f03715493f2fd1",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-nevada",
+    "name": "USA Nevada",
+    "poly": "us-nevada.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-nevada.img",
+     "size": 116498432,
+     "sha256": "65848a79d8caf0f619a95004280263c5baac2c7a6a21bed46ae27dda1e1973da",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-nevada-ct.img",
+     "size": 167280640,
+     "sha256": "943bb01866523eae25c298ed54102aed884ceb3cd3b893294481d409eb32fec3",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-new-hampshire",
+    "name": "USA New-Hampshire",
+    "poly": "us-new-hampshire.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-new-hampshire.img",
+     "size": 72433664,
+     "sha256": "f6a78f0432e11f33ce6a1c5229a8a3fad0d3f3ccba145a42b4a815b3c6e83498",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-new-hampshire-ct.img",
+     "size": 11509760,
+     "sha256": "ab5fb220154cb6d2917e4206c92176bbcb00d4fb928b3dbbca186b3714e247b4",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-new-jersey",
+    "name": "USA New-Jersey",
+    "poly": "us-new-jersey.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-new-jersey.img",
+     "size": 179634176,
+     "sha256": "247bbc1c3c090ebb4559ad850ae78ca19bb3d62881767e753fea2070c66ce6ac",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-new-jersey-ct.img",
+     "size": 3638272,
+     "sha256": "91077ab53c0688bf2a5fccc9844457be329668edec048bd75e6dfbbd48cfc74b",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-new-mexico",
+    "name": "USA New-Mexico",
+    "poly": "us-new-mexico.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-new-mexico.img",
+     "size": 132636672,
+     "sha256": "1e1d01453ee4ebc2f1912e1d1c562455ec978e3256e86920e149cef0f8b6ac70",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-new-mexico-ct.img",
+     "size": 121751552,
+     "sha256": "4b5864bb0b2c63ec4bcba6e1abee51a832ece28ac2715e28fd040bdf64a97ec8",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-new-york",
+    "name": "USA New-York",
+    "poly": "us-new-york.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-new-york.img",
+     "size": 387940352,
+     "sha256": "4f5a5c9260ec7d8207dcd2e615e9f84275a4560324eabf5d49907463d4eecb68",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-new-york-ct.img",
+     "size": 47081472,
+     "sha256": "5ed5a5bdffea927167ecd4a296f8eb9a22fb270a2bbfe3e759283ca837fc8762",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-north-carolina",
+    "name": "USA North-Carolina",
+    "poly": "us-north-carolina.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-north-carolina.img",
+     "size": 403283968,
+     "sha256": "167ba4e6c992d1917c610329a4071cf7c69722c52a33098caf8945fa357475f6",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-north-carolina-ct.img",
+     "size": 54702080,
+     "sha256": "cf46389f5cd37ae055ac5dcaf8f49ffa5377e1718331599668056fde3ef0c09c",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "us-north-dakota",
+    "name": "USA North-Dakota",
+    "poly": "us-north-dakota.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-north-dakota.img",
+     "size": 78626816,
+     "sha256": "970816388e291a73c68673e13171b37c66ab9f61f4a7bbd8691f2002fb3d7c08",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-north-dakota-ct.img",
+     "size": 41234432,
+     "sha256": "760a9a97afde8995bec3f6cfbda72d6ed6891f850317859a36b44a48a49861c2",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "us-ohio",
+    "name": "USA Ohio",
+    "poly": "us-ohio.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-ohio.img",
+     "size": 401104896,
+     "sha256": "40133d7fa0f7ee0dd1d81d9ce84e74560d214a042a82f0051bce2e2b4936faa5",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-ohio-ct.img",
+     "size": 40005632,
+     "sha256": "dc10cd3066bcafae80abf6de3123b7e37a2bc6c45ca549c3f2969338eccc61f5",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "us-oklahoma",
+    "name": "USA Oklahoma",
+    "poly": "us-oklahoma.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-oklahoma.img",
+     "size": 158523392,
+     "sha256": "f9bddf2faa50458b3c2402e6740ead6fa7af7ef98d35396a8fc0c4b255caffbf",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-oklahoma-ct.img",
+     "size": 39585792,
+     "sha256": "9b7f4a589a95f79744906cd48ff6e981fd51dd1c71eabc998e1303cb05e05914",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-oregon",
+    "name": "USA Oregon",
+    "poly": "us-oregon.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-oregon.img",
+     "size": 210231296,
+     "sha256": "6eebe5b71b37323e543b9fdfd1307875568a73403aaf7c5151c30eb728fbc884",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-oregon-ct.img",
+     "size": 182374400,
+     "sha256": "732f2c470166c8f1b4fa8823cec2b41ede59fa6a981b01cc7618e6e777f04644",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "us-pennsylvania",
+    "name": "USA Pennsylvania",
+    "poly": "us-pennsylvania.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-pennsylvania.img",
+     "size": 365649920,
+     "sha256": "74cb4fd35552f7a2a14160d1fcb012c086d44c3a7ce488da666adbab6875a13e",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-pennsylvania-ct.img",
+     "size": 57993216,
+     "sha256": "2f88eb2cccd931efbc60cf32dc90dfddb6644176ade18711c5a05b40d49ce67d",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-puerto-rico",
+    "name": "USA Puerto-Rico",
+    "poly": "us-puerto-rico.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-puerto-rico.img",
+     "size": 58607616,
+     "sha256": "3e59c9aaa515f6b083f6fe9d58bd64fc3e584a6a1cf6abb8a647b1a98770a605",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-puerto-rico-ct.img",
+     "size": 4575232,
+     "sha256": "202d79fa393dedbfc7c59cd19b64645622166f8dd5938125a171a1995368e43f",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-rhode-island",
+    "name": "USA Rhode-Island",
+    "poly": "us-rhode-island.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-rhode-island.img",
+     "size": 39194624,
+     "sha256": "1bbdb50d00b71e25cfae5b3cfbcbed7ebf5d51b8881cd7ec4099d4d8c975ab4f",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-rhode-island-ct.img",
+     "size": 700416,
+     "sha256": "c1dc0cad24fcb1db6d5c0acc781f07e487afeb7eedd1dc77233e201309d76efd",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-south-carolina",
+    "name": "USA South-Carolina",
+    "poly": "us-south-carolina.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-south-carolina.img",
+     "size": 172081152,
+     "sha256": "43b856022600cd01a39cb4bb5e921fd151a175b23823fb507b83c8551dab3328",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-south-carolina-ct.img",
+     "size": 16375808,
+     "sha256": "c660e00fb8f4a817ed32dc8ff929fae76e3c51aeb1a71d8565ad511d2c5942ee",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "us-south-dakota",
+    "name": "USA South-Dakota",
+    "poly": "us-south-dakota.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-south-dakota.img",
+     "size": 50491392,
+     "sha256": "ed6a54a743ca97282ee297fd6cb628f1ef64da18f9954967f391dfe1eceb48ce",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-south-dakota-ct.img",
+     "size": 55627776,
+     "sha256": "a95fc04c3f9c0f8dfa93e22195c4268590dcaf343515519702c92a2511a665eb",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "us-tennessee",
+    "name": "USA Tennessee",
+    "poly": "us-tennessee.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-tennessee.img",
+     "size": 213557248,
+     "sha256": "3b433ce476362b760e041024629a53ee4cc9005359ab05fa097bc2d0619d831e",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-tennessee-ct.img",
+     "size": 68593664,
+     "sha256": "efa855a7fccb165a06905c7cbd9a27c52594536058a20780202a52eae2d467b0",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "us-texas",
+    "name": "USA Texas",
+    "poly": "us-texas.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-texas.img",
+     "size": 780517376,
+     "sha256": "ab42ec930916b046c4fef9e9cce94a32afd47818dff7c33171d3e9043397d757",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-texas-ct.img",
+     "size": 118566912,
+     "sha256": "28b1bc0de95573c4478ca47aa87f7acacd591404db019f51aa3ce3c6ecae1c31",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "us-us-virgin-islands",
+    "name": "USA Us-Virgin-Islands",
+    "poly": "us-us-virgin-islands.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-us-virgin-islands.img",
+     "size": 2941952,
+     "sha256": "b57aa43c42d07ee37351090436a3953c820ac071e016c8769d5ff27a1bdb346e",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-us-virgin-islands-ct.img",
+     "size": 172544,
+     "sha256": "64ff50961ccb68fb3037c442d593f7bfe86261784ac7497072972c99b1cfb5fd",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-utah",
+    "name": "USA Utah",
+    "poly": "us-utah.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-utah.img",
+     "size": 152829952,
+     "sha256": "fc21f6047c73e80edfda93fa2925948fbe4ea55437c253e8021ec72e328db744",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-utah-ct.img",
+     "size": 154042368,
+     "sha256": "1861d3626a84f1743bcbfbc7e8a19a95ebb9fa84c3528f2c6eca728967a02d45",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-vermont",
+    "name": "USA Vermont",
+    "poly": "us-vermont.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-vermont.img",
+     "size": 41375744,
+     "sha256": "0c27ac9ca3aae21ff02ea3f1550dd32f15758b79935e14a6ddcfa788461a172f",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-vermont-ct.img",
+     "size": 13821952,
+     "sha256": "fb6330f60f6a75c0bf5acf14302735500158b56d803109ab183ccde051f3d6d2",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-virginia",
+    "name": "USA Virginia",
+    "poly": "us-virginia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-virginia.img",
+     "size": 350470144,
+     "sha256": "96f17d0303b05a81f14a45e8aeb32c912d8f6205cc303c8c37c74bbea986f587",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-virginia-ct.img",
+     "size": 63717376,
+     "sha256": "40ba0190a656a8bbe39e5710d3819b9a3af184b07711aa2ebe8827a4d23bc99b",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "us-washington",
+    "name": "USA Washington",
+    "poly": "us-washington.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-washington.img",
+     "size": 320176128,
+     "sha256": "685093305cdc677bfc53be09b998187e3c206335301287c5fea292160cd6988e",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-washington-ct.img",
+     "size": 153612288,
+     "sha256": "d8a7b855e403172bf122f5a3410e4da98fe214478c9d4ff5978d0ce98ad074e8",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "us-west-virginia",
+    "name": "USA West-Virginia",
+    "poly": "us-west-virginia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-west-virginia.img",
+     "size": 111763456,
+     "sha256": "ee689cddb62b052e634aedd4beb0478e5618186bc305dfbb7e256b697f1e2223",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-west-virginia-ct.img",
+     "size": 76138496,
+     "sha256": "53eb03409b38b4f9f572fd79180aec60705c1ae1c5fbf1781e4e31b985265305",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "us-wisconsin",
+    "name": "USA Wisconsin",
+    "poly": "us-wisconsin.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-wisconsin.img",
+     "size": 282796032,
+     "sha256": "d4095c633240b01939f4759f7a5d87ec60691668335a7d94d097529b326ce038",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-wisconsin-ct.img",
+     "size": 37832704,
+     "sha256": "285472cfd7463c6e224df974f86307a090aa9985cea9b71d139b4e6beebb7438",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "us-wyoming",
+    "name": "USA Wyoming",
+    "poly": "us-wyoming.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-wyoming.img",
+     "size": 88172544,
+     "sha256": "b2856998ff2630ca8b96797eae436aaa9eead563d6abb2b3189faa63e837941b",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/us-wyoming-ct.img",
+     "size": 137347072,
+     "sha256": "3ccbf36bc5b8c24dec825f243ac0a3142cf89cd2dca9795de0fa47a75b181d41",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "can-manitoba",
+    "name": "Canada Manitoba",
+    "poly": "can-manitoba.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-manitoba.img",
+     "size": 190226432,
+     "sha256": "256221e20adc81579cd3bbea103f6c94280e92731fb04311d90170e3e891e857",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-manitoba-ct.img",
+     "size": 52797440,
+     "sha256": "442c50445e55cd359e816a3a7de57d0cbcfce702d055adfec30fdf9f890bf402",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "can-new-brunswick",
+    "name": "Canada New-Brunswick",
+    "poly": "can-new-brunswick.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-new-brunswick.img",
+     "size": 56532992,
+     "sha256": "2e2611a6dfa86f54899e6651a3d0d397fcc81e2db577dd769709f835b9ca9d95",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-new-brunswick-ct.img",
+     "size": 15982592,
+     "sha256": "8553c177fdba2214868e0c5c2950add4fa23949fd181f22ab967931cf3c1cd38",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "can-newfoundland-and-labrador",
+    "name": "Canada Newfoundland-and-Labrador",
+    "poly": "can-newfoundland-and-labrador.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-newfoundland-and-labrador.img",
+     "size": 195833856,
+     "sha256": "7d76f83581c65cce0109b1116660a6e85d54534f30b718826e2eccc047a90efd",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-newfoundland-and-labrador-ct.img",
+     "size": 138219520,
+     "sha256": "81b7ebb003c9d7ea7ff3846aba6aa039bde46dea5bd5306473d3be828e74b785",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "can-northwest-territories",
+    "name": "Canada Northwest-Territories",
+    "poly": "can-northwest-territories.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-northwest-territories.img",
+     "size": 327991296,
+     "sha256": "7fa71bf7eb64531942a9ff9e2c89d563921d94f4856d03120bbc1932b740ec9e",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-northwest-territories-ct.img",
+     "size": 310517760,
+     "sha256": "436a05e98a212974681c2dcebb65d52e9875e0c2de3476c455de0b1707d6e3a1",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "can-nova-scotia",
+    "name": "Canada Nova-Scotia",
+    "poly": "can-nova-scotia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-nova-scotia.img",
+     "size": 70486016,
+     "sha256": "8fbc753ec2c45d45eac7f525343cce5c3ab7cea25b08497ed2b4113b0f534ca5",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-nova-scotia-ct.img",
+     "size": 12578816,
+     "sha256": "588cc8d5ce231f818c768a02f273e6dfe3727ef01c288f63664b916c81009cf8",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "can-nunavut",
+    "name": "Canada Nunavut",
+    "poly": "can-nunavut.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-nunavut.img",
+     "size": 868057088,
+     "sha256": "91e9c4b8c9aa4acc683755e74ee8fdc33530109716810c6259a93ffb212ed3fb",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-nunavut-ct.img",
+     "size": 527908864,
+     "sha256": "33dca668be461255fd697317248afc6ab782d352b0d7be004f23f5db86b18519",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "can-ontario",
+    "name": "Canada Ontario",
+    "poly": "can-ontario.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-ontario.img",
+     "size": 760872960,
+     "sha256": "83946b5d50f1b0461e765842b51a77124ff7fe8e74e105ea3ca2c086cfbb8da1",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-ontario-ct.img",
+     "size": 201879552,
+     "sha256": "b02cfa4de4f1da87c8fb88c1d117fed5aa808b1b0abd1e562803c92e4eeb5120",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "can-prince-edward-island",
+    "name": "Canada Prince-Edward-Island",
+    "poly": "can-prince-edward-island.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-prince-edward-island.img",
+     "size": 10149888,
+     "sha256": "c6656be71075c79e5b097370805b432563b5a8adbcd12c86ffaaa47fa388d117",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-prince-edward-island-ct.img",
+     "size": 488960,
+     "sha256": "ecd0d51df325f90882f981be3424f0015cf872ec711e7e88571dcf336ea7e99f",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "can-quebec",
+    "name": "Canada Quebec",
+    "poly": "can-quebec.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-quebec.img",
+     "size": 852639744,
+     "sha256": "2eb3a28a5467a0f026d05c2e417045ed1349545e0c18e9b75fa3a80491f6bb10",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-quebec-ct.img",
+     "size": 455761920,
+     "sha256": "5d463a1e12004905774e2353a5d66ff9c778d1f0147e55e14fa7313390620bb2",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "can-saskatchewan",
+    "name": "Canada Saskatchewan",
+    "poly": "can-saskatchewan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-saskatchewan.img",
+     "size": 118544384,
+     "sha256": "228b82b6e04d757864a6cd2d3691155ce7a7ab079f7d0a8563ec0a56fb5fe5c3",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-saskatchewan-ct.img",
+     "size": 89243648,
+     "sha256": "cd5c8aba9c21a35d5785ca79e7402ab56124bf8be7e69856de37b55b06c383a6",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "can-yukon",
+    "name": "Canada Yukon",
+    "poly": "can-yukon.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-yukon.img",
+     "size": 60637184,
+     "sha256": "2a6eed59855f2e1a76c97ba968e0a34af2317ce7e03dde49ec5e56c438f83b42",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-yukon-ct.img",
+     "size": 368680960,
+     "sha256": "09edf16ef3553028c6f9cc4756957ea7dd00542bac091bf9c72fb8f048402d14",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "can-alberta",
+    "name": "Canada Alberta",
+    "poly": "can-alberta.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-alberta.img",
+     "size": 297197568,
+     "sha256": "fe822f88aa69e10878f7a345b6491d7c450ba199207a89342cc4d2bd1ee05a6c",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-alberta-ct.img",
+     "size": 111181824,
+     "sha256": "9db8eb1f5b754f6aa74202bc1ec8377c46343a5ce8c08aa20ee074228b83dc3d",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "can-british-columbia",
+    "name": "Canada British-Columbia",
+    "poly": "can-british-columbia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-british-columbia.img",
+     "size": 498843648,
+     "sha256": "5385c74f020ccfbf804733553cf12df25cefc014e53a54790a9b1371ce217bf7",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/can-british-columbia-ct.img",
+     "size": 798048256,
+     "sha256": "b16aed77cbae9fefd983a101809001ee950e96adf68a9266e0ad738c7ff6c412",
+     "built": "2024-03-05"
+    }
+   },
+   {
+    "id": "greenland",
+    "name": "Greenland",
+    "poly": "greenland.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/greenland.img",
+     "size": 30062592,
+     "sha256": "3dfc4bad797ea1475e0db3a040e6e1786292fdd05a0dfeeccc7de533f19f043f",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/greenland-ct.img",
+     "size": 321667072,
+     "sha256": "567bab2af8243a22e7c3c0c942e1d9f5fa3a1d1af9aa0f17200263d5fb8c4b35",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "mexico",
+    "name": "Mexico",
+    "poly": "mexico.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mexico.img",
+     "size": 848691200,
+     "sha256": "e97c7862251d54b7a4d03910e6faac2610d845c08ea300875d2b8416fc074fcc",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mexico-ct.img",
+     "size": 905396224,
+     "sha256": "f0391868b8926f74e80d11a7ac0782167e9c28d49664054f2d75aec20d713ba9",
+     "built": "2024-03-04"
+    }
+   }
+  ]
+ },
+ {
+  "name": "North America Special Regions",
+  "updated": "2026-10-04",
+  "children": [
+   {
+    "id": "us-midwest",
+    "name": "USA Midwest",
+    "poly": "US-Midwest.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/US-Midwest.img",
+     "size": 2715156480,
+     "sha256": "aea22257a6a70b6cf45291fcb577a1ae6e876b59b5bf2891b8f009d339f771df",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/US-Midwest-ct.img",
+     "size": 485040128,
+     "sha256": "5af79fe37d35739ce3c3c9ec83fb7882b77c038ff3098121b46674428d91f014",
+     "built": "2025-11-16"
+    }
+   },
+   {
+    "id": "us-northeast",
+    "name": "USA Northeast",
+    "poly": "US-Northeast.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/US-Northeast.img",
+     "size": 1522335744,
+     "sha256": "9c612f362397eefc91011ff434bbd34797de0c4bc440e71a6de88cfdf69e7b5c",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/US-Northeast-ct.img",
+     "size": 169549824,
+     "sha256": "62110a57bc6cabc29153414f4f7791fa048e84924ec647ab527526f3fd8acda7",
+     "built": "2025-11-16"
+    }
+   },
+   {
+    "id": "us-pacific",
+    "name": "USA Pacific",
+    "poly": "US-Pacific.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/US-Pacific.img",
+     "size": 162967552,
+     "sha256": "ff40a00de72d23845ca8b48bc39666d21395491643cb64bb91ad24a68811d5c0",
+     "built": "2026-10-04"
+    }
+   },
+   {
+    "id": "us-south",
+    "name": "USA South",
+    "poly": "US-South.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/US-South.img",
+     "size": 4218945536,
+     "sha256": "65265096c43f9bcd5cbbde265d67d00555a73f9881fec678fefdae950c4b8af9",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/US-South-ct.img",
+     "size": 698580992,
+     "sha256": "bc00e0e279914596c8bb9fff76f82c1d42213e2aa3bef52eae0d2a3f4f40b0f2",
+     "built": "2025-11-16"
+    }
+   },
+   {
+    "id": "us-west",
+    "name": "USA West",
+    "poly": "US-West.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/US-West.img",
+     "size": 2764701696,
+     "sha256": "f4555666712dcf90a7515c4370fcec78126883023afc0e7b7b57398815b5c2d0",
+     "built": "2026-10-04"
+    }
+   }
+  ]
+ },
+ {
+  "name": "Asia",
+  "updated": "2026-10-04",
+  "children": [
+   {
+    "id": "azerbaijan",
+    "name": "Azerbaijan",
+    "poly": "azerbaijan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/azerbaijan.img",
+     "size": 76038144,
+     "sha256": "fbc3303f387900e7de9d723ee4f02fa18a11ba3cc263e70b432ad791b6665592",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/azerbaijan-ct.img",
+     "size": 40161280,
+     "sha256": "dbe222c8c9fd4b819d735a4faf66ce3ec992abccef4443ca21d10c40d3592a91",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "bangladesh",
+    "name": "Bangladesh",
+    "poly": "bangladesh.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bangladesh.img",
+     "size": 289382400,
+     "sha256": "c4f8eb3b721bd1441fb5aafed644c29e698d1fe79c477fc58f01a4c11ce614e1",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bangladesh-ct.img",
+     "size": 15462400,
+     "sha256": "f8e73010407475f58303ed561c6c60014f2866a9c152b496e1edb3b81429b681",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "bhutan",
+    "name": "Bhutan",
+    "poly": "bhutan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bhutan.img",
+     "size": 24033280,
+     "sha256": "e26e95c5072c3f7171511454f63da48b646b1d33a592305f46e80b45c3168c87",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/bhutan-ct.img",
+     "size": 56551424,
+     "sha256": "c305042b22520627841b07bee38874afa8b5b59fc96cf1ddc2c7795c105c41ea",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "cambodia",
+    "name": "Cambodia",
+    "poly": "cambodia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cambodia.img",
+     "size": 50933760,
+     "sha256": "b280e5bc4c012f4192ad7309cfcb84d9eeb9164ad31f42089a316895616b5715",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/cambodia-ct.img",
+     "size": 33083392,
+     "sha256": "5ac5b74b1b2f104b5e64945cf3c436f0bfb55fd9e232283d23a513d5f1d77041",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "east-timor",
+    "name": "East-Timor",
+    "poly": "east-timor.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/east-timor.img",
+     "size": 12777472,
+     "sha256": "0ca1af48aa764a23656d8a28a7fab1c528728bd592bebe45a884e2241e07a600",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/east-timor-ct.img",
+     "size": 8859648,
+     "sha256": "6d5dca4c74050b15c5f23820dd717a0006ca13ac32b8a92ec5a64a25a9b30f49",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "gcc-states",
+    "name": "Gcc-States",
+    "poly": "gcc-states.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/gcc-states.img",
+     "size": 361316352,
+     "sha256": "c20c79732b732d424b739803ea311955fb81016c52eeb786fef720ea43335bed",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/gcc-states-ct.img",
+     "size": 623607808,
+     "sha256": "99f178f1243e47fbf13663a58e1117efdd65bdd0a05e4f45d8197a7b632192b0",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "india",
+    "name": "India",
+    "poly": "india.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/india.img",
+     "size": 2235629568,
+     "sha256": "9aebfedcf31c118e1dacb1ac24212fd21f8ae79d7ec7741acca0cdbf1458735b",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/india-ct.img",
+     "size": 1021050880,
+     "sha256": "52d4fdd94615f82c4489952420afb5a54cb67f7cc2c9a1117805f50ff9c4060f",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "indonesia",
+    "name": "Indonesia",
+    "poly": "indonesia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/indonesia.img",
+     "size": 1549303808,
+     "sha256": "cc71745c2d432135f6f9e098c927852ca23477c377bc1610654e97f1abdbd772",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/indonesia-ct.img",
+     "size": 848347136,
+     "sha256": "ed1484d72e1204a77e9cd0981b957e6d366324d13b5b91dd54c6b49bd00dbaad",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "iraq",
+    "name": "Iraq",
+    "poly": "iraq.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/iraq.img",
+     "size": 132599808,
+     "sha256": "39296f96acd288618f3eee1fa8d94cb22f065a282b67f32896bd195b9fc90ee7",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/iraq-ct.img",
+     "size": 64012288,
+     "sha256": "5f3f3e311b9b5c265ce1eeabab1e8711ca75a51559b8ff92068a0fded601a8b9",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "japan",
+    "name": "Japan",
+    "poly": "japan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/japan.img",
+     "size": 2063368192,
+     "sha256": "15fbf3c7cb8d76d634b7a514f630640bc6e7130eb0d27b8c1f48ecfd550e163e",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/japan-ct.img",
+     "size": 280772608,
+     "sha256": "c64101b7125f62c62b600bafb21664f07d8e600c179a8bd83e94e0d0313499ba",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "jordan",
+    "name": "Jordan",
+    "poly": "jordan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/jordan.img",
+     "size": 32061440,
+     "sha256": "54239353389b35cc02eedac7bb8476978d11ae194991f5ce16134484b553f108",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/jordan-ct.img",
+     "size": 18272256,
+     "sha256": "9820e90a8cf4640dbd1dfcb8e24721b1807efc4888fff6a7a21e0f1b3105dd12",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "kazakhstan",
+    "name": "Kazakhstan",
+    "poly": "kazakhstan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/kazakhstan.img",
+     "size": 232660992,
+     "sha256": "f0cbe35b233dd64f5df8957bda4a96aa3eb08e30f3b339c497ab7f386e33aa51",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/kazakhstan-ct.img",
+     "size": 366125056,
+     "sha256": "0eb1c280d58fa117fb85c63660cb6f367c5193afa9bd4beec69f7d77358a3a34",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "kyrgyzstan",
+    "name": "Kyrgyzstan",
+    "poly": "kyrgyzstan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/kyrgyzstan.img",
+     "size": 84985856,
+     "sha256": "a971816bb132194b6c6c5ebb246803395bdb780885e5401e87628392fc36d1e1",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/kyrgyzstan-ct.img",
+     "size": 207351808,
+     "sha256": "697415056f77112a31903387d05a47b06cdc7045e8d30a9af530ead9fbf838dc",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "laos",
+    "name": "Laos",
+    "poly": "laos.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/laos.img",
+     "size": 54872064,
+     "sha256": "80bb98dfd03a237d872ab3c0962e43261486a866d83ec839a384599a04fd90a8",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/laos-ct.img",
+     "size": 189841408,
+     "sha256": "e316f3db2bd739e5a319f1b871b097ba995777feed76ebe1b0f8a70642e374fc",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "lebanon",
+    "name": "Lebanon",
+    "poly": "lebanon.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/lebanon.img",
+     "size": 41656320,
+     "sha256": "0f75aa0fbc83658844b69e7ede721fa6b7c614a62c7ff363efc0694248ba3b30",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/lebanon-ct.img",
+     "size": 5915648,
+     "sha256": "0958c68a8aa360543aadab4328c3906f5ce7f8985910dbc51ae7e898038e12b9",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "malaysia-singapore-brunei",
+    "name": "Malaysia-Singapore-Brunei",
+    "poly": "malaysia-singapore-brunei.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/malaysia-singapore-brunei.img",
+     "size": 322502656,
+     "sha256": "31afa09affaee4406f84ac929a8e4c1faffb285429603824ee62aa0856e3e795",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/malaysia-singapore-brunei-ct.img",
+     "size": 182185984,
+     "sha256": "f96937a4336675a41f0835ba230c63656114b7adf114c52c03864b342107d959",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "maldives",
+    "name": "Maldives",
+    "poly": "maldives.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/maldives.img",
+     "size": 3897344,
+     "sha256": "82d1315df8d5086e71c7c56b5b93924bfb0b046b3e3fd821fb65a42cb0a51303",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/maldives-ct.img",
+     "size": 56832,
+     "sha256": "728e744db99d0ef4e2e3d9400f0cd283f089a2999dbc393a414dd0cb7eaf8377",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "mongolia",
+    "name": "Mongolia",
+    "poly": "mongolia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mongolia.img",
+     "size": 54413312,
+     "sha256": "ef99dd979555bc091c5afa4d111130b022d45d42ed464cae757f1a33e33ae14a",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/mongolia-ct.img",
+     "size": 465879040,
+     "sha256": "3a932a104d6fb94bcec85edc352b75031da6f42d042f69f3ad0767ea1be67f19",
+     "built": "2024-03-03"
+    }
+   },
+   {
+    "id": "nepal",
+    "name": "Nepal",
+    "poly": "nepal.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/nepal.img",
+     "size": 320012288,
+     "sha256": "07bf2ea554e164110c54c7a9e4dbf12cbed762c4d4b94f025289185f84330701",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/nepal-ct.img",
+     "size": 188538880,
+     "sha256": "a540e818e264c76a24842896c6898f3a088508bd7bd46b8417737c07b9560593",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "pakistan",
+    "name": "Pakistan",
+    "poly": "pakistan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/pakistan.img",
+     "size": 253992960,
+     "sha256": "b7a477db7fbe594d802dba4b434b5b3211b9a471167227a7f919925f610acb0c",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/pakistan-ct.img",
+     "size": 436797440,
+     "sha256": "5b67165ae3048344c0cef7b9f138ae6ae54d03efc23d99105c671cc06c84d1b7",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "philippines",
+    "name": "Philippines",
+    "poly": "philippines.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/philippines.img",
+     "size": 504315904,
+     "sha256": "0e3a230b9d09d9516692c9572632ccf483b4a0455364012d74f76aefce34cfbd",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/philippines-ct.img",
+     "size": 163729408,
+     "sha256": "ef899b8f736172b592f893f2ff9f6198100c081d497166d1f51db19e81728076",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "south-korea",
+    "name": "South-Korea",
+    "poly": "south-korea.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/south-korea.img",
+     "size": 364036096,
+     "sha256": "61bb0b15323207a98ab2e9ad740394d0b43dcf5553236a998a1bf2cb34c34685",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/south-korea-ct.img",
+     "size": 72183808,
+     "sha256": "a9be6caf2f7c042fe52997b1276d426677b5061c48c6d6949190433a94dbdaf5",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "sri-lanka",
+    "name": "Sri-Lanka",
+    "poly": "sri-lanka.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/sri-lanka.img",
+     "size": 124375040,
+     "sha256": "7eace0920d8204f27fa2141a5269653c5991917e94c386d72b5f6f74436a58a7",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/sri-lanka-ct.img",
+     "size": 16848896,
+     "sha256": "3438f8db7a5a1907c84a9279ebfb9c8c6519564b6f1a8c55a34cb32f160a00a6",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "taiwan",
+    "name": "Taiwan",
+    "poly": "taiwan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/taiwan.img",
+     "size": 180850688,
+     "sha256": "77f910b816727ecb7ea3822d4cb99a4bc5dd6b59468c19751e34591a1e06ec6a",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/taiwan-ct.img",
+     "size": 34109440,
+     "sha256": "2b4f4b1689ab0b85cc07d40a08edd70cebd59ca111c2f5fc54ffe48bc74e582a",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "tajikistan",
+    "name": "Tajikistan",
+    "poly": "tajikistan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tajikistan.img",
+     "size": 50036736,
+     "sha256": "7001e27c7e121164dd400ba61663a83e32cd37ac1b5479d356c02656b2af2237",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/tajikistan-ct.img",
+     "size": 172752896,
+     "sha256": "fb184c9a8479ed229ad4b56d497c1f35b8bfc452df6fc8143ce55977ce11a7a3",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "thailand",
+    "name": "Thailand",
+    "poly": "thailand.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/thailand.img",
+     "size": 492273664,
+     "sha256": "76da53cf96d31c56cd7149cba14967f1f66e176549a05bc637b13a48885f5d60",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/thailand-ct.img",
+     "size": 191803392,
+     "sha256": "3ce516681eab3b3bf660c98256d6fccb45521612ece31e6ead3315053dc15a10",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "turkmenistan",
+    "name": "Turkmenistan",
+    "poly": "turkmenistan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/turkmenistan.img",
+     "size": 29845504,
+     "sha256": "de7496915a353985f4e11e5bb8ce95ba7298cdc60aa3b6ff819d857a01f5028a",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/turkmenistan-ct.img",
+     "size": 76963840,
+     "sha256": "856bcb68cc3c76823ec23021292bd99d66394f618eab212766ad3008df4d5101",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "uzbekistan",
+    "name": "Uzbekistan",
+    "poly": "uzbekistan.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/uzbekistan.img",
+     "size": 150519808,
+     "sha256": "0eb7c0a5adb94013dee6acea0e8f7f272654f73ab749aa9cce097ddf25203e4f",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/uzbekistan-ct.img",
+     "size": 93601792,
+     "sha256": "32f94e28f02c6918dcf6249cca5430dffb54f137e32cec1ca1cb08a30cfeefe5",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "vietnam",
+    "name": "Vietnam",
+    "poly": "vietnam.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/vietnam.img",
+     "size": 488153088,
+     "sha256": "0162f4b5e596f35914d717d3474cd29b1e79a3091fff5360d49867c364d0d7d5",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/vietnam-ct.img",
+     "size": 221487104,
+     "sha256": "ac05628ff785d7feae39bd3044e0c153f725508438a8a96c38fd965356aa536f",
+     "built": "2024-03-04"
+    }
+   },
+   {
+    "id": "armenia",
+    "name": "Armenia",
+    "poly": "armenia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/armenia.img",
+     "size": 46815232,
+     "sha256": "dd633933a536891d62ca72e9b48ed94b7d7213570386f2d0ffefcbdb16ee1126",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/armenia-ct.img",
+     "size": 18796544,
+     "sha256": "3c433a57228da8b0c7379c451883b21b9f2806e8d51c1226692f7e973bb245d5",
+     "built": "2024-03-04"
+    }
+   }
+  ]
+ },
+ {
+  "name": "Asia Special Regions",
+  "updated": "2026-10-04",
+  "children": [
+   {
+    "id": "south-east-asia",
+    "name": "Southeast Asia",
+    "poly": "South-East-Asia.poly",
+    "map": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/South-East-Asia.img",
+     "size": 3782213632,
+     "sha256": "2824ad2f2a1d1033f76a39a2bbb342219b0a198f344a81ad788ea3c0bcf23a5e",
+     "built": "2026-10-04"
+    },
+    "contour": {
+     "url": "https://luckymaps.ch/assets/maps/terento/v1/2026-11/South-East-Asia-ct.img",
+     "size": 2292973568,
+     "sha256": "6b02850d14eca4196c7445f0f56b89346b2204dc1890056b7735df44232f65cb",
+     "built": "2025-11-16"
+    }
+   }
+  ]
+ }
+]

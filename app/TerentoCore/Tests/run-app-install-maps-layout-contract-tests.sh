@@ -99,7 +99,7 @@ assert footer.index('MapSelectionStorageLine(') < footer.index('PrimaryButton(ti
 line = block('struct MapSelectionStorageLine: View {', '/// One look for the Install and Manage search field')
 assert 'private var lineText: String { summary.footerLine }' in line, 'Storage line copy changed'
 footer_line = block('fileprivate var footerLine: String {', 'fileprivate var selectedMapSummary: String {')
-assert ') free · 0 maps selected"' in footer_line and ') selected · "' in footer_line and ') free after installation"' in footer_line, 'Storage line is not "1 map · 4.07 MB selected · 14.77 GB free after installation"'
+assert ') available · 0 maps selected"' in footer_line and ') selected · "' in footer_line and ') available after installation"' in footer_line, 'Storage line is not "1 map · 4.07 MB selected · 14.77 GB available after installation"'
 assert 'appendSelectedProvider' not in footer_line, 'the Storage line repeats the provider of the selected rows'
 device = block('struct DeviceCard: View {', 'extension DeviceAuthorizationPresentation.Tone')
 assert 'if let authorization, authorization.tone != .success {' in device, '"Ready for maps" badge is shown in the ready state'
@@ -128,6 +128,9 @@ groups = block('private func managedMapGroups', 'title: "Imported maps"')
 assert 'count: group.items.count,' in groups and 'ForEach(group.items) { item in' in groups, 'the group count and its rows come from different lists'
 
 assert 'managedMapGroups(lifecycleInventory)' in manage_page and '.clipped()\n                .overlay(alignment: .top) { TerentoListTopDivider() }\n                .padding(.top, 8)' in manage_page, 'Manage rows can scroll visibly under the count line'
+# Owner 2026-12-05: the last Manage row was cut at the list's bottom edge. The
+# list fades over its last 24 pt and its content ends with room below that fade.
+assert '.padding(.bottom, TerentoPageLayout.listBottomFade + 8)' in manage_page and '.frame(height: TerentoPageLayout.listBottomFade)' in manage_page and manage_page.index('.mask {') < manage_page.index('.clipped()\n                .overlay(alignment: .top) { TerentoListTopDivider() }'), 'the last Manage row can be cut at the bottom edge'
 # Owner QA 2026-11-22: "Download 467,6 MB · about 2 min" wrapped to two lines,
 # grew the row and cut off the last one at the list bottom. The size column
 # stays on one line and keeps clear of the overlay scroller.

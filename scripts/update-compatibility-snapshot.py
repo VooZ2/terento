@@ -157,8 +157,9 @@ def main() -> int:
                 raise ValueError("page generation requires the canonical snapshot output path")
             subprocess.run([sys.executable, str(GENERATOR_PATH)], cwd=ROOT, check=True)
             markdown_args = [sys.executable, str(ROOT / "scripts/build-markdown-pages.py"), "--write"]
+            # build-compatibility-pages.py also rewrites the Home trust strip numbers.
             for prefix in ("", "de/", "fr/", "pl/", "cs/", "it/"):
-                markdown_args.extend(["--page", f"/{prefix}compatibility/"])
+                markdown_args.extend(["--page", f"/{prefix}compatibility/", "--page", f"/{prefix}"])
             subprocess.run(markdown_args, cwd=ROOT, check=True)
     except (OSError, ValueError, json.JSONDecodeError, urllib.error.URLError) as error:
         print(f"ERROR: {error}", file=sys.stderr)

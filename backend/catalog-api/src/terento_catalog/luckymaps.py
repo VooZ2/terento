@@ -1,19 +1,24 @@
 """Lucky Maps (luckymaps.ch) Garmin IMG packages; bounded original-source metadata only.
 
-The author publishes one JSON index (``/assets/maps.json``) that lists every
-region with a main map and, for most regions, a separate contour-line IMG.
-Both are raw Garmin IMG files served from ``/assets/maps/``. The collector
+The author publishes a JSON index for Terento (``/terento/v1/maps.json``, live
+2026-12-02) that lists every region with a main map and, for most regions, a
+separate contour-line IMG, each with its URL, size, SHA-256 and build date.
+Files live in versioned folders below ``/assets/maps/terento/v1/``: a file
+never changes at its address and the index is updated last. The collector
 reads that index, then one 4 KiB ranged GET per file (IMG header and FAT).
 Only when a file's ETag/Last-Modified/size changed since the stored proof does
 it make one more bounded ranged GET for the MPS product subfile, which names
 the Garmin family ID and the ``luckymaps.ch`` publisher. It never downloads a
 complete map and never stores or serves provider binaries.
 
-The index format is read tolerantly: the 2026-10 form (``map``/``contour`` as
-file names) and a later form in which ``map``/``contour`` are objects with
-``url``, ``size`` and ``sha256`` (the author agreed on 2026-11-18 to add
-SHA-256 per file and versioned folders). A SHA-256 is published only when the
-author supplies one; Terento never computes it from a full download here.
+Every published file needs the author's size and SHA-256 from the index: a
+main map without them leaves its region out, a contour without them is not
+offered. Terento never computes a SHA-256 from a full download here; the app
+checks the whole downloaded file against it before any watch write.
+
+A full GET of a file gets one 302 to the same file below ``/assets/maps/``
+(the author's download statistics). The bounded ranged GETs used here are
+answered directly with 206; a redirect still stops the request.
 """
 from __future__ import annotations
 
@@ -38,7 +43,7 @@ LOGGER = logging.getLogger(__name__)
 
 ORIGIN = "https://luckymaps.ch"
 HOST = "luckymaps.ch"
-INDEX_URL = ORIGIN + "/assets/maps.json"
+INDEX_URL = ORIGIN + "/terento/v1/maps.json"
 MAPS_ROOT = ORIGIN + "/assets/maps/"
 PUBLISHER = "luckymaps.ch"
 MAX_INDEX_BYTES = 1024 * 1024
@@ -50,7 +55,7 @@ USER_AGENT = "TerentoCatalog/0.1 (+https://terento.app)"
 _SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _STEM = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}")
 _SHA256 = re.compile(r"[0-9a-fA-F]{64}")
-# Versioned folders below /assets/maps/ are allowed (author's 2026-11-18 offer),
+# Versioned folders below /assets/maps/ (terento/v1/<release>/) are allowed,
 # but the tree stays shallow and every segment is a plain name.
 MAX_FOLDER_DEPTH = 3
 
@@ -194,10 +199,15 @@ def parse_index(body: str) -> tuple[list[IndexEntry], list[str]]:
             main = _reference(child.get("map"), kind="map")
             if main is None:
                 raise ProviderCollectionError("Lucky Maps region has no map file")
+            if main.size_bytes is None or main.sha256 is None:
+                raise ProviderCollectionError(f"{main.stem}: map has no size and SHA-256 in the index")
             contour = _reference(child.get("contour"), kind="contour")
             if contour is not None and contour.stem != main.stem + "-ct":
                 LOGGER.warning("Lucky Maps contour %s does not pair with %s; contour left out", contour.stem, main.stem)
                 skipped.append(f"{main.stem}: contour name does not pair")
+                contour = None
+            if contour is not None and (contour.size_bytes is None or contour.sha256 is None):
+                skipped.append(f"{main.stem}: contour has no size and SHA-256 in the index")
                 contour = None
             pid = package_id(main.stem)
         except ProviderCollectionError as error:

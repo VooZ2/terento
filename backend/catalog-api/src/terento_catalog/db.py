@@ -632,6 +632,25 @@ _WEB_MODEL_COLUMNS = """
 """
 
 
+# The public image of one catalog model: the most exact available asset.
+_PUBLIC_DEVICE_ASSET_LATERAL = """
+                SELECT da.*
+                FROM device_asset AS da
+                WHERE da.device_model_id = dm.id
+                  AND da.status = 'AVAILABLE'
+                ORDER BY
+                    CASE da.scope
+                        WHEN 'EXACT_VARIANT' THEN 0
+                        WHEN 'MODEL_SIZE' THEN 1
+                        WHEN 'MODEL' THEN 2
+                        WHEN 'FAMILY' THEN 3
+                        ELSE 4
+                    END,
+                    da.updated_at DESC,
+                    da.id DESC
+                LIMIT 1
+"""
+
 class Database:
     def __init__(
         self, dsn: str, connect_timeout_seconds: int = 5, max_concurrent_threads: int = 20,
@@ -1716,7 +1735,14 @@ class Database:
         This deliberately does not replace ``public_compatibility_statistics``
         because the latter is consumed by existing native/web clients.
         """
-        query = "WITH " + WEB_MODEL_COUNTS_CTE + """
+        query = "WITH " + WEB_MODEL_COUNTS_CTE + """, published_device_reviews AS (
+                SELECT device_model_id, public_display_name
+                FROM compatibility_model_review
+                WHERE device_model_id IS NOT NULL
+                  AND review_status = 'APPROVED'
+                  AND public_statistics_enabled = true
+            )
+            SELECT * FROM (
             SELECT
                 s.public_display_name AS model,
                 s.model AS evidence_model,
@@ -1763,32 +1789,74 @@ class Database:
                 ON dm.id = s.canonical_device_model_id
             LEFT JOIN device_family AS f
                 ON f.id = dm.family_id
-            LEFT JOIN LATERAL (
-                SELECT da.*
-                FROM device_asset AS da
-                WHERE da.device_model_id = dm.id
-                  AND da.status = 'AVAILABLE'
-                ORDER BY
-                    CASE da.scope
-                        WHEN 'EXACT_VARIANT' THEN 0
-                        WHEN 'MODEL_SIZE' THEN 1
-                        WHEN 'MODEL' THEN 2
-                        WHEN 'FAMILY' THEN 3
-                        ELSE 4
-                    END,
-                    da.updated_at DESC,
-                    da.id DESC
-                LIMIT 1
-            ) AS asset ON TRUE
-            WHERE s.public_statistics_enabled = true
-              AND s.review_status = 'APPROVED'
+            LEFT JOIN LATERAL (""" + _PUBLIC_DEVICE_ASSET_LATERAL + """) AS asset ON TRUE
+            WHERE (
+                  (s.public_statistics_enabled = true AND s.review_status = 'APPROVED')
+                  OR (s.canonical_device_model_id IS NOT NULL AND EXISTS (
+                      SELECT 1 FROM published_device_reviews AS pd
+                      WHERE pd.device_model_id = s.canonical_device_model_id))
+              )
               AND (
                   s.calculated_status IN ('TESTING', 'TESTED', 'SUPPORTED', 'VERIFIED')
                   OR s.successful_install_count > 0
+                  OR COALESCE(w.web_successful_install_count, 0) > 0
               )
-            ORDER BY s.successful_install_count + COALESCE(w.web_successful_install_count, 0) DESC,
-                     s.attempted_install_count + COALESCE(w.web_attempted_install_count, 0) DESC,
-                     s.public_display_name
+            UNION ALL
+            -- A model published before its first app install (migration 102):
+            -- web installer successes only, app parts zero.
+            SELECT
+                COALESCE(NULLIF(pd.public_display_name, ''), dm.model) AS model,
+                dm.model AS evidence_model,
+                NULL::text AS compatibility_identity,
+                NULLIF(dm.variant, '') AS variant,
+                dm.case_size_mm,
+                dm.display_type,
+                dm.id AS canonical_device_model_id,
+                0::bigint AS attempted_install_count,
+                0::bigint AS successful_install_count,
+                0::bigint AS reconnect_verified_install_count,
+                0::bigint AS failed_install_count,
+                NULL::numeric AS success_rate,
+                terento_compatibility_status(0, dm.map_capable IS TRUE) AS calculated_status,
+                NULL::timestamptz AS last_success,
+                w.web_last_success AS last_evidence,
+                (dm.map_capable IS TRUE) AS recognized_map_capable_evidence,
+                dm.family_id,
+                f.canonical_name AS family,
+                f.name AS family_name,
+                dm.canonical_model,
+                dm.screen_technology, dm.solar, dm.inreach,
+                dm.model AS catalog_model,
+                dm.variant AS catalog_variant,
+                dm.source_image_url,
+                asset.asset_type,
+                asset.status AS asset_status,
+                asset.url AS asset_url,
+                asset.scope AS asset_scope,
+                asset.sha256 AS asset_sha256,
+                asset.mime_type AS asset_mime_type,
+                asset.width AS asset_width,
+                asset.height AS asset_height,
+                asset.asset_version,
+                asset.source_type AS asset_source_type,
+                asset.source_brand AS asset_source_brand,
+                asset.attribution_required AS asset_attribution_required,
+                asset.storage_key AS asset_storage_key,
+                """ + _WEB_MODEL_COLUMNS + """
+            FROM published_device_reviews AS pd
+            JOIN device_model AS dm ON dm.id = pd.device_model_id
+            JOIN web_model_counts AS w ON w.canonical_device_model_id = dm.id
+            LEFT JOIN device_family AS f ON f.id = dm.family_id
+            LEFT JOIN LATERAL (""" + _PUBLIC_DEVICE_ASSET_LATERAL + """) AS asset ON TRUE
+            WHERE w.web_successful_install_count > 0
+              AND NOT EXISTS (
+                  SELECT 1 FROM compatibility_model_statistics AS app
+                  WHERE app.canonical_device_model_id = dm.id
+              )
+            ) AS public_rows
+            ORDER BY successful_install_count + web_successful_install_count DESC,
+                     attempted_install_count + web_attempted_install_count DESC,
+                     model
             LIMIT %s
         """
         with self.connection() as connection:
@@ -1803,18 +1871,42 @@ class Database:
         publication review is counted per model. Resolved evidence is excluded.
         """
         query = """
-            WITH """ + INSTALLATION_PROBLEM_OPERATIONS_CTE + """, publication_reviews AS (
-                SELECT count(*) AS ready_to_publish
-                FROM compatibility_model_statistics
-                WHERE canonical_device_model_id IS NOT NULL
-                  AND (
-                      calculated_status IN ('TESTED', 'SUPPORTED', 'VERIFIED')
-                      OR successful_install_count > 0
-                  )
-                  AND (
-                      review_status = 'PENDING'
-                      OR (review_status = 'APPROVED' AND public_statistics_enabled = false)
-                  )
+            WITH """ + INSTALLATION_PROBLEM_OPERATIONS_CTE + """, """ + WEB_MODEL_COUNTS_CTE + """,
+            published_device_reviews AS (
+                SELECT device_model_id FROM compatibility_model_review
+                WHERE device_model_id IS NOT NULL
+                  AND review_status = 'APPROVED' AND public_statistics_enabled = true
+            ), publication_reviews AS (
+                -- App models with a success from the app or the web installer, and
+                -- models with web installer successes only (migration 102).
+                SELECT (
+                    SELECT count(*)
+                    FROM compatibility_model_statistics AS s
+                    LEFT JOIN web_model_counts AS w
+                      ON w.canonical_device_model_id = s.canonical_device_model_id
+                    WHERE s.canonical_device_model_id IS NOT NULL
+                      AND (
+                          s.calculated_status IN ('TESTED', 'SUPPORTED', 'VERIFIED')
+                          OR s.successful_install_count > 0
+                          OR COALESCE(w.web_successful_install_count, 0) > 0
+                      )
+                      AND (
+                          s.review_status = 'PENDING'
+                          OR (s.review_status = 'APPROVED' AND s.public_statistics_enabled = false)
+                      )
+                      AND s.canonical_device_model_id NOT IN (SELECT device_model_id FROM published_device_reviews)
+                ) + (
+                    SELECT count(*)
+                    FROM web_model_counts AS w
+                    JOIN device_model AS dm ON dm.id = w.canonical_device_model_id
+                    WHERE w.web_successful_install_count > 0
+                      AND dm.manufacturer = 'Garmin'
+                      AND dm.id NOT IN (SELECT device_model_id FROM published_device_reviews)
+                      AND NOT EXISTS (
+                          SELECT 1 FROM compatibility_model_statistics AS app
+                          WHERE app.canonical_device_model_id = dm.id
+                      )
+                ) AS ready_to_publish
             ), missing_diagnostic_reviews AS (
                 SELECT count(*) AS missing_diagnostics
                 FROM map_download_event AS e
@@ -2617,9 +2709,37 @@ class Database:
                 """,
                 (device_id,),
             ).fetchone()
+            public_display_name = (
+                f"{device['model']} · {device['variant']}"
+                if device["variant"] else str(device["model"])
+            )
+            web_successes = int((connection.execute(
+                """
+                SELECT count(*) AS successes
+                FROM web_installer_map_result
+                WHERE canonical_device_model_id = %s
+                  AND operation = 'install' AND result = 'SUCCEEDED'
+                """,
+                (device_id,),
+            ).fetchone() or {}).get("successes") or 0)
+            device_review = connection.execute(
+                """
+                SELECT model, review_status, public_statistics_enabled, public_display_name
+                FROM compatibility_model_review
+                WHERE device_model_id = %s
+                FOR UPDATE
+                """,
+                (device_id,),
+            ).fetchone()
             if statistics is None:
-                if normalized_action == "PUBLISH":
+                # No app identity: the review is keyed by the catalog model and
+                # needs counted web installer successes (owner decision 2026-12-05).
+                if normalized_action == "PUBLISH" and web_successes == 0:
                     raise ValueError("compatibility evidence is required before publication")
+                self._write_device_publication_review(
+                    connection, device_id, device_review, normalized_action,
+                    public_display_name, note, admin_user_id,
+                )
                 return True
             compatibility_identity = str(statistics["compatibility_identity"])
             successful_install_count = int(statistics.get("successful_install_count") or 0)
@@ -2630,12 +2750,14 @@ class Database:
                     or successful_install_count > 0
                 ),
             )
-            if normalized_action == "PUBLISH" and evidence_status is None:
+            if normalized_action == "PUBLISH" and evidence_status is None and web_successes == 0:
                 raise ValueError("recognized map-capable evidence is required before publication")
-            public_display_name = (
-                f"{device['model']} · {device['variant']}"
-                if device["variant"] else str(device["model"])
-            )
+            if normalized_action == "UNPUBLISH" and device_review is not None:
+                # A model published before its first app install is withdrawn as a whole.
+                self._write_device_publication_review(
+                    connection, device_id, device_review, normalized_action,
+                    public_display_name, note, admin_user_id,
+                )
             review = connection.execute(
                 """
                 SELECT model, review_status, public_statistics_enabled, public_display_name
@@ -2707,6 +2829,75 @@ class Database:
                     ),
                 )
         return True
+
+    @staticmethod
+    def _write_device_publication_review(
+        connection: Any,
+        device_id: str,
+        review: dict[str, Any] | None,
+        action: str,
+        public_display_name: str,
+        note: str | None,
+        admin_user_id: int | None,
+    ) -> None:
+        """Publish or withdraw a catalog model that has no app identity yet.
+
+        The row is keyed ``device:<id>`` (migration 102); the view never
+        matches it. It changes no evidence, count, status or authorization.
+        """
+        new_review_status = "APPROVED" if action == "PUBLISH" else "PENDING"
+        new_enabled = action == "PUBLISH"
+        if review is None and not new_enabled:
+            return
+        previous_status = str(review["review_status"]) if review else None
+        previous_enabled = bool(review["public_statistics_enabled"]) if review else None
+        if (
+            review is not None
+            and previous_status == new_review_status
+            and previous_enabled == new_enabled
+            and str(review["public_display_name"] or "") == public_display_name
+        ):
+            return
+        review_key = f"device:{device_id}"
+        if review is None:
+            connection.execute(
+                """
+                INSERT INTO compatibility_model_review (
+                    model, device_model_id, review_status,
+                    public_statistics_enabled, public_display_name, updated_at
+                ) VALUES (%s, %s, %s, %s, %s, now())
+                """,
+                (review_key, device_id, new_review_status, new_enabled, public_display_name),
+            )
+        else:
+            connection.execute(
+                """
+                UPDATE compatibility_model_review
+                SET review_status = %s,
+                    public_statistics_enabled = %s,
+                    public_display_name = %s,
+                    updated_at = now()
+                WHERE model = %s
+                """,
+                (new_review_status, new_enabled, public_display_name, review["model"]),
+            )
+        connection.execute(
+            """
+            INSERT INTO public_compatibility_review_audit (
+                device_model_id, compatibility_identity,
+                previous_review_status, new_review_status,
+                previous_public_statistics_enabled,
+                new_public_statistics_enabled,
+                public_display_name, note, changed_by
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            (
+                device_id, review_key,
+                previous_status, new_review_status,
+                previous_enabled, new_enabled,
+                public_display_name, note, admin_user_id,
+            ),
+        )
 
     def update_model_statistics(self) -> dict[str, dict[str, int]]:
         """Full retained, non-local reported update attempts, never install evidence.
@@ -7097,6 +7288,8 @@ class Database:
                 public_review.review_status AS public_review_status,
                 COALESCE(public_review.public_statistics_enabled, false) AS public_statistics_enabled,
                 public_review.public_display_name,
+                device_review.review_status AS device_review_status,
+                COALESCE(device_review.public_statistics_enabled, false) AS device_public_statistics_enabled,
                 """ + _WEB_MODEL_COLUMNS + """,
                 latest.id AS latest_successful_sync_id,
                 latest.started_at AS latest_successful_sync_started_at,
@@ -7109,6 +7302,8 @@ class Database:
             FROM device_model AS dm
             JOIN device_family AS f ON f.id = dm.family_id
             LEFT JOIN web_model_counts AS w ON w.canonical_device_model_id = dm.id
+            -- Publication of a model with no app identity yet (migration 102).
+            LEFT JOIN compatibility_model_review AS device_review ON device_review.device_model_id = dm.id
             LEFT JOIN LATERAL (
                 SELECT da.asset_type, da.status, da.url, da.sha256,
                        da.width, da.height, da.mime_type, da.asset_version

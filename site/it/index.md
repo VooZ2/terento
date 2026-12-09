@@ -13,9 +13,9 @@ Terento installa mappe gratuite dai progetti OpenStreetMap su orologi Garmin e c
 
 Orologio Garmin con la mappa OpenTopoMap del lago Königssee, nelle Alpi bavaresi
 
-- **47** modelli con installazioni riuscite
-- **463** installazioni riuscite
-- **18 novembre 202618 nov 2026** Ultima installazione riuscita
+- **50** modelli con installazioni riuscite
+- **582** installazioni riuscite
+- **8 dicembre 20268 dic 2026** Ultima installazione riuscita
 
 ## Come funziona
 

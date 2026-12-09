@@ -13,9 +13,9 @@ Terento bringt kostenlose Karten aus OpenStreetMap-Projekten auf Garmin-Uhren un
 
 Garmin-Uhr mit der OpenTopoMap-Karte vom Königssee in den Berchtesgadener Alpen
 
-- **47** Modelle mit erfolgreichen Installationen
-- **463** erfolgreiche Installationen
-- **18. November 202618.11.2026** Letzte erfolgreiche Installation
+- **50** Modelle mit erfolgreichen Installationen
+- **582** erfolgreiche Installationen
+- **8. Dezember 202608.12.2026** Letzte erfolgreiche Installation
 
 ## So funktioniert es
 

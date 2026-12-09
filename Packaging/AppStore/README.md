@@ -34,7 +34,7 @@ These code paths are removed at compile time, not hidden:
 - the `Donate` links in About and on Maps installed (guideline 3.1.1).
 
 Support reports to Terento are not compiled out (from 1.3.0). The
-installation failure dialog offers `Send report to Terento` while results
+installation failure dialog offers `Send report` while results
 are not shared (declined or not chosen yet): it sends only that failure's
 report after the person reviews it and presses Send, and changes no sharing
 choice. Diagnostics and the Help menu still offer only the GitHub report.

@@ -67,7 +67,7 @@ struct InstallationPreflightResult: Equatable, Sendable {
             }
             return "An existing map was found. Replacement requires your confirmation."
         case .blockedInsufficientSpace:
-            return "There is not enough free space for a safe replacement."
+            return "There is not enough space available for a safe replacement."
         case .blockedUnknownInstallSize:
             return "The final Garmin install size will be calculated before storage approval."
         case .blockedUnknownTarget:

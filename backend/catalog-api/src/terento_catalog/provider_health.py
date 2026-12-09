@@ -235,6 +235,11 @@ def check_provider(
         raw_img = definition.id in {"maprando", "luckymaps"} and urlparse(url).path.lower().endswith(".img")
         if artifact.content_type and ("zip" in artifact.content_type.lower() or (raw_img and artifact.content_type.split(";", 1)[0].lower() in {"application/octet-stream", "application/x-garmin-img"})):
             sample["mime"] = "HEALTHY"
+        elif raw_img and not (artifact.content_type or "").strip():
+            # Some hosts (Lucky Maps' Apache) send no Content-Type for .img.
+            # A missing header is not a wrong type: the IMG identity read
+            # below decides. A wrong type (e.g. an HTML error page) stays DEGRADED.
+            sample["mime"] = "UNKNOWN"
         else:
             sample["mime"] = "DEGRADED"
             errors.append("download_mime")
@@ -245,6 +250,8 @@ def check_provider(
                 if inspect_img is None or not inspect_img(url).identity_validated:
                     raise ValueError("IMG identity unavailable")
                 sample["magic"] = sample["img"] = "HEALTHY"
+                if sample["mime"] == "UNKNOWN":
+                    sample["mime"] = "HEALTHY"
             else:
                 inspect_magic = getattr(probe, "inspect_magic", None)
                 prefix = inspect_magic(url) if callable(inspect_magic) else artifact.body_prefix

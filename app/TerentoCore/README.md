@@ -127,11 +127,17 @@ snapshot every 2 s, at most 6 times, as detection does, and counts the retries i
 the failure context. Every map and contour of an installation rereads the watch
 before its own write, and each of those reads has its own 6 retries, so a watch
 still busy after an earlier map's write does not stop the rest; cancelling ends
-the wait. If the session is still busy, the failure says the watch may be
-in use by another app, asks to quit Garmin Express and similar apps and links the
-guide's busy-watch section; it names no running app after one failed open,
-says no map was written only when no earlier map or contour of the same
-installation was written, and the reported failure code is unchanged. When that
+the wait. If the session is still busy, apps newer than 1.3.0 record which
+known apps that can hold a Garmin were running at that moment (the closed
+`conflictingApps` codes of the failure context, `[]` when none; never a name or
+path) and the advice follows that fact: a running app is named ("Garmin Express
+may be using your device. Quit it, then try again."), and with none running the
+watch itself did not answer, so it asks to unplug, restart and plug the watch
+back in. Without the check (released clients through 1.3.0) it says the watch
+may be in use by another app and asks to quit Garmin Express and similar apps.
+It links the guide's busy-watch section, says no map was written only when no
+earlier map or contour of the same installation was written, and the reported
+failure code is unchanged. When that
 stop comes before any map or contour of the installation was written (a busy
 session after its retries, the snapshot no longer seeing a Garmin (-2/-3), or a
 confirmed unplug, at the reads before the write), the failure dialog is replaced
@@ -160,9 +166,14 @@ the disconnect. The
 wait never touches the watch and the first stop stays reported as before;
 apps newer than 1.2.2 report the wait to the first-run funnel
 (`RECONNECT_WAIT`: `SHOWN` when it appears, then `RESUMED`, `CANCELLED`,
-`TIMED_OUT` or `DIFFERENT_DEVICE`), which changes nothing in the wait. A disconnect keeps the downloads kept for Try again. Custom
-imports are not kept across a disconnect and stop as before. Quitting removes retained
-artifacts. While maps are downloaded, prepared, written or verified, and during
+`TIMED_OUT` or `DIFFERENT_DEVICE`), which changes nothing in the wait. A disconnect keeps the downloads kept for Try again. A custom
+import stopped that way (1.3.1) is kept too, for that one watch and no longer
+than the wait: only the same watch, read again, gets it back as the selected
+map, and the file is revalidated (size, SHA-256) before any write like every
+import; any other end of the wait removes it. A watch still busy right after
+the wait continued the installation does not wait a second time: the failure
+dialog says what to do (quit the named app, or restart the watch). Quitting
+removes retained artifacts and a kept import. While maps are downloaded, prepared, written or verified, and during
 Update and Remove, the app holds a user-initiated activity that prevents idle
 system sleep; Quit during a device write asks for confirmation. The app has one
 main window; reopening it shares the same engines and lifecycle model.
@@ -195,9 +206,9 @@ maps" with Try again; a map read stopped by other work (not by a newer read or
 a reset) ends the same way instead of staying on "Reading your maps", and
 closing the custom map warning never stops a map read. When an install fails
 after a map object was created, the original cause stays the primary message,
-followed by "First unplug the watch, wait 5 seconds and plug it back in. The
-map file may still be on it: then open Manage maps, remove it and install it
-again." and a "Go to Manage maps" action; automatic cleanup is still declined.
+followed by "Reconnect your device. If the map is still on it, remove it in
+Manage maps and install it again." and a "Manage maps" action; automatic
+cleanup is still declined.
 Remove reads the watch's file list before deleting in the bounded worker with
 the bound of the last map read (60 s plus 30 ms per object), so a watch that
 stopped answering ends Remove with the reconnect message instead of a silent
@@ -231,11 +242,16 @@ map of that type, an unreadable map file or another map with the same ID stops
 the install, and nothing is removed automatically. The download must be the
 single `gmapsupp.img` named by the catalog proof; size, CRC-32, header title,
 release date and the MDR and MPS map IDs are checked on the Mac before
-writing. Lucky Maps (catalog-v6, provider PAUSED until activated) publishes
+writing. Lucky Maps (catalog-v7 only, provider PAUSED until activated) publishes
 raw IMG files whose header names only the file stem; the catalog proof binds
 each file (map and optional `-ct` contour add-on) to its URL, size, title,
 creation day and Garmin family ID, and the Mac rechecks size, header, MDR and
 MPS family, area and publisher (and SHA-256 once published) before writing.
+Lucky Maps answers a full download with one 302 to the same file name in
+another folder on luckymaps.ch (the author's download statistics); from 1.3.1
+the app follows exactly that one redirect. Any other target, host, file name
+or a second redirect stops the download, as it does for BBBike, OSMapaPL and
+OpenFietsMap, which follow no redirect. 1.3.0 refuses that redirect.
 On rescan a Lucky Maps file is Terento's only through its exact manifest
 record; the same bytes under another name stay an outside map. OpenFietsMap
 (catalog-v6, provider PAUSED until activated) publishes GPS ZIP archives with
@@ -457,11 +473,14 @@ in place, all disabled until the new list is read, and the Device page's spinner
 "Reading your maps…" stands next to Refresh. While Remove or Update runs, the other
 Update/Remove buttons and Refresh are disabled. A button drawn disabled is disabled: the
 action itself refuses to run while a read or another operation is running, so a click
-never opens the Remove or Update dialog then. The Remove dialog title is "Remove <map>?", centred on
-the trash icon; the one line under that row, aligned with the title, is
-provider (as the provider filter names it, e.g. "BBBike (Ontrail)"), release
-and size in the secondary colour. There is no "can't be undone" line: a
-removed map can be installed again. VoiceOver names each row action with
+never opens the Remove or Update dialog then. Every dialog has one short
+title, at most one essential line and at most two buttons with one- or
+two-word labels that never wrap (Report issue, Send report and Help
+are text links). The Remove dialog is the title "Remove <map>?" alone, centred
+on the trash icon, with Cancel and Remove; Update is "Update <map>?" with the
+one line "The current map stays until the new one is verified." and Cancel and
+Update. There is no "can't be undone" line: a removed map can be installed
+again. VoiceOver names each row action with
 the map and provider ("Remove Lithuania, MapRando"). At 93%, the UI says “Confirming the map was removed”; repeated
 inventory checks hold that value rather than increasing it for each retry. Only
 confirmed absence completes removal. The existing settle delays and retry limits
@@ -538,7 +557,10 @@ ended a read itself: the app's bound ended the helper in the middle of a
 transfer. Read-only sessions (detection snapshot, inventory, map headers) now
 shorten the per-transfer timeout to 20 seconds after OpenSession (libmtp's own
 timeout for devices without the long-timeout flag; bundled libmtp extension
-`read-timeout-v1`, see `Packaging/NativeDependencies/README.md`). When a
+`read-timeout-v2`, see `Packaging/NativeDependencies/README.md`; from v2 a
+directory listing stops at the first object after a timeout instead of waiting
+it out once per remaining object, which held "Preparing" for ~14 minutes on a
+watch that stopped answering in the 1.3.1 hardware test). When a
 transfer times out the helper releases the USB interface without CloseSession
 or reset, so nothing more is sent to the watch, and returns
 `TERENTO_MTP_READ_STALLED` (-27), which is classified like a reached bound. A
@@ -547,9 +569,19 @@ next read open another session to the same watch, and a stalled map-scope walk
 does not fall back to the full walk. Opening a session, writes, deletes and the
 sampled read-back keep libmtp's timeout.
 
-After a stall, the connect read and the map scan repeat the read once in a new
+After such a stall (`TERENTO_MTP_READ_STALLED`), the connect read and the map
+scan repeat the read once in a new
 helper and USB session, after a 2-second wait (owner decision 2026-11-22,
-`StalledReadRepeat`; one repeat per connect read and per scan). Only if that
+`StalledReadRepeat`; one repeat per connect read and per scan). A helper that
+reached its own bound is not repeated (2026-12-05): inside a session the
+20-second limit ends a silent read first, so the bound is reached only while
+the session is opened, and a second helper would wait the same bound again.
+The install-path reads, which run in the app process, follow the same idea
+without repeating anything: a session open that failed only after 10 seconds
+or longer is reported instead of retried as a busy watch
+(`MapEngine.readInitialSnapshot`), and after a stalled or slow-to-open header
+read the remaining file-by-file header reads fail at once
+(`UnresponsiveWatchReadGuard`). Only if that
 fails too does the user see the existing "stopped responding" message, and the
 first stall is what is reported even when the repeat could not open the watch
 (busy). Opening the repeat's session is the ordinary native open, which may
@@ -594,9 +626,10 @@ code fix. No new release or API deployment is implied. See
 
 ## Catalog and privacy contracts
 
-The current app uses `/maps/catalog-v6.json` (1.3.0 and later: v5 plus Lucky
-Maps and OpenFietsMap); 1.1.0 to 1.2.x use `/maps/catalog-v5.json` and 1.0.1 used
-`/maps/catalog-v4.json`. Legacy v2 to v5 routes retain
+The current app uses `/maps/catalog-v7.json` (1.3.1 and later: v6 plus Lucky
+Maps); 1.3.0 uses `/maps/catalog-v6.json` (v5 plus OpenFietsMap, never Lucky
+Maps, whose download redirect 1.3.0 refuses); 1.1.0 to 1.2.x use `/maps/catalog-v5.json` and 1.0.1 used
+`/maps/catalog-v4.json`. Legacy v2 to v6 routes retain
 provider sets understood by older clients. The full bundled fallback is a
 native decoder projection; it must not be silently rewritten into an API schema.
 See [shared contracts](../../contracts/README.md).
@@ -624,7 +657,7 @@ eligible common fresh-install totals, but no provider-download event or guessed
 catalog geography.
 Strict `-local` labels keep local-test events outside public aggregates.
 Report issue opens a user-reviewed GitHub draft; raw logs are not automatically
-uploaded. "Send report to Terento" (failure dialog, Diagnostics, Help menu) is the
+uploaded. "Send report" (failure dialog, Diagnostics, Help menu "Send Report…") is the
 alternative without a GitHub account; see "Support reports" below. App updates use metadata checks and an explicit official-download
 handoff, never silent application replacement.
 

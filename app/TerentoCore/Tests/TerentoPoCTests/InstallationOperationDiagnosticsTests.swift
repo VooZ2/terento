@@ -846,6 +846,35 @@ private actor DelayedAuthorizationResponse {
             check(MapEngine.watchBusyMessage(classified) != nil, "the final busy failure keeps the busy-watch message")
         }
 
+        // A busy watch refuses the session at once. An open that failed only
+        // after a long wait means the watch did not answer at all: it is
+        // reported with the retries so far, never repeated for minutes.
+        calls = 0; waits = []
+        let origin = ContinuousClock.now
+        var clockReads = 0
+        do {
+            // Attempt 1 starts at 2 s and fails at 4 s (refused at once);
+            // attempt 2 starts at 6 s and fails at 100 s (no answer).
+            let _: Int = try await MapEngine.readInitialSnapshot(componentKind: .main,
+                now: {
+                    clockReads += 1
+                    return origin.advanced(by: .seconds(clockReads == 4 ? 100 : clockReads * 2))
+                },
+                wait: { waits.append($0) }) {
+                calls += 1
+                throw nativeError(-5, category: 2)
+            }
+            fatalError("read unexpectedly succeeded")
+        } catch {
+            let classified = MapEngine.readFailureDiagnostic(error)
+            check(calls == 2 && waits == [.seconds(2)] && clockReads == 4,
+                  "a session open that failed after a long wait is not repeated")
+            check(classified?.context.isWatchSessionBusy == true && classified?.context.retryCount == 1
+                  && MapEngine.watchBusyMessage(classified) != nil,
+                  "the slow failure keeps its classification, message and the retries so far")
+        }
+        check(MapEngine.busySnapshotSlowAttemptLimit == .seconds(10), "the slow-open limit is 10 s")
+
         for code in [Int32(-2), -3, -10] {
             calls = 0; waits = []
             do {
@@ -1025,6 +1054,24 @@ private actor DelayedAuthorizationResponse {
                     let message = MapEngine.watchBusyMessage(classified, afterEarlierWrite: wrote)
                     check(message?.contains("in use by another app") == true && message?.contains("No map was written") == false,
                           "a busy session after an earlier component was written does not claim no map was written")
+                    // 1.3.1: the failure records which known apps were running.
+                    let named = MapEngine.readFailureDiagnostic(MapEngine.addingConflictingApps(to: error,
+                        running: { [.garminExpressService, .garminExpressService] }))
+                    check(named?.context.conflictingApps == [.garminExpressService]
+                          && named?.context.retryCount == classified?.context.retryCount
+                          && named?.failure == classified?.failure,
+                          "a busy failure records the running apps once and keeps every other fact")
+                    check(MapEngine.watchBusyMessage(named) == "Garmin Express may be using your device. Quit it, then try again. No map was written.",
+                          "the busy failure names the running app")
+                    let none = MapEngine.readFailureDiagnostic(MapEngine.addingConflictingApps(to: error, running: { [] }))
+                    check(none?.context.conflictingApps == [] && MapEngine.watchBusyMessage(none)?.contains("restart it") == true,
+                          "with no known app running the failure asks for a restart of the watch")
+                } else {
+                    var asked = false
+                    let other = MapEngine.readFailureDiagnostic(MapEngine.addingConflictingApps(to: error,
+                        running: { asked = true; return [.openMTP] }))
+                    check(!asked && other?.context.conflictingApps == nil,
+                          "only a busy session records running apps")
                 }
             }
         }

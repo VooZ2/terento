@@ -7,7 +7,7 @@ import unittest
 
 from jsonschema import Draft202012Validator
 from terento_catalog.compatibility_evidence import validate_event, EvidenceValidationError
-from terento_catalog.failure_context import CONTEXT_ENUMS, PROTECTION_ENUMS, COUNT_FIELDS, TARGET_FIELDS, BOUNDARIES, BOUNDARY_STAGES, AFFECTED_FOLDERS, DELTA_REASONS, INVENTORY_RULES, INVENTORY_SIDES
+from terento_catalog.failure_context import CONFLICTING_APPS, CONTEXT_ENUMS, PROTECTION_ENUMS, COUNT_FIELDS, TARGET_FIELDS, BOUNDARIES, BOUNDARY_STAGES, AFFECTED_FOLDERS, DELTA_REASONS, INVENTORY_RULES, INVENTORY_SIDES
 from terento_catalog.admin import _github_issue_report, _diagnostic_technical_details
 from test_operation_diagnostic_delivery import IntakeDatabase
 from test_compatibility_evidence import event as legacy_event
@@ -323,6 +323,41 @@ class FailureContextTests(unittest.TestCase):
         _, report = _github_issue_report('Edge 540', [row])
         self.assertIn('Failure write failure step: unavailable', report)
         self.assertIn('Failure ptp response code: unavailable', report)
+
+    def test_conflicting_apps_only_with_busy_session(self):
+        # Apps newer than 1.3.0: the known apps running when the watch's
+        # session could not be opened (terento_snapshot -5); [] = none running.
+        def busy(**context):
+            candidate = fixture('preflight')
+            candidate['failureContext'].update(boundary='initial_snapshot', operation='snapshot',
+                                              classificationSource='native', resultKind='native_error',
+                                              nativeCategory='session_open', nativeCodeNamespace='terento_snapshot',
+                                              nativeResultCode=-5, **context)
+            return candidate
+
+        for apps in ([], ['garmin_express'], ['garmin_express_service', 'openmtp'], list(CONFLICTING_APPS)):
+            with self.subTest(apps=apps):
+                self.check(busy(conflictingApps=apps))
+        for hostile in (['Garmin Express'], ['garmin_express', 'garmin_express'], 'garmin_express', [None],
+                        [{'name': 'x'}], ['/Applications/Garmin Express.app'], None, list(CONFLICTING_APPS) + ['openmtp']):
+            with self.subTest(hostile=hostile):
+                self.check(busy(conflictingApps=hostile), False)
+        other = busy(conflictingApps=['openmtp'])
+        other['failureContext']['nativeResultCode'] = -2
+        self.check(other, False)
+        support = json.loads((ROOT / 'contracts/support-report.schema.json').read_text())
+        for schema in (support, self.schema.schema):
+            self.assertEqual(schema['$defs']['failureContext']['properties']['conflictingApps']['items']['enum'],
+                             list(CONFLICTING_APPS))
+        row = {'map_result_index': 0, 'failure_context': busy(conflictingApps=['garmin_express_service'])['failureContext']}
+        _, report = _github_issue_report('Edge 840', [row])
+        self.assertIn('garmin\\_express\\_service', report)
+        self.assertIn('garmin_express_service', _diagnostic_technical_details(row, 1))
+        row['failure_context'] = busy(conflictingApps=[])['failureContext']
+        self.assertIn('none running', _diagnostic_technical_details(row, 1))
+        row['failure_context'] = busy()['failureContext']
+        _, report = _github_issue_report('Edge 840', [row])
+        self.assertIn('Failure conflicting apps: unavailable', report)
 
     def test_affected_folder_is_a_closed_coarse_location(self):
         schema = self.schema.schema['$defs']['failureContext']['properties']['protection']['properties']

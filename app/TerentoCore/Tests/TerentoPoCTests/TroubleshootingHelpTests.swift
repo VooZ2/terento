@@ -82,7 +82,7 @@ struct TroubleshootingHelpTests {
     static func testFailureMessagesMatchTheirSections() {
         let expected: [DeviceConnectOutcome: (anchor: TroubleshootingAnchor, cue: String)] = [
             .timeoutNoUSB: (.connectWatch, "Use a USB data cable, not a charge-only cable"),
-            .timeoutUSBPresent: (.connectionTimeout, "didn't become ready within 2 minutes"),
+            .timeoutUSBPresent: (.connectionTimeout, "didn't respond within 2 minutes"),
             .busy: (.garminBusy, "Only one app at a time can use the device"),
             .multipleDevices: (.multipleGarmin, "one Garmin at a time"),
             .notMTPMode: (.usbMode, "USB Mode (usually under Settings › System), choose MTP"),

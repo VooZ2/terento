@@ -5,8 +5,8 @@ sender ships separately)
 Schema version: 1
 
 This document owns the meaning of support reports: the already-sanitised local
-issue report that a user explicitly chooses to send to Terento ("Send report
-to Terento"), so that a user without a GitHub account can still report a
+issue report that a user explicitly chooses to send to Terento ("Send report";
+Help menu "Send Report…"), so that a user without a GitHub account can still report a
 problem. The GitHub issue option stays available and unchanged.
 
 ## Consent and privacy
@@ -39,7 +39,7 @@ saves a `CONNECTION` report with no `operationId` or `operation`: stage
 structured `failureContext` when the read carried one; it writes nothing, so no
 write or cleanup facts are sent. A map catalog that could not load is not a
 watch failure and saves no report. A scan that refreshes the watch after an
-operation keeps that operation's saved report. "Send report to Terento" from
+operation keeps that operation's saved report. "Send Report…" from
 the Help menu offers the latest saved report. Without one the user chooses the
 category (default `OTHER`): `OTHER` sends only `macOSVersion` and the user's
 description; in apps newer than 1.2.2 "Connecting the device" (`CONNECTION`)
@@ -52,7 +52,7 @@ with no `operationId` or `operation`: title `Connecting the device`, stage
 These are existing fields, so the API needs no change. Without any connection
 facts it is the minimal report.
 
-The Mac App Store build (from 1.3.0) offers "Send report to Terento" only in
+The Mac App Store build (from 1.3.0) offers "Send report" only in
 the installation failure dialog, and only while compatibility results are not
 shared (declined, or no choice yet): it sends that one failure's report, and
 the send changes no sharing choice. Its Diagnostics window and Help menu keep

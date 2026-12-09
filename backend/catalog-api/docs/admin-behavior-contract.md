@@ -258,7 +258,7 @@ compatibility status, identity assignment, sharing or device safety.
 | Open problem | One install operation with an active, nonlocal, non-excluded failed diagnostic that is not a provider download/pre-install failure and has no linked GitHub issue. This is the single Needs attention installation-task predicate and unit; resolution or linking an issue removes it from open problems, never from historical failure totals. |
 | Identity review | Device identity requires a decision; distinct from an installation failure and from publication approval. |
 | Missing diagnostic | Map event lacks matching device diagnostic evidence. It cannot supply model-specific counts or public compatibility evidence by guessing. |
-| Public compatibility | Exact approved model/variant, retained verified successes and existing promotion/publication rules. No family-wide inference or promotion from map statistics. |
+| Public compatibility | Exact approved model/variant, retained verified app successes or counted web installer successes, and the operator publication decision. No family-wide inference or promotion from map statistics. A catalog of reviewed successful installs, not an authorization whitelist. |
 
 The compatibility denominator includes only retained verified successes and
 failures for which writing actually started, plus the explicitly documented
@@ -401,8 +401,9 @@ dark): first-time downloads plus redownloads per reported day, stacked on the
 day or week bucket of Apple's report date, only in day and week buckets and
 only on days Apple has reported (no segment, never a drawn zero, in hour
 buckets or on days not reported yet). Its legend entry is `App Store (daily,
-1–2 days late)`, or `App Store: no data for this period` when the period has
-no App Store segment; the bar's Observed increase stays GitHub only and the
+1–2 days late)`, `App Store (daily only)` in hour buckets (Today and Last 24
+hours, which never draw it), or `App Store: no data for this period` when a
+day or week period has no App Store segment; the bar's Observed increase stays GitHub only and the
 App Store count is named separately. The `All time` line adds the App Store
 total and `Last update` its last read. Without the settings the card is
 unchanged (owner 2026-11-20).
@@ -1278,6 +1279,18 @@ without links (owner decision 2026-10-06); the Update history outcome filters
 open the matching records. The Administration card has two separated sections,
 Install policy (Install policy and Public compatibility as label/value rows) and
 Support metadata (Support status and Save), with no optional note fields.
+Public compatibility reads `Not shown · no successful installs` when the
+model cannot be published (no successful app, App Store or web installer
+install), otherwise `Not shown.` with Approve and publish, or `Shown as
+<status>.` with Remove from public compatibility. A model with only web
+installer successes is publishable too (owner decision 2026-12-05, Edge
+Explore 2): it has no app compatibility identity, so its publication decision
+is stored for the catalog model (migration 102) and keeps the model published
+when its first app install arrives; Remove withdraws the whole model. Evidence
+status stays app-only (`Testing` for such a model). Devices `Publication
+review` lists publishable unpublished models with an app status of `Tested` or
+higher or with web installer successes, the same population as the Needs
+attention publication count.
 Not started results stay in
 history and outside the attempt denominator. Summary totals are independent of
 history pagination and diagnostic resolution. Conflicting logical reports remain

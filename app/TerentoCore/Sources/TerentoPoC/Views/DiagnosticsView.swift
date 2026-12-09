@@ -149,7 +149,7 @@ struct DiagnosticsView: View {
                             .foregroundStyle(TerentoColors.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                         #else
-                        DiagnosticsActionButton(title: "Send report to Terento") {
+                        DiagnosticsActionButton(title: "Send report") {
                             openWindow(id: "support-report")
                         }
                         .accessibilityHint("Shows exactly what will be sent before anything is sent.")

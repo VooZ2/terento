@@ -90,15 +90,35 @@ require() {
     fi
 }
 
-require "$connect_screen" 'onSendSupportReport: offersInstallationSupportReport' 'failure dialog has no Send report to Terento'
+require "$connect_screen" 'onSendSupportReport: offersInstallationSupportReport' 'failure dialog has no Send report'
 require "$connect_screen" '? { sendInstallationSupportReport(for: selectedInstallationPlan) } : nil' 'failure dialog does not send this failure'
-require "$connect_screen" 'secondaryLabel: "Report issue"' 'the GitHub option must stay in the failure dialog'
-require "$connect_screen" 'Label("Send report to Terento", systemImage: "paperplane")' 'Send report to Terento is not a text link with an icon'
-require "$diagnostics" 'openWindow(id: "support-report")' 'Diagnostics has no Send report to Terento'
+require "$connect_screen" 'onReportIssue: onReportIssue,' 'the GitHub option must stay in the failure dialog'
+require "$connect_screen" 'TerentoInlineLinkLabel(icon: Image(systemName: "paperplane"), title: "Send report",' 'Send report is not a short text link with an icon'
+# Owner 2026-12-05: the link row is checked in code: every link has the same
+# icon size and icon-to-text gap, and one gap between links.
+require "$connect_screen" 'TerentoInlineLinkLabel(icon: Image("GitHubMark"), title: "Report issue",' 'Report issue does not use the shared link label'
+require "$connect_screen" 'TerentoHelpLink(topic: helpTopic, inlineIconSize: TerentoDialogMetrics.linkIconSize)' 'Help does not use the shared link icon size'
+if [[ "$(grep -c 'iconSize: TerentoDialogMetrics.linkIconSize)' "$connect_screen")" -ne 2 ]]; then
+    print -u2 "FAIL: dialog link icons do not share one size"
+    exit 1
+fi
+# The link row never truncates: one row when it fits, else one link per line.
+require "$connect_screen" 'HStack(spacing: TerentoDialogMetrics.linkSpacing) { dialogLinks }' 'dialog links are not a row'
+require "$connect_screen" 'VStack(alignment: .leading, spacing: 8) { dialogLinks }' 'dialog links have no stacked fallback'
+if [[ "$(grep -c 'ViewThatFits(in: .horizontal) {' "$connect_screen")" -lt 2 ]] \
+    || [[ "$(awk '/private var dialogLinks: some View/,/private var hasLinks/' "$connect_screen" | grep -c '\.fixedSize()')" -ne 3 ]]; then
+    print -u2 "FAIL: a dialog link label can be truncated"
+    exit 1
+fi
+if grep -Fq 'Send report to Terento"' "$connect_screen" "$diagnostics" "$app_source" "$sheet"; then
+    print -u2 "FAIL: the long label Send report to Terento came back (owner 12-05: Send report)"
+    exit 1
+fi
+require "$diagnostics" 'openWindow(id: "support-report")' 'Diagnostics has no Send report'
 require "$diagnostics" 'Button("Report on GitHub (public)", action: reportOnGitHub)' 'Diagnostics lost the GitHub report option'
 require "$diagnostics" 'TerentoDiagnosticLog.reportLatestFailure()' 'the GitHub option no longer copies the saved report'
-require "$app_source" 'Button("Send Report to Terento…")' 'Help menu has no Send report to Terento'
-require "$app_source" 'Window("Send Report to Terento", id: "support-report")' 'support report window is missing'
+require "$app_source" 'Button("Send Report…")' 'Help menu has no Send Report'
+require "$app_source" 'Window("Send Report", id: "support-report")' 'support report window is missing'
 # Type levels shared with About and Diagnostics: help is caption (12), body meta (14).
 require "$sheet" '.font(.terento(.caption, weight: .regular))' 'Send report counter is not help text (caption)'
 if grep -Eq 'size: [0-9]+, weight' "$sheet"; then

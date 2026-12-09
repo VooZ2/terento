@@ -56,6 +56,36 @@ class ProviderHealthTests(unittest.TestCase):
         self.assertEqual(result.website_status, "DOWN")
         self.assertEqual(result.download_status, "HEALTHY")
 
+    def test_raw_img_without_content_type_is_decided_by_img_identity(self):
+        # 2026-12-05: luckymaps.ch sends no Content-Type for .img; that alone
+        # kept Lucky Maps DEGRADED and blocked activation.
+        from terento_catalog.provider_catalog import LUCKYMAPS
+        url = "https://luckymaps.ch/assets/maps/terento/v1/2026-11/andorra.img"
+
+        def run(content_type, validated=True):
+            class ImgProbe(Probe):
+                def inspect(self, target, *, read_body=False):
+                    if target == url:
+                        return HTTPProbeResult(200, target, content_type)
+                    return HTTPProbeResult(200, target, "application/json", body=b"catalog")
+
+                def inspect_img(self, target):
+                    return SimpleNamespace(identity_validated=validated)
+
+            return check_provider(LUCKYMAPS, download_urls=[url], source_updated_at="2026-10-03T00:00:00Z", probe=ImgProbe())
+
+        for missing in (None, "", " "):
+            result = run(missing)
+            self.assertEqual((result.status, result.mime_status, result.img_status), ("HEALTHY", "HEALTHY", "HEALTHY"))
+            self.assertIsNone(result.error_code)
+        unproven = run(None, validated=False)
+        self.assertEqual(unproven.status, "DEGRADED")
+        self.assertNotEqual(unproven.mime_status, "HEALTHY")
+        for wrong in ("text/html; charset=UTF-8", "application/json"):
+            result = run(wrong)
+            self.assertEqual((result.status, result.mime_status, result.error_code), ("DEGRADED", "DEGRADED", "download_mime"))
+        self.assertEqual(run("application/octet-stream").status, "HEALTHY")
+
     def test_validation_failure_not_overwritten(self):
         for urls in ([ROOT + "bad.zip", ROOT + "ok.zip"], [ROOT + "ok.zip", ROOT + "bad.zip"]):
             result = check_provider(OPENTOPO_MAP, download_urls=urls, probe=Probe(bad_zip={ROOT + "bad.zip"}))
