@@ -44,7 +44,7 @@ Podglądy są zbliżone, ale nie dokładne: zegarek sam rysuje mapę, więc kolo
 | [Lucky Maps](https://terento.app/pl/map-styles/#luckymaps)
 | Cały świat
 | Opcjonalny dodatek
-| Wędrówki i rower na całym świecie
+| Piesze, rowerowe i samochodowe trasy
 
 Mapa OpenTopoMap Tatr Wysokich
 
@@ -160,18 +160,20 @@ Mapa Lucky Maps Tatr Wysokich
 
 ## Lucky Maps
 
-Na piesze i rowerowe wycieczki w regionach na całym świecie.
+Wyraźna, kontrastowa mapa na spacery, rower i jazdę samochodem.
 
 W aplikacji na Maca od wersji 1.3.1.
 
-Mapa piesza i rowerowa, która zaznacza szlaki na czerwono na tle brązowych poziomic i zielonych lasów, bez cieniowania rzeźby terenu.
+Mapa do wszystkiego, z wyraźną, kontrastową kolorystyką. Pokazuje znakowane szlaki piesze i rowerowe w kolorach ich oznakowania, szczyty, miejsca na ognisko i inne miejsca do wyszukania, a dla kierowców zjazdy z autostrad, brody i stacje ładowania samochodów elektrycznych. Zawiera też topograficzną mapę przeglądową.
 
 Zasięg
 Kraje i regiony w Europie, Azji, Afryce, obu Amerykach i Oceanii, z osobną mapą dla każdego stanu USA lub całego regionu USA.
 Poziomice
 Opcjonalny dodatek wybierany podczas instalacji, dostępny dla prawie wszystkich regionów. Zajmuje dodatkowe miejsce.
+Aktualizacje
+Nowe wydania co najmniej dwa razy w roku.
 Licencja
-Dane mapy © autorzy OpenStreetMap (ODbL).
+Dane mapy © autorzy OpenStreetMap (ODbL). Mapa © luckymaps.ch, Lukas M. (CC BY-SA 4.0), oparta na [projekcie Freizeitkarte](https://www.freizeitkarte-osm.de/). [Pełna licencja](https://luckymaps.ch/en/#copyright).
 
 ## Zainstaluj mapę
 

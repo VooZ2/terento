@@ -44,7 +44,7 @@ Náhledy jsou blízké, ale ne přesné: hodinky kreslí mapu samy, takže barvy
 | [Lucky Maps](https://terento.app/cs/map-styles/#luckymaps)
 | Celý svět
 | Volitelný doplněk
-| Turistika a cyklistika po celém světě
+| Pěšky, na kole i autem
 
 Mapa OpenTopoMap Vysokých Tater
 
@@ -160,18 +160,20 @@ Mapa Lucky Maps Vysokých Tater
 
 ## Lucky Maps
 
-Na pěší a cyklistické výlety v regionech po celém světě.
+Přehledná, kontrastní mapa na procházky, kolo i jízdu autem.
 
 V aplikaci pro Mac od verze 1.3.1.
 
-Turistická a cyklistická mapa, která vyznačuje stezky červeně přes hnědé vrstevnice a zelené lesy, bez stínování reliéfu.
+Univerzální mapa s přehlednými, kontrastními barvami. Ukazuje značené turistické a cyklistické trasy v barvách jejich značení, vrcholy, ohniště a další vyhledatelná místa a pro auto výjezdy z dálnic, brody a nabíjecí stanice pro elektromobily. Obsahuje i topografickou přehledovou mapu.
 
 Pokrytí
 Země a regiony v Evropě, Asii, Africe, Americe a Oceánii, s mapou pro každý stát USA nebo celý region USA.
 Vrstevnice
 Volitelný doplněk, který zvolíte při instalaci, nabízený téměř pro všechny regiony. Zabere místo navíc.
+Aktualizace
+Nová vydání nejméně dvakrát ročně.
 Licence
-Mapová data © přispěvatelé OpenStreetMap (ODbL).
+Mapová data © přispěvatelé OpenStreetMap (ODbL). Mapa © luckymaps.ch, Lukas M. (CC BY-SA 4.0), vychází z [projektu Freizeitkarte](https://www.freizeitkarte-osm.de/). [Úplná licence](https://luckymaps.ch/en/#copyright).
 
 ## Nainstalujte mapu
 

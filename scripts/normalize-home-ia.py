@@ -618,39 +618,39 @@ OPENFIETSMAP_CARD_COPY = {
         "Anche Germania, Alpi, Islanda e il resto d’Europa",
     ]),
 }
-# Lucky Maps text from the owner (2026-11-22). The card stays hidden until the
-# provider is ACTIVE. Owner 2026-12-05: contour lines are an optional add-on in
-# the app (like OpenTopoMap), not a separate package.
+# Lucky Maps text from its author (2026-12-10), shortened to the card format.
+# The card stays hidden until the provider is ACTIVE. Owner 2026-12-05: contour
+# lines are an optional add-on in the app (like OpenTopoMap).
 LUCKYMAPS_CARD_COPY = {
-    "en": ("For hiking and cycling in regions around the world.", [
-        "Europe, Asia, Africa, the Americas and Oceania",
-        "One map per US state, or a whole US region",
-        "Contour lines as an optional add-on",
+    "en": ("A clear, high-contrast map for walks, bike rides and driving.", [
+        "Marked hiking and cycling trails, peaks and searchable places",
+        "Routable on foot, by bike and by car, with a topographic overview map",
+        "Worldwide, with contour lines as an optional add-on",
     ]),
-    "de": ("Zum Wandern und Radfahren in Regionen auf der ganzen Welt.", [
-        "Europa, Asien, Afrika, Amerika und Ozeanien",
-        "Eine Karte pro US-Bundesstaat oder eine ganze US-Region",
-        "Höhenlinien als optionales Extra",
+    "de": ("Eine klare, kontrastreiche Karte zum Wandern, Radfahren und Autofahren.", [
+        "Markierte Wander- und Radwege, Gipfel und durchsuchbare Orte",
+        "Routingfähig zu Fuß, mit dem Rad und mit dem Auto, mit topografischer Übersichtskarte",
+        "Weltweit, Höhenlinien als optionales Extra",
     ]),
-    "fr": ("Pour la randonnée et le vélo dans des régions du monde entier.", [
-        "Europe, Asie, Afrique, Amériques et Océanie",
-        "Une carte par État américain, ou une grande région des USA",
-        "Courbes de niveau en option",
+    "fr": ("Une carte claire et contrastée pour la marche, le vélo et la voiture.", [
+        "Sentiers de randonnée et itinéraires cyclables balisés, sommets et lieux à rechercher",
+        "Routable à pied, à vélo et en voiture, avec une carte topographique d’ensemble",
+        "Monde entier, courbes de niveau en option",
     ]),
-    "pl": ("Na piesze i rowerowe wycieczki w regionach na całym świecie.", [
-        "Europa, Azja, Afryka, obie Ameryki i Oceania",
-        "Osobna mapa dla każdego stanu USA lub całego regionu USA",
-        "Poziomice jako opcjonalny dodatek",
+    "pl": ("Wyraźna, kontrastowa mapa na spacery, rower i jazdę samochodem.", [
+        "Oznakowane szlaki piesze i rowerowe, szczyty i miejsca do wyszukania",
+        "Wyznacza trasy piesze, rowerowe i samochodowe, z topograficzną mapą przeglądową",
+        "Cały świat, poziomice jako opcjonalny dodatek",
     ]),
-    "cs": ("Na pěší a cyklistické výlety v regionech po celém světě.", [
-        "Evropa, Asie, Afrika, Amerika a Oceánie",
-        "Mapa pro každý stát USA nebo celý region USA",
-        "Vrstevnice jako volitelný doplněk",
+    "cs": ("Přehledná, kontrastní mapa na procházky, kolo i jízdu autem.", [
+        "Značené turistické a cyklistické trasy, vrcholy a vyhledatelná místa",
+        "Plánuje trasy pěšky, na kole i autem, s topografickou přehledovou mapou",
+        "Celý svět, vrstevnice jako volitelný doplněk",
     ]),
-    "it": ("Per escursioni a piedi e in bici in regioni di tutto il mondo.", [
-        "Europa, Asia, Africa, Americhe e Oceania",
-        "Una mappa per ogni stato USA, o un’intera regione USA",
-        "Curve di livello come aggiunta facoltativa",
+    "it": ("Una mappa chiara e contrastata per camminate, bici e auto.", [
+        "Sentieri escursionistici e ciclabili segnati, vette e luoghi da cercare",
+        "Calcola percorsi a piedi, in bici e in auto, con una mappa topografica d’insieme",
+        "In tutto il mondo, curve di livello come aggiunta facoltativa",
     ]),
 }
 for _provider_id, _name, _copy in (

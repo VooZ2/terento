@@ -464,6 +464,18 @@ def picker_markup(locale: str) -> str:
     return f'<nav class="shell map-styles-v2-picker" aria-label="{esc(v2["picker_label"])}"><ul>{items}</ul></nav>'
 
 
+def fact_markup(facts: dict, key: str) -> str:
+    """A fact as text; the licence may link named phrases (licence_links: phrase -> https URL)."""
+    text = esc(facts[key])
+    if key != "licence":
+        return text
+    for phrase, url in facts.get("licence_links", {}).items():
+        if not url.startswith("https://") or text.count(esc(phrase)) != 1:
+            raise ValueError(f"licence link {phrase!r} must be an https URL and appear once")
+        text = text.replace(esc(phrase), f'<a class="text-link" href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(phrase)}</a>')
+    return text
+
+
 def map_sections(locale: str) -> str:
     """One H2 section per map. The summary line is the home provider-card summary, so both pages agree."""
     v2 = GUIDE_COPY[locale]
@@ -475,7 +487,7 @@ def map_sections(locale: str) -> str:
             f'<li><h3>{esc(title)}</h3><p>{esc(text)}</p></li>' for title, text in facts.get("variants", [])
         )
         rows = "".join(
-            f'<div><dt>{esc(v2["fields"][key])}</dt><dd>{esc(facts[key])}</dd></div>'
+            f'<div><dt>{esc(v2["fields"][key])}</dt><dd>{fact_markup(facts, key)}</dd></div>'
             for key in ("covers", "contours", "updates", "licence") if key in facts
         )
         sections.append(

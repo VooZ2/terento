@@ -95,14 +95,19 @@
         ]
       },
       "luckymaps": {
-        "look": "A hiking and cycling map that marks trails in red over brown contour lines and green forest, without shaded relief.",
+        "look": "A general-purpose map with a clear, high-contrast palette. It shows waymarked hiking and cycling trails in their marking colours, peaks, fire pits and other searchable places, and for driving, motorway exits, fords and EV charging stations. A topographic overview map is included.",
         "covers": "Countries and regions in Europe, Asia, Africa, the Americas and Oceania, with one map per US state or a whole US region.",
         "contours": "An optional add-on you choose when installing, offered for almost every region. It uses extra storage.",
-        "licence": "Map data © OpenStreetMap contributors (ODbL).",
+        "updates": "New editions at least twice a year.",
+        "licence": "Map data © OpenStreetMap contributors (ODbL). Map © luckymaps.ch, Lukas M. (CC BY-SA 4.0), based on the Freizeitkarte project. Full licence.",
+        "licence_links": {
+          "Freizeitkarte project": "https://www.freizeitkarte-osm.de/",
+          "Full licence": "https://luckymaps.ch/en/#copyright"
+        },
         "row": [
           "Worldwide",
           "Optional add-on",
-          "Hiking and cycling worldwide"
+          "Walking, cycling and driving"
         ]
       }
     },
@@ -245,14 +250,19 @@
         ]
       },
       "luckymaps": {
-        "look": "Eine Wander- und Radkarte, die Wege rot über braunen Höhenlinien und grünem Wald markiert, ohne Reliefschattierung.",
+        "look": "Eine Karte für alle Zwecke mit klarer, kontrastreicher Farbgebung. Sie zeigt markierte Wander- und Radwege in ihren Markierungsfarben, Gipfel, Feuerstellen und weitere durchsuchbare Orte, und fürs Auto Autobahnausfahrten, Furten und Ladestationen für Elektroautos. Eine topografische Übersichtskarte ist dabei.",
         "covers": "Länder und Regionen in Europa, Asien, Afrika, Amerika und Ozeanien, mit einer Karte pro US-Bundesstaat oder einer ganzen US-Region.",
         "contours": "Ein optionales Extra, das du bei der Installation wählst, für fast alle Regionen verfügbar. Es braucht zusätzlichen Speicher.",
-        "licence": "Kartendaten © OpenStreetMap-Mitwirkende (ODbL).",
+        "updates": "Neue Ausgaben mindestens zweimal im Jahr.",
+        "licence": "Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Karte © luckymaps.ch, Lukas M. (CC BY-SA 4.0), basiert auf dem Freizeitkarte-Projekt. Vollständige Lizenz.",
+        "licence_links": {
+          "Freizeitkarte-Projekt": "https://www.freizeitkarte-osm.de/",
+          "Vollständige Lizenz": "https://luckymaps.ch/de/#copyright"
+        },
         "row": [
           "Weltweit",
           "Optionales Extra",
-          "Wandern und Radfahren weltweit"
+          "Wandern, Radfahren und Autofahren"
         ]
       }
     },
@@ -395,14 +405,19 @@
         ]
       },
       "luckymaps": {
-        "look": "Une carte de randonnée et de vélo qui marque les sentiers en rouge sur des courbes de niveau brunes et des forêts vertes, sans relief ombré.",
+        "look": "Une carte polyvalente aux couleurs claires et contrastées. Elle montre les sentiers de randonnée et les itinéraires cyclables balisés dans leurs couleurs de balisage, les sommets, les foyers et d’autres lieux à rechercher, et pour la voiture, les sorties d’autoroute, les gués et les bornes de recharge. Une carte topographique d’ensemble est incluse.",
         "covers": "Des pays et régions d’Europe, d’Asie, d’Afrique, des Amériques et d’Océanie, avec une carte par État américain ou une grande région des USA.",
         "contours": "Une option à choisir lors de l’installation, proposée pour presque toutes les régions. Elle prend de la place en plus.",
-        "licence": "Données © contributeurs OpenStreetMap (ODbL).",
+        "updates": "De nouvelles éditions au moins deux fois par an.",
+        "licence": "Données © contributeurs OpenStreetMap (ODbL). Carte © luckymaps.ch, Lukas M. (CC BY-SA 4.0), d’après le projet Freizeitkarte. Licence complète.",
+        "licence_links": {
+          "projet Freizeitkarte": "https://www.freizeitkarte-osm.de/",
+          "Licence complète": "https://luckymaps.ch/en/#copyright"
+        },
         "row": [
           "Monde entier",
           "En option",
-          "Randonnée et vélo dans le monde entier"
+          "Marche, vélo et voiture"
         ]
       }
     },
@@ -545,14 +560,19 @@
         ]
       },
       "luckymaps": {
-        "look": "Mapa piesza i rowerowa, która zaznacza szlaki na czerwono na tle brązowych poziomic i zielonych lasów, bez cieniowania rzeźby terenu.",
+        "look": "Mapa do wszystkiego, z wyraźną, kontrastową kolorystyką. Pokazuje znakowane szlaki piesze i rowerowe w kolorach ich oznakowania, szczyty, miejsca na ognisko i inne miejsca do wyszukania, a dla kierowców zjazdy z autostrad, brody i stacje ładowania samochodów elektrycznych. Zawiera też topograficzną mapę przeglądową.",
         "covers": "Kraje i regiony w Europie, Azji, Afryce, obu Amerykach i Oceanii, z osobną mapą dla każdego stanu USA lub całego regionu USA.",
         "contours": "Opcjonalny dodatek wybierany podczas instalacji, dostępny dla prawie wszystkich regionów. Zajmuje dodatkowe miejsce.",
-        "licence": "Dane mapy © autorzy OpenStreetMap (ODbL).",
+        "updates": "Nowe wydania co najmniej dwa razy w roku.",
+        "licence": "Dane mapy © autorzy OpenStreetMap (ODbL). Mapa © luckymaps.ch, Lukas M. (CC BY-SA 4.0), oparta na projekcie Freizeitkarte. Pełna licencja.",
+        "licence_links": {
+          "projekcie Freizeitkarte": "https://www.freizeitkarte-osm.de/",
+          "Pełna licencja": "https://luckymaps.ch/en/#copyright"
+        },
         "row": [
           "Cały świat",
           "Opcjonalny dodatek",
-          "Wędrówki i rower na całym świecie"
+          "Piesze, rowerowe i samochodowe trasy"
         ]
       }
     },
@@ -695,14 +715,19 @@
         ]
       },
       "luckymaps": {
-        "look": "Turistická a cyklistická mapa, která vyznačuje stezky červeně přes hnědé vrstevnice a zelené lesy, bez stínování reliéfu.",
+        "look": "Univerzální mapa s přehlednými, kontrastními barvami. Ukazuje značené turistické a cyklistické trasy v barvách jejich značení, vrcholy, ohniště a další vyhledatelná místa a pro auto výjezdy z dálnic, brody a nabíjecí stanice pro elektromobily. Obsahuje i topografickou přehledovou mapu.",
         "covers": "Země a regiony v Evropě, Asii, Africe, Americe a Oceánii, s mapou pro každý stát USA nebo celý region USA.",
         "contours": "Volitelný doplněk, který zvolíte při instalaci, nabízený téměř pro všechny regiony. Zabere místo navíc.",
-        "licence": "Mapová data © přispěvatelé OpenStreetMap (ODbL).",
+        "updates": "Nová vydání nejméně dvakrát ročně.",
+        "licence": "Mapová data © přispěvatelé OpenStreetMap (ODbL). Mapa © luckymaps.ch, Lukas M. (CC BY-SA 4.0), vychází z projektu Freizeitkarte. Úplná licence.",
+        "licence_links": {
+          "projektu Freizeitkarte": "https://www.freizeitkarte-osm.de/",
+          "Úplná licence": "https://luckymaps.ch/en/#copyright"
+        },
         "row": [
           "Celý svět",
           "Volitelný doplněk",
-          "Turistika a cyklistika po celém světě"
+          "Pěšky, na kole i autem"
         ]
       }
     },
@@ -845,14 +870,19 @@
         ]
       },
       "luckymaps": {
-        "look": "Una mappa per escursioni e bici che segna i sentieri in rosso su curve di livello marroni e boschi verdi, senza rilievo ombreggiato.",
+        "look": "Una mappa per ogni uso, con colori chiari e contrastati. Mostra i sentieri escursionistici e ciclabili segnati con i colori della loro segnaletica, vette, punti fuoco e altri luoghi da cercare, e per l’auto uscite autostradali, guadi e colonnine di ricarica. Include una mappa topografica d’insieme.",
         "covers": "Paesi e regioni in Europa, Asia, Africa, Americhe e Oceania, con una mappa per ogni stato USA o un’intera regione USA.",
         "contours": "Un’aggiunta facoltativa da scegliere durante l’installazione, disponibile per quasi tutte le regioni. Occupa spazio in più.",
-        "licence": "Dati © contributori di OpenStreetMap (ODbL).",
+        "updates": "Nuove edizioni almeno due volte l’anno.",
+        "licence": "Dati © contributori di OpenStreetMap (ODbL). Mappa © luckymaps.ch, Lukas M. (CC BY-SA 4.0), basata sul progetto Freizeitkarte. Licenza completa.",
+        "licence_links": {
+          "progetto Freizeitkarte": "https://www.freizeitkarte-osm.de/",
+          "Licenza completa": "https://luckymaps.ch/en/#copyright"
+        },
         "row": [
           "Tutto il mondo",
           "Aggiunta facoltativa",
-          "Escursioni e bici in tutto il mondo"
+          "A piedi, in bici e in auto"
         ]
       }
     },

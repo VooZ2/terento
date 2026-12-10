@@ -44,7 +44,7 @@ Le anteprime sono vicine, ma non identiche: l’orologio disegna la mappa da sé
 | [Lucky Maps](https://terento.app/it/map-styles/#luckymaps)
 | Tutto il mondo
 | Aggiunta facoltativa
-| Escursioni e bici in tutto il mondo
+| A piedi, in bici e in auto
 
 La mappa OpenTopoMap degli Alti Tatra
 
@@ -160,18 +160,20 @@ La mappa Lucky Maps degli Alti Tatra
 
 ## Lucky Maps
 
-Per escursioni a piedi e in bici in regioni di tutto il mondo.
+Una mappa chiara e contrastata per camminate, bici e auto.
 
 Nell’app per Mac dalla versione 1.3.1.
 
-Una mappa per escursioni e bici che segna i sentieri in rosso su curve di livello marroni e boschi verdi, senza rilievo ombreggiato.
+Una mappa per ogni uso, con colori chiari e contrastati. Mostra i sentieri escursionistici e ciclabili segnati con i colori della loro segnaletica, vette, punti fuoco e altri luoghi da cercare, e per l’auto uscite autostradali, guadi e colonnine di ricarica. Include una mappa topografica d’insieme.
 
 Copertura
 Paesi e regioni in Europa, Asia, Africa, Americhe e Oceania, con una mappa per ogni stato USA o un’intera regione USA.
 Curve di livello
 Un’aggiunta facoltativa da scegliere durante l’installazione, disponibile per quasi tutte le regioni. Occupa spazio in più.
+Aggiornamenti
+Nuove edizioni almeno due volte l’anno.
 Licenza
-Dati © contributori di OpenStreetMap (ODbL).
+Dati © contributori di OpenStreetMap (ODbL). Mappa © luckymaps.ch, Lukas M. (CC BY-SA 4.0), basata sul [progetto Freizeitkarte](https://www.freizeitkarte-osm.de/). [Licenza completa](https://luckymaps.ch/en/#copyright).
 
 ## Installa una mappa
 

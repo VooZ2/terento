@@ -44,7 +44,7 @@ Vorschauen sind nah dran, aber nicht exakt: Deine Uhr zeichnet die Karte selbst,
 | [Lucky Maps](https://terento.app/de/map-styles/#luckymaps)
 | Weltweit
 | Optionales Extra
-| Wandern und Radfahren weltweit
+| Wandern, Radfahren und Autofahren
 
 Die Karte OpenTopoMap der Hohen Tatra
 
@@ -160,18 +160,20 @@ Die Karte Lucky Maps der Hohen Tatra
 
 ## Lucky Maps
 
-Zum Wandern und Radfahren in Regionen auf der ganzen Welt.
+Eine klare, kontrastreiche Karte zum Wandern, Radfahren und Autofahren.
 
 In der Mac-App ab Version 1.3.1.
 
-Eine Wander- und Radkarte, die Wege rot über braunen Höhenlinien und grünem Wald markiert, ohne Reliefschattierung.
+Eine Karte für alle Zwecke mit klarer, kontrastreicher Farbgebung. Sie zeigt markierte Wander- und Radwege in ihren Markierungsfarben, Gipfel, Feuerstellen und weitere durchsuchbare Orte, und fürs Auto Autobahnausfahrten, Furten und Ladestationen für Elektroautos. Eine topografische Übersichtskarte ist dabei.
 
 Gebiet
 Länder und Regionen in Europa, Asien, Afrika, Amerika und Ozeanien, mit einer Karte pro US-Bundesstaat oder einer ganzen US-Region.
 Höhenlinien
 Ein optionales Extra, das du bei der Installation wählst, für fast alle Regionen verfügbar. Es braucht zusätzlichen Speicher.
+Updates
+Neue Ausgaben mindestens zweimal im Jahr.
 Lizenz
-Kartendaten © OpenStreetMap-Mitwirkende (ODbL).
+Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Karte © luckymaps.ch, Lukas M. (CC BY-SA 4.0), basiert auf dem [Freizeitkarte-Projekt](https://www.freizeitkarte-osm.de/). [Vollständige Lizenz](https://luckymaps.ch/de/#copyright).
 
 ## Eine Karte installieren
 

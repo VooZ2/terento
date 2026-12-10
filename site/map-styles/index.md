@@ -44,7 +44,7 @@ Previews are close, not exact: your watch draws the map itself, so colours and d
 | [Lucky Maps](https://terento.app/map-styles/#luckymaps)
 | Worldwide
 | Optional add-on
-| Hiking and cycling worldwide
+| Walking, cycling and driving
 
 The OpenTopoMap map of the High Tatras
 
@@ -160,18 +160,20 @@ The Lucky Maps map of the High Tatras
 
 ## Lucky Maps
 
-For hiking and cycling in regions around the world.
+A clear, high-contrast map for walks, bike rides and driving.
 
 In the Mac app from version 1.3.1.
 
-A hiking and cycling map that marks trails in red over brown contour lines and green forest, without shaded relief.
+A general-purpose map with a clear, high-contrast palette. It shows waymarked hiking and cycling trails in their marking colours, peaks, fire pits and other searchable places, and for driving, motorway exits, fords and EV charging stations. A topographic overview map is included.
 
 Covers
 Countries and regions in Europe, Asia, Africa, the Americas and Oceania, with one map per US state or a whole US region.
 Contour lines
 An optional add-on you choose when installing, offered for almost every region. It uses extra storage.
+Updates
+New editions at least twice a year.
 Licence
-Map data © OpenStreetMap contributors (ODbL).
+Map data © OpenStreetMap contributors (ODbL). Map © luckymaps.ch, Lukas M. (CC BY-SA 4.0), based on the [Freizeitkarte project](https://www.freizeitkarte-osm.de/). [Full licence](https://luckymaps.ch/en/#copyright).
 
 ## Install a map
 

@@ -44,7 +44,7 @@ Les aperçus sont proches, mais pas exacts : votre montre dessine elle-même la 
 | [Lucky Maps](https://terento.app/fr/map-styles/#luckymaps)
 | Monde entier
 | En option
-| Randonnée et vélo dans le monde entier
+| Marche, vélo et voiture
 
 La carte OpenTopoMap des Hautes Tatras
 
@@ -160,18 +160,20 @@ La carte Lucky Maps des Hautes Tatras
 
 ## Lucky Maps
 
-Pour la randonnée et le vélo dans des régions du monde entier.
+Une carte claire et contrastée pour la marche, le vélo et la voiture.
 
 Dans l’app Mac à partir de la version 1.3.1.
 
-Une carte de randonnée et de vélo qui marque les sentiers en rouge sur des courbes de niveau brunes et des forêts vertes, sans relief ombré.
+Une carte polyvalente aux couleurs claires et contrastées. Elle montre les sentiers de randonnée et les itinéraires cyclables balisés dans leurs couleurs de balisage, les sommets, les foyers et d’autres lieux à rechercher, et pour la voiture, les sorties d’autoroute, les gués et les bornes de recharge. Une carte topographique d’ensemble est incluse.
 
 Couverture
 Des pays et régions d’Europe, d’Asie, d’Afrique, des Amériques et d’Océanie, avec une carte par État américain ou une grande région des USA.
 Courbes de niveau
 Une option à choisir lors de l’installation, proposée pour presque toutes les régions. Elle prend de la place en plus.
+Mises à jour
+De nouvelles éditions au moins deux fois par an.
 Licence
-Données © contributeurs OpenStreetMap (ODbL).
+Données © contributeurs OpenStreetMap (ODbL). Carte © luckymaps.ch, Lukas M. (CC BY-SA 4.0), d’après le [projet Freizeitkarte](https://www.freizeitkarte-osm.de/). [Licence complète](https://luckymaps.ch/en/#copyright).
 
 ## Installer une carte
 
