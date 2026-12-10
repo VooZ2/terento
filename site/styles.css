@@ -3413,6 +3413,11 @@ a.chip {
   background: var(--surface);
 }
 
+/* The selected style keeps its colours under the pointer (white text on white before 2026-12-05). */
+.home-switch-button[aria-pressed="true"]:hover {
+  background: var(--interactive);
+}
+
 @media (max-width: 899px) {
   .home-hero-grid {
     grid-template-columns: minmax(0, 1fr);

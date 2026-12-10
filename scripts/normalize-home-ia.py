@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES = ("en", "de", "fr", "pl", "cs", "it")
-PROVIDER_SCRIPT_VERSION = "20261121-catalog-v6"
+PROVIDER_SCRIPT_VERSION = "20261205-catalog-v7"
 FEATURE_SCRIPT_VERSION = "20261105-home-map-switch-v4"
 NUMBERS_SCRIPT_VERSION = "20261119-home-numbers-v2"
 ASSET_VERSION = "20261106-home-watch-srcset"
@@ -22,9 +22,13 @@ ASSET_VERSION = "20261106-home-watch-srcset"
 # Hero watch map styles (Königssee previews), self-hosted in site/assets/home/.
 # Owner decision 2026-11-05: no visible map credit on the hero.
 APP_STORE = json.loads((ROOT / "scripts" / "templates" / "app-store-badge.json").read_text(encoding="utf-8"))
+# Owner 2026-12-05: Lucky Maps replaces Freizeitkarte as the second style once Lucky Maps is
+# ACTIVE (Freizeitkarte and OpenTopoMap tied on installs; Lucky Maps is Freizeitkarte-derived).
+# The second style is also the Edge default. Images: the same z14 window as the OpenTopoMap
+# image, drawn by backend/catalog-api/renderer from the provider's map and contour files.
 HERO_MAP_STYLES = (
     ("opentopomap", "OpenTopoMap"),
-    ("freizeitkarte", "Freizeitkarte"),
+    ("luckymaps", "Lucky Maps"),
     ("maprando", "MapRando"),
 )
 # Card thumbnails (High Tatras); plain BBBike has no preview there, so its card stays text-only.
@@ -580,7 +584,7 @@ for _locale, (_summary, _benefits) in OSMAPA_CARD_COPY.items():
     }
 
 # OpenFietsMap and Lucky Maps ship hidden like OSMapaPL; provider-list.js shows
-# each card once catalog-v6 lists that provider as active.
+# each card once catalog-v7 (v6 plus Lucky Maps) lists that provider as active.
 # OpenFietsMap text from the owner (2026-11-22).
 OPENFIETSMAP_CARD_COPY = {
     "en": ("For cycling in the Netherlands, Belgium and across Europe.", [
@@ -614,38 +618,39 @@ OPENFIETSMAP_CARD_COPY = {
         "Anche Germania, Alpi, Islanda e il resto d’Europa",
     ]),
 }
-# Lucky Maps text from the owner (2026-11-22). The card stays hidden until the
-# provider is ACTIVE; the last benefit reuses the OSMapaPL wording.
+# Lucky Maps text from its author (2026-12-10), shortened to the card format.
+# The card stays hidden until the provider is ACTIVE. Owner 2026-12-05: contour
+# lines are an optional add-on in the app (like OpenTopoMap).
 LUCKYMAPS_CARD_COPY = {
-    "en": ("For hiking and cycling in regions around the world.", [
-        "Europe, Asia, Africa, the Americas and Oceania",
-        "One map per US state, or a whole US region",
-        OSMAPA_CARD_COPY["en"][1][2],
+    "en": ("A clear, high-contrast map for walks, bike rides and driving.", [
+        "Marked hiking and cycling trails, peaks and searchable places",
+        "Routable on foot, by bike and by car, with a topographic overview map",
+        "Worldwide, with contour lines as an optional add-on",
     ]),
-    "de": ("Zum Wandern und Radfahren in Regionen auf der ganzen Welt.", [
-        "Europa, Asien, Afrika, Amerika und Ozeanien",
-        "Eine Karte pro US-Bundesstaat oder eine ganze US-Region",
-        OSMAPA_CARD_COPY["de"][1][2],
+    "de": ("Eine klare, kontrastreiche Karte zum Wandern, Radfahren und Autofahren.", [
+        "Markierte Wander- und Radwege, Gipfel und durchsuchbare Orte",
+        "Routingfähig zu Fuß, mit dem Rad und mit dem Auto, mit topografischer Übersichtskarte",
+        "Weltweit, Höhenlinien als optionales Extra",
     ]),
-    "fr": ("Pour la randonnée et le vélo dans des régions du monde entier.", [
-        "Europe, Asie, Afrique, Amériques et Océanie",
-        "Une carte par État américain, ou une grande région des USA",
-        OSMAPA_CARD_COPY["fr"][1][2],
+    "fr": ("Une carte claire et contrastée pour la marche, le vélo et la voiture.", [
+        "Sentiers de randonnée et itinéraires cyclables balisés, sommets et lieux à rechercher",
+        "Routable à pied, à vélo et en voiture, avec une carte topographique d’ensemble",
+        "Monde entier, courbes de niveau en option",
     ]),
-    "pl": ("Na piesze i rowerowe wycieczki w regionach na całym świecie.", [
-        "Europa, Azja, Afryka, obie Ameryki i Oceania",
-        "Osobna mapa dla każdego stanu USA lub całego regionu USA",
-        OSMAPA_CARD_COPY["pl"][1][2],
+    "pl": ("Wyraźna, kontrastowa mapa na spacery, rower i jazdę samochodem.", [
+        "Oznakowane szlaki piesze i rowerowe, szczyty i miejsca do wyszukania",
+        "Wyznacza trasy piesze, rowerowe i samochodowe, z topograficzną mapą przeglądową",
+        "Cały świat, poziomice jako opcjonalny dodatek",
     ]),
-    "cs": ("Na pěší a cyklistické výlety v regionech po celém světě.", [
-        "Evropa, Asie, Afrika, Amerika a Oceánie",
-        "Mapa pro každý stát USA nebo celý region USA",
-        OSMAPA_CARD_COPY["cs"][1][2],
+    "cs": ("Přehledná, kontrastní mapa na procházky, kolo i jízdu autem.", [
+        "Značené turistické a cyklistické trasy, vrcholy a vyhledatelná místa",
+        "Plánuje trasy pěšky, na kole i autem, s topografickou přehledovou mapou",
+        "Celý svět, vrstevnice jako volitelný doplněk",
     ]),
-    "it": ("Per escursioni a piedi e in bici in regioni di tutto il mondo.", [
-        "Europa, Asia, Africa, Americhe e Oceania",
-        "Una mappa per ogni stato USA, o un’intera regione USA",
-        OSMAPA_CARD_COPY["it"][1][2],
+    "it": ("Una mappa chiara e contrastata per camminate, bici e auto.", [
+        "Sentieri escursionistici e ciclabili segnati, vette e luoghi da cercare",
+        "Calcola percorsi a piedi, in bici e in auto, con una mappa topografica d’insieme",
+        "In tutto il mondo, curve di livello come aggiunta facoltativa",
     ]),
 }
 for _provider_id, _name, _copy in (
@@ -666,13 +671,16 @@ MAPRANDO_LANGUAGE_NOTES = {'en': 'Some map labels are in French.', 'de': 'Einige
 
 # OpenFietsMap needs the 1.3.0 Mac app (catalog-v6); 1.2.x reads catalog-v5 without it.
 OPENFIETSMAP_APP_NOTES = {'en': 'In the Mac app from version 1.3.0.', 'de': 'In der Mac-App ab Version 1.3.0.', 'fr': 'Dans l’app Mac à partir de la version 1.3.0.', 'pl': 'W aplikacji na Maca od wersji 1.3.0.', 'cs': 'V aplikaci pro Mac od verze 1.3.0.', 'it': 'Nell’app per Mac dalla versione 1.3.0.'}
+# Lucky Maps is only in catalog-v7, which the Mac app reads from 1.3.1.
+LUCKYMAPS_APP_NOTES = {locale: note.replace('1.3.0', '1.3.1') for locale, note in OPENFIETSMAP_APP_NOTES.items()}
+PROVIDER_APP_NOTES = {"openfietsmap": OPENFIETSMAP_APP_NOTES, "luckymaps": LUCKYMAPS_APP_NOTES}
 
 def provider_card_addon(locale: str, provider_id: str, contour_count: bool = True) -> str:
     """The note or add-on under a provider card's benefits; the map styles page reuses it."""
     if provider_id == "maprando":
         return f'<p class="provider-language-note"><span aria-hidden="true">ⓘ</span><span>{html.escape(MAPRANDO_LANGUAGE_NOTES[locale])}</span></p>'
-    if provider_id == "openfietsmap":
-        return f'<p class="provider-language-note"><span aria-hidden="true">ⓘ</span><span>{html.escape(OPENFIETSMAP_APP_NOTES[locale])}</span></p>'
+    if provider_id in PROVIDER_APP_NOTES:
+        return f'<p class="provider-language-note"><span aria-hidden="true">ⓘ</span><span>{html.escape(PROVIDER_APP_NOTES[provider_id][locale])}</span></p>'
     if provider_id == "bbbike-opentopo":
         return f'<p class="provider-language-note"><span aria-hidden="true">ⓘ</span><span>{html.escape(BBBIKE_OPENTOPO_NOTES[locale])}</span></p>'
     if provider_id == "opentopomap":
@@ -804,7 +812,7 @@ def normalize_home(source: str, path: Path, locale: str) -> str:
     # map switch is the hero's component.
     values["edge_visual"] = (
         f'<figure class="home-device home-edge-figure" data-map-switch><div class="home-edge-screen">'
-        f'<img class="home-edge-map" data-map-image src="/assets/home/edge-freizeitkarte.webp?v={ASSET_VERSION}" width="520" height="520" alt="{html.escape(copy["edge_map_alt"].replace("{name}", HERO_MAP_STYLES[1][1]))}" loading="lazy" decoding="async">'
+        f'<img class="home-edge-map" data-map-image src="/assets/home/edge-{HERO_MAP_STYLES[1][0]}.webp?v={ASSET_VERSION}" width="520" height="520" alt="{html.escape(copy["edge_map_alt"].replace("{name}", HERO_MAP_STYLES[1][1]))}" loading="lazy" decoding="async">'
         f'<img class="home-edge-body" src="/assets/home/edge-front.webp?v={ASSET_VERSION}" width="800" height="1200" alt="" loading="lazy" decoding="async"></div>'
         f'<figcaption><span class="home-switch" role="group" aria-label="{html.escape(copy["edge_switch_label"])}">{map_switch(copy["edge_map_alt"], 1, "home-edge")}</span></figcaption></figure>'
         if EDGE_IMAGE.exists() else ""

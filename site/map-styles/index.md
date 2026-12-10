@@ -5,7 +5,7 @@ canonical: https://terento.app/map-styles/
 
 # Free maps for your Garmin
 
-OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL and OpenFietsMap are free topographic maps made from OpenStreetMap, for Garmin watches and Edge bike computers. See how each one draws the same place, then install the one that fits your trips.
+OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap and Lucky Maps are free topographic maps made from OpenStreetMap, for Garmin watches and Edge bike computers. See how each one draws the same place, then install the one that fits your trips.
 
 Left map style Right map style
 
@@ -41,6 +41,10 @@ Previews are close, not exact: your watch draws the map itself, so colours and d
 | Europe
 | Included
 | Cycling with node networks
+| [Lucky Maps](https://terento.app/map-styles/#luckymaps)
+| Worldwide
+| Optional add-on
+| Walking, cycling and driving
 
 The OpenTopoMap map of the High Tatras
 
@@ -152,6 +156,25 @@ Benelux and Germany several times a year, the rest of Europe once a year.
 Licence
 Map data © OpenStreetMap contributors (ODbL). Cartography © Openfietsmap.nl (CC BY-NC-SA 3.0).
 
+The Lucky Maps map of the High Tatras
+
+## Lucky Maps
+
+A clear, high-contrast map for walks, bike rides and driving.
+
+In the Mac app from version 1.3.1.
+
+A general-purpose map with a clear, high-contrast palette. It shows waymarked hiking and cycling trails in their marking colours, peaks, fire pits and other searchable places, and for driving, motorway exits, fords and EV charging stations. A topographic overview map is included.
+
+Covers
+Countries and regions in Europe, Asia, Africa, the Americas and Oceania, with one map per US state or a whole US region.
+Contour lines
+An optional add-on you choose when installing, offered for almost every region. It uses extra storage.
+Updates
+New editions at least twice a year.
+Licence
+Map data © OpenStreetMap contributors (ODbL). Map © luckymaps.ch, Lukas M. (CC BY-SA 4.0), based on the [Freizeitkarte project](https://www.freizeitkarte-osm.de/). [Full licence](https://luckymaps.ch/en/#copyright).
+
 ## Install a map
 
 Terento is free. Use the Mac app on a Mac with Apple Silicon, or the web installer in Chrome, Microsoft Edge, Opera or Brave.
@@ -176,7 +199,7 @@ No. The new map is added next to the maps already on your device. Your original 
 
 Do the maps show contour lines?
 
-Freizeitkarte and OpenFietsMap include them. OpenTopoMap offers them as an optional add-on, and OSMapaPL as a separate package. The BBBike OpenTopoMap look has none.
+Freizeitkarte and OpenFietsMap include them. OpenTopoMap and Lucky Maps offer them as an optional add-on, and OSMapaPL as a separate package. The BBBike OpenTopoMap look has none.
 
 How do I install one?
 

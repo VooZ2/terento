@@ -35,6 +35,7 @@ GUIDE_MAPS = (
     ("bbbike", "bbbike-all", "bbbike-ontrail"),
     ("osmapa", "osmapa", "osmapa-podstawowa"),
     ("openfietsmap", "openfietsmap", "openfietsmap"),
+    ("luckymaps", "luckymaps", "luckymaps"),
 )
 LEAFLET_VERSION = "1.9.4"
 SCRIPT_VERSION = "20261117-map-styles-v17"
@@ -81,7 +82,7 @@ OPTIONAL_STYLES = {
             "it": "Una mappa più leggera che occupa meno spazio.",
         }),
     },
-    # Catalog-v6 providers; each stays out of the viewer until the manifest lists its style.
+    # Catalog-v6/v7 providers; each stays out of the viewer until the manifest lists its style.
     "openfietsmap": {
         "openfietsmap": ("OpenFietsMap", {
             "en": "A cycling map with routes and node networks.",
@@ -463,6 +464,18 @@ def picker_markup(locale: str) -> str:
     return f'<nav class="shell map-styles-v2-picker" aria-label="{esc(v2["picker_label"])}"><ul>{items}</ul></nav>'
 
 
+def fact_markup(facts: dict, key: str) -> str:
+    """A fact as text; the licence may link named phrases (licence_links: phrase -> https URL)."""
+    text = esc(facts[key])
+    if key != "licence":
+        return text
+    for phrase, url in facts.get("licence_links", {}).items():
+        if not url.startswith("https://") or text.count(esc(phrase)) != 1:
+            raise ValueError(f"licence link {phrase!r} must be an https URL and appear once")
+        text = text.replace(esc(phrase), f'<a class="text-link" href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(phrase)}</a>')
+    return text
+
+
 def map_sections(locale: str) -> str:
     """One H2 section per map. The summary line is the home provider-card summary, so both pages agree."""
     v2 = GUIDE_COPY[locale]
@@ -474,7 +487,7 @@ def map_sections(locale: str) -> str:
             f'<li><h3>{esc(title)}</h3><p>{esc(text)}</p></li>' for title, text in facts.get("variants", [])
         )
         rows = "".join(
-            f'<div><dt>{esc(v2["fields"][key])}</dt><dd>{esc(facts[key])}</dd></div>'
+            f'<div><dt>{esc(v2["fields"][key])}</dt><dd>{fact_markup(facts, key)}</dd></div>'
             for key in ("covers", "contours", "updates", "licence") if key in facts
         )
         sections.append(
@@ -482,7 +495,7 @@ def map_sections(locale: str) -> str:
             f'<img class="map-styles-v2-map-image" src="/assets/home/maps-{thumb}.webp?v={HOME["ASSET_VERSION"]}" width="640" height="400" alt="{esc(v2["image_alt"].replace("{name}", name))}" loading="lazy" decoding="async">'
             f'<div class="map-styles-v2-map-copy"><h2 id="{map_id}-title">{esc(name)}</h2>'
             f'<p class="map-styles-v2-map-summary">{esc(PROVIDER_COPY[locale][card]["summary"])}</p>'
-            + (f'<p class="map-styles-v2-app-note">{esc(HOME["OPENFIETSMAP_APP_NOTES"][locale])}</p>' if card == "openfietsmap" else "")
+            + (f'<p class="map-styles-v2-app-note">{esc(HOME["PROVIDER_APP_NOTES"][card][locale])}</p>' if card in HOME["PROVIDER_APP_NOTES"] else "")
             + f'<p>{esc(facts["look"])}</p>'
             + (f'<ul class="map-styles-v2-variants">{variants}</ul>' if variants else "")
             + f'<dl class="map-styles-v2-facts">{rows}</dl></div></section>'

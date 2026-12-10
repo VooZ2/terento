@@ -33,7 +33,7 @@ Twoje mapy są zainstalowane i gotowe do użycia na Twoim Garminie.
 
 Terento pokazuje dostawców i regiony map innych firm na macOS
 
-Licznik rowerowy Garmin Edge z mapą Freizeitkarte podjazdu Sa Calobra w górach Serra de Tramuntana na Majorce
+Licznik rowerowy Garmin Edge z mapą Lucky Maps podjazdu Sa Calobra w górach Serra de Tramuntana na Majorce
 
 ## Także na rowerze
 

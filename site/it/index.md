@@ -33,7 +33,7 @@ Le tue mappe sono installate e pronte per essere usate sul tuo Garmin.
 
 Terento mostra provider e regioni di mappe di terze parti su macOS
 
-Ciclocomputer Garmin Edge con la mappa Freizeitkarte della salita di Sa Calobra, nella Serra de Tramuntana a Maiorca
+Ciclocomputer Garmin Edge con la mappa Lucky Maps della salita di Sa Calobra, nella Serra de Tramuntana a Maiorca
 
 ## Anche in bici
 

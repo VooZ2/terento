@@ -42,6 +42,8 @@ assert.doesNotMatch(styles, /<article class="step" role="listitem">/);
 // Shared numbered steps (site refresh): a native list whose numbers come from the list counter.
 assert.match(styles, /\.steps\s*\{[^}]*margin:\s*0;[^}]*padding:\s*0;[^}]*list-style:\s*none;[^}]*counter-reset:\s*steps;/s);
 assert.match(styles, /\.home-switch-button\s*\{[^}]*min-height:\s*44px/s);
+// The selected map style keeps its colours under the pointer (was white text on white).
+assert.match(styles, /\.home-switch-button\[aria-pressed="true"\]:hover\s*\{\s*background:\s*var\(--interactive\);\s*\}/);
 assert.match(styles, /\.steps > li::before\s*\{[^}]*color:\s*var\(--accent-text\)[^}]*content:\s*counter\(steps\)/s);
 assert.match(styles, /\.text-link\s*\{[^}]*color:\s*var\(--link-text\)/s);
 assert.match(styles, /\.text-link:hover\s*\{[^}]*color:\s*var\(--link-text-hover\)/s);

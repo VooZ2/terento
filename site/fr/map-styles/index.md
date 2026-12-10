@@ -5,7 +5,7 @@ canonical: https://terento.app/fr/map-styles/
 
 # Cartes gratuites pour votre Garmin
 
-OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL et OpenFietsMap sont des cartes topographiques gratuites issues d’OpenStreetMap, pour les montres Garmin et les compteurs vélo Edge. Voyez comment chacune représente le même lieu, puis installez celle qui convient à vos sorties.
+OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap et Lucky Maps sont des cartes topographiques gratuites issues d’OpenStreetMap, pour les montres Garmin et les compteurs vélo Edge. Voyez comment chacune représente le même lieu, puis installez celle qui convient à vos sorties.
 
 Style de la carte de gauche Style de la carte de droite
 
@@ -41,6 +41,10 @@ Les aperçus sont proches, mais pas exacts : votre montre dessine elle-même la 
 | Europe
 | Incluses
 | Vélo avec points-nœuds
+| [Lucky Maps](https://terento.app/fr/map-styles/#luckymaps)
+| Monde entier
+| En option
+| Marche, vélo et voiture
 
 La carte OpenTopoMap des Hautes Tatras
 
@@ -152,6 +156,25 @@ Benelux et Allemagne plusieurs fois par an, le reste de l’Europe une fois par 
 Licence
 Données © contributeurs OpenStreetMap (ODbL). Cartographie © Openfietsmap.nl (CC BY-NC-SA 3.0).
 
+La carte Lucky Maps des Hautes Tatras
+
+## Lucky Maps
+
+Une carte claire et contrastée pour la marche, le vélo et la voiture.
+
+Dans l’app Mac à partir de la version 1.3.1.
+
+Une carte polyvalente aux couleurs claires et contrastées. Elle montre les sentiers de randonnée et les itinéraires cyclables balisés dans leurs couleurs de balisage, les sommets, les foyers et d’autres lieux à rechercher, et pour la voiture, les sorties d’autoroute, les gués et les bornes de recharge. Une carte topographique d’ensemble est incluse.
+
+Couverture
+Des pays et régions d’Europe, d’Asie, d’Afrique, des Amériques et d’Océanie, avec une carte par État américain ou une grande région des USA.
+Courbes de niveau
+Une option à choisir lors de l’installation, proposée pour presque toutes les régions. Elle prend de la place en plus.
+Mises à jour
+De nouvelles éditions au moins deux fois par an.
+Licence
+Données © contributeurs OpenStreetMap (ODbL). Carte © luckymaps.ch, Lukas M. (CC BY-SA 4.0), d’après le [projet Freizeitkarte](https://www.freizeitkarte-osm.de/). [Licence complète](https://luckymaps.ch/en/#copyright).
+
 ## Installer une carte
 
 Terento est gratuit. Utilisez l’app sur un Mac avec puce Apple, ou l’installateur web dans Chrome, Microsoft Edge, Opera ou Brave.
@@ -176,7 +199,7 @@ Non. La nouvelle carte s’ajoute à celles déjà présentes sur l’appareil. 
 
 Les cartes affichent-elles les courbes de niveau ?
 
-Freizeitkarte et OpenFietsMap les incluent. OpenTopoMap les propose en option, et OSMapaPL dans un paquet séparé. Le style OpenTopoMap de BBBike n’en a pas.
+Freizeitkarte et OpenFietsMap les incluent. OpenTopoMap et Lucky Maps les proposent en option, et OSMapaPL dans un paquet séparé. Le style OpenTopoMap de BBBike n’en a pas.
 
 Comment en installer une ?
 

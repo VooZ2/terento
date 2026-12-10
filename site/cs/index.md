@@ -33,7 +33,7 @@ Vaše mapy jsou nainstalované a připravené k použití ve vašem Garminu.
 
 Terento zobrazuje poskytovatele a oblasti map třetích stran v macOS
 
-Cyklopočítač Garmin Edge s mapou Freizeitkarte stoupání Sa Calobra v pohoří Serra de Tramuntana na Mallorce
+Cyklopočítač Garmin Edge s mapou Lucky Maps stoupání Sa Calobra v pohoří Serra de Tramuntana na Mallorce
 
 ## I na kole
 
