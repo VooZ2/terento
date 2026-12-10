@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "status": "published",
   "published": {
-    "commit": "5476de93df7553260ecd96c1f821cc0091a702f1",
+    "commit": "8311815515fb19bd171c8ea7e2b37b36b18fb4da",
     "pages": [
       {
         "path": "/",
@@ -10,8 +10,8 @@
         "file": "site/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "0c983e0f5dba455dc5c1809aa1ad613bd57bca37ef48521d32f3fd63ecb7adbc",
-        "lastmod": "2026-12-09"
+        "fingerprint": "0ff1999c54ad5aa73253b1d297ab2bfb8a456d55ca637e2d6225a459453003f1",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/about/",
@@ -37,8 +37,8 @@
         "file": "site/cs/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "8dba388cc35065934fcd1e6ef5c8b78260e4042fae49b6ef794016008be52269",
-        "lastmod": "2026-12-09"
+        "fingerprint": "26307ca388cdb28e21cb0e698bfeea4afa58afe6a0297cf888183b584dd6957f",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/cs/about/",
@@ -117,8 +117,8 @@
         "file": "site/cs/map-styles/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "d00bb9344fe2409bf1fa71648dc56dc827a2544f2153fb5950d64e9e1554121c",
-        "lastmod": "2026-11-22"
+        "fingerprint": "d201306011d869983581bd92d431846d25f91f4a51f006d4400d4847cc36435b",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/de/",
@@ -126,8 +126,8 @@
         "file": "site/de/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "77be2f45bc2d1eaadf28ad17a5b715ad7a069d31522c9cb2233cd725f8f30022",
-        "lastmod": "2026-12-09"
+        "fingerprint": "959fec5b4ede151953b3e07a1faf600d0d11a75b55ca6e82e61533fdc0ac219d",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/de/about/",
@@ -206,8 +206,8 @@
         "file": "site/de/map-styles/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "ba1c093d914cf2f73bde237d1c596c6f951567288f8c106a222c1e53c631b4af",
-        "lastmod": "2026-11-22"
+        "fingerprint": "f2038204e5183c1cd0f4ea2fb6271cdcff7c576b839b9e0ccb272a67501b515d",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/download/",
@@ -224,8 +224,8 @@
         "file": "site/fr/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "d05cd23b2bac3241cb6613b9b94a65250c46ce284f2f0f3ba8e6b7d67b0f24d1",
-        "lastmod": "2026-12-09"
+        "fingerprint": "334a767be024d29bf3eaaa242c6b2a34ab67646a9f2008a7f7d2e56afaa986ed",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/fr/about/",
@@ -304,8 +304,8 @@
         "file": "site/fr/map-styles/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "13c76afea5f89a793aeaff5abd2b675f80326522a4e5af67f8ce91035abf8739",
-        "lastmod": "2026-11-22"
+        "fingerprint": "d90b4176971a7429f7f8e9f72669bf55e513fe5316c0aabfdf36d1d4fca780d9",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/guides/install-garmin-maps-edge-mac/",
@@ -357,8 +357,8 @@
         "file": "site/it/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "f87ec7f9578e1d902fe156373063912277a39e4456dfd592f088282c8c5daa07",
-        "lastmod": "2026-12-09"
+        "fingerprint": "c85d8f7176ad7dae8b504e2ea71919528adf25b3d1ddfc7cb51d8d50c0462427",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/it/about/",
@@ -437,8 +437,8 @@
         "file": "site/it/map-styles/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "74f8a7d53fa70a928542218971b51568c7f9e7d325e8de17d61dde710d5cb0a5",
-        "lastmod": "2026-11-22"
+        "fingerprint": "1114b14ccec85a8d8880067ea71791c459fba48c596840e8f62350a1caac2d9d",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/legal/",
@@ -446,8 +446,8 @@
         "file": "site/legal/index.html",
         "locale": "en",
         "indexable": false,
-        "fingerprint": "4cb120e034ce8c49ab3dfa6c3b39f1c2aaf81dc684c1f569656dc78201cce1c1",
-        "lastmod": "2026-11-26"
+        "fingerprint": "3746ec04efdbcacc6a92465e358a4ffda70997495ddd7da98d79f07073ba8e11",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/map-styles/",
@@ -455,8 +455,8 @@
         "file": "site/map-styles/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "82a41c0e309cf2e49a82f7abc786ec6c6925d35905ddc85e61d9fd93379efaa7",
-        "lastmod": "2026-11-22"
+        "fingerprint": "3c7ba0625594ba3f619d32b740e98badc127fddf5c1d05d63d8a69a77ee06e0c",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/pl/",
@@ -464,8 +464,8 @@
         "file": "site/pl/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "81c1d264286e23c5e8e69e3229cb5af43d278387bb83f20726f144a9ebd4f5c5",
-        "lastmod": "2026-12-09"
+        "fingerprint": "e286a4ee089ed12c7a9a1f3062ce40daa5f78d4faf7fed03de19d8c0966a0b2d",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/pl/about/",
@@ -544,8 +544,8 @@
         "file": "site/pl/map-styles/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "bc4de1257b8c0ddf05f601c655c02d94dbed269963652c388bee75d6c141de3c",
-        "lastmod": "2026-11-22"
+        "fingerprint": "f35aff107643b3fb9ac8556eb43cded2904b008f0cb08d94ebb79a1a51e1ae85",
+        "lastmod": "2026-12-10"
       },
       {
         "path": "/privacy/",
@@ -553,8 +553,8 @@
         "file": "site/privacy/index.html",
         "locale": "en",
         "indexable": false,
-        "fingerprint": "52cfc8f668ffe9232d3ba38d6f0c4d7f334c69a0dfac2e52726605f585da6071",
-        "lastmod": "2026-11-26"
+        "fingerprint": "5105e541c3a0acc610f951475dd833a599cd117ca78f985513d9f91a1948e967",
+        "lastmod": "2026-12-10"
       }
     ]
   },
@@ -10045,21 +10045,105 @@
         "fingerprint": "f095e60f85e6bde4deb1f7b7fb5927ce4d7b3cea9a39bdc84fe5fb9591aee8e3",
         "status": 200,
         "acceptedAt": "2026-12-09T03:41:58Z"
+      },
+      {
+        "url": "https://terento.app/",
+        "fingerprint": "0ff1999c54ad5aa73253b1d297ab2bfb8a456d55ca637e2d6225a459453003f1",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/cs/",
+        "fingerprint": "26307ca388cdb28e21cb0e698bfeea4afa58afe6a0297cf888183b584dd6957f",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/cs/map-styles/",
+        "fingerprint": "d201306011d869983581bd92d431846d25f91f4a51f006d4400d4847cc36435b",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/de/",
+        "fingerprint": "959fec5b4ede151953b3e07a1faf600d0d11a75b55ca6e82e61533fdc0ac219d",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/de/map-styles/",
+        "fingerprint": "f2038204e5183c1cd0f4ea2fb6271cdcff7c576b839b9e0ccb272a67501b515d",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/fr/",
+        "fingerprint": "334a767be024d29bf3eaaa242c6b2a34ab67646a9f2008a7f7d2e56afaa986ed",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/fr/map-styles/",
+        "fingerprint": "d90b4176971a7429f7f8e9f72669bf55e513fe5316c0aabfdf36d1d4fca780d9",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/it/",
+        "fingerprint": "c85d8f7176ad7dae8b504e2ea71919528adf25b3d1ddfc7cb51d8d50c0462427",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/it/map-styles/",
+        "fingerprint": "1114b14ccec85a8d8880067ea71791c459fba48c596840e8f62350a1caac2d9d",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/legal/",
+        "fingerprint": "3746ec04efdbcacc6a92465e358a4ffda70997495ddd7da98d79f07073ba8e11",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/map-styles/",
+        "fingerprint": "3c7ba0625594ba3f619d32b740e98badc127fddf5c1d05d63d8a69a77ee06e0c",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/pl/",
+        "fingerprint": "e286a4ee089ed12c7a9a1f3062ce40daa5f78d4faf7fed03de19d8c0966a0b2d",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/pl/map-styles/",
+        "fingerprint": "f35aff107643b3fb9ac8556eb43cded2904b008f0cb08d94ebb79a1a51e1ae85",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
+      },
+      {
+        "url": "https://terento.app/privacy/",
+        "fingerprint": "5105e541c3a0acc610f951475dd833a599cd117ca78f985513d9f91a1948e967",
+        "status": 200,
+        "acceptedAt": "2026-12-10T06:43:12Z"
       }
     ],
     "pending": [],
-    "lastSubmissionAt": "2026-12-09T03:41:56Z",
-    "lastSuccessfulSubmissionAt": "2026-12-09T03:41:56Z",
+    "lastSubmissionAt": "2026-12-10T06:43:11Z",
+    "lastSuccessfulSubmissionAt": "2026-12-10T06:43:11Z",
     "lastResult": "submitted",
     "lastErrorCode": null
   },
   "lastRun": {
-    "at": "2026-12-09T03:41:58Z",
+    "at": "2026-12-10T06:43:12Z",
     "status": "accepted",
     "bootstrap": false,
-    "planned": 12,
-    "accepted": 12,
+    "planned": 14,
+    "accepted": 14,
     "pending": 0,
-    "previousAccepted": 1569
+    "previousAccepted": 1581
   }
 }
