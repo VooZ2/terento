@@ -7,17 +7,17 @@ canonical: https://terento.app/fr/compatibility/
 
 Terento fonctionne avec les montres Garmin et les compteurs vélo Edge qui peuvent afficher des cartes. Voici les modèles exacts sur lesquels quelqu’un a déjà installé une carte avec Terento. La liste s’allonge à chaque installation partagée.
 
-587 installations réussies sur 51 modèles. Dernière installation le 9 décembre 2026.
+594 installations réussies sur 51 modèles. Dernière installation le 11 décembre 2026.
 
 51 modèles
 
 ### fēnix 8 47 mm, AMOLED
 
-78 installations réussies
+81 installations réussies
 
-App 75 Web 3
+App 78 Web 3
 
-Dernière installation 6 déc. 2026
+Dernière installation 11 déc. 2026
 
 ### Forerunner 970 AMOLED
 
@@ -171,6 +171,14 @@ App 8
 
 Dernière installation 9 déc. 2026
 
+### Enduro 4 MIP, Solar
+
+8 installations réussies
+
+App 8
+
+Dernière installation 11 déc. 2026
+
 ### epix (Gen 2) 47 mm
 
 8 installations réussies
@@ -218,14 +226,6 @@ Dernière installation 26 oct. 2026
 App 6
 
 Dernière installation 11 nov. 2026
-
-### Enduro 4 MIP, Solar
-
-4 installations réussies
-
-App 4
-
-Dernière installation 17 nov. 2026
 
 ### fēnix 7S Pro Solar
 

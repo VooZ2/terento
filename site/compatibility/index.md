@@ -7,17 +7,17 @@ canonical: https://terento.app/compatibility/
 
 Terento works with Garmin watches and Edge bike computers that can show maps. Below are the exact models where people have already installed a map with Terento. The list grows as more installs are shared.
 
-587 successful installs on 51 models. Latest install December 9, 2026.
+594 successful installs on 51 models. Latest install December 11, 2026.
 
 51 models
 
 ### fēnix 8 47 mm, AMOLED
 
-78 successful installs
+81 successful installs
 
-App 75 Web 3
+App 78 Web 3
 
-Last install Dec 6, 2026
+Last install Dec 11, 2026
 
 ### Forerunner 970 AMOLED
 
@@ -171,6 +171,14 @@ App 8
 
 Last install Dec 9, 2026
 
+### Enduro 4 MIP, Solar
+
+8 successful installs
+
+App 8
+
+Last install Dec 11, 2026
+
 ### epix (Gen 2) 47 mm
 
 8 successful installs
@@ -218,14 +226,6 @@ Last install Oct 26, 2026
 App 6
 
 Last install Nov 11, 2026
-
-### Enduro 4 MIP, Solar
-
-4 successful installs
-
-App 4
-
-Last install Nov 17, 2026
 
 ### fēnix 7S Pro Solar
 

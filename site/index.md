@@ -14,8 +14,8 @@ Terento puts free maps from OpenStreetMap projects on Garmin watches and Edge bi
 Garmin watch showing the OpenTopoMap map of Lake Königssee in the Bavarian Alps
 
 - **51** models with successful installs
-- **587** successful installs
-- **December 9, 2026Dec 9, 2026** Latest successful install
+- **594** successful installs
+- **December 11, 2026Dec 11, 2026** Latest successful install
 
 ## How it works
 
