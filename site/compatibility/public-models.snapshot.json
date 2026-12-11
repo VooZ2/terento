@@ -12,10 +12,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://api.terento.app/assets/devices/garmin/fenix-8-47-amoled.webp",
-      "successfulInstallations": 78,
-      "appSuccessfulInstallations": 75,
+      "successfulInstallations": 81,
+      "appSuccessfulInstallations": 78,
       "webSuccessfulInstallations": 3,
-      "lastSuccessfulInstallation": "2026-12-06T20:26:42+00:00"
+      "lastSuccessfulInstallation": "2026-12-11T01:54:57+00:00"
     },
     {
       "model": "Forerunner 970",
@@ -322,6 +322,22 @@
       "lastSuccessfulInstallation": "2026-12-09T18:07:43+00:00"
     },
     {
+      "model": "Enduro 4",
+      "variant": null,
+      "caseSizeMm": null,
+      "displayType": null,
+      "screenTechnology": "MIP",
+      "solar": true,
+      "inReach": null,
+      "family": "enduro",
+      "familyName": "Enduro",
+      "imageUrl": "https://res.garmin.com/en/products/010-04799-00/g/cf-lg.jpg",
+      "successfulInstallations": 8,
+      "appSuccessfulInstallations": 8,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-12-11T00:51:59+00:00"
+    },
+    {
       "model": "epix (Gen 2) · 47 mm",
       "variant": "47 mm",
       "caseSizeMm": 47,
@@ -416,22 +432,6 @@
       "appSuccessfulInstallations": 6,
       "webSuccessfulInstallations": 0,
       "lastSuccessfulInstallation": "2026-11-11T10:05:46+00:00"
-    },
-    {
-      "model": "Enduro 4",
-      "variant": null,
-      "caseSizeMm": null,
-      "displayType": null,
-      "screenTechnology": "MIP",
-      "solar": true,
-      "inReach": null,
-      "family": "enduro",
-      "familyName": "Enduro",
-      "imageUrl": "https://res.garmin.com/en/products/010-04799-00/g/cf-lg.jpg",
-      "successfulInstallations": 4,
-      "appSuccessfulInstallations": 4,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-17T22:11:33+00:00"
     },
     {
       "model": "fēnix 7S Pro · Historical",
@@ -818,5 +818,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-10T13:59:57.655035+00:00"
+  "generatedAt": "2026-12-11T09:04:04.814273+00:00"
 }
