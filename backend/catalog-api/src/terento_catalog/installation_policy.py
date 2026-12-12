@@ -11,16 +11,24 @@ from typing import Any
 INSTALLATION_POLICY_SCHEMA_VERSION = 3
 INSTALLATION_POLICY_VERSION = 3
 
-# Reviewed, exact whole-name generation-label aliases: a watch that reports
-# the left-hand base model is the catalog base model on the right. Each entry
-# needs repository evidence that the watch reports the alias and that Garmin
-# sold exactly one generation under that name, so the alias cannot name a
-# different product. This is not family, prefix or substring matching; keep
-# the table small and owned by contracts/INSTALLATION_AUTHORIZATION.md.
+# Reviewed, exact whole-name aliases: a watch that reports the left-hand base
+# model is the catalog base model on the right. The reported name lacks the
+# catalog's generation label or adds a regional label. Each entry needs
+# repository evidence that the watch reports the alias and that the name means
+# exactly one catalog base model, so the alias cannot name a different
+# product. This is not family, prefix or substring matching, and no regional
+# word is stripped in general; keep the table small and owned by
+# contracts/INSTALLATION_AUTHORIZATION.md.
 GENERATION_LABEL_BASE_MODEL_ALIASES: dict[str, str] = {
     # epix Pro watches report "EPIX PRO" / "epix Pro 51mm" without "(Gen 2)";
     # Garmin sold one epix Pro generation, catalogued as "epix Pro (Gen 2)".
     "epix pro": "epix pro gen 2",
+    # Asia-Pacific editions seen in app first-run sessions. Garmin's device
+    # list names one product per regional part number: 006-B3089-00 is
+    # "fēnix 5 Plus" (fenix5plus-apac) and 006-B3516-00 is "fēnix 6X Pro"
+    # (fenix6xp-asia).
+    "fenix 5 plus apac": "fenix 5 plus",
+    "fenix 6x pro asia": "fenix 6x pro",
 }
 
 # Reviewed, exact whole names that more than one catalog generation reports:
