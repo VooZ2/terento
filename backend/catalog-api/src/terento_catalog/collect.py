@@ -23,6 +23,7 @@ from .bbbike import BBBikeProviderAdapter
 from .osmapa import OSMapaProviderAdapter
 from .luckymaps import LuckyMapsProviderAdapter
 from .openfietsmap import OpenFietsMapProviderAdapter
+from .tmz import TMZProviderAdapter
 
 LOGGER = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ def official_provider_adapters() -> tuple[ProviderAdapter, ...]:
     """Return every reviewed provider that the current release supports."""
 
     return (FreizeitkarteProviderAdapter(), OpenTopoMapProviderAdapter(), MapRandoProviderAdapter(), BBBikeProviderAdapter(), OSMapaProviderAdapter(),
-            LuckyMapsProviderAdapter(), OpenFietsMapProviderAdapter())
+            LuckyMapsProviderAdapter(), OpenFietsMapProviderAdapter(), TMZProviderAdapter())
 
 
 def snapshot_release_evidence(snapshot: ProviderSnapshot) -> tuple[str, str]:

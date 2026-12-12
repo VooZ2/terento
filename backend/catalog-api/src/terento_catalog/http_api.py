@@ -190,7 +190,7 @@ RATE_LIMIT_SWEEP_INTERVAL = 1000
 
 # Providers a Debug build may name in `?preview=` (v6, v7) to see while they have
 # never been ACTIVE. A projection that does not publish a provider ignores it.
-CATALOG_PREVIEW_PROVIDERS = frozenset({"luckymaps", "openfietsmap"})
+CATALOG_PREVIEW_PROVIDERS = frozenset({"luckymaps", "openfietsmap", "tmz"})
 
 
 def _always_listed_preview_styles() -> frozenset[str]:
@@ -434,7 +434,7 @@ class CatalogService:
 
     def catalog_response(self, *, include_maprando: bool = False, include_bbbike: bool = False,
                          include_osmapa: bool = False, include_luckymaps: bool = False,
-                         include_openfietsmap: bool = False,
+                         include_openfietsmap: bool = False, include_tmz: bool = False,
                          include_bbbike_opentopo: bool = False,
                          preview: frozenset[str] = frozenset()) -> tuple[bytes, str, datetime]:
         rows, updated_at = self.database.catalog_snapshot()
@@ -451,6 +451,8 @@ class CatalogService:
             allowed.add("luckymaps")
         if include_openfietsmap:
             allowed.add("openfietsmap")
+        if include_tmz:
+            allowed.add("tmz")
         rows = [row for row in rows if row["provider_id"] in allowed]
         # A provider that has never been ACTIVE shows nothing to users: no
         # filter entry and no unavailable rows. A Debug build asks for it by
@@ -500,6 +502,13 @@ class CatalogService:
         # v7 = v6 + Lucky Maps, for 1.3.1 and later.
         return self.catalog_response(include_maprando=True, include_bbbike=True, include_osmapa=True,
                                      include_luckymaps=True, include_openfietsmap=True,
+                                     include_bbbike_opentopo=True, preview=preview)
+
+    def catalog_v8_response(self, preview: frozenset[str] = frozenset()) -> tuple[bytes, str, datetime]:
+        # v8 = v7 + T-MZ, for 1.4.0 and later: the author's conditions (app
+        # User-Agent, credit and link) are met only from that app version.
+        return self.catalog_response(include_maprando=True, include_bbbike=True, include_osmapa=True,
+                                     include_luckymaps=True, include_openfietsmap=True, include_tmz=True,
                                      include_bbbike_opentopo=True, preview=preview)
 
     def device_catalog_response(self) -> tuple[bytes, str, datetime]:
@@ -666,6 +675,9 @@ class CatalogService:
         elif provider_id == "openfietsmap":
             from .openfietsmap import OpenFietsMapProviderAdapter
             adapter = OpenFietsMapProviderAdapter()
+        elif provider_id == "tmz":
+            from .tmz import TMZProviderAdapter
+            adapter = TMZProviderAdapter()
         elif provider_id == "maprando":
             from .maprando import MapRandoProviderAdapter
             adapter = MapRandoProviderAdapter()
@@ -1983,10 +1995,13 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                 self._handle_health(send_body=send_body)
                 return
             if request_path in {"/maps/catalog.json", "/maps/catalog-v3.json", "/maps/catalog-v4.json",
-                                "/maps/catalog-v5.json", "/maps/catalog-v6.json", "/maps/catalog-v7.json"}:
+                                "/maps/catalog-v5.json", "/maps/catalog-v6.json", "/maps/catalog-v7.json",
+                                "/maps/catalog-v8.json"}:
                 preview = (_catalog_preview(urlsplit(self.path).query)
-                           if request_path in {"/maps/catalog-v6.json", "/maps/catalog-v7.json"} else frozenset())
+                           if request_path in {"/maps/catalog-v6.json", "/maps/catalog-v7.json", "/maps/catalog-v8.json"}
+                           else frozenset())
                 self._handle_catalog(
+                    (lambda: service.catalog_v8_response(preview)) if request_path == "/maps/catalog-v8.json" else
                     (lambda: service.catalog_v7_response(preview)) if request_path == "/maps/catalog-v7.json" else
                     (lambda: service.catalog_v6_response(preview)) if request_path == "/maps/catalog-v6.json" else
                     service.catalog_v5_response if request_path == "/maps/catalog-v5.json" else

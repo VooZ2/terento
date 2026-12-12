@@ -286,17 +286,19 @@
             "ofm-full",
             "ofm-light",
             "ofm-hiking",
+            "tmz",
+            "tmz-contours",
             null
           ],
-          "description": "Independent BBBike, OSMapaPL or OpenFietsMap map type; not a separate provider or contour component. OSMapaPL types and BBBike opentopo-latin1 are published only by catalog-v5 and later; OpenFietsMap ofm-* editions only by catalog-v6."
+          "description": "Independent BBBike, OSMapaPL, OpenFietsMap or T-MZ map type; not a separate provider or contour component. OSMapaPL types and BBBike opentopo-latin1 are published only by catalog-v5 and later; OpenFietsMap ofm-* editions only by catalog-v6; T-MZ tmz and tmz-contours only by catalog-v8."
         },
         "conflictGroup": {
           "type": [
             "string",
             "null"
           ],
-          "pattern": "^osmapa-(podstawowa|ogonki|light|warstwice)$",
-          "description": "OSMapaPL only (catalog-v5): packages in one group share a Garmin family ID and tiles, so at most one may be on a device. The client blocks the conflict and never deletes or replaces a file automatically."
+          "pattern": "^(osmapa-(podstawowa|ogonki|light|warstwice)|tmz-japan)$",
+          "description": "OSMapaPL (catalog-v5) and T-MZ (catalog-v8, tmz-japan): packages in one group share a Garmin family ID and tiles, so at most one may be on a device. The client blocks the conflict and never deletes or replaces a file automatically."
         },
         "geographicRegionId": {
           "type": [

@@ -2055,6 +2055,43 @@ run. A file that fails validation is not offered; if it was known before, it
 stays `UNAVAILABLE` as a single proof-free main artifact. Compatibility events
 accept `openfietsmap`.
 
+### T-MZ v8 projection
+
+`/maps/catalog-v8.json` is the v7 provider set plus `tmz` (T-MZ,
+https://tmz.skr.jp/data/gmap.html: OpenStreetMap maps of Japan with romaji
+labels), for 1.4.0 and later. `catalog.json` and v3 to v7 never contain
+`tmz`, even when it is `ACTIVE`: the author's conditions (written permission
+2026-12-07: a clear User-Agent, the credit "T-MZ" with a link to the page, at
+most one check a day) are met only by the app that reads v8. Migration 103
+registers the provider `PAUSED` with a 24-hour health interval; until its first
+`ACTIVE` it is in no projection, and a Debug build sees it with
+`/maps/catalog-v8.json?preview=tmz` (v8 accepts `?preview=` like v6 and v7).
+
+Two packages, both a full main map of Japan (`country` `JP`,
+`geographicRegionId` `JAPAN`): `tmz-japan` ("Japan", map type `tmz`,
+`gmapsupp_YYMMDD.zip`) and `tmz-japan-contours` ("Japan with contours", map
+type `tmz-contours`, `gmapsupp_YYMMDDcntr.zip`). Both carry `conflictGroup`
+`tmz-japan`: they share one Garmin family ID, so a watch holds at most one.
+The release is the OSM data day in the file name; each map takes its newest
+file on the page, a map missing from the page is not offered.
+
+The page (Shift_JIS, links inside HTML comments ignored) is the index; no
+redirect is followed. Each file gets two ranged GETs of at most 64 KiB (ZIP
+tail and head), must have a strong ETag and Last-Modified, and its central
+directory may hold only `gmapsupp.img` (first, deflated, unencrypted, below
+4 GiB), `gmapsupp_search.img` and `osmmap_license.txt`; only `gmapsupp.img` is
+installed. The IMG title (`OSM Japan` or `"Japan OSM"`), a build day within 14
+days after the file day and one family ID are checked; the proof binds them
+with size, CRC-32, ETag and Last-Modified. The author publishes no checksum.
+HTTP 403, 429 or 5xx stops the collection and keeps the previous snapshot.
+
+Reads per day: the nightly collection reads the page once (no retry); the
+daily health check sends one HEAD to the page instead of reading it, plus its
+ranged reads of the two files; the Admin interval for `tmz` is fixed at 24
+hours. Map previews (style `tmz`, the map without contours) are off until
+switched on; one preview download per T-MZ release. Compatibility events
+accept `tmz`. The web installer does not list T-MZ.
+
 ### Acquisition lifecycle extension
 
 Schema1 additionally accepts paired optional `acquisitionId` (random UUID) and

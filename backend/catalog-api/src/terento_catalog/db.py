@@ -4613,7 +4613,7 @@ class Database:
                         (definition.id, artifact.source_url),
                     )
 
-            if definition.id in {"opentopomap", "maprando", "bbbike", "osmapa", "luckymaps", "openfietsmap"}:
+            if definition.id in {"opentopomap", "maprando", "bbbike", "osmapa", "luckymaps", "openfietsmap", "tmz"}:
                 # A complete provider snapshot retires only that provider's stale
                 # package/artifact metadata. It never touches map binaries or
                 # another provider's records.
@@ -4822,6 +4822,11 @@ class Database:
 
     def set_provider_health_interval(self, provider_id, hours, admin_user_id, request_id):
         if type(hours) is not int or hours not in (1, 6, 24):
+            raise ValueError('invalid_health_interval')
+        from .provider_catalog import KNOWN_PROVIDER_DEFINITIONS
+        definition = KNOWN_PROVIDER_DEFINITIONS.get(provider_id)
+        if definition is not None and definition.one_page_read_a_day and hours != 24:
+            # The source author allows one check a day.
             raise ValueError('invalid_health_interval')
         with self.connection() as connection:
             row = connection.execute("UPDATE map_provider SET health_check_interval_hours=%s, updated_at=now() WHERE id=%s RETURNING id",

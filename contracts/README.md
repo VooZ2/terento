@@ -12,6 +12,7 @@ Python, Swift and JavaScript do not load JSON Schema validators.
 | `map-catalog.schema.json` | `GET /maps/catalog-v5.json` | same body versions; adds OSMapaPL (`osmapa`), its four map types and `conflictGroup`; for 1.1.0 and later |
 | `map-catalog.schema.json` | `GET /maps/catalog-v6.json` | same body versions; adds OpenFietsMap (`openfietsmap`, 15 ZIP packages, three `ofm-*` map types); for 1.3.0; never Lucky Maps |
 | `map-catalog.schema.json` | `GET /maps/catalog-v7.json` | same body versions; v6 plus Lucky Maps (`luckymaps`, raw IMG main map plus optional contours IMG); for 1.3.1 and later, which follow the author's one same-file download redirect |
+| `map-catalog.schema.json` | `GET /maps/catalog-v8.json` | same body versions; v7 plus T-MZ (`tmz`, two ZIP maps of Japan, map types `tmz` and `tmz-contours`, `conflictGroup` `tmz-japan`); for 1.4.0 and later |
 | `device-catalog.schema.json` | `GET /devices/catalog.json` | independent `catalogVersion: 2` |
 | `installation-policy.schema.json` | `GET /devices/installation-policy.json` | public-read `schemaVersion: 3`, capability-derived native write policy |
 | `compatibility-event.schema.json` | `POST /compatibility/events` request body | accepted versions 1–4; current emitter uses 4 |
