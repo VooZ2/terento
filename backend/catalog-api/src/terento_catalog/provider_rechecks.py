@@ -82,6 +82,13 @@ def inspect_artifact(row):
         m = inspect_osmapa(url,*row['provider_region_id'].split('-',1))
         return dict(size_bytes=m.download_size_bytes, install_size_bytes=m.install_size_bytes,
                     install_payload_path=m.payload_path,source_proof=m.source_proof,source_updated_at=m.generated_at)
+    if provider == 'tmz':
+        # Two ranged reads of the file; the index page is never read here.
+        from .tmz import TMZFetcher, inspect_tmz
+        fetcher = TMZFetcher(); fetcher.opener = opener
+        m = inspect_tmz(url, row['map_type'], fetcher=fetcher)
+        return dict(size_bytes=m.download_size_bytes, install_size_bytes=m.install_size_bytes,
+                    install_payload_path=m.payload_path,source_proof=m.source_proof,source_updated_at=m.generated_at)
     if provider == 'openfietsmap':
         from .openfietsmap import OpenFietsMapFetcher, inspect_openfietsmap, source_for_url
         source = source_for_url(url)

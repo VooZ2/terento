@@ -513,8 +513,11 @@ wrapped); a stale or unavailable headline block keeps its title for its marks
    While the compared span starts before 2026-11-13 07:45 UTC (old Maps hash
    page views inflate Views until then), the Views change is grey, without a
    note (owner request 2026-11-14).
-2. `Downloads`: Downloads (`download-click` events), Visitors who downloaded
-   and Conversion (those visitors of all visitors), each with its change.
+2. `Downloads`: Downloads (`download-click` events), Visitors who downloaded,
+   Conversion (those visitors of all visitors), Mac visitors (Umami system
+   `Mac OS`) and Mac conversion (Mac visitors with a `download-click` of all Mac
+   visitors; owner request 2026-12-12: the app runs only on a Mac), each with
+   its change. Mac conversion shows no value while either Mac read fails.
 3. `Referrers` (top 10) and `Entry pages` (top 5), two columns, one from 900
    px down, visitors each, then `Countries` across the page (top 10 beside a
    world map, the map above the list from 900 px down).
@@ -675,9 +678,10 @@ fills the card width from 1240 px instead of sitting narrow in the middle
 (owner decision 2026-10-11): one stacked bar per hour
 (Today, Last 24 hours), day (Last 7 days), week (Last 30 days) or month (All
 time), `Connected` in the success colour and `Never connected` in the failed
-colour. Then seven cards in one grid, two side by side above 900 px, in journey
+colour. Then eight cards in one grid, two side by side above 900 px, in journey
 order: `Why not connected`, `Connection problems`, `Permission check`,
-`Waiting models`, `Map list`, `Install blocked`, `Reconnect wait`; card titles are the only
+`Waiting models`, `Map list`, `Install blocked`, `Reconnect wait`, then
+`App versions`; card titles are the only
 headings (owner decision 2026-10-10). Every outcome card is a table with
 Result, Sessions and Share, largest first; zero rows are omitted and an empty
 card says so. The page has no explanatory text: no lead, card notes or
@@ -705,7 +709,16 @@ Install blocked `Not allowed for this watch`, `Watch storage full`, `Mac
 storage problem`, `Map not verified`, `Watch not identified`, `Other`;
 Reconnect wait (`RECONNECT_WAIT`, apps newer than 1.2.2) `Asked to reconnect`,
 `Continued after reconnect`, `Cancelled`, `Didn't come back in time`,
-`Different device connected`, as shares of the period's sessions. The
+`Different device connected`, as shares of the period's sessions.
+`App versions` splits the same period sessions by app version, the `versions`
+of the read model: one column per version, newest first, and the rows `Opened app`, `Watch connected` (with the share of that
+version's opened sessions), `Install allowed` (of its connected sessions),
+`Never connected` (of its opened sessions) and then every `Why not connected`
+reason that any version has, most sessions first, each with the share of that
+version's never-connected sessions. A cell shows the sessions and the share; a
+version without a reason shows `0`. An App Store build counts with its version.
+Many versions scroll sideways inside the card. The card is left out when the
+read model does not report `versions`. The
 Dashboard and First run page freshness revisions for First run cover exactly
 these displayed values, without zero trend buckets that only move with the
 rolling window. It never mixes into install counts. A failed sub-query renders that card as `Unavailable` with a Retry link
@@ -882,7 +895,13 @@ filtered-empty state keeps the active filters and a clear action. Pagination
 appears only when multiple pages exist.
 
 Known exact identities group consistently across list, record, detail, and
-statistics views. Unknown identities remain discoverable. Identity text is
+statistics views. Unknown identities remain discoverable. An identity with only
+stops before write and no open problem has no row of its own; when such an
+identity has no catalog model, the one `Model not identified` row lists it
+(reported text linked to its unresolved history, with its `N not started`
+count), Evidence `—`, all counts 0, in the row's App or App Store part, never
+in Web (owner decision 2026-12-12). The row adds nothing to the tiles or to
+any model's numbers and is sorted and filtered like the other rows. Identity text is
 leading aligned; numbers and dates are trailing aligned where practical.
 
 ### Identity review

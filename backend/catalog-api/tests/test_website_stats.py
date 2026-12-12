@@ -115,6 +115,9 @@ class SnapshotTests(unittest.TestCase):
         self.assertCountEqual(fake.calls, [
             (f"{base}/stats", {"startAt": start, "endAt": end}),
             (f"{base}/events/stats", {"startAt": start, "endAt": end, "event": "download-click"}),
+            # Mac visitors and the download-click visitors among them.
+            (f"{base}/stats", {"startAt": start, "endAt": end, "os": "Mac OS"}),
+            (f"{base}/events/stats", {"startAt": start, "endAt": end, "event": "download-click", "os": "Mac OS"}),
             (f"{base}/metrics", {"startAt": start, "endAt": end, "type": "referrer", "limit": 500}),
             (f"{base}/metrics", {"startAt": start, "endAt": end, "type": "entry", "limit": 5}),
             (f"{base}/metrics", {"startAt": start, "endAt": end, "type": "country", "limit": 500}),
@@ -139,6 +142,8 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(blocks["visitors"]["data"]["current"]["visitors"], 120)
         self.assertEqual(blocks["visitors"]["data"]["previous"]["visitors"], 100)
         self.assertEqual(blocks["downloads"]["data"]["current"], {"events": 30, "visitors": 18})
+        self.assertEqual(blocks["macVisitors"]["data"]["current"]["visitors"], 48)
+        self.assertEqual(blocks["macDownloads"]["data"]["current"]["visitors"], 12)
         # One platform per row: google.lt, the Reddit app and YouTube hosts merge.
         self.assertEqual(blocks["referrers"]["data"]["rows"][:4], [
             {"name": "google.com", "visitors": 40}, {"name": "reddit.com", "visitors": 12},
@@ -554,6 +559,24 @@ class MarkupTests(unittest.TestCase):
         self.assertIn("id='web-visits-downloads' aria-label='Downloads'", headline)
         self.assertNotIn("web-visits-visitors-title", body)
         self.assertNotIn("<h2", headline)
+
+    def test_downloads_show_mac_visitors_and_their_conversion(self):
+        body, _ = self.render()
+        text = visible_text(body.split("id='web-visits-downloads'", 1)[1].split("</section>", 1)[0])
+        # 12 of 48 Mac visitors clicked a download (8 of 40 before): 25% vs 20%.
+        self.assertIn("Mac visitors48", text)
+        self.assertIn("+8 vs previous 7 days", text)
+        self.assertIn("Mac conversion25%", text)
+        self.assertIn("+5 pp vs previous 7 days", text)
+
+    def test_downloads_without_mac_blocks_keep_their_own_tiles(self):
+        _, snapshot = self.render()
+        for name in ("macVisitors", "macDownloads"):
+            snapshot["blocks"][name] = {"state": "unavailable", "fetchedAt": None, "data": None}
+        body = website_stats_blocks(snapshot, dashboard_url=None)
+        text = visible_text(body.split("id='web-visits-downloads'", 1)[1].split("</section>", 1)[0])
+        self.assertIn("Downloads30", text)
+        self.assertIn("Mac conversion—", text)
 
     def test_web_vitals_ratings_limits_and_the_sample_size(self):
         body, _ = self.render()

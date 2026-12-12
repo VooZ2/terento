@@ -14,7 +14,9 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
-from .telemetry import EARLIEST_EVENT_TIME, is_local_release_label, validate_release_label
+from .telemetry import (
+    EARLIEST_EVENT_TIME, SEMVER_RELEASE_LABEL, is_local_release_label, validate_release_label,
+)
 
 MAX_FUNNEL_EVENT_BYTES = 4 * 1024
 FUNNEL_SCHEMA_VERSION = 1
@@ -121,6 +123,20 @@ def validate_funnel_event(raw: bytes) -> dict[str, Any]:
             raise FunnelValidationError("invalid_droppedPackageCount")
     normalized["droppedPackageCount"] = dropped
     return normalized
+
+
+def release_version_order(version: str) -> tuple[Any, ...]:
+    """SemVer precedence of a release label without build metadata (a release
+    sorts above its prereleases; numeric identifiers below alphanumeric)."""
+    match = SEMVER_RELEASE_LABEL.fullmatch(version)
+    if match is None:
+        return ((-1, -1, -1), False, [], version)
+    prerelease = version.partition("-")[2]
+    return (
+        tuple(int(part) for part in match.groups()), not prerelease,
+        [(0, int(part), "") if part.isdigit() else (1, 0, part) for part in prerelease.split(".") if part],
+        version,
+    )
 
 
 def _unsafe_text(value: str) -> bool:

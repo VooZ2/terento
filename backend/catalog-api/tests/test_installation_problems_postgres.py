@@ -113,6 +113,36 @@ class InstallationProblemParityTests(PGliteTestCase):
         self.assertEqual(int(KPI.search(body).group(1)), 1)
         self.assertIn("data-tone='danger'", body.split("data-stat='openProblems'", 1)[0].rsplit("<div class='admin-metric'", 1)[1])
 
+    def test_resolved_stop_before_write_of_an_unidentified_model_is_listed_once(self):
+        # A resolved stop before write of a reported identity with no catalog
+        # model has no row of its own; the one `Model not identified` row links
+        # it to its unresolved history and changes no total (owner 2026-12-12).
+        self.rows.diagnostic()
+        before = dashboard_page(
+            self.service.compatibility_statistics(), {"username": "test"}, "csrf",
+            diagnostic_summary=self.service.compatibility_diagnostic_summary(),
+        ).decode()
+        self.assertNotIn("Model not identified", before)
+        for index in range(2):
+            self.rows.diagnostic(canonical_device_model_id=None, identity_resolution_state="UNRESOLVED",
+                                 compatibility_identity="Edge 840 · Solar", model="Edge 840", variant="Solar",
+                                 identity_assessment='{"state":"UNRESOLVED"}', map_result_index=index,
+                                 phase_outcome="FAILED", write_started=False, failure_stage="preflight",
+                                 failure_code="PREFLIGHT_MTP_READ_FAILED", diagnostic_status="RESOLVED")
+        body = dashboard_page(
+            self.service.compatibility_statistics(), {"username": "test"}, "csrf",
+            diagnostic_summary=self.service.compatibility_diagnostic_summary(),
+        ).decode()
+        tiles = re.compile(r"data-stat='(attempts|successful|failed|openProblems)'>(?:<svg.*?</svg>)?(\d+)</strong>")
+        self.assertEqual(dict(tiles.findall(body)), dict(tiles.findall(before)))
+        self.assertEqual(body.count("installation-unidentified-row"), 1)
+        row = body.split("installation-unidentified-row", 1)[1].split("</tr>", 1)[0]
+        self.assertIn("href='/admin/diagnostics?identity=Edge+840+%C2%B7+Solar&amp;identity_scope=unresolved'", row)
+        self.assertIn("· 2 not started", row)
+        self.assertIn("data-attempts='0'", row)
+        self.assertNotIn("identity:Edge 840 · Solar", dict(ROW.findall(body)))
+        self.assertIn("2 variants", body)
+
     def test_legacy_and_unresolved_rows_of_one_identity_render_once(self):
         # The view keeps a legacy (no assessment) and an unresolved row for the
         # same reported identity; Installations renders one (audit #20).

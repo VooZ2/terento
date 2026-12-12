@@ -67,7 +67,7 @@ class MissingDiagnosticReviewTests(unittest.TestCase):
 
         self.assertEqual(_operation_result([operation]), 'NOT_STARTED')
         installations = dashboard_page([{
-            'model': 'fēnix 9 Pro', 'variant': '51 mm',
+            'canonical_device_model_id': 'fenix-9-51', 'model': 'fēnix 9 Pro', 'variant': '51 mm',
             'attempted_install_count': 0, 'successful_install_count': 0,
             'failed_install_count': 0, 'prewrite_failure_count': 1,
         }], {'username': 'operator'}, 'csrf', operations=[operation]).decode()

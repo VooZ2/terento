@@ -37,8 +37,9 @@ endpoint failure, missing route, or invalid response is `CATALOG_UNAVAILABLE`,
 also with no write. This is a temporary verification failure, not evidence of
 permanent incompatibility.
 
-**Generation-label base-model aliases.** Some watches report a whole model name
-without the generation label of the catalog model. The server owns the fix, so
+**Generation-label and regional-label base-model aliases.** Some watches report
+a whole model name without the generation label of the catalog model, or with
+a regional label the catalog model does not have. The server owns the fix, so
 released clients need no change. `GENERATION_LABEL_BASE_MODEL_ALIASES` in
 `backend/catalog-api/src/terento_catalog/installation_policy.py` is a small,
 reviewed table of exact, whole normalized base-model names. For each alias, the
@@ -63,11 +64,21 @@ grants no write authority. Alias rows
 add no fields to schema 3 and do not change `policyVersion`. Clients fetch the
 policy fresh for each decision (`no-store`), so the next check sees them. Add an
 alias only when repository evidence shows that the watch reports that name and
-Garmin sold exactly one generation under it. Current table: reported `epix Pro`
+that the name means exactly one catalog base model: Garmin sold one generation
+under it, or Garmin's device list names one product for that regional edition.
+Current table: reported `epix Pro`
 (`EPIX PRO`, `epix Pro 51mm`) → `epix pro gen 2`. Garmin sold only one epix Pro
 generation, catalogued as "epix Pro (Gen 2)", so the reported name cannot mean
 another product. Plain `epix` is not an alias because Garmin sold an original
 epix and epix (Gen 2); it is a real catalog row for the original epix.
+Reported `fenix 5 plus apac` → `fenix 5 plus` and `fenix 6x pro asia` →
+`fenix 6x pro` (2026-12-12): both names come from app first-run sessions, and
+Garmin's device list names one product for each regional part number,
+006-B3089-00 "fēnix 5 Plus" (`fenix5plus-apac`) and 006-B3516-00 "fēnix 6X
+Pro" (`fenix6xp-asia`). The raw model text of these watches has not been seen;
+the sessions carry only the normalized base model. No regional word is
+stripped in general: every other name with `asia` or `apac` stays as reported
+and is `PENDING` unless the catalog has a row for it.
 
 **Ambiguous reported names.** Some names are reported by more than one
 catalog generation. `AMBIGUOUS_REPORTED_BASE_MODELS` in the same file is a

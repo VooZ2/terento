@@ -31,6 +31,24 @@ ZIP: 7,823,941 bytes, SHA-256
 `bf2ca19cb0e02de561b597b7e1d08ec9e0ae413b3ad0d9fb586ebf3c37fdcfb2`.
 Public GitHub asset digests match independently downloaded files.
 
+## 1.4.0 server-first acceptance (T-MZ in catalog-v8)
+
+The API serves `catalog-v8.json`, the closed projection of v7 plus T-MZ
+(`tmz`, migration 103), before any build requests it. T-MZ is registered
+`PAUSED` and has never been `ACTIVE`, so live v8 lists the same providers as v7
+until it is activated; v3 to v7 never list `tmz`, even when it is `ACTIVE`.
+The author's conditions (a clear User-Agent on downloads, the credit "T-MZ"
+with a link to https://tmz.skr.jp/data/gmap.html, at most one check a day)
+are met only by the 1.4.0 app, so v8 is its only route. The 1.4.0 app change
+adds v8 to the live-catalog gate and lists its tag in
+`contracts/released-catalog-clients.json` with `catalog-v8.json` at
+publication, not before. A T-MZ ZIP also holds `gmapsupp_search.img` and
+`osmmap_license.txt`; the client installs only `gmapsupp.img` (the artifact's
+`installPayloadPath`). Rollback: an API without the v8 route answers 1.4.0
+with 404 (cached or bundled catalog, no downloads); never roll the API back
+below v8 once 1.4.0 is published. Activating T-MZ is an Admin change after
+1.4.0 is published and the hardware test passes.
+
 ## 1.3.1 server-first acceptance (Lucky Maps in catalog-v7)
 
 Deployed on 2026-12-05 (PR #797, main `c2ec402`) and live before 1.3.1 is

@@ -49,6 +49,11 @@ FUNNEL_VISITORS = {"web-installer-cta-click": 20, "web-installer-gate": 8, "web-
 MAP_PAGE_STATS = {"pageviews": 70, "visitors": 40, "visits": 45, "bounces": 10, "totaltime": 3000,
                   "comparison": {"pageviews": 0, "visitors": 0, "visits": 0, "bounces": 0, "totaltime": 0}}
 MAP_COMPARE_VISITORS = 9
+# Mac visitors (os filter "Mac OS") and the download-click visitors among them.
+MAC_STATS = {"pageviews": 160, "visitors": 48, "visits": 60, "bounces": 20, "totaltime": 6000,
+             "comparison": {"pageviews": 150, "visitors": 40, "visits": 52, "bounces": 22, "totaltime": 5000}}
+MAC_DOWNLOADS = {"data": {"events": 20, "visitors": 12, "visits": 13,
+                          "comparison": {"events": 14, "visitors": 8, "visits": 9}}}
 MAP_COUNTRIES = [{"x": "FR", "y": 12}, {"x": "US", "y": 8}]
 MAP_CHANGES = [{"value": "style", "total": 12}, {"value": "area", "total": 12}, {"value": "swap", "total": 3},
                {"value": "<i>new</i>", "total": 1}]
@@ -68,10 +73,12 @@ ERRORS = {
 def answer(path: str, params: dict[str, Any]) -> Any:
     """The fixture answer for one request path and query."""
     if path.endswith("/stats") and "/events/" not in path and "/performance/" not in path:
-        return MAP_PAGE_STATS if params.get("path") else STATS
+        return MAP_PAGE_STATS if params.get("path") else MAC_STATS if params.get("os") else STATS
     if path.endswith("/event-data/values"):
         return {"change": MAP_CHANGES, "area": MAP_AREAS}[params["propertyName"]]
     if path.endswith("/events/stats"):
+        if params.get("os"):
+            return MAC_DOWNLOADS
         if params.get("event") == "map-compare":
             return {"data": {"events": 33, "visitors": MAP_COMPARE_VISITORS, "visits": 10}}
         if params.get("event") in FUNNEL_VISITORS:

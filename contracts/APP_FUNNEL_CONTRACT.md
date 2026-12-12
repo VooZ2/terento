@@ -111,6 +111,17 @@ The read model also reports, for the same population:
   before the period (`today` compares with yesterday from midnight up to the
   same time; the rolling periods with the equally long window ending at
   `since`), with its `since`/`until`; `null` for `all`.
+- `versions`: the period's sessions split by app version, newest version first
+  (SemVer precedence). The version is the session's `releaseLabel` without
+  build metadata, so `1.3.1` and `1.3.1+appstore` are one version; the app
+  creates a session per launch, so a session has one version (the lowest label
+  in text order if it ever carried two). Each entry has `version`,
+  `sessionCount`, `connectedSessionCount`, `approvedSessionCount` and
+  `neverConnected` (`sessionCount`, `withoutConnectionSignalCount`,
+  `outcomes`), each defined as the period value of the same name and counted
+  over that version's sessions only. Every period session is in exactly one
+  entry, so the entries add up to the period totals. The split reads the stored
+  `releaseLabel`; it adds no collected field.
 - `bucket` and `trend`: one entry per `hour` (`today`, `24h`), `day` (`7d`),
   `week` (`30d`) or `month` (`all`) in `timeZone`, with `sessionCount`,
   `connectedSessionCount` and `neverConnectedSessionCount`; a session counts

@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 
 from terento_catalog.admin import (
     ADMIN_STYLES, _map_statistics_summary, _sparkline, _overview_period_script, _provider_problem_state,
-    _chart_axis_labels, _nice_tick_step, _overview_downloads_chart, _overview_trend_chart,
+    _chart_axis_labels, _funnel_display, _nice_tick_step, _overview_downloads_chart, _overview_trend_chart,
     first_run_page, map_statistics_page, overview_page,
 )
 from terento_catalog.http_api import CatalogService, make_handler
@@ -67,6 +67,7 @@ def _funnel(**counts):
         **({"neverConnected": counts["never"]} if "never" in counts else {}),
         **({"previous": counts["previous"]} if "previous" in counts else {}),
         **({"trend": counts["trend"], "bucket": counts.get("bucket", "hour")} if "trend" in counts else {}),
+        **({"versions": counts["versions"]} if "versions" in counts else {}),
     }
 
 
@@ -475,6 +476,56 @@ class DashboardPresentationTests(unittest.TestCase):
         group = explained.split("id='first-run-not-connected'", 1)[1].split("</section>", 1)[0]
         self.assertLess(group.index("No watch plugged in"), group.index("Closed before any watch signal"))
         self.assertIn("<td class='column-number'>25%<span class='sr-only'> of never-connected sessions</span></td>", group)
+
+    def test_first_run_page_splits_the_journey_by_app_version(self):
+        def version(label, sessions, connected, approved, never, silent=0, **outcomes):
+            return {"version": label, "sessionCount": sessions, "connectedSessionCount": connected,
+                    "approvedSessionCount": approved, "neverConnected": {
+                        "sessionCount": never, "withoutConnectionSignalCount": silent,
+                        "outcomes": [{"outcome": key, "sessionCount": value} for key, value in outcomes.items()]}}
+        page = first_run_page(_funnel(sessions=1265, connected=1039, never_connected=226, versions=[
+            version("1.3.1", 45, 26, 24, 19, silent=3, NOT_MTP_MODE=11, TIMEOUT_NO_USB=5),
+            version("1.3.0", 1220, 1013, 900, 207, NOT_MTP_MODE=100, BUSY=7),
+        ]), {"username": "operator"}, "csrf", period="7d").decode()
+        main = page.split("<main", 1)[1].split("</main>", 1)[0]
+        grid = main.split("<div class='web-installer-grid'>", 1)[1]
+        self.assertEqual(grid.count("<section class='admin-card"), 8)
+        self.assertLess(main.index("-title'>Reconnect wait</h2>"), main.index("-title'>App versions</h2>"))
+        card = main.split("id='first-run-versions'", 1)[1].split("</section>", 1)[0]
+        # One column per version in the order of the read model (newest first).
+        self.assertIn("<th scope='col'>Result</th><th scope='col' class='column-number'>1.3.1</th>"
+                      "<th scope='col' class='column-number'>1.3.0</th>", card)
+
+        def cell(value, share="", of=""):
+            text = f"{value:,}<span class='funnel-version-share'>"
+            if share:
+                text += f" {share}<span class='sr-only'> {of}</span>"
+            return f"<td class='column-number' data-sort-value='{value}'>{text}</span></td>"
+
+        rows = [
+            "<tr><td>Opened app</td>" + cell(45) + cell(1220) + "</tr>",
+            "<tr><td>Watch connected</td>" + cell(26, "58%", "of opened") + cell(1013, "83%", "of opened") + "</tr>",
+            "<tr><td>Install allowed</td>" + cell(24, "92%", "of connected") + cell(900, "89%", "of connected") + "</tr>",
+            "<tr><td>Never connected</td>" + cell(19, "42%", "of opened") + cell(207, "17%", "of opened") + "</tr>",
+            # Reasons of each version's never-connected sessions, most sessions first.
+            "<tr><td>Not in file-transfer mode</td>" + cell(11, "58%", "of never-connected sessions")
+            + cell(100, "48%", "of never-connected sessions") + "</tr>",
+            "<tr><td>Watch in use by another app</td>" + cell(0, "0%", "of never-connected sessions")
+            + cell(7, "3%", "of never-connected sessions") + "</tr>",
+            "<tr><td>No watch plugged in</td>" + cell(5, "26%", "of never-connected sessions")
+            + cell(0, "0%", "of never-connected sessions") + "</tr>",
+            "<tr><td>Closed before any watch signal</td>" + cell(3, "16%", "of never-connected sessions")
+            + cell(0, "0%", "of never-connected sessions") + "</tr>",
+        ]
+        self.assertIn("<tbody>" + "".join(rows) + "</tbody>", card)
+        for gone in ("admin-card-note", "funnel-hint"):
+            self.assertNotIn(gone, card)
+        # The split is part of what the page shows, so it is in its freshness revision.
+        self.assertEqual([item["version"] for item in _funnel_display(_funnel(sessions=1, versions=[
+            version("1.3.1", 1, 1, 1, 0)]))["versions"]], ["1.3.1"])
+        # A read model without the split shows the page without the card.
+        self.assertNotIn("first-run-versions", first_run_page(
+            _funnel(**self.FIRST_RUN), {"username": "operator"}, "csrf", period="7d").decode())
 
     def test_unavailable_map_snapshot_keeps_the_page_and_marks_sections(self):
         body = self.render(data={"available": False})

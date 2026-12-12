@@ -948,3 +948,11 @@ Owner decision 2026-12-05 (Edge Explore 2). Additive and rollback-compatible.
   app evidence arrives, shows its app row as published under the same decision.
   The previous revision ignores the column, so after a rollback such a model is
   simply not shown.
+
+### Migration103: T-MZ provider
+
+Registers T-MZ (`tmz`) as `PAUSED` with `health_check_interval_hours` 24 (the
+author allows one check a day), constrains its packages to map types `tmz` and
+`tmz-contours` with a geographic region, and adds `tmz` to the compatibility
+provider constraint. Additive: the previous revision ignores the row and lists
+no `tmz` package.

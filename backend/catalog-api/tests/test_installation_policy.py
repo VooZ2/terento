@@ -318,7 +318,11 @@ class GenerationLabelAliasTests(unittest.TestCase):
             return build_installation_policy(rows, WHEN)
 
     def test_alias_table_is_exact_reviewed_and_normalized(self):
-        self.assertEqual(GENERATION_LABEL_BASE_MODEL_ALIASES, {"epix pro": "epix pro gen 2"})
+        self.assertEqual(GENERATION_LABEL_BASE_MODEL_ALIASES, {
+            "epix pro": "epix pro gen 2",
+            "fenix 5 plus apac": "fenix 5 plus",
+            "fenix 6x pro asia": "fenix 6x pro",
+        })
         for alias, target in GENERATION_LABEL_BASE_MODEL_ALIASES.items():
             self.assertEqual(installation_base_model(alias), alias)
             self.assertEqual(installation_base_model(target), target)
@@ -364,6 +368,41 @@ class GenerationLabelAliasTests(unittest.TestCase):
         self.assertEqual(app_resolve(policy, garmin("EPIX PRO 47mm"))[0], "OUT_OF_SCOPE")
         self.assertEqual(app_resolve(policy, garmin("EPIX PRO 51mm"))[0], "OUT_OF_SCOPE")
         self.assertEqual(app_resolve(policy, garmin("EPIX PRO"))[0], "PENDING")
+
+    def test_regional_aliases_are_exact_whole_names(self):
+        rows = [
+            catalog_row("garmin-fenix-5-plus", "fēnix 5 Plus", "fenix 5 plus", "Historical", None, screen=None),
+            catalog_row("garmin-fenix-5x-plus", "fēnix 5X Plus", "fenix 5x plus", "Historical", None, screen=None),
+            catalog_row("garmin-fenix-6x-pro", "fēnix 6X Pro", "fenix 6x pro", "Historical", 51, screen="MIP"),
+            catalog_row("garmin-fenix-6-pro", "fēnix 6 Pro", "fenix 6 pro", "Historical", 47, screen="MIP"),
+        ]
+        policy = self.policy(rows)
+        by_id = {d["id"]: d for d in policy["devices"]}
+        self.assertEqual(sorted(i for i in by_id if "@alias-" in i), [
+            "garmin-fenix-5-plus@alias-fenix-5-plus-apac", "garmin-fenix-6x-pro@alias-fenix-6x-pro-asia"])
+        for alias_id, base_model in (("garmin-fenix-5-plus@alias-fenix-5-plus-apac", "fenix 5 plus apac"),
+                                     ("garmin-fenix-6x-pro@alias-fenix-6x-pro-asia", "fenix 6x pro asia")):
+            source = by_id[alias_id.split("@alias-")[0]]
+            self.assertEqual(by_id[alias_id]["baseModel"], base_model)
+            self.assertEqual({k: v for k, v in by_id[alias_id].items() if k not in ("id", "baseModel")},
+                             {k: v for k, v in source.items() if k not in ("id", "baseModel")})
+        self.assertEqual(app_resolve(policy, garmin("fenix 5 Plus APAC")),
+                         ("APPROVED", ["garmin-fenix-5-plus@alias-fenix-5-plus-apac"]))
+        self.assertEqual(app_resolve(policy, garmin("fenix 6X Pro Asia")),
+                         ("APPROVED", ["garmin-fenix-6x-pro@alias-fenix-6x-pro-asia"]))
+        # The web installer strips the edition words after the base model.
+        self.assertEqual(installation_base_model("fenix 6X Pro Asia Solar"), "fenix 6x pro asia")
+        # Near misses stay unknown: no regional word is stripped in general.
+        for name in ("fenix 6X Pro Asia 2", "fenix 6 Pro Asia", "fenix 5X Plus APAC", "fenix 5 Plus Asia",
+                     "fenix 6X Pro APAC"):
+            self.assertEqual(app_resolve(policy, garmin(name)), ("PENDING", []), name)
+        # A withdrawn or unknown target decides for the alias too.
+        withdrawn = self.policy([catalog_row("garmin-fenix-6x-pro", "fēnix 6X Pro", "fenix 6x pro", "Historical", 51,
+                                             screen="MIP", active=False)])
+        self.assertEqual(app_resolve(withdrawn, garmin("fenix 6X Pro Asia"))[0], "OUT_OF_SCOPE")
+        unknown = self.policy([catalog_row("garmin-fenix-5-plus", "fēnix 5 Plus", "fenix 5 plus", "Historical", None,
+                                           screen=None, map_capable=None)])
+        self.assertEqual(app_resolve(unknown, garmin("fenix 5 Plus APAC"))[0], "PENDING")
 
     def test_no_alias_rows_for_unrelated_or_absent_models(self):
         rows = [row for row in EPIX_ROWS if row["canonical_model"] != "epix pro gen 2"]
@@ -514,8 +553,14 @@ class MigratedCatalogAliasTests(PGliteTestCase):
         self.assertEqual(real, {"garmin-epix-pro-gen-2", "garmin-epix-pro-gen-2-42",
                                 "garmin-epix-pro-gen-2-47", "garmin-epix-pro-gen-2-51"})
         self.assertEqual(alias, {f"{i}@alias-epix-pro" for i in real})
-        # Plus one mirror of the epix (Gen 2) row under the ambiguous name "epix".
-        self.assertEqual(len(document["devices"]), len(rows) + len(real) + 1)
+        # Plus one mirror of the epix (Gen 2) row under the ambiguous name "epix"
+        # and one alias row for each of the two regional names.
+        self.assertEqual(len(document["devices"]), len(rows) + len(real) + 1 + 2)
+        self.assertEqual(app_resolve(document, garmin("fenix 5 Plus APAC")),
+                         ("APPROVED", ["garmin-fenix-5-plus@alias-fenix-5-plus-apac"]))
+        self.assertEqual(app_resolve(document, garmin("fenix 6X Pro Asia")),
+                         ("APPROVED", ["garmin-fenix-6x-pro@alias-fenix-6x-pro-asia"]))
+        self.assertEqual(app_resolve(document, garmin("fenix 6X Pro Asia 2")), ("PENDING", []))
         self.assertEqual(app_resolve(document, garmin("epix Pro 51mm")),
                          ("APPROVED", ["garmin-epix-pro-gen-2-51@alias-epix-pro", "garmin-epix-pro-gen-2@alias-epix-pro"]))
         # Plain "epix" is a real catalog row since migration 075 (the original
