@@ -11,6 +11,12 @@ Eine kostenlose Open-Source-App, die freie Karten auf Garmin-Uhren und Edge-Fahr
 
 [Nutze den Web-Installer](https://terento.app/de/install/)
 
+[Direkt aus dem Browser installieren](https://terento.app/de/install/) [Kompatibilität prüfen](https://terento.app/de/compatibility/)
+
+Terento funktioniert noch nicht unter Windows. Nutze einen Mac oder Chrome auf einem Linux-Computer.
+
+[Karten ansehen](https://terento.app/de/map-styles/)
+
 Terento zeigt eine verbundene Garmin-Uhr unter macOS
 
 ## Das brauchst du

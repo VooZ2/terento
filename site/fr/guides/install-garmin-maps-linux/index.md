@@ -37,7 +37,11 @@ Choisissez un pays ou une région, puis « Installer des cartes ». Gardez l’o
 
 ### Le navigateur ne peut pas ouvrir la montre
 
-Votre gestionnaire de fichiers utilise peut-être la montre. Éjectez-la depuis celui-ci sans la débrancher, puis rechargez la page. Si vous avez ajouté la règle avec la montre branchée, débranchez-la puis rebranchez-la.
+Votre gestionnaire de fichiers utilise peut-être la montre. Éjectez-la depuis celui-ci sans la débrancher, ou collez cette commande dans le Terminal, puis rechargez la page. Si vous avez ajouté la règle avec la montre branchée, débranchez-la puis rebranchez-la.
+
+```
+gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
+```
 
 ### La liste du navigateur reste vide
 

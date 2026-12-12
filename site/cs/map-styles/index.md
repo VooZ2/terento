@@ -7,6 +7,11 @@ canonical: https://terento.app/cs/map-styles/
 
 OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap a Lucky Maps jsou bezplatné topografické mapy z OpenStreetMap pro hodinky Garmin a cyklopočítače Edge. Podívejte se, jak každá zobrazuje stejné místo, a nainstalujte tu, která sedí vašim výletům.
 
+[Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-map-styles&mt=8) [Stáhnout .dmg](https://terento.app/cs/download/) [Instalovat z prohlížeče](https://terento.app/cs/install/)
+[Instalovat z prohlížeče](https://terento.app/cs/install/) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
+
+Terento zatím ve Windows nefunguje. Použijte Mac nebo Chrome na počítači s Linuxem.
+
 Styl levé mapy Styl pravé mapy
 
 Náhledy jsou blízké, ale ne přesné: hodinky kreslí mapu samy, takže barvy a podrobnosti se mohou lišit podle modelu a nastavení mapy.
@@ -177,11 +182,7 @@ Mapová data © přispěvatelé OpenStreetMap (ODbL). Mapa © luckymaps.ch, Luka
 
 ## Nainstalujte mapu
 
-Terento je zdarma. Použijte aplikaci na Macu s Apple Silicon, nebo webový instalátor v Chrome, Microsoft Edge, Opeře či Brave.
-
 [Stáhnout pro Mac](https://terento.app/cs/download/) [Otevřít webový instalátor](https://terento.app/cs/install/)
-
-Krok za krokem: [návod pro hodinky Garmin](https://terento.app/cs/guides/install-garmin-maps-mac/) a [návod pro Garmin Edge](https://terento.app/cs/guides/install-garmin-maps-edge-mac/).
 
 ## Otázky k bezplatným mapám
 

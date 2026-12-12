@@ -11,6 +11,12 @@ Un’app gratuita e open source che installa mappe gratuite su smartwatch Garmin
 
 [Usa l’installer web](https://terento.app/it/install/)
 
+[Installa dal browser](https://terento.app/it/install/) [Verifica la compatibilità](https://terento.app/it/compatibility/)
+
+Terento non funziona ancora su Windows. Usa un Mac, oppure Chrome su un computer Linux.
+
+[Guarda le mappe](https://terento.app/it/map-styles/)
+
 Terento mostra uno smartwatch Garmin collegato su macOS
 
 ## Cosa ti serve

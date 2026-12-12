@@ -21,7 +21,7 @@ Po připojení Terento hodinky zkontroluje a řekne vám, zda do nich může nai
 
 1. Stáhněte a otevřete Terento
 
-[Stáhněte Terento](https://terento.app/cs/download/), přetáhněte ho z obrazu disku do složky Aplikace a otevřete ho odtud. Při prvním otevření se macOS zeptá, zda otevřít aplikaci staženou z internetu: zvolte Otevřít.
+Stáhněte Terento z [Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-guide&mt=8) a otevřete ho. Nebo [stáhněte soubor .dmg](https://terento.app/cs/download/), přetáhněte Terento z obrazu disku do složky Aplikace a otevřete ho odtud; při prvním otevření se macOS zeptá, zda otevřít aplikaci staženou z internetu: zvolte Otevřít.
 
 2. Připojte hodinky
 

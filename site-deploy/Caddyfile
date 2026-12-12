@@ -81,6 +81,9 @@
     not file
   }
   @llmTxt path /llm.txt
+  # Legal and Privacy are one page each that switches language in place; the App Store
+  # listings and old links use /de/privacy/ and the like (2026-12-12).
+  @localizedLegal path_regexp localizedLegal ^/(?:de|fr|pl|cs|it)/(privacy|legal)/?$
 
   route {
     redir @legacySupportedWatches /compatibility/ permanent
@@ -90,6 +93,7 @@
     redir @encodedFragment "{re.encodedFragment.1}#{re.encodedFragment.2}" permanent
     redir @mapStylesStray /{re.mapStylesStray.1}map-styles/ permanent
     redir @llmTxt /llms.txt permanent
+    redir @localizedLegal /{re.localizedLegal.1}/ permanent
 
     # Serve generated public-page Markdown only when an agent asks for it.
     @markdown {

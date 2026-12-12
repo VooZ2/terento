@@ -37,7 +37,11 @@ Vyberte zemi nebo oblast a zvolte „Instalovat mapy“. Nechte kartu otevřenou
 
 ### Prohlížeč nemůže hodinky otevřít
 
-Hodinky možná používá správce souborů. Vysuňte je tam bez odpojení kabelu a znovu načtěte stránku. Pokud jste pravidlo přidali s připojenými hodinkami, odpojte je a znovu připojte.
+Hodinky možná používá správce souborů. Vysuňte je tam bez odpojení kabelu, nebo vložte tento příkaz do Terminálu, a pak znovu načtěte stránku. Pokud jste pravidlo přidali s připojenými hodinkami, odpojte je a znovu připojte.
+
+```
+gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
+```
 
 ### Seznam v prohlížeči zůstává prázdný
 

@@ -80,10 +80,15 @@ preserve the same meaning in each locale.
   (outlined, same size). `store_download()` adds Apple's badge on /download/
   (`ct=site-download`). On Home the hero's primary action on a computer is the
   App Store badge (`ct=site-hero`), then the outlined "Download .dmg" and
-  "Install from your browser" as a text link; the Mac app card shows a second
-  badge under "Download for Mac" (`ct=site-home`, owner 2026-11-20, so App Store
-  Connect separates hero and card). Home is the only page with two badges; every
-  other page has at most one. Never change the badge.
+  "Install from your browser" as a text link. Map styles and Compatibility
+  show the same row in their hero through `hero_install_actions()`
+  (`ct=site-map-styles`, `ct=site-compatibility`). On a phone or tablet those
+  two pages and Download show only the badge (owner 2026-12-12); Home keeps
+  "Send this link to your computer". Every page has at most one badge,
+  each with its own `ct` (owner 2026-12-12: the second Home badge in the Mac
+  app card, `ct=site-home`, was removed). `app_store_badge()` in
+  `scripts/site_components.py` is the only place that builds it. Never change
+  the badge.
 - Only Compatibility, Map styles and the guides end with
   `end_cta(locale, location)`: "Put a free map on your Garmin", "Download for
   Mac" and a "Use the web installer" text link (the Linux guide passes

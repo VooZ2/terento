@@ -6,6 +6,15 @@ v0.460.0 path data (ISC, see THIRD_PARTY_NOTICES.md) at the brand 1.75 px stroke
 
 from __future__ import annotations
 
+import html
+import json
+from pathlib import Path
+
+_TEMPLATES = Path(__file__).resolve().parent / "templates"
+# Listing URL, campaign token, artwork and alt text per locale.
+APP_STORE = json.loads((_TEMPLATES / "app-store-badge.json").read_text(encoding="utf-8"))
+_HOME_COPY = json.loads((_TEMPLATES / "home-copy.json").read_text(encoding="utf-8"))
+
 LUCIDE = {
     "shield-check": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
     "info": '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
@@ -96,3 +105,54 @@ def end_cta(locale: str, location: str, web_first: bool = False) -> str:
             + f'<a class="text-link" href="{prefix}/install/" data-umami-event="web-installer-link-click" data-umami-event-location="{location}">{web}</a>'
         )
     return cta_band(title, "", actions, "end-cta")
+
+
+def app_store_badge(locale: str, css_class: str, campaign: str, location: str) -> str:
+    """Link Apple's unmodified badge artwork to the listing with an App Store Connect campaign (pt, ct)."""
+    badge = APP_STORE["badges"][locale]
+    href = f'{APP_STORE["listing_url"]}?pt={APP_STORE["provider_token"]}&ct={campaign}&mt=8'
+    # Apple has no Polish or Czech Mac App Store badge: those pages show the English artwork.
+    lang = "" if badge["artwork"] == locale else f' lang="{badge["artwork"]}"'
+    return (
+        f'<a class="app-store-badge {css_class}" href="{html.escape(href)}" data-umami-event="app-store-click" data-umami-event-location="{location}">'
+        f'<img src="/assets/app-store/download-on-the-mac-app-store-{badge["artwork"]}.svg?v={APP_STORE["asset_version"]}" '
+        f'width="{APP_STORE["width"]}" height="{APP_STORE["height"]}" alt="{html.escape(badge["alt"])}"{lang}></a>'
+    )
+
+
+def platform_actions(locale: str, location: str, maps_link: bool = True) -> str:
+    """Hero rows for a Linux and a Windows computer, hidden until site-shell.js sets
+    html[data-platform]; the row marked .platform-default is hidden then. Linux: the browser
+    installer is the first action. Windows: one sentence (nothing runs there yet) and a link to
+    the maps (owner 2026-12-12). maps_link=False on Map styles itself."""
+    copy, prefix = _HOME_COPY[locale], "" if locale == "en" else f"/{locale}"
+    maps = (
+        f'<a class="text-link" href="{prefix}/map-styles/" data-umami-event="maps-link-click" '
+        f'data-umami-event-location="{location}">{html.escape(copy["windows_link"])}</a>'
+    ) if maps_link else ""
+    return (
+        '<div class="hero-actions home-actions platform-actions platform-actions--linux">'
+        + primary_action(f"{prefix}/install/", html.escape(copy["hero_browser"]), "",
+                         f'data-umami-event="web-installer-link-click" data-umami-event-location="{location}"', "globe")
+        + f'<a class="text-link" href="{prefix}/compatibility/" data-umami-event="compatibility-link-click" '
+          f'data-umami-event-location="{location}">{html.escape(copy["hero_compat"])}</a></div>'
+        '<div class="hero-actions home-actions platform-actions platform-actions--windows">'
+        f'<p class="platform-note">{html.escape(copy["windows_note"])}</p>{maps}</div>'
+    )
+
+
+def hero_install_actions(locale: str, campaign: str, location: str, maps_link: bool = True) -> str:
+    """Hero actions of a content page, the same row as the Home hero: Apple's badge, the outlined
+    "Download .dmg" and the browser installer link. On a phone or tablet only the badge is
+    shown (styles.css, .page-install-actions): neither installer runs there (owner 2026-12-12).
+    Linux and Windows computers get platform_actions() instead."""
+    copy, prefix = _HOME_COPY[locale], "" if locale == "en" else f"/{locale}"
+    return (
+        '<div class="hero-actions home-actions page-install-actions platform-default">'
+        + app_store_badge(locale, "hero-app-store", campaign, location)
+        + secondary_action(f"{prefix}/download/", html.escape(copy["hero_dmg"]), "hero-download-action",
+                           f'data-umami-event="download-cta-click" data-umami-event-location="{location}"', "download")
+        + f'<a class="text-link hero-web-installer-link" href="{prefix}/install/" data-umami-event="web-installer-link-click" '
+          f'data-umami-event-location="{location}">{html.escape(copy["hero_browser"])}</a></div>'
+        + platform_actions(locale, location, maps_link)
+    )

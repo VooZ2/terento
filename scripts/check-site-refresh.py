@@ -12,7 +12,8 @@ Usage:
 Without paths it checks every site/**/index.html present on either side.
 --expect points to a JSON file {"<path>": {"<field>": <expected after value>}}
 for intended changes (for example a copy fix that changes an H2). The extra
-field "events_removed" lists Umami "event @ location" pairs a page may drop.
+field "events_removed" lists Umami "event @ location" pairs a page may drop, and
+"events_new_names" lists existing site event names a page may start using.
 Exit code 1 when an SEO field or an Umami event changed unexpectedly, or when
 a FAQPage does not match its visible questions. Word counts are informational.
 """
@@ -202,8 +203,9 @@ def main(argv: list[str] | None = None) -> int:
             notes.append(f"umami events removed as expected: {sorted(set(removed) & allowed_removed)}")
         if set(removed) - allowed_removed:
             problems.append(f"umami events removed: {sorted(set(removed) - allowed_removed)}")
-        if new_names - {"send-to-computer-click", "github-star-click"}:
-            problems.append(f"new umami event names: {sorted(new_names)}")
+        allowed_new_names = {"send-to-computer-click", "github-star-click"} | set(expected.get(path, {}).get("events_new_names", []))
+        if new_names - allowed_new_names:
+            problems.append(f"new umami event names: {sorted(new_names - allowed_new_names)}")
         if added:
             notes.append(f"umami events added: {added}")
         faq = faq_problem(after)

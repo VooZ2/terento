@@ -37,7 +37,11 @@ Wybierz kraj lub region, a potem „Zainstaluj mapy”. Nie zamykaj karty i nie 
 
 ### Przeglądarka nie może otworzyć zegarka
 
-Możliwe, że menedżer plików używa zegarka. Wysuń go tam bez odłączania kabla i odśwież stronę. Jeśli reguła została dodana przy podłączonym zegarku, odłącz go i podłącz ponownie.
+Możliwe, że menedżer plików używa zegarka. Wysuń go tam bez odłączania kabla albo wklej to polecenie w Terminalu, a potem odśwież stronę. Jeśli reguła została dodana przy podłączonym zegarku, odłącz go i podłącz ponownie.
+
+```
+gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
+```
 
 ### Lista w przeglądarce pozostaje pusta
 

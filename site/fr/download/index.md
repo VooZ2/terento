@@ -11,6 +11,12 @@ Une app gratuite et open source qui installe des cartes gratuites sur les montre
 
 [Utilisez l’installateur web](https://terento.app/fr/install/)
 
+[Installer depuis votre navigateur](https://terento.app/fr/install/) [Vérifier la compatibilité](https://terento.app/fr/compatibility/)
+
+Terento ne fonctionne pas encore sous Windows. Utilisez un Mac, ou Chrome sur un ordinateur Linux.
+
+[Voir les cartes](https://terento.app/fr/map-styles/)
+
 Terento affiche une montre Garmin connectée sur macOS
 
 ## Ce qu’il vous faut

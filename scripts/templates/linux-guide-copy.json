@@ -38,7 +38,8 @@
     "help": [
       {
         "title": "The browser can’t open the watch",
-        "body": "Your file manager may be using the watch. Eject it there without unplugging it, then reload the page. If you added the rule while the watch was connected, unplug it and plug it back in."
+        "body": "Your file manager may be using the watch. Eject it there without unplugging it, or paste this command in Terminal, then reload the page. If you added the rule while the watch was connected, unplug it and plug it back in.",
+        "command": "eject"
       },
       {
         "title": "The browser’s list stays empty",
@@ -89,7 +90,8 @@
     "help": [
       {
         "title": "Der Browser kann die Uhr nicht öffnen",
-        "body": "Möglicherweise verwendet dein Dateimanager die Uhr. Wirf sie dort aus, ohne sie zu trennen, und lade die Seite neu. Wenn du die Regel bei verbundener Uhr angelegt hast, trenne die Uhr und schließe sie wieder an."
+        "body": "Möglicherweise verwendet dein Dateimanager die Uhr. Wirf sie dort aus, ohne sie zu trennen, oder füge diesen Befehl im Terminal ein. Lade dann die Seite neu. Wenn du die Regel bei verbundener Uhr angelegt hast, trenne die Uhr und schließe sie wieder an.",
+        "command": "eject"
       },
       {
         "title": "Die Liste des Browsers bleibt leer",
@@ -140,7 +142,8 @@
     "help": [
       {
         "title": "Le navigateur ne peut pas ouvrir la montre",
-        "body": "Votre gestionnaire de fichiers utilise peut-être la montre. Éjectez-la depuis celui-ci sans la débrancher, puis rechargez la page. Si vous avez ajouté la règle avec la montre branchée, débranchez-la puis rebranchez-la."
+        "body": "Votre gestionnaire de fichiers utilise peut-être la montre. Éjectez-la depuis celui-ci sans la débrancher, ou collez cette commande dans le Terminal, puis rechargez la page. Si vous avez ajouté la règle avec la montre branchée, débranchez-la puis rebranchez-la.",
+        "command": "eject"
       },
       {
         "title": "La liste du navigateur reste vide",
@@ -191,7 +194,8 @@
     "help": [
       {
         "title": "Przeglądarka nie może otworzyć zegarka",
-        "body": "Możliwe, że menedżer plików używa zegarka. Wysuń go tam bez odłączania kabla i odśwież stronę. Jeśli reguła została dodana przy podłączonym zegarku, odłącz go i podłącz ponownie."
+        "body": "Możliwe, że menedżer plików używa zegarka. Wysuń go tam bez odłączania kabla albo wklej to polecenie w Terminalu, a potem odśwież stronę. Jeśli reguła została dodana przy podłączonym zegarku, odłącz go i podłącz ponownie.",
+        "command": "eject"
       },
       {
         "title": "Lista w przeglądarce pozostaje pusta",
@@ -242,7 +246,8 @@
     "help": [
       {
         "title": "Prohlížeč nemůže hodinky otevřít",
-        "body": "Hodinky možná používá správce souborů. Vysuňte je tam bez odpojení kabelu a znovu načtěte stránku. Pokud jste pravidlo přidali s připojenými hodinkami, odpojte je a znovu připojte."
+        "body": "Hodinky možná používá správce souborů. Vysuňte je tam bez odpojení kabelu, nebo vložte tento příkaz do Terminálu, a pak znovu načtěte stránku. Pokud jste pravidlo přidali s připojenými hodinkami, odpojte je a znovu připojte.",
+        "command": "eject"
       },
       {
         "title": "Seznam v prohlížeči zůstává prázdný",
@@ -293,7 +298,8 @@
     "help": [
       {
         "title": "Il browser non riesce ad aprire l’orologio",
-        "body": "Il gestore file potrebbe usare l’orologio. Espellilo da lì senza scollegarlo, poi ricarica la pagina. Se hai aggiunto la regola con l’orologio collegato, scollegalo e ricollegalo."
+        "body": "Il gestore file potrebbe usare l’orologio. Espellilo da lì senza scollegarlo, oppure incolla questo comando nel Terminale, poi ricarica la pagina. Se hai aggiunto la regola con l’orologio collegato, scollegalo e ricollegalo.",
+        "command": "eject"
       },
       {
         "title": "L’elenco del browser resta vuoto",

@@ -19,7 +19,7 @@
     "steps": [
       {
         "title": "Download and open Terento",
-        "body": "[Download Terento](download/), drag it from the disk image to Applications and open it there. The first time, macOS asks whether to open an app downloaded from the internet: choose Open."
+        "body": "Get Terento from the [Mac App Store](app-store) and open it. Or [download the .dmg](download/), drag Terento from the disk image to Applications and open it there; the first time, macOS asks whether to open an app downloaded from the internet: choose Open."
       },
       {
         "title": "Connect the Edge",
@@ -110,7 +110,7 @@
     "steps": [
       {
         "title": "Terento laden und öffnen",
-        "body": "[Lade Terento herunter](download/), ziehe es aus dem Disk-Image in den Ordner „Programme“ und öffne es dort. Beim ersten Öffnen fragt macOS, ob du eine aus dem Internet geladene App öffnen möchtest: Wähle „Öffnen“."
+        "body": "Lade Terento aus dem [Mac App Store](app-store) und öffne es. Oder [lade das .dmg herunter](download/), ziehe Terento aus dem Disk-Image in den Ordner „Programme“ und öffne es dort; beim ersten Öffnen fragt macOS, ob du eine aus dem Internet geladene App öffnen möchtest: Wähle „Öffnen“."
       },
       {
         "title": "Edge verbinden",
@@ -201,7 +201,7 @@
     "steps": [
       {
         "title": "Télécharger et ouvrir Terento",
-        "body": "[Téléchargez Terento](download/), faites-le glisser de l’image disque vers Applications, puis ouvrez-le depuis ce dossier. À la première ouverture, macOS demande si vous voulez ouvrir une app téléchargée depuis Internet : choisissez Ouvrir."
+        "body": "Installez Terento depuis le [Mac App Store](app-store) et ouvrez-le. Ou [téléchargez le .dmg](download/), faites glisser Terento de l’image disque vers Applications, puis ouvrez-le depuis ce dossier ; à la première ouverture, macOS demande si vous voulez ouvrir une app téléchargée depuis Internet : choisissez Ouvrir."
       },
       {
         "title": "Connecter l’Edge",
@@ -292,7 +292,7 @@
     "steps": [
       {
         "title": "Pobierz i otwórz Terento",
-        "body": "[Pobierz Terento](download/), przeciągnij je z obrazu dysku do folderu Aplikacje i otwórz je stamtąd. Przy pierwszym otwarciu macOS zapyta, czy otworzyć aplikację pobraną z internetu: wybierz Otwórz."
+        "body": "Pobierz Terento z [Mac App Store](app-store) i otwórz je. Albo [pobierz plik .dmg](download/), przeciągnij Terento z obrazu dysku do folderu Aplikacje i otwórz je stamtąd; przy pierwszym otwarciu macOS zapyta, czy otworzyć aplikację pobraną z internetu: wybierz Otwórz."
       },
       {
         "title": "Podłącz Edge",
@@ -383,7 +383,7 @@
     "steps": [
       {
         "title": "Stáhněte a otevřete Terento",
-        "body": "[Stáhněte Terento](download/), přetáhněte ho z obrazu disku do složky Aplikace a otevřete ho odtud. Při prvním otevření se macOS zeptá, zda otevřít aplikaci staženou z internetu: zvolte Otevřít."
+        "body": "Stáhněte Terento z [Mac App Store](app-store) a otevřete ho. Nebo [stáhněte soubor .dmg](download/), přetáhněte Terento z obrazu disku do složky Aplikace a otevřete ho odtud; při prvním otevření se macOS zeptá, zda otevřít aplikaci staženou z internetu: zvolte Otevřít."
       },
       {
         "title": "Připojte Edge",
@@ -474,7 +474,7 @@
     "steps": [
       {
         "title": "Scarica e apri Terento",
-        "body": "[Scarica Terento](download/), trascinalo dall’immagine disco in Applicazioni e aprilo da lì. Alla prima apertura macOS chiede se aprire un’app scaricata da Internet: scegli Apri."
+        "body": "Scarica Terento dal [Mac App Store](app-store) e aprilo. Oppure [scarica il .dmg](download/), trascina Terento dall’immagine disco in Applicazioni e aprilo da lì; alla prima apertura macOS chiede se aprire un’app scaricata da Internet: scegli Apri."
       },
       {
         "title": "Collega l’Edge",

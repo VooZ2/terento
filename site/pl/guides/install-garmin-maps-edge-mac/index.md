@@ -21,7 +21,7 @@ Po podłączeniu Terento sprawdza Edge i informuje, czy może zainstalować mapy
 
 1. Pobierz i otwórz Terento
 
-[Pobierz Terento](https://terento.app/pl/download/), przeciągnij je z obrazu dysku do folderu Aplikacje i otwórz je stamtąd. Przy pierwszym otwarciu macOS zapyta, czy otworzyć aplikację pobraną z internetu: wybierz Otwórz.
+Pobierz Terento z [Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-guide&mt=8) i otwórz je. Albo [pobierz plik .dmg](https://terento.app/pl/download/), przeciągnij Terento z obrazu dysku do folderu Aplikacje i otwórz je stamtąd; przy pierwszym otwarciu macOS zapyta, czy otworzyć aplikację pobraną z internetu: wybierz Otwórz.
 
 2. Podłącz Edge
 

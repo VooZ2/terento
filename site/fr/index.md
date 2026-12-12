@@ -10,6 +10,11 @@ Terento installe des cartes gratuites issues de projets OpenStreetMap sur les mo
 [Télécharger dans le Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-hero&mt=8) [Télécharger le .dmg](https://terento.app/fr/download/) [Installer depuis votre navigateur](https://terento.app/fr/install/)
 
 [Envoyer le lien vers votre ordinateur](mailto:?subject=Terento%20%3A%20cartes%20gratuites%20pour%20votre%20Garmin&body=https%3A%2F%2Fterento.app%2Ffr%2F) [Vérifier la compatibilité](https://terento.app/fr/compatibility/)
+[Installer depuis votre navigateur](https://terento.app/fr/install/) [Vérifier la compatibilité](https://terento.app/fr/compatibility/)
+
+Terento ne fonctionne pas encore sous Windows. Utilisez un Mac, ou Chrome sur un ordinateur Linux.
+
+[Voir les cartes](https://terento.app/fr/map-styles/)
 
 Montre Garmin affichant la carte OpenTopoMap du lac Königssee, dans les Alpes bavaroises
 
@@ -97,7 +102,7 @@ Voyez comment chacune représente le même lieu, puis installez celle qui convie
 
 Installez les cartes du catalogue ou votre propre carte .img, voyez ce qui se trouve sur votre Garmin et mettez à jour les cartes quand de nouvelles éditions paraissent.
 
-[Télécharger pour Mac](https://terento.app/fr/download/) [Télécharger dans le Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-home&mt=8)
+[Télécharger pour Mac](https://terento.app/fr/download/)
 
 ### Installateur web
 

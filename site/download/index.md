@@ -11,6 +11,12 @@ A free, open-source app that installs free maps on Garmin watches and Edge bike 
 
 [Use the web installer](https://terento.app/install/)
 
+[Install from your browser](https://terento.app/install/) [Check compatibility](https://terento.app/compatibility/)
+
+Terento doesn’t work on Windows yet. Use a Mac, or Chrome on a Linux computer.
+
+[See the maps you can install](https://terento.app/map-styles/)
+
 Terento showing a connected Garmin watch on macOS
 
 ## What you need

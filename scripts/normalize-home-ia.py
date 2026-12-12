@@ -15,13 +15,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES = ("en", "de", "fr", "pl", "cs", "it")
 PROVIDER_SCRIPT_VERSION = "20261205-catalog-v7"
-FEATURE_SCRIPT_VERSION = "20261105-home-map-switch-v4"
+FEATURE_SCRIPT_VERSION = "20261212-home-map-switch-v5"
 NUMBERS_SCRIPT_VERSION = "20261119-home-numbers-v2"
 ASSET_VERSION = "20261106-home-watch-srcset"
-# Apple's official "Download on the Mac App Store" badge beside the hero Download button.
 # Hero watch map styles (Königssee previews), self-hosted in site/assets/home/.
 # Owner decision 2026-11-05: no visible map credit on the hero.
-APP_STORE = json.loads((ROOT / "scripts" / "templates" / "app-store-badge.json").read_text(encoding="utf-8"))
 # Owner 2026-12-05: Lucky Maps replaces Freizeitkarte as the second style once Lucky Maps is
 # ACTIVE (Freizeitkarte and OpenTopoMap tied on installs; Lucky Maps is Freizeitkarte-derived).
 # The second style is also the Edge default. Images: the same z14 window as the OpenTopoMap
@@ -768,20 +766,10 @@ def normalize_home(source: str, path: Path, locale: str) -> str:
     values["send_to_computer_href"] = html.escape(
         "mailto:?subject=" + quote(copy["send_to_computer_subject"]) + "&body=" + quote(send_body, safe="")
     )
-    def store_badge(campaign: str, css_class: str, location: str) -> str:
-        badge = APP_STORE["badges"][locale]
-        store_href = f'{APP_STORE["listing_url"]}?pt={APP_STORE["provider_token"]}&ct={campaign}&mt=8'
-        # Apple has no Polish or Czech Mac App Store badge: those pages show the English artwork.
-        badge_lang = "" if badge["artwork"] == locale else f' lang="{badge["artwork"]}"'
-        return (
-            f'<a class="app-store-badge {css_class}" href="{html.escape(store_href)}" data-umami-event="app-store-click" data-umami-event-location="{location}">'
-            f'<img src="/assets/app-store/download-on-the-mac-app-store-{badge["artwork"]}.svg?v={APP_STORE["asset_version"]}" '
-            f'width="{APP_STORE["width"]}" height="{APP_STORE["height"]}" alt="{html.escape(badge["alt"])}"{badge_lang}></a>'
-        )
-    values["hero_store_badge"] = store_badge("site-hero", "hero-app-store", "home-hero")
-    # Owner 2026-11-20: Home keeps a second badge in the Mac app card, under "Download for Mac"
-    # (ct=site-home), so App Store Connect separates hero and card clicks.
-    values["mac_card_store_badge"] = store_badge("site-home", "home-app-store", "home-section")
+    # One badge on Home, first in the hero (ct=site-hero). The Mac app card had a second one
+    # (ct=site-home) until 2026-12: 3 clicks against 50 in the hero, so it was removed.
+    values["hero_store_badge"] = COMPONENTS["app_store_badge"](locale, "hero-app-store", "site-hero", "home-hero")
+    values["hero_platform_actions"] = COMPONENTS["platform_actions"](locale, "home-hero")
     values["hero_download_button"] = COMPONENTS["secondary_action"](
         copy["download_href"], html.escape(copy["hero_dmg"]), "hero-download-action",
         'data-umami-event="download-cta-click" data-umami-event-location="home-hero"', "download")

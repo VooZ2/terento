@@ -37,7 +37,11 @@ Scegli un paese o una regione e poi “Installa mappe”. Lascia la scheda apert
 
 ### Il browser non riesce ad aprire l’orologio
 
-Il gestore file potrebbe usare l’orologio. Espellilo da lì senza scollegarlo, poi ricarica la pagina. Se hai aggiunto la regola con l’orologio collegato, scollegalo e ricollegalo.
+Il gestore file potrebbe usare l’orologio. Espellilo da lì senza scollegarlo, oppure incolla questo comando nel Terminale, poi ricarica la pagina. Se hai aggiunto la regola con l’orologio collegato, scollegalo e ricollegalo.
+
+```
+gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
+```
 
 ### L’elenco del browser resta vuoto
 

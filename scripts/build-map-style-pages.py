@@ -520,18 +520,19 @@ def table_markup(locale: str) -> str:
 
 
 def install_markup(locale: str) -> str:
-    v2 = GUIDE_COPY[locale]
+    """"Install a map" after the last map: the heading and two buttons, no text (owner 2026-12-12)."""
+    v2, prefix = GUIDE_COPY[locale], "" if locale == "en" else f"/{locale}"
     # The shared primary button, with the same "Download for Mac" words as every other page.
     download_button = COMPONENTS["primary_action"](
-        ("" if locale == "en" else f"/{locale}") + "/download/", esc(COMPONENTS["END_CTA"][locale][1]), "",
+        f"{prefix}/download/", esc(COMPONENTS["END_CTA"][locale][1]), "",
         'data-umami-event="download-cta-click" data-umami-event-location="map-styles-install"')
+    web_button = COMPONENTS["secondary_action"](
+        f"{prefix}/install/", esc(v2["install_web"]), "",
+        'data-umami-event="web-installer-link-click" data-umami-event-location="map-styles-install"', "globe")
     return (
         f'<section class="shell map-styles-v2-install" aria-labelledby="map-styles-install-title">'
         f'<h2 id="map-styles-install-title">{esc(v2["install_title"])}</h2>'
-        f'<p>{esc(v2["install_text"])}</p>'
-        f'<div class="map-styles-v2-actions">{download_button}'
-        f'{link(locale, "install/", v2["install_web"], "web-installer-link-click", "map-styles-install")}</div>'
-        f'<p class="map-styles-v2-guides">{fill_links(locale, v2["install_guides"], "map-styles-install")}</p></section>'
+        f'<div class="map-styles-v2-actions">{download_button}{web_button}</div></section>'
     )
 
 
@@ -621,6 +622,7 @@ def render(locale: str) -> str:
         <div class="shell"><div class="hero-copy">
           <h1 id="map-styles-title">{esc(GUIDE_COPY[locale]["h1"])}</h1>
           <p class="hero-lede map-styles-lead">{esc(GUIDE_COPY[locale]["lead"])}</p>
+          {COMPONENTS["hero_install_actions"](locale, "site-map-styles", "map-styles-hero", maps_link=False)}
         </div></div>
       </section>
       {picker_markup(locale)}
