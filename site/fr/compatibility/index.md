@@ -7,9 +7,9 @@ canonical: https://terento.app/fr/compatibility/
 
 Terento fonctionne avec les montres Garmin et les compteurs vélo Edge qui peuvent afficher des cartes. Voici les modèles exacts sur lesquels quelqu’un a déjà installé une carte avec Terento. La liste s’allonge à chaque installation partagée.
 
-596 installations réussies sur 51 modèles. Dernière installation le 11 décembre 2026.
+607 installations réussies sur 52 modèles. Dernière installation le 12 décembre 2026.
 
-51 modèles
+52 modèles
 
 ### fēnix 8 47 mm, AMOLED
 
@@ -37,19 +37,19 @@ Dernière installation 29 nov. 2026
 
 ### fēnix 9 Pro 51 mm, AMOLED
 
-35 installations réussies
+36 installations réussies
 
-App 35
+App 36
 
-Dernière installation 25 nov. 2026
+Dernière installation 12 déc. 2026
 
 ### epix Pro (Gen 2) 51 mm, AMOLED
 
-30 installations réussies
+32 installations réussies
 
-App 29 Web 1
+App 31 Web 1
 
-Dernière installation 8 déc. 2026
+Dernière installation 12 déc. 2026
 
 ### Edge 1050
 
@@ -67,6 +67,14 @@ App 17 Web 6
 
 Dernière installation 1 déc. 2026
 
+### fēnix 9 Pro 47 mm, AMOLED
+
+23 installations réussies
+
+App 21 Web 2
+
+Dernière installation 12 déc. 2026
+
 ### fēnix 8 47 mm, MIP, Solar
 
 22 installations réussies
@@ -82,14 +90,6 @@ Dernière installation 5 déc. 2026
 App 18
 
 Dernière installation 5 déc. 2026
-
-### fēnix 9 Pro 47 mm, AMOLED
-
-18 installations réussies
-
-App 16 Web 2
-
-Dernière installation 6 déc. 2026
 
 ### fēnix 7 Pro Solar
 
@@ -117,19 +117,19 @@ Dernière installation 20 nov. 2026
 
 ### fēnix 7 47 mm, Solar
 
-15 installations réussies
+16 installations réussies
 
-App 14 Web 1
+App 15 Web 1
 
-Dernière installation 7 déc. 2026
+Dernière installation 12 déc. 2026
 
 ### Edge 540
 
-13 installations réussies
+14 installations réussies
 
-App 9 Web 4
+App 10 Web 4
 
-Dernière installation 11 déc. 2026
+Dernière installation 12 déc. 2026
 
 ### fēnix 8 51 mm, AMOLED
 
@@ -370,6 +370,14 @@ Dernière installation 29 oct. 2026
 App 2
 
 Dernière installation 22 nov. 2026
+
+### Edge 550
+
+1 installation réussie
+
+App 1
+
+Dernière installation 12 déc. 2026
 
 ### fēnix 6S Pro 42 mm, MIP
 
