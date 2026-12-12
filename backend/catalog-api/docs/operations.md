@@ -157,8 +157,14 @@ Only one renderer runs at a time: it holds a 15-minute lease that it renews
 while it works, so a renderer stopped by a deploy blocks the next one for at
 most 15 minutes: a renderer that finds the lease taken retries every 2
 minutes. The next renderer removes the downloads and staged tiles the stopped
-one left behind, and redraws layers that were drawn but not yet published or
-whose published tiles still have the transparent land of an earlier renderer.
+one left behind, and redraws layers that were drawn but not yet published,
+whose published tiles still have the transparent land of an earlier renderer,
+or whose every tile is a flat colour (under 256 bytes).
+A package whose header bounds contain an area can still have no map data
+there (for example an Alps map for a place in Tuscany). When every tile of a
+drawn layer is a flat colour, the renderer drops it and tries the next
+candidate package; when no candidate draws anything, the layer is
+`NOT_COVERED` and is tried again after `MAP_PREVIEW_REFRESH_DAYS`.
 A deploy never makes drawn previews disappear or start over: the manifest
 follows the tiles in the current release, so a release switched by a renderer
 stopped mid-publish stays visible, and the next renderer records that release
