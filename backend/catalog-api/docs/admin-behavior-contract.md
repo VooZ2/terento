@@ -513,8 +513,11 @@ wrapped); a stale or unavailable headline block keeps its title for its marks
    While the compared span starts before 2026-11-13 07:45 UTC (old Maps hash
    page views inflate Views until then), the Views change is grey, without a
    note (owner request 2026-11-14).
-2. `Downloads`: Downloads (`download-click` events), Visitors who downloaded
-   and Conversion (those visitors of all visitors), each with its change.
+2. `Downloads`: Downloads (`download-click` events), Visitors who downloaded,
+   Conversion (those visitors of all visitors), Mac visitors (Umami system
+   `Mac OS`) and Mac conversion (Mac visitors with a `download-click` of all Mac
+   visitors; owner request 2026-12-12: the app runs only on a Mac), each with
+   its change. Mac conversion shows no value while either Mac read fails.
 3. `Referrers` (top 10) and `Entry pages` (top 5), two columns, one from 900
    px down, visitors each, then `Countries` across the page (top 10 beside a
    world map, the map above the list from 900 px down).

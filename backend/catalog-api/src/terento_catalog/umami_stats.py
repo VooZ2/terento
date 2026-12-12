@@ -59,9 +59,13 @@ EVENT_LIMIT = 50
 MAP_COMPARE_EVENT = "map-compare"
 MAP_STYLES_PATH = "c./map-styles/"
 MAP_STYLES_LIMIT = 10
+# Mac visitors (owner request 2026-12-12): the app runs only on a Mac, so
+# download conversion is also shown for visitors whose system Umami names
+# "Mac OS" (an iPad asking for the desktop site counts as a Mac there too).
+MAC_OS = "Mac OS"
 # Block order; each is one Umami request (previousErrors and previousEvents
 # feed a change, not a card of their own).
-BLOCKS = ("visitors", "downloads", "referrers", "entries", "countries", "vitals", "errors", "previousErrors",
+BLOCKS = ("visitors", "downloads", "macVisitors", "macDownloads", "referrers", "entries", "countries", "vitals", "errors", "previousErrors",
           "events", "previousEvents", "eventSeries", *(name for name, _ in FUNNEL_STEPS),
           "mapPage", "mapCompare", "mapCountries", "mapChanges", "mapAreas")
 # Umami has measured terento.app since this day; "all" starts here.
@@ -397,6 +401,8 @@ class UmamiStats:
         return {
             "visitors": (f"{base}/stats", window, parse_stats),
             "downloads": (f"{base}/events/stats", {**window, "event": DOWNLOAD_EVENT}, parse_event_stats),
+            "macVisitors": (f"{base}/stats", {**window, "os": MAC_OS}, parse_stats),
+            "macDownloads": (f"{base}/events/stats", {**window, "event": DOWNLOAD_EVENT, "os": MAC_OS}, parse_event_stats),
             # All referrers (Umami's own limit), so platforms merge and
             # Direct / none is visitors minus every referred visitor.
             "referrers": (f"{base}/metrics", {**window, "type": "referrer", "limit": 500}, parse_referrers),

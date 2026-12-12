@@ -65,7 +65,8 @@ old Maps hash page views. They are never added to, reconciled with or used to ex
 installer Installs, Updates or Downloads (a `download-click` is a click on a
 download link, not a downloaded or installed app). Download conversion is
 Umami visitors with a `download-click` divided by Umami visitors in the same
-period. Umami events are counts of each custom event as Umami stores it
+period; Mac conversion is the same for visitors whose system Umami records as
+`Mac OS` (an iPad asking for the desktop site is one of them). Umami events are counts of each custom event as Umami stores it
 (one `web-installer-done` per map result, failed and cancelled included; a
 `web-installer-cta-click` for every installer button), not people or installs;
 the Web installer funnel counts Umami visitors with each step's event, and a
