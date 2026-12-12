@@ -226,6 +226,22 @@
       "lastSuccessfulInstallation": "2026-12-07T20:03:33+00:00"
     },
     {
+      "model": "Edge 540",
+      "variant": null,
+      "caseSizeMm": null,
+      "displayType": null,
+      "screenTechnology": null,
+      "solar": null,
+      "inReach": null,
+      "family": "edge",
+      "familyName": "Edge",
+      "imageUrl": "https://res.garmin.com/en/products/010-02694-00/g/cf-lg.jpg",
+      "successfulInstallations": 13,
+      "appSuccessfulInstallations": 9,
+      "webSuccessfulInstallations": 4,
+      "lastSuccessfulInstallation": "2026-12-11T15:51:12+00:00"
+    },
+    {
       "model": "fēnix 8 · 51 mm, AMOLED",
       "variant": "51 mm, AMOLED",
       "caseSizeMm": 51,
@@ -240,22 +256,6 @@
       "appSuccessfulInstallations": 13,
       "webSuccessfulInstallations": 0,
       "lastSuccessfulInstallation": "2026-11-12T17:03:40+00:00"
-    },
-    {
-      "model": "Edge 540",
-      "variant": null,
-      "caseSizeMm": null,
-      "displayType": null,
-      "screenTechnology": null,
-      "solar": null,
-      "inReach": null,
-      "family": "edge",
-      "familyName": "Edge",
-      "imageUrl": "https://res.garmin.com/en/products/010-02694-00/g/cf-lg.jpg",
-      "successfulInstallations": 11,
-      "appSuccessfulInstallations": 9,
-      "webSuccessfulInstallations": 2,
-      "lastSuccessfulInstallation": "2026-12-09T18:11:17+00:00"
     },
     {
       "model": "fēnix 8 Pro · 51 mm, AMOLED",
@@ -818,5 +818,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-11T09:04:04.814273+00:00"
+  "generatedAt": "2026-12-12T05:38:29.040920+00:00"
 }
