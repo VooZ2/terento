@@ -39,6 +39,7 @@ STYLES = {
     "osmapa-light": ("osmapa", "light"),
     "luckymaps": ("luckymaps", None),
     "openfietsmap": ("openfietsmap", "ofm-full"),
+    "tmz": ("tmz", "tmz"),
 }
 # Freizeitkarte catalog rows may not carry country codes; its published
 # coverage is Europe plus Türkiye.

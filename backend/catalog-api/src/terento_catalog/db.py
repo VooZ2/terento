@@ -4613,7 +4613,7 @@ class Database:
                         (definition.id, artifact.source_url),
                     )
 
-            if definition.id in {"opentopomap", "maprando", "bbbike", "osmapa", "luckymaps", "openfietsmap"}:
+            if definition.id in {"opentopomap", "maprando", "bbbike", "osmapa", "luckymaps", "openfietsmap", "tmz"}:
                 # A complete provider snapshot retires only that provider's stale
                 # package/artifact metadata. It never touches map binaries or
                 # another provider's records.
@@ -4822,6 +4822,11 @@ class Database:
 
     def set_provider_health_interval(self, provider_id, hours, admin_user_id, request_id):
         if type(hours) is not int or hours not in (1, 6, 24):
+            raise ValueError('invalid_health_interval')
+        from .provider_catalog import KNOWN_PROVIDER_DEFINITIONS
+        definition = KNOWN_PROVIDER_DEFINITIONS.get(provider_id)
+        if definition is not None and definition.one_page_read_a_day and hours != 24:
+            # The source author allows one check a day.
             raise ValueError('invalid_health_interval')
         with self.connection() as connection:
             row = connection.execute("UPDATE map_provider SET health_check_interval_hours=%s, updated_at=now() WHERE id=%s RETURNING id",
@@ -5871,7 +5876,7 @@ class Database:
 
     def app_funnel_summary(
         self, since: datetime | None, until: datetime | None = None, *, model_limit: int = 10,
-        trend_bucket: str | None = None, time_zone: str = "UTC",
+        trend_bucket: str | None = None, time_zone: str = "UTC", by_version: bool = False,
     ) -> dict[str, Any]:
         """Distinct-session funnel counts for a period (local test builds excluded).
 
@@ -5880,6 +5885,8 @@ class Database:
         for far-future client clocks as the map-statistics read model.
         ``trend_bucket`` (hour, day, week or month in ``time_zone``) adds the
         period's sessions per bucket of each session's first event.
+        ``by_version`` adds the same session counts per app version (the
+        release label without build metadata).
         """
         effective = _effective_occurred_at_sql("e")
         clauses = ["e.is_local_test IS NOT TRUE"]
@@ -5894,9 +5901,12 @@ class Database:
         # One row per period session. A session that never reported
         # DEVICE_CONNECT=CONNECTED in the period counts as never connected;
         # Install allowed needs CONNECTED and AUTHORIZATION=APPROVED.
+        # A session is one app launch, so it has one release label; the lowest
+        # label decides if a session ever carried two.
         sessions_sql = f"""
             SELECT e.session_id,
                    min({effective}) AS first_at,
+                   min(split_part(e.release_label, '+', 1)) AS version,
                    bool_or(e.stage = 'DEVICE_CONNECT' AND e.outcome = 'CONNECTED') AS connected,
                    bool_or(e.stage = 'AUTHORIZATION' AND e.outcome = 'APPROVED') AS approved,
                    bool_or(e.stage = 'DEVICE_CONNECT') AS connect_signal
@@ -5959,6 +5969,31 @@ class Database:
                 """,
                 values + [model_limit],
             ).fetchall())
+            version_rows: list[dict[str, Any]] = []
+            version_outcomes: list[dict[str, Any]] = []
+            if by_version:
+                version_rows = list(connection.execute(
+                    f"""
+                    SELECT s.version, count(*) AS session_count,
+                           count(*) FILTER (WHERE s.connected) AS connected_count,
+                           count(*) FILTER (WHERE s.connected AND s.approved) AS approved_count,
+                           count(*) FILTER (WHERE NOT s.connected) AS never_connected_count,
+                           count(*) FILTER (WHERE NOT s.connected AND NOT s.connect_signal) AS no_signal_count
+                    FROM ({sessions_sql}) AS s
+                    GROUP BY s.version
+                    """,
+                    values,
+                ).fetchall())
+                version_outcomes = list(connection.execute(
+                    f"""
+                    SELECT s.version, e.outcome, count(DISTINCT e.session_id) AS session_count
+                    FROM app_funnel_event AS e
+                    JOIN ({sessions_sql}) AS s ON s.session_id = e.session_id AND NOT s.connected
+                    WHERE {where} AND e.stage = 'DEVICE_CONNECT'
+                    GROUP BY s.version, e.outcome
+                    """,
+                    values + values,
+                ).fetchall())
             trend_rows: list[dict[str, Any]] = []
             if trend_bucket is not None:
                 if trend_bucket not in {"hour", "day", "week", "month"}:
@@ -6000,6 +6035,22 @@ class Database:
                 for row in models
             ],
         }
+        if by_version:
+            summary["versions"] = [
+                {
+                    "version": row["version"],
+                    "sessionCount": int(row["session_count"] or 0),
+                    "connectedSessionCount": int(row["connected_count"] or 0),
+                    "approvedSessionCount": int(row["approved_count"] or 0),
+                    "neverConnectedSessionCount": int(row["never_connected_count"] or 0),
+                    "neverConnectedWithoutSignalCount": int(row["no_signal_count"] or 0),
+                    "neverConnectedOutcomes": [
+                        {"outcome": item["outcome"], "sessionCount": int(item["session_count"] or 0)}
+                        for item in version_outcomes if item["version"] == row["version"]
+                    ],
+                }
+                for row in version_rows
+            ]
         if trend_bucket is not None:
             zone = _overview_time_zone(time_zone)
             trend = []

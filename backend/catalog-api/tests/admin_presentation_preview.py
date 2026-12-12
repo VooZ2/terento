@@ -234,6 +234,15 @@ def _first_run_funnel() -> dict[str, object]:
         ],
         "modelsNeedingReview": [{"baseModel": "fenix 8", "outcome": "PENDING", "sessionCount": 1}],
         "journey": {"sessionCount": 5, "connectedSessionCount": 4, "approvedSessionCount": 3},
+        "neverConnected": {"sessionCount": 1, "withoutConnectionSignalCount": 0,
+                           "outcomes": [{"outcome": "TIMEOUT_NO_USB", "sessionCount": 1}]},
+        "versions": [
+            {"version": "1.3.1", "sessionCount": 3, "connectedSessionCount": 2, "approvedSessionCount": 2,
+             "neverConnected": {"sessionCount": 1, "withoutConnectionSignalCount": 0,
+                                "outcomes": [{"outcome": "TIMEOUT_NO_USB", "sessionCount": 1}]}},
+            {"version": "1.3.0", "sessionCount": 2, "connectedSessionCount": 2, "approvedSessionCount": 1,
+             "neverConnected": {"sessionCount": 0, "withoutConnectionSignalCount": 0, "outcomes": []}},
+        ],
     }
 
 

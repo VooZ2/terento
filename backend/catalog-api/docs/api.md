@@ -175,6 +175,12 @@ that schedule, cleanup may lag by up to 24 hours, which is accepted behavior.
 The candidate scheduler implementation documenting this behavior has not
 been deployed to production.
 
+If a provider's collection fails in the nightly cycle, the scheduler collects
+only the failed providers once more 6 hours later. The normal cooldown and
+provider lock still apply. Providers whose source may be read once a day
+(`tmz`) are never retried. A second failure keeps the previous snapshot and
+waits for the next nightly cycle.
+
 ### Optional v4 failure context: server-first acceptance
 
 The additive server contract accepts optional top-level `failureContext` and
@@ -359,8 +365,8 @@ brand tokens.
 ## `GET https://api.terento.app/admin/first-run`
 
 Returns the authenticated First run page: the full app first-run funnel
-(journey tiles, Sessions over time, the per-stage outcome tables and Waiting
-models) for `?period=` (`today`, `24h`, `7d`, `30d`, `all`; default and
+(journey tiles, Sessions over time, the per-stage outcome tables, Waiting
+models and App versions) for `?period=` (`today`, `24h`, `7d`, `30d`, `all`; default and
 fallback `24h`) in `?timeZone=` (absent: the `terento_admin_tz` cookie, as on
 `/admin`; unknown is UTC). It reads the same
 `app_funnel()` read model as `/admin/app-funnel.json`; a failed read renders the
@@ -591,8 +597,12 @@ an identity is pending, `Review identities` and each row's Identity review badge
 link to `/admin/review/identity` (the badge with the identity anchor). True no-evidence omits metrics, filters, table,
 and pagination. Filtered-empty preserves the active controls and clear action.
 Pagination appears only for multiple pages. Known exact models group by canonical
-ID; unresolved identities remain visible. Historical catalog provenance is
-presentation only and changes no status or count.
+ID; unresolved identities remain visible. A reported identity with no catalog
+model, only stops before write and no open problem is listed in the one
+`Model not identified` row (link to
+`/admin/diagnostics?identity=…&identity_scope=unresolved` with its `N not
+started` count; all counts 0, nothing added to the tiles). Historical catalog
+provenance is presentation only and changes no status or count.
 
 ## `GET https://api.terento.app/admin/diagnostics?identity=...`
 
@@ -1120,10 +1130,10 @@ counts per stage/outcome (zero-filled; not exclusive) plus the top ten base
 models (each with all of its rows) with authorization outcome `PENDING`,
 `UNKNOWN_MODEL` or `AMBIGUOUS`, each with
 the additive diagnostic `catalogStatus` from the current installation policy.
-Additive fields `journey`, `neverConnected`, `previous`, `bucket` and `trend`
-carry the connected and approved session counts, the never-connected
-breakdown, the previous window and sessions per bucket (meanings in the
-contract). The visual Admin presentation is not part of this route.
+Additive fields `journey`, `neverConnected`, `previous`, `versions`, `bucket`
+and `trend` carry the connected and approved session counts, the
+never-connected breakdown, the previous window, the same counts per app
+version and sessions per bucket (meanings in the contract). The visual Admin presentation is not part of this route.
 
 ## `POST /support/reports`
 
@@ -1448,10 +1458,11 @@ candidate set by itself. The
 read-only `tools/installation-policy-audit.sql` query reports the live Garmin
 row counts and expected row-level decisions; it does not mutate the database.
 
-The response also contains generation-label alias rows. These rows come from the
-reviewed `GENERATION_LABEL_BASE_MODEL_ALIASES` table in
-`installation_policy.py`; it currently has one entry, `epix pro` →
-`epix pro gen 2`. For each catalog row of the target base model, an alias row
+The response also contains generation-label and regional-label alias rows.
+These rows come from the reviewed `GENERATION_LABEL_BASE_MODEL_ALIASES` table in
+`installation_policy.py`; its entries are `epix pro` → `epix pro gen 2`,
+`fenix 5 plus apac` → `fenix 5 plus` and `fenix 6x pro asia` → `fenix 6x pro`.
+For each catalog row of the target base model, an alias row
 copies every field except `baseModel`, which becomes the alias, and `id`, which
 becomes `<catalog id>@alias-<alias>`. Released clients require unique ids and use
 them for nothing else. Therefore the policy has more `devices` entries than the
@@ -2049,6 +2060,43 @@ fails and the previous snapshot stays. A listing that lacks a package fails the
 run. A file that fails validation is not offered; if it was known before, it
 stays `UNAVAILABLE` as a single proof-free main artifact. Compatibility events
 accept `openfietsmap`.
+
+### T-MZ v8 projection
+
+`/maps/catalog-v8.json` is the v7 provider set plus `tmz` (T-MZ,
+https://tmz.skr.jp/data/gmap.html: OpenStreetMap maps of Japan with romaji
+labels), for 1.4.0 and later. `catalog.json` and v3 to v7 never contain
+`tmz`, even when it is `ACTIVE`: the author's conditions (written permission
+2026-12-07: a clear User-Agent, the credit "T-MZ" with a link to the page, at
+most one check a day) are met only by the app that reads v8. Migration 103
+registers the provider `PAUSED` with a 24-hour health interval; until its first
+`ACTIVE` it is in no projection, and a Debug build sees it with
+`/maps/catalog-v8.json?preview=tmz` (v8 accepts `?preview=` like v6 and v7).
+
+Two packages, both a full main map of Japan (`country` `JP`,
+`geographicRegionId` `JAPAN`): `tmz-japan` ("Japan", map type `tmz`,
+`gmapsupp_YYMMDD.zip`) and `tmz-japan-contours` ("Japan with contours", map
+type `tmz-contours`, `gmapsupp_YYMMDDcntr.zip`). Both carry `conflictGroup`
+`tmz-japan`: they share one Garmin family ID, so a watch holds at most one.
+The release is the OSM data day in the file name; each map takes its newest
+file on the page, a map missing from the page is not offered.
+
+The page (Shift_JIS, links inside HTML comments ignored) is the index; no
+redirect is followed. Each file gets two ranged GETs of at most 64 KiB (ZIP
+tail and head), must have a strong ETag and Last-Modified, and its central
+directory may hold only `gmapsupp.img` (first, deflated, unencrypted, below
+4 GiB), `gmapsupp_search.img` and `osmmap_license.txt`; only `gmapsupp.img` is
+installed. The IMG title (`OSM Japan` or `"Japan OSM"`), a build day within 14
+days after the file day and one family ID are checked; the proof binds them
+with size, CRC-32, ETag and Last-Modified. The author publishes no checksum.
+HTTP 403, 429 or 5xx stops the collection and keeps the previous snapshot.
+
+Reads per day: the nightly collection reads the page once (no retry); the
+daily health check sends one HEAD to the page instead of reading it, plus its
+ranged reads of the two files; the Admin interval for `tmz` is fixed at 24
+hours. Map previews (style `tmz`, the map without contours) are off until
+switched on; one preview download per T-MZ release. Compatibility events
+accept `tmz`. The web installer does not list T-MZ.
 
 ### Acquisition lifecycle extension
 

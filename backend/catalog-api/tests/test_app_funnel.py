@@ -12,7 +12,9 @@ from uuid import uuid4
 from jsonschema import Draft202012Validator
 
 from pglite_support import PGliteTestCase
-from terento_catalog.app_funnel import ALLOWED_FUNNEL_KEYS, FUNNEL_OUTCOMES, FunnelValidationError, validate_funnel_event
+from terento_catalog.app_funnel import (
+    ALLOWED_FUNNEL_KEYS, FUNNEL_OUTCOMES, FunnelValidationError, release_version_order, validate_funnel_event,
+)
 from terento_catalog.http_api import CatalogService, _funnel_trend, make_handler
 
 CONTRACTS = Path(__file__).resolve().parents[3] / "contracts"
@@ -91,6 +93,12 @@ class ValidationMatrixTests(unittest.TestCase):
     def test_local_label_is_classified(self):
         self.assertTrue(validate_funnel_event(json.dumps(funnel(releaseLabel="1.0.0-beta.19-local")).encode())["isLocalTest"])
         self.assertFalse(validate_funnel_event(json.dumps(funnel()).encode())["isLocalTest"])
+
+    def test_versions_sort_by_semver_precedence(self):
+        versions = ["1.3.0", "1.10.0", "1.3.1", "1.3.1-rc.2", "1.3.1-rc.10", "1.3.1-beta", "1.3.1-rc", "0.9.0"]
+        self.assertEqual(sorted(versions, key=release_version_order, reverse=True), [
+            "1.10.0", "1.3.1", "1.3.1-rc.10", "1.3.1-rc.2", "1.3.1-rc", "1.3.1-beta", "1.3.0", "0.9.0",
+        ])
 
 
 class WaitingModelCatalogStatusTests(unittest.TestCase):
@@ -231,6 +239,47 @@ class FunnelStorageTests(PGliteTestCase):
         self.assertTrue(all(row["bucket"].tzinfo is not None and row["bucket"].minute == 0 for row in summary["trend"]))
         self.assertNotIn("trend", self.db.app_funnel_summary(None))
 
+    def test_versions_split_the_same_sessions_by_release_label(self):
+        now = self.sql("SELECT now() AS now")[0]["now"]
+        old_connected, old_busy, new_approved, new_not_mtp, new_silent, store_no_usb = (str(uuid4()) for _ in range(6))
+        self.store(sessionId=old_connected, releaseLabel="1.3.0", outcome="NOT_MTP_MODE")
+        self.store(sessionId=old_connected, releaseLabel="1.3.0")
+        self.store(sessionId=old_busy, releaseLabel="1.3.0", outcome="BUSY")
+        self.store(sessionId=new_approved, releaseLabel="1.3.1")
+        self.store(sessionId=new_approved, releaseLabel="1.3.1", stage="AUTHORIZATION", outcome="APPROVED",
+                   baseModel="fenix 8")
+        self.store(sessionId=new_not_mtp, releaseLabel="1.3.1", outcome="NOT_MTP_MODE")
+        self.store(sessionId=new_not_mtp, releaseLabel="1.3.1", outcome="TIMEOUT_NO_USB")
+        self.store(sessionId=new_silent, releaseLabel="1.3.1", stage="CATALOG", outcome="REMOTE")
+        # The App Store build of a version counts with that version.
+        self.store(sessionId=store_no_usb, releaseLabel="1.3.1+appstore", outcome="TIMEOUT_NO_USB")
+        # Local test builds and sessions outside the period stay out.
+        self.store(sessionId=str(uuid4()), releaseLabel="1.3.1-local", outcome="BUSY")
+        self.store(sessionId=str(uuid4()), releaseLabel="1.2.2", outcome="BUSY",
+                   occurredAt=(now - timedelta(days=10)).isoformat().replace("+00:00", "Z"))
+        summary = self.db.app_funnel_summary(now - timedelta(days=7), by_version=True)
+        versions = {row["version"]: row for row in summary["versions"]}
+        self.assertEqual(set(versions), {"1.3.0", "1.3.1"})
+        self.assertEqual(
+            {key: versions["1.3.0"][key] for key in versions["1.3.0"] if key not in ("version", "neverConnectedOutcomes")},
+            {"sessionCount": 2, "connectedSessionCount": 1, "approvedSessionCount": 0,
+             "neverConnectedSessionCount": 1, "neverConnectedWithoutSignalCount": 0})
+        # Only never-connected sessions: NOT_MTP_MODE of the connected 1.3.0 session is not a reason.
+        self.assertEqual([(row["outcome"], row["sessionCount"]) for row in versions["1.3.0"]["neverConnectedOutcomes"]],
+                         [("BUSY", 1)])
+        self.assertEqual(
+            {key: versions["1.3.1"][key] for key in versions["1.3.1"] if key not in ("version", "neverConnectedOutcomes")},
+            {"sessionCount": 4, "connectedSessionCount": 1, "approvedSessionCount": 1,
+             "neverConnectedSessionCount": 3, "neverConnectedWithoutSignalCount": 1})
+        self.assertEqual(sorted((row["outcome"], row["sessionCount"]) for row in versions["1.3.1"]["neverConnectedOutcomes"]),
+                         [("NOT_MTP_MODE", 1), ("TIMEOUT_NO_USB", 2)])
+        # Same population and deduplication as the period totals.
+        for total, part in (("sessionCount", "sessionCount"), ("neverConnectedSessionCount", "neverConnectedSessionCount"),
+                            ("approvedSessionCount", "approvedSessionCount"),
+                            ("neverConnectedWithoutSignalCount", "neverConnectedWithoutSignalCount")):
+            self.assertEqual(sum(row[part] for row in summary["versions"]), summary[total])
+        self.assertNotIn("versions", self.db.app_funnel_summary(None))
+
     def test_hourly_trend_keeps_the_repeated_dst_hour_apart(self):
         # 2026-10-25 Europe/Vilnius: local 03:00-04:00 happens twice (audit #18).
         for at in ("2026-10-25T00:30:00Z", "2026-10-25T01:30:00Z"):
@@ -313,6 +362,18 @@ class FunnelHTTPTests(PGliteTestCase):
         self.assertEqual(payload["journey"], {"sessionCount": 1, "connectedSessionCount": 0, "approvedSessionCount": 0})
         self.assertEqual(payload["neverConnected"], {"sessionCount": 1, "withoutConnectionSignalCount": 1, "outcomes": []})
         self.assertEqual(payload["previous"]["sessionCount"], 0)
+        self.assertEqual(payload["versions"], [{
+            "version": "1.0.0-beta.19", "sessionCount": 1, "connectedSessionCount": 0, "approvedSessionCount": 0,
+            "neverConnected": {"sessionCount": 1, "withoutConnectionSignalCount": 1, "outcomes": []},
+        }])
+        for label, outcome in (("1.3.1", "NOT_MTP_MODE"), ("1.3.1", "CONNECTED"), ("1.3.0", "BUSY")):
+            self.request("POST", "/app-funnel/events", json.dumps(funnel(releaseLabel=label, outcome=outcome)).encode())
+        versions = self.service.app_funnel({"period": "24h"})["versions"]
+        self.assertEqual([item["version"] for item in versions], ["1.3.1", "1.3.0", "1.0.0-beta.19"])  # newest first
+        self.assertEqual(versions[0]["neverConnected"], {
+            "sessionCount": 1, "withoutConnectionSignalCount": 0,
+            "outcomes": [{"outcome": "NOT_MTP_MODE", "sessionCount": 1}]})
+        self.assertEqual((versions[0]["sessionCount"], versions[0]["connectedSessionCount"]), (2, 1))
         self.assertEqual(payload["bucket"], "hour")
         self.assertEqual(sum(item["sessionCount"] for item in payload["trend"]), 1)
         self.assertGreaterEqual(len(payload["trend"]), 24)

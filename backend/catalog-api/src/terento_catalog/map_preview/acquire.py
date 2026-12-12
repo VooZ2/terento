@@ -54,6 +54,11 @@ ALLOWED_SOURCES: dict[str, tuple[set[str], re.Pattern[str]]] = {
                    r"|Iceland/OFM_Iceland)\([0-9]{2}-[0-9]{2}-20[0-9]{2}_gps\)\.zip"
                    r"|EU_20[0-9]{2}/[0-9]{4}/GPS/OFM\(EU20[0-9]{2}_(?:GB|N|W|C|SW|SE|E)_GPS\)\.zip)"),
     ),
+    # The map without contour lines only (the preview style).
+    "tmz": (
+        {"tmz.skr.jp"},
+        re.compile(r"/data/gmap/gmapsupp_[0-9]{6}\.zip"),
+    ),
     # Main styles only; WARSTWICE contour lines are not a preview style.
     "osmapa": (
         {"osmapa-garmin.las.org.pl"},

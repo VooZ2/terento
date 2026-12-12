@@ -255,17 +255,26 @@ def _visitors(data: dict[str, Any], period: str, views_mixed: bool) -> str:
     return _metric_row(tiles, label="Visitors")
 
 
-def _downloads(data: dict[str, Any], visitors: dict[str, Any] | None, period: str) -> str:
+def _downloads(data: dict[str, Any], visitors: dict[str, Any] | None, period: str,
+               mac_visitors: dict[str, Any] | None = None, mac_downloads: dict[str, Any] | None = None) -> str:
     now, before = data.get("current") or {}, data.get("previous") or {}
     site = visitors or {}
     site_now, site_before = site.get("current") or {}, site.get("previous") or {}
     conversion = _rate(now.get("visitors"), site_now.get("visitors"))
+    mac = (mac_visitors or {}).get("current") or {}, (mac_visitors or {}).get("previous") or {}
+    mac_done = (mac_downloads or {}).get("current") or {}, (mac_downloads or {}).get("previous") or {}
+    mac_rate = lambda index: (None if mac_visitors is None or mac_downloads is None
+                              else _rate(mac_done[index].get("visitors"), mac[index].get("visitors")))
     return _metric_row([
         _metric_tile("Downloads", now.get("events"), secondary=_delta(now.get("events"), before.get("events"), period)),
         _metric_tile("Visitors who downloaded", now.get("visitors"),
                      secondary=_delta(now.get("visitors"), before.get("visitors"), period)),
         _metric_tile("Conversion", conversion, fmt="rate", secondary=_delta(
             conversion, _rate(before.get("visitors"), site_before.get("visitors")), period, "rate")),
+        _metric_tile("Mac visitors", mac[0].get("visitors"),
+                     secondary=_delta(mac[0].get("visitors"), mac[1].get("visitors"), period)),
+        _metric_tile("Mac conversion", mac_rate(0), fmt="rate",
+                     secondary=_delta(mac_rate(0), mac_rate(1), period, "rate")),
     ], label="Downloads")
 
 
@@ -694,7 +703,8 @@ def website_stats_blocks(snapshot: dict[str, Any] | None, *, dashboard_url: str 
     cards = []
     headline = "".join(part for part in (
         _card("visitors", blocks["visitors"], lambda data: _visitors(data, period, _views_mixed(snapshot)), css=_HEAD),
-        _card("downloads", blocks["downloads"], lambda data: _downloads(data, visitors, period), css=_HEAD),
+        _card("downloads", blocks["downloads"], lambda data: _downloads(
+            data, visitors, period, _usable(blocks.get("macVisitors")), _usable(blocks.get("macDownloads"))), css=_HEAD),
     ) if part)
     if headline:
         cards.append(f"<div class='web-installer-grid web-visits-headline'>{headline}</div>")
