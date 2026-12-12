@@ -7,7 +7,7 @@ canonical: https://terento.app/fr/compatibility/
 
 Terento fonctionne avec les montres Garmin et les compteurs vélo Edge qui peuvent afficher des cartes. Voici les modèles exacts sur lesquels quelqu’un a déjà installé une carte avec Terento. La liste s’allonge à chaque installation partagée.
 
-594 installations réussies sur 51 modèles. Dernière installation le 11 décembre 2026.
+596 installations réussies sur 51 modèles. Dernière installation le 11 décembre 2026.
 
 51 modèles
 
@@ -123,6 +123,14 @@ App 14 Web 1
 
 Dernière installation 7 déc. 2026
 
+### Edge 540
+
+13 installations réussies
+
+App 9 Web 4
+
+Dernière installation 11 déc. 2026
+
 ### fēnix 8 51 mm, AMOLED
 
 13 installations réussies
@@ -130,14 +138,6 @@ Dernière installation 7 déc. 2026
 App 13
 
 Dernière installation 12 nov. 2026
-
-### Edge 540
-
-11 installations réussies
-
-App 9 Web 2
-
-Dernière installation 9 déc. 2026
 
 ### fēnix 8 Pro 51 mm, AMOLED, inReach
 
