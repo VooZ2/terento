@@ -4370,16 +4370,25 @@ def dashboard_page(
         first["recognized_map_capable_evidence"] = (
             first.get("recognized_map_capable_evidence") is True or row.get("recognized_map_capable_evidence") is True
         )
-    rows = [
-        row for row in merged.values()
-        if not (
+    def stopped_before_write_only(row: dict[str, Any]) -> bool:
+        return (
             int(row.get("attempted_install_count") or 0) == 0
             and int(row.get("prewrite_failure_count") or 0) > 0
             # An identity with an open installation problem stays visible so
             # the Open problems total is the sum of the rendered rows.
             and not int((summary_source.get(_identity_group_key(row)) or {}).get("open_errors") or 0)
         )
-    ]
+
+    rows = [row for row in merged.values() if not stopped_before_write_only(row)]
+    # A reported identity with no catalog model and only stops before write
+    # has no row of its own; one `Model not identified` row links each one to
+    # its history (owner decision 2026-12-12). It adds nothing to any total.
+    unidentified = sorted(
+        (row for row in merged.values()
+         if stopped_before_write_only(row) and not row.get("canonical_device_model_id")
+         and not row.get("web_only") and not row.get("unreported_app")),
+        key=lambda row: str(row.get("compatibility_identity") or row.get("model") or "").casefold(),
+    )
     latest_copy = "All time · Model evidence"
     source_form = (
         "<form class='overview-period-form installation-source-form' method='get' action='/admin/installations'>"
@@ -4389,7 +4398,7 @@ def dashboard_page(
         f'<div class="heading-row installation-heading"><div><h1>Installations</h1></div>'
         f'<div class="installation-heading-tools"><p class="page-meta">{latest_copy}</p>{source_form}</div></div>'
     )
-    if not rows:
+    if not rows and not unidentified:
         content = f"""
           {_admin_header(user, csrf_token, active='installations')}
           <main class="dashboard" id="main-content">
@@ -4445,12 +4454,13 @@ def dashboard_page(
             catalog_device=catalog_by_id.get(str(row.get("canonical_device_model_id") or "")),
         )
         for row in rows
-    )
-    pagination = "" if len(rows) <= 25 else f"""
+    ) + (_unidentified_models_row(unidentified) if unidentified else "")
+    row_count = len(rows) + (1 if unidentified else 0)
+    pagination = "" if row_count <= 25 else f"""
           <div class='provider-pagination' id='installation-pagination' aria-live='polite'>
             <label>Rows <select id='installation-page-size' data-admin-dropdown aria-label='Rows per installation page'><option value='25' selected>25</option><option value='50'>50</option></select></label>
             <button type='button' data-installation-page='previous' disabled>Previous</button>
-            <span>Showing 1–25 of {len(rows)} · page 1 of {(len(rows) + 24) // 25}</span>
+            <span>Showing 1–25 of {row_count} · page 1 of {(row_count + 24) // 25}</span>
             <button type='button' data-installation-page='next'>Next</button>
           </div>
     """
@@ -4471,13 +4481,13 @@ def dashboard_page(
           ], label="Installation summary")}
         </section>
         <section class="evidence-section" aria-label="Installation evidence table">
-          <form class="filter-bar admin-filter-bar" id="evidence-filters" role="search"{' hidden' if len(rows) <= 1 else ''}>
+          <form class="filter-bar admin-filter-bar" id="evidence-filters" role="search"{' hidden' if row_count <= 1 else ''}>
             <div class="quick-filter-group" role="group" aria-label="Quick installation filters"><button type="button" class="quick-filter active" data-installation-filter="all" aria-pressed="true">All</button><button type="button" class="quick-filter" data-installation-filter="failed" aria-pressed="false">Failed</button><button type="button" class="quick-filter" data-installation-filter="open" aria-pressed="false">Open problems</button><button type="button" class="quick-filter" data-installation-filter="identity-pending" aria-pressed="false">Identity review</button><button type="button" class="quick-filter" data-installation-filter="successful" aria-pressed="false">Successful</button></div>{review_identities}
             <label class="filter-search"> <span class="sr-only">Search models</span><input id="evidence-search" type="search" placeholder="Search models" autocomplete="off"></label>
             <details class="admin-disclosure filter-disclosure" id="installation-more-filters"><summary>More filters</summary><div class="disclosure-body">
               <label><span class="sr-only">Filter by evidence</span><select id="evidence-status" data-admin-dropdown><option value="all">All evidence</option>{status_options}</select></label>
             </div></details><label class="device-mobile-sort"><span class="sr-only">Sort models</span><select id="evidence-sort" data-admin-dropdown><option value="latest" selected>Latest activity</option><option value="model:ascending">Model ↑</option><option value="model:descending">Model ↓</option><option value="variant:ascending">Variant ↑</option><option value="variant:descending">Variant ↓</option><option value="status:ascending">Evidence ↑</option><option value="status:descending">Evidence ↓</option><option value="attempts:ascending">Attempts ↑</option><option value="attempts:descending">Attempts ↓</option><option value="successfulCount:ascending">Successful ↑</option><option value="successfulCount:descending">Successful ↓</option><option value="failedCount:ascending">Failed ↑</option><option value="failedCount:descending">Failed ↓</option><option value="errors:ascending">Open problems ↑</option><option value="errors:descending">Open problems ↓</option><option value="lastSuccess:ascending">Last success ↑</option><option value="lastSuccess:descending">Last success ↓</option></select></label>
-            <p class="results-count" id="results-count" aria-live="polite">{_count_label(len(rows), 'variant')}</p>
+            <p class="results-count" id="results-count" aria-live="polite">{_count_label(row_count, 'variant')}</p>
             <button type="button" class="secondary-button filter-clear" data-filter-clear aria-label="Clear installation filters" hidden>Clear</button>
           </form>
           <p id="installation-empty" class="table-help" role="status" hidden>No matching models.</p>
@@ -4487,7 +4497,39 @@ def dashboard_page(
       </main>
       <script nonce="{_ADMIN_NONCE_PLACEHOLDER}">{_dashboard_script()}</script>
     """
-    return _layout("Installations", content, sections={"installations": rows, "diagnostics": diagnostic_summary, "catalog": identity_devices})
+    return _layout("Installations", content, sections={"installations": rows, "unidentified": unidentified, "diagnostics": diagnostic_summary, "catalog": identity_devices})
+
+
+def _unidentified_models_row(rows: list[dict[str, Any]]) -> str:
+    """The `Model not identified` row: every listed identity links to its
+    unresolved history; the counts stay 0 because none of it is an attempt."""
+    identities = [str(row.get("compatibility_identity") or row.get("model") or "Unknown").strip() for row in rows]
+    links = "".join(
+        f"<li><a href='{html.escape(_diagnostics_url(row), quote=True)}'>{html.escape(identity)}</a>"
+        f" <span class='muted-value'>· {int(row.get('prewrite_failure_count') or 0)} not started</span></li>"
+        for row, identity in zip(rows, identities)
+    )
+    activity = max((_timestamp_iso(row.get("last_evidence")) for row in rows), default="")
+    model = "Model not identified"
+    search_text = " ".join((model, *identities))
+    cells = (
+        ("", html.escape(model)),
+        ("", f"<ul class='installation-unidentified-list'>{links}</ul>"),
+        ("column-status", "<span class='muted-value'>—</span>"),
+        ("column-number numeric", "0"),
+        ("column-number numeric", "0"),
+        ("column-number numeric", _admin_error_counter(0)),
+        ("column-number numeric", _admin_error_counter(0)),
+        ("column-date", _timestamp_markup(None)),
+    )
+    return (
+        f"<tr class='evidence-model-row installation-unidentified-row' data-search='{html.escape(search_text, quote=True)}'"
+        f" data-model='{model}' data-variant='' data-identity='unidentified' data-successful-count='0' data-failed-count='0'"
+        f" data-last-success='' data-status='' data-activity='{html.escape(activity, quote=True)}' data-attempts='0'"
+        " data-errors='0' data-identity-pending='0' data-failed='false' data-successful='false' data-diagnostics-url=''>"
+        + "".join(f"<td class='{css_class}'>{cell}</td>" if css_class else f"<td>{cell}</td>" for css_class, cell in cells)
+        + "</tr>"
+    )
 
 
 def _admin_json(value: Any) -> str:

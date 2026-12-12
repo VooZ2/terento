@@ -892,7 +892,13 @@ filtered-empty state keeps the active filters and a clear action. Pagination
 appears only when multiple pages exist.
 
 Known exact identities group consistently across list, record, detail, and
-statistics views. Unknown identities remain discoverable. Identity text is
+statistics views. Unknown identities remain discoverable. An identity with only
+stops before write and no open problem has no row of its own; when such an
+identity has no catalog model, the one `Model not identified` row lists it
+(reported text linked to its unresolved history, with its `N not started`
+count), Evidence `—`, all counts 0, in the row's App or App Store part, never
+in Web (owner decision 2026-12-12). The row adds nothing to the tiles or to
+any model's numbers and is sorted and filtered like the other rows. Identity text is
 leading aligned; numbers and dates are trailing aligned where practical.
 
 ### Identity review

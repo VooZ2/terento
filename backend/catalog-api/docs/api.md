@@ -591,8 +591,12 @@ an identity is pending, `Review identities` and each row's Identity review badge
 link to `/admin/review/identity` (the badge with the identity anchor). True no-evidence omits metrics, filters, table,
 and pagination. Filtered-empty preserves the active controls and clear action.
 Pagination appears only for multiple pages. Known exact models group by canonical
-ID; unresolved identities remain visible. Historical catalog provenance is
-presentation only and changes no status or count.
+ID; unresolved identities remain visible. A reported identity with no catalog
+model, only stops before write and no open problem is listed in the one
+`Model not identified` row (link to
+`/admin/diagnostics?identity=…&identity_scope=unresolved` with its `N not
+started` count; all counts 0, nothing added to the tiles). Historical catalog
+provenance is presentation only and changes no status or count.
 
 ## `GET https://api.terento.app/admin/diagnostics?identity=...`
 

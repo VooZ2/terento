@@ -2759,6 +2759,27 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertIn("No matching models.", many)
         self.assertNotIn("Use Clear to show all installations", many)
 
+    def test_installations_list_unidentified_stops_before_write_in_one_row(self):
+        stopped = {
+            "model": "Edge 840", "compatibility_identity": "Edge 840 · Solar",
+            "attempted_install_count": 0, "successful_install_count": 0, "failed_install_count": 0,
+            "prewrite_failure_count": 8, "last_evidence": "2026-11-30T22:49:00+00:00",
+        }
+        catalog_stop = dict(stopped, canonical_device_model_id="garmin-edge-840", compatibility_identity="Edge 840")
+        body = dashboard_page([stopped, catalog_stop], {"username": "operator"}, "csrf").decode()
+        main = body.split('<main data-admin-revisions=', 1)[1].split("</main>", 1)[0]
+        self.assertNotIn("No installation evidence yet.", main)
+        self.assertEqual(main.count("<tr class='evidence-model-row"), 1)
+        row = main.split("installation-unidentified-row", 1)[1].split("</tr>", 1)[0]
+        self.assertIn("<td>Model not identified</td>", row)
+        self.assertIn("data-search='Model not identified Edge 840 · Solar'", row)
+        self.assertIn("data-activity='2026-11-30T22:49:00+00:00'", row)
+        self.assertIn("<a href='/admin/diagnostics?identity=Edge+840+%C2%B7+Solar&amp;identity_scope=unresolved'>Edge 840 · Solar</a>", row)
+        self.assertIn("· 8 not started", row)
+        self.assertNotIn("garmin-edge-840", main)
+        self.assertEqual(metric_value(body, "Attempts"), "0")
+        self.assertIn('id="evidence-filters" role="search" hidden', main)
+
     def test_installations_summary_uses_complete_operational_sequence(self):
         body = dashboard_page(
             [{

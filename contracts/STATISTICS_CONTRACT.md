@@ -626,6 +626,9 @@ diagnostic status controls operator workflow and attention queues, not whether
 a historical completed result happened. Reopened diagnostics remain linked to
 the same event and do not create a new attempt. Conflicting or insufficient
 facts remain visible as unknown/diagnostic data and are excluded from rates.
+The Installations `Model not identified` row only links the stops before write
+of reported identities with no catalog model to their history; its `not
+started` counts never enter attempts, failures, rates or any model's numbers.
 
 The regression case for the Freizeitkarte `CZE+` package with
 `INSTALL_BLOCKED_DOWNLOAD_FAILED` is an acquisition `FAILED` event and a
