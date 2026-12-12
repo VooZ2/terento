@@ -7,9 +7,9 @@ canonical: https://terento.app/it/compatibility/
 
 Terento funziona con gli orologi Garmin e i ciclocomputer Edge che possono mostrare mappe. Qui sotto trovi i modelli esatti su cui qualcuno ha già installato una mappa con Terento. L’elenco cresce con ogni installazione condivisa.
 
-596 installazioni riuscite su 51 modelli. Ultima installazione: 11 dicembre 2026.
+607 installazioni riuscite su 52 modelli. Ultima installazione: 12 dicembre 2026.
 
-51 modelli
+52 modelli
 
 ### fēnix 8 47 mm, AMOLED
 
@@ -37,19 +37,19 @@ Ultima installazione 29 nov 2026
 
 ### fēnix 9 Pro 51 mm, AMOLED
 
-35 installazioni riuscite
+36 installazioni riuscite
 
-App 35
+App 36
 
-Ultima installazione 25 nov 2026
+Ultima installazione 12 dic 2026
 
 ### epix Pro (Gen 2) 51 mm, AMOLED
 
-30 installazioni riuscite
+32 installazioni riuscite
 
-App 29 Web 1
+App 31 Web 1
 
-Ultima installazione 8 dic 2026
+Ultima installazione 12 dic 2026
 
 ### Edge 1050
 
@@ -67,6 +67,14 @@ App 17 Web 6
 
 Ultima installazione 1 dic 2026
 
+### fēnix 9 Pro 47 mm, AMOLED
+
+23 installazioni riuscite
+
+App 21 Web 2
+
+Ultima installazione 12 dic 2026
+
 ### fēnix 8 47 mm, MIP, Solar
 
 22 installazioni riuscite
@@ -82,14 +90,6 @@ Ultima installazione 5 dic 2026
 App 18
 
 Ultima installazione 5 dic 2026
-
-### fēnix 9 Pro 47 mm, AMOLED
-
-18 installazioni riuscite
-
-App 16 Web 2
-
-Ultima installazione 6 dic 2026
 
 ### fēnix 7 Pro Solar
 
@@ -117,19 +117,19 @@ Ultima installazione 20 nov 2026
 
 ### fēnix 7 47 mm, Solar
 
-15 installazioni riuscite
+16 installazioni riuscite
 
-App 14 Web 1
+App 15 Web 1
 
-Ultima installazione 7 dic 2026
+Ultima installazione 12 dic 2026
 
 ### Edge 540
 
-13 installazioni riuscite
+14 installazioni riuscite
 
-App 9 Web 4
+App 10 Web 4
 
-Ultima installazione 11 dic 2026
+Ultima installazione 12 dic 2026
 
 ### fēnix 8 51 mm, AMOLED
 
@@ -370,6 +370,14 @@ Ultima installazione 29 ott 2026
 App 2
 
 Ultima installazione 22 nov 2026
+
+### Edge 550
+
+1 installazione riuscita
+
+App 1
+
+Ultima installazione 12 dic 2026
 
 ### fēnix 6S Pro 42 mm, MIP
 

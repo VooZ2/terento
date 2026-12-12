@@ -7,9 +7,9 @@ canonical: https://terento.app/cs/compatibility/
 
 Terento funguje s hodinkami Garmin a cyklopočítači Edge, které umí zobrazit mapy. Níže jsou přesné modely, do kterých už někdo nainstaloval mapu přes Terento. Seznam roste s každou sdílenou instalací.
 
-Úspěšné instalace: 596 na 51 modelech. Poslední instalace: 11. prosince 2026.
+Úspěšné instalace: 607 na 52 modelech. Poslední instalace: 12. prosince 2026.
 
-51 modelů
+52 modelů
 
 ### fēnix 8 47 mm, AMOLED
 
@@ -37,19 +37,19 @@ Poslední instalace 29. 11. 2026
 
 ### fēnix 9 Pro 51 mm, AMOLED
 
-35 úspěšných instalací
+36 úspěšných instalací
 
-App 35
+App 36
 
-Poslední instalace 25. 11. 2026
+Poslední instalace 12. 12. 2026
 
 ### epix Pro (Gen 2) 51 mm, AMOLED
 
-30 úspěšných instalací
+32 úspěšných instalací
 
-App 29 Web 1
+App 31 Web 1
 
-Poslední instalace 8. 12. 2026
+Poslední instalace 12. 12. 2026
 
 ### Edge 1050
 
@@ -67,6 +67,14 @@ App 17 Web 6
 
 Poslední instalace 1. 12. 2026
 
+### fēnix 9 Pro 47 mm, AMOLED
+
+23 úspěšných instalací
+
+App 21 Web 2
+
+Poslední instalace 12. 12. 2026
+
 ### fēnix 8 47 mm, MIP, Solar
 
 22 úspěšných instalací
@@ -82,14 +90,6 @@ Poslední instalace 5. 12. 2026
 App 18
 
 Poslední instalace 5. 12. 2026
-
-### fēnix 9 Pro 47 mm, AMOLED
-
-18 úspěšných instalací
-
-App 16 Web 2
-
-Poslední instalace 6. 12. 2026
 
 ### fēnix 7 Pro Solar
 
@@ -117,19 +117,19 @@ Poslední instalace 20. 11. 2026
 
 ### fēnix 7 47 mm, Solar
 
-15 úspěšných instalací
+16 úspěšných instalací
 
-App 14 Web 1
+App 15 Web 1
 
-Poslední instalace 7. 12. 2026
+Poslední instalace 12. 12. 2026
 
 ### Edge 540
 
-13 úspěšných instalací
+14 úspěšných instalací
 
-App 9 Web 4
+App 10 Web 4
 
-Poslední instalace 11. 12. 2026
+Poslední instalace 12. 12. 2026
 
 ### fēnix 8 51 mm, AMOLED
 
@@ -370,6 +370,14 @@ Poslední instalace 29. 10. 2026
 App 2
 
 Poslední instalace 22. 11. 2026
+
+### Edge 550
+
+1 úspěšná instalace
+
+App 1
+
+Poslední instalace 12. 12. 2026
 
 ### fēnix 6S Pro 42 mm, MIP
 

@@ -13,9 +13,9 @@ Terento wgrywa darmowe mapy z projektów OpenStreetMap na zegarki Garmin i liczn
 
 Zegarek Garmin z mapą OpenTopoMap okolic jeziora Königssee w Alpach Bawarskich
 
-- **51** modele z udanymi instalacjami
-- **596** udane instalacje
-- **11 grudnia 202611 gru 2026** Ostatnia udana instalacja
+- **52** modele z udanymi instalacjami
+- **607** udane instalacje
+- **12 grudnia 202612 gru 2026** Ostatnia udana instalacja
 
 ## Jak to działa
 

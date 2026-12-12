@@ -7,9 +7,9 @@ canonical: https://terento.app/pl/compatibility/
 
 Terento działa z zegarkami Garmin i licznikami rowerowymi Edge, które potrafią wyświetlać mapy. Poniżej są dokładne modele, na których ktoś już zainstalował mapę przez Terento. Lista rośnie z każdą udostępnioną instalacją.
 
-Udane instalacje: 596 na 51 modelach. Ostatnia instalacja: 11 grudnia 2026.
+Udane instalacje: 607 na 52 modelach. Ostatnia instalacja: 12 grudnia 2026.
 
-51 modeli
+52 modeli
 
 ### fēnix 8 47 mm, AMOLED
 
@@ -37,19 +37,19 @@ Ostatnia instalacja 29 lis 2026
 
 ### fēnix 9 Pro 51 mm, AMOLED
 
-35 udanych instalacji
+36 udanych instalacji
 
-App 35
+App 36
 
-Ostatnia instalacja 25 lis 2026
+Ostatnia instalacja 12 gru 2026
 
 ### epix Pro (Gen 2) 51 mm, AMOLED
 
-30 udanych instalacji
+32 udanych instalacji
 
-App 29 Web 1
+App 31 Web 1
 
-Ostatnia instalacja 8 gru 2026
+Ostatnia instalacja 12 gru 2026
 
 ### Edge 1050
 
@@ -67,6 +67,14 @@ App 17 Web 6
 
 Ostatnia instalacja 1 gru 2026
 
+### fēnix 9 Pro 47 mm, AMOLED
+
+23 udanych instalacji
+
+App 21 Web 2
+
+Ostatnia instalacja 12 gru 2026
+
 ### fēnix 8 47 mm, MIP, Solar
 
 22 udanych instalacji
@@ -82,14 +90,6 @@ Ostatnia instalacja 5 gru 2026
 App 18
 
 Ostatnia instalacja 5 gru 2026
-
-### fēnix 9 Pro 47 mm, AMOLED
-
-18 udanych instalacji
-
-App 16 Web 2
-
-Ostatnia instalacja 6 gru 2026
 
 ### fēnix 7 Pro Solar
 
@@ -117,19 +117,19 @@ Ostatnia instalacja 20 lis 2026
 
 ### fēnix 7 47 mm, Solar
 
-15 udanych instalacji
+16 udanych instalacji
 
-App 14 Web 1
+App 15 Web 1
 
-Ostatnia instalacja 7 gru 2026
+Ostatnia instalacja 12 gru 2026
 
 ### Edge 540
 
-13 udanych instalacji
+14 udanych instalacji
 
-App 9 Web 4
+App 10 Web 4
 
-Ostatnia instalacja 11 gru 2026
+Ostatnia instalacja 12 gru 2026
 
 ### fēnix 8 51 mm, AMOLED
 
@@ -370,6 +370,14 @@ Ostatnia instalacja 29 paź 2026
 App 2
 
 Ostatnia instalacja 22 lis 2026
+
+### Edge 550
+
+1 udana instalacja
+
+App 1
+
+Ostatnia instalacja 12 gru 2026
 
 ### fēnix 6S Pro 42 mm, MIP
 
