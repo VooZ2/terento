@@ -12,7 +12,9 @@ from terento_catalog.config import Settings
 from terento_catalog.scheduler import (
     _next_hour_boundary,
     _parse_schedule,
+    COLLECTION_RETRY_DELAY,
     _run_scheduled_cycle,
+    retry_failed_collections,
     run_collection_cycle,
     run_github_download_schedule,
 )
@@ -121,6 +123,53 @@ class SchedulerTests(unittest.TestCase):
             result = run_collection_cycle(database, collect_device_catalog=False)
         collect_devices.assert_not_called()
         self.assertEqual(result["status"], "HEALTHY")
+
+    def test_failed_providers_are_collected_once_more_after_the_delay(self) -> None:
+        database = FakeSchedulerDatabase()
+        adapters = [SimpleNamespace(definition=SimpleNamespace(id=provider_id))
+                    for provider_id in ("freizeitkarte", "osmapa")]
+        result = {"providers": {"freizeitkarte": {"status": "SUCCEEDED"}, "osmapa": {"status": "FAILED"}},
+                  "deviceError": None}
+        waits = []
+        with patch("terento_catalog.scheduler.collect_all_providers",
+                   return_value={"osmapa": {"status": "SUCCEEDED"}}) as collect:
+            retried = retry_failed_collections(database, result, adapters=adapters, wait=waits.append)
+        self.assertEqual(waits, [COLLECTION_RETRY_DELAY.total_seconds()])
+        self.assertEqual(COLLECTION_RETRY_DELAY.total_seconds(), 6 * 3600)
+        self.assertEqual([a.definition.id for a in collect.call_args.args[1]], ["osmapa"])
+        self.assertEqual(retried, {"osmapa": {"status": "SUCCEEDED"}})
+        self.assertEqual((database.heartbeats[-1]["status"], database.heartbeats[-1]["error_summary"]),
+                         ("HEALTHY", None))
+
+    def test_no_retry_when_all_succeeded_or_only_once_a_day_providers_failed(self) -> None:
+        database = FakeSchedulerDatabase()
+        adapters = [SimpleNamespace(definition=SimpleNamespace(id="freizeitkarte")),
+                    SimpleNamespace(definition=SimpleNamespace(id="tmz", one_page_read_a_day=True))]
+        for providers in ({"freizeitkarte": {"status": "SUCCEEDED"}},
+                          {"freizeitkarte": {"status": "SUCCEEDED"}, "tmz": {"status": "FAILED"}}):
+            waits = []
+            with patch("terento_catalog.scheduler.collect_all_providers") as collect:
+                self.assertEqual(retry_failed_collections(database, {"providers": providers},
+                                                          adapters=adapters, wait=waits.append), {})
+            collect.assert_not_called()
+            self.assertEqual(waits, [])
+        self.assertEqual(database.heartbeats, [])
+        from terento_catalog.provider_catalog import KNOWN_PROVIDER_DEFINITIONS
+        self.assertEqual({p for p, d in KNOWN_PROVIDER_DEFINITIONS.items() if d.one_page_read_a_day}, {"tmz"})
+
+    def test_second_failure_or_rate_limit_waits_for_the_next_night(self) -> None:
+        database = FakeSchedulerDatabase()
+        adapters = [SimpleNamespace(definition=SimpleNamespace(id="osmapa"))]
+        result = {"providers": {"osmapa": {"status": "FAILED"}}}
+        # The cooldown gate raises before any request; the retry records it and stops.
+        with patch("terento_catalog.collect.collect_provider_once",
+                   side_effect=ValueError("Provider rate limit: retry after 2026-12-13T12:00:00+00:00")) as collect, \
+             self.assertLogs("terento_catalog.collect", level="ERROR"):
+            retried = retry_failed_collections(database, result, adapters=adapters, wait=lambda _: None)
+        self.assertEqual(collect.call_count, 1)
+        self.assertEqual(retried["osmapa"]["status"], "FAILED")
+        self.assertEqual(database.heartbeats[-1]["status"], "FAILED")
+        self.assertIn("osmapa", database.heartbeats[-1]["error_summary"])
 
     def test_release_evidence_is_deterministic_and_changes_with_provider_release(self) -> None:
         artifact = SimpleNamespace(

@@ -175,6 +175,12 @@ that schedule, cleanup may lag by up to 24 hours, which is accepted behavior.
 The candidate scheduler implementation documenting this behavior has not
 been deployed to production.
 
+If a provider's collection fails in the nightly cycle, the scheduler collects
+only the failed providers once more 6 hours later. The normal cooldown and
+provider lock still apply. Providers whose source may be read once a day
+(`tmz`) are never retried. A second failure keeps the previous snapshot and
+waits for the next nightly cycle.
+
 ### Optional v4 failure context: server-first acceptance
 
 The additive server contract accepts optional top-level `failureContext` and

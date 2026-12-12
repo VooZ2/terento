@@ -12,6 +12,8 @@ from .db import Database
 from .github_downloads import collect_once as collect_github_downloads_once
 
 LOGGER = logging.getLogger(__name__)
+# One more collection of the providers that failed in the nightly cycle.
+COLLECTION_RETRY_DELAY = timedelta(hours=6)
 WEEKDAYS = {
     "MON": 0,
     "TUE": 1,
@@ -42,19 +44,49 @@ def run_schedule(database: Database, schedule_utc: str) -> None:
         time.sleep(wait_seconds)
         started_at = datetime.now(timezone.utc)
         _record_heartbeat(database, status="RUNNING", started_at=started_at)
-        _run_scheduled_cycle(
+        result = _run_scheduled_cycle(
             database,
             collect_device_catalog=target.weekday() == 0,
         )
+        retry_failed_collections(database, result)
 
 
-def _run_scheduled_cycle(database: Database, *, collect_device_catalog: bool) -> None:
+def _run_scheduled_cycle(database: Database, *, collect_device_catalog: bool) -> dict[str, object] | None:
     """Run scheduled maintenance alongside the existing catalog collection."""
 
     _run_compatibility_retention(database)
-    run_collection_cycle(database, collect_device_catalog=collect_device_catalog)
+    result = run_collection_cycle(database, collect_device_catalog=collect_device_catalog)
     # A catalog or mapping change can make waiting identities resolvable.
     _run_identity_auto_resolution(database)
+    return result
+
+
+def retry_failed_collections(
+    database: Database, result: dict[str, object] | None, *,
+    adapters=None, wait=time.sleep,
+) -> dict[str, dict[str, int | str]]:
+    """Collect once more, COLLECTION_RETRY_DELAY after the nightly cycle, only
+    the providers whose scheduled collection failed (a source can fail at
+    03:00 UTC and answer later in the day). A provider whose page may be read only once a day is
+    never retried; the provider lock and rate-limit cooldown still apply. A
+    second failure waits for the next night."""
+
+    providers = result.get("providers") if isinstance(result, dict) else None
+    outcomes = dict(providers) if isinstance(providers, dict) else {}
+    failed = {provider_id for provider_id, outcome in outcomes.items()
+              if isinstance(outcome, dict) and outcome.get("status") != "SUCCEEDED"}
+    retry = [adapter for adapter in (adapters if adapters is not None else official_provider_adapters())
+             if adapter.definition.id in failed
+             and not getattr(adapter.definition, "one_page_read_a_day", False)]
+    if not retry:
+        return {}
+    wait(COLLECTION_RETRY_DELAY.total_seconds())
+    retried = collect_all_providers(database, retry)
+    outcomes.update(retried)
+    status, error_summary = _collection_status(outcomes, result.get("deviceError"))
+    _record_heartbeat(database, status=status, completed_at=datetime.now(timezone.utc),
+                      error_summary=error_summary)
+    return retried
 
 
 def _run_compatibility_retention(database: Database) -> None:
@@ -103,20 +135,7 @@ def run_collection_cycle(
             LOGGER.exception("scheduled Garmin device collection failed")
             device_error = f"{type(exc).__name__}: {str(exc)[:300]}"
 
-    expected_provider_count = len(outcomes)
-    if expected_provider_count and len(failed_providers) == expected_provider_count:
-        status = "FAILED"
-    elif failed_providers or device_error:
-        status = "WARNING"
-    else:
-        status = "HEALTHY"
-
-    problems: list[str] = []
-    if failed_providers:
-        problems.append("Catalog failed: " + ", ".join(failed_providers) + ".")
-    if device_error:
-        problems.append("Garmin device catalog failed: " + device_error)
-    error_summary = " ".join(problems) or None
+    status, error_summary = _collection_status(outcomes, device_error)
     _record_heartbeat(
         database,
         status=status,
@@ -128,6 +147,25 @@ def run_collection_cycle(
         "providers": outcomes,
         "deviceError": device_error,
     }
+
+
+def _collection_status(outcomes: dict[str, dict], device_error: object) -> tuple[str, str | None]:
+    failed_providers = sorted(
+        provider_id for provider_id, result in outcomes.items()
+        if result.get("status") != "SUCCEEDED"
+    )
+    if outcomes and len(failed_providers) == len(outcomes):
+        status = "FAILED"
+    elif failed_providers or device_error:
+        status = "WARNING"
+    else:
+        status = "HEALTHY"
+    problems: list[str] = []
+    if failed_providers:
+        problems.append("Catalog failed: " + ", ".join(failed_providers) + ".")
+    if device_error:
+        problems.append("Garmin device catalog failed: " + str(device_error))
+    return status, " ".join(problems) or None
 
 
 def _next_hour_boundary(value: datetime) -> datetime:
