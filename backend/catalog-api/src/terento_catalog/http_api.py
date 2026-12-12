@@ -111,6 +111,7 @@ from .app_funnel import (
     FUNNEL_OUTCOMES,
     MAX_FUNNEL_EVENT_BYTES,
     FunnelValidationError,
+    release_version_order,
     validate_funnel_event,
 )
 from .support_reports import (
@@ -295,6 +296,17 @@ def _funnel_trend(
             _next_overview_bucket(current, bucket, time_zone=time_zone), bucket, time_zone=time_zone,
         )
     return trend
+
+
+def _funnel_outcome_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Non-zero outcome counts, largest first."""
+    return [
+        {"outcome": outcome, "sessionCount": count}
+        for outcome, count in sorted(
+            ((row["outcome"], row["sessionCount"]) for row in rows), key=lambda item: (-item[1], item[0]),
+        )
+        if count
+    ]
 
 
 class CatalogService:
@@ -885,7 +897,7 @@ class CatalogService:
         since = period_start(period, now=until, time_zone=time_zone)
         bucket = PERIOD_BUCKETS[period]
         summary = self.database.app_funnel_summary(
-            since, until, trend_bucket=bucket, time_zone=time_zone,
+            since, until, trend_bucket=bucket, time_zone=time_zone, by_version=True,
         )
         counts = {(row["stage"], row["outcome"]): row["sessionCount"] for row in summary["stages"]}
         connected = counts.get(("DEVICE_CONNECT", "CONNECTED"), 0)
@@ -932,16 +944,24 @@ class CatalogService:
             "neverConnected": {
                 "sessionCount": summary["neverConnectedSessionCount"],
                 "withoutConnectionSignalCount": summary.get("neverConnectedWithoutSignalCount", 0),
-                "outcomes": [
-                    {"outcome": outcome, "sessionCount": count}
-                    for outcome, count in sorted(
-                        ((row["outcome"], row["sessionCount"]) for row in summary.get("neverConnectedOutcomes") or []),
-                        key=lambda item: (-item[1], item[0]),
-                    )
-                    if count
-                ],
+                "outcomes": _funnel_outcome_rows(summary.get("neverConnectedOutcomes") or []),
             },
             "previous": previous,
+            "versions": [
+                {
+                    "version": row["version"],
+                    "sessionCount": row["sessionCount"],
+                    "connectedSessionCount": row["connectedSessionCount"],
+                    "approvedSessionCount": row["approvedSessionCount"],
+                    "neverConnected": {
+                        "sessionCount": row["neverConnectedSessionCount"],
+                        "withoutConnectionSignalCount": row["neverConnectedWithoutSignalCount"],
+                        "outcomes": _funnel_outcome_rows(row["neverConnectedOutcomes"]),
+                    },
+                }
+                for row in sorted(summary.get("versions") or [],
+                                  key=lambda row: release_version_order(row["version"]), reverse=True)
+            ],
             "bucket": bucket,
             "trend": _funnel_trend(summary.get("trend") or [], bucket=bucket, since=since,
                                    until=until, time_zone=time_zone),

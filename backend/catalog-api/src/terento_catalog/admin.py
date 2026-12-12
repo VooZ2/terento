@@ -2687,16 +2687,19 @@ def _funnel_display(funnel: dict[str, Any]) -> dict[str, Any]:
     never = funnel.get("neverConnected") if isinstance(funnel.get("neverConnected"), dict) else None
     never_count = _optional_nonnegative_int(funnel.get("neverConnectedSessionCount"))
     if never is not None and never_count:
-        rows = [
-            (_FUNNEL_CONNECT_LABELS.get(str(item.get("outcome")), str(item.get("outcome")).replace("_", " ").capitalize()),
-             _optional_nonnegative_int(item.get("sessionCount")) or 0)
-            for item in never.get("outcomes") or [] if isinstance(item, dict)
-        ]
-        silent = _optional_nonnegative_int(never.get("withoutConnectionSignalCount")) or 0
-        if silent:
-            rows.append(("Closed before any watch signal", silent))
-        groups.append(("Why not connected", sorted(
-            [row for row in rows if row[1]], key=lambda row: (-row[1], row[0]))))
+        groups.append(("Why not connected", _funnel_never_connected_rows(never)))
+    versions = [
+        {
+            "version": str(item["version"]),
+            "sessions": _optional_nonnegative_int(item.get("sessionCount")) or 0,
+            "connected": _optional_nonnegative_int(item.get("connectedSessionCount")) or 0,
+            "approved": _optional_nonnegative_int(item.get("approvedSessionCount")) or 0,
+            "neverConnected": _optional_nonnegative_int((item.get("neverConnected") or {}).get("sessionCount")) or 0,
+            "reasons": _funnel_never_connected_rows(item.get("neverConnected") or {}),
+        }
+        for item in funnel.get("versions") or []
+        if isinstance(item, dict) and item.get("version") and isinstance(item.get("neverConnected") or {}, dict)
+    ]
     for title, stage, labels in _FUNNEL_GROUPS:
         items = {
             key: value for key, value in stages.get(stage, {}).items()
@@ -2725,7 +2728,20 @@ def _funnel_display(funnel: dict[str, Any]) -> dict[str, Any]:
         "bucket": str(funnel.get("bucket") or ""),
         "groups": groups,
         "waiting": waiting,
+        "versions": versions,
     }
+
+
+def _funnel_never_connected_rows(never: dict[str, Any]) -> list[tuple[str, int]]:
+    """Why sessions never connected: their connection signals plus the
+    sessions without any, non-zero, largest first."""
+    rows = [
+        (_FUNNEL_CONNECT_LABELS.get(str(item.get("outcome")), str(item.get("outcome")).replace("_", " ").capitalize()),
+         _optional_nonnegative_int(item.get("sessionCount")) or 0)
+        for item in never.get("outcomes") or [] if isinstance(item, dict)
+    ]
+    rows.append(("Closed before any watch signal", _optional_nonnegative_int(never.get("withoutConnectionSignalCount")) or 0))
+    return sorted([row for row in rows if row[1]], key=lambda row: (-row[1], row[0]))
 
 
 def _funnel_revision(display: dict[str, Any]) -> dict[str, Any]:
@@ -2760,13 +2776,13 @@ def _funnel_delta(current: int | None, previous: int | None, period: str) -> str
 # permission, maps.
 _FUNNEL_CARDS = (
     "Why not connected", "Connection problems", "Permission check", "Waiting models",
-    "Map list", "Install blocked", "Reconnect wait",
+    "Map list", "Install blocked", "Reconnect wait", "App versions",
 )
 _FUNNEL_CARD_IDS = {
     "Why not connected": "first-run-not-connected", "Connection problems": "first-run-connection",
     "Permission check": "first-run-permission", "Waiting models": "first-run-models",
     "Map list": "first-run-catalog", "Install blocked": "first-run-blocked",
-    "Reconnect wait": "first-run-reconnect",
+    "Reconnect wait": "first-run-reconnect", "App versions": "first-run-versions",
 }
 _FUNNEL_EMPTY = {
     "Why not connected": "Every session connected a watch.",
@@ -2856,6 +2872,49 @@ def _funnel_waiting_card(display: dict[str, Any]) -> str:
     return _section_card("Waiting models", body, card_id=_FUNNEL_CARD_IDS["Waiting models"])
 
 
+def _funnel_versions_card(display: dict[str, Any]) -> str:
+    """The journey and the never-connected reasons per app version, newest
+    version first: one column per version, sessions with the share of that
+    version's step before (reasons: of its never-connected sessions)."""
+    versions = display.get("versions") or []
+    if not versions:
+        return ""
+    reason_totals: dict[str, int] = {}
+    for version in versions:
+        for label, value in version["reasons"]:
+            reason_totals[label] = reason_totals.get(label, 0) + value
+
+    def row(label: str, values: list[tuple[int, int | None]], of: str) -> str:
+        cells = "".join(
+            f"<td class='column-number' data-sort-value='{value}'>{value:,}<span class='funnel-version-share'>"
+            + (f" {_funnel_share(value, whole)}<span class='sr-only'> {of}</span>" if of and whole else "")
+            + "</span></td>"
+            for value, whole in values
+        )
+        return f"<tr><td>{html.escape(label)}</td>{cells}</tr>"
+
+    rows = [
+        row("Opened app", [(version["sessions"], None) for version in versions], ""),
+        row("Watch connected", [(version["connected"], version["sessions"]) for version in versions], "of opened"),
+        row("Install allowed", [(version["approved"], version["connected"]) for version in versions], "of connected"),
+        row("Never connected", [(version["neverConnected"], version["sessions"]) for version in versions], "of opened"),
+    ] + [
+        row(label, [(dict(version["reasons"]).get(label, 0), version["neverConnected"]) for version in versions],
+            "of never-connected sessions")
+        for label, _ in sorted(reason_totals.items(), key=lambda item: (-item[1], item[0]))
+    ]
+    head = "<th scope='col'>Result</th>" + "".join(
+        f"<th scope='col' class='column-number'>{html.escape(version['version'])}</th>" for version in versions
+    )
+    return _section_card(
+        "App versions",
+        "<div class='table-wrap'><table class='admin-table first-run-table first-run-versions-table'>"
+        "<caption class='sr-only'>App versions</caption>"
+        f"<thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>",
+        card_id=_FUNNEL_CARD_IDS["App versions"],
+    )
+
+
 def _funnel_page_body(funnel: dict[str, Any] | None, period: str, time_zone: str) -> str:
     """First run page: journey tiles, sessions over time, then the cards in
     journey order in a two-column grid."""
@@ -2869,6 +2928,7 @@ def _funnel_page_body(funnel: dict[str, Any] | None, period: str, time_zone: str
     trend = _funnel_trend_chart(display, time_zone)
     cards = "".join(
         _funnel_waiting_card(display) if title == "Waiting models"
+        else _funnel_versions_card(display) if title == "App versions"
         else _funnel_group_card(title, groups.get(title, []), display)
         for title in _FUNNEL_CARDS
     )

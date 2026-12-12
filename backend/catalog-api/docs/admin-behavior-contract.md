@@ -675,9 +675,10 @@ fills the card width from 1240 px instead of sitting narrow in the middle
 (owner decision 2026-10-11): one stacked bar per hour
 (Today, Last 24 hours), day (Last 7 days), week (Last 30 days) or month (All
 time), `Connected` in the success colour and `Never connected` in the failed
-colour. Then seven cards in one grid, two side by side above 900 px, in journey
+colour. Then eight cards in one grid, two side by side above 900 px, in journey
 order: `Why not connected`, `Connection problems`, `Permission check`,
-`Waiting models`, `Map list`, `Install blocked`, `Reconnect wait`; card titles are the only
+`Waiting models`, `Map list`, `Install blocked`, `Reconnect wait`, then
+`App versions`; card titles are the only
 headings (owner decision 2026-10-10). Every outcome card is a table with
 Result, Sessions and Share, largest first; zero rows are omitted and an empty
 card says so. The page has no explanatory text: no lead, card notes or
@@ -705,7 +706,16 @@ Install blocked `Not allowed for this watch`, `Watch storage full`, `Mac
 storage problem`, `Map not verified`, `Watch not identified`, `Other`;
 Reconnect wait (`RECONNECT_WAIT`, apps newer than 1.2.2) `Asked to reconnect`,
 `Continued after reconnect`, `Cancelled`, `Didn't come back in time`,
-`Different device connected`, as shares of the period's sessions. The
+`Different device connected`, as shares of the period's sessions.
+`App versions` splits the same period sessions by app version, the `versions`
+of the read model: one column per version, newest first, and the rows `Opened app`, `Watch connected` (with the share of that
+version's opened sessions), `Install allowed` (of its connected sessions),
+`Never connected` (of its opened sessions) and then every `Why not connected`
+reason that any version has, most sessions first, each with the share of that
+version's never-connected sessions. A cell shows the sessions and the share; a
+version without a reason shows `0`. An App Store build counts with its version.
+Many versions scroll sideways inside the card. The card is left out when the
+read model does not report `versions`. The
 Dashboard and First run page freshness revisions for First run cover exactly
 these displayed values, without zero trend buckets that only move with the
 rolling window. It never mixes into install counts. A failed sub-query renders that card as `Unavailable` with a Retry link

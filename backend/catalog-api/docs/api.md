@@ -359,8 +359,8 @@ brand tokens.
 ## `GET https://api.terento.app/admin/first-run`
 
 Returns the authenticated First run page: the full app first-run funnel
-(journey tiles, Sessions over time, the per-stage outcome tables and Waiting
-models) for `?period=` (`today`, `24h`, `7d`, `30d`, `all`; default and
+(journey tiles, Sessions over time, the per-stage outcome tables, Waiting
+models and App versions) for `?period=` (`today`, `24h`, `7d`, `30d`, `all`; default and
 fallback `24h`) in `?timeZone=` (absent: the `terento_admin_tz` cookie, as on
 `/admin`; unknown is UTC). It reads the same
 `app_funnel()` read model as `/admin/app-funnel.json`; a failed read renders the
@@ -1120,10 +1120,10 @@ counts per stage/outcome (zero-filled; not exclusive) plus the top ten base
 models (each with all of its rows) with authorization outcome `PENDING`,
 `UNKNOWN_MODEL` or `AMBIGUOUS`, each with
 the additive diagnostic `catalogStatus` from the current installation policy.
-Additive fields `journey`, `neverConnected`, `previous`, `bucket` and `trend`
-carry the connected and approved session counts, the never-connected
-breakdown, the previous window and sessions per bucket (meanings in the
-contract). The visual Admin presentation is not part of this route.
+Additive fields `journey`, `neverConnected`, `previous`, `versions`, `bucket`
+and `trend` carry the connected and approved session counts, the
+never-connected breakdown, the previous window, the same counts per app
+version and sessions per bucket (meanings in the contract). The visual Admin presentation is not part of this route.
 
 ## `POST /support/reports`
 
