@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "status": "published",
   "published": {
-    "commit": "6b81606264f9e9e58812f35d31ac4c280b228812",
+    "commit": "6b48b0af45bf3025f7f270134f84d3a4220d5d03",
     "pages": [
       {
         "path": "/",
@@ -10,7 +10,7 @@
         "file": "site/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "4d0d08d50164eab35088861bed42c6399d23e32b71184dd2f1c0aada270fcc62",
+        "fingerprint": "94cbe87212b09ce24ff4b17da02b3587c2eb4ed09459daf179ba0a3af2ff3a16",
         "lastmod": "2026-12-12"
       },
       {
@@ -19,8 +19,8 @@
         "file": "site/about/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "aa9b970726e74be4a952b9f9df4b8e0b8f12b8b567d85ddd8e05ee9ff08cccdd",
-        "lastmod": "2026-11-26"
+        "fingerprint": "3e0368cdf0bcf2ba4eee3e6bb3535fff6e2c1f466af2a56638b0f58115f65c5d",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/compatibility/",
@@ -28,7 +28,7 @@
         "file": "site/compatibility/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "1f2c7a2643925d3f488d38758b948d102e43640239dd119cbc52f9ec8df12c03",
+        "fingerprint": "7152c0cd403f08f2dc90d08482d6342eeca5cd600554a0eee7034beb0663cff9",
         "lastmod": "2026-12-12"
       },
       {
@@ -37,7 +37,7 @@
         "file": "site/cs/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "0c27ed6d0dadbb2c8a48789c8f3f70ad2a88e0fe09270df397903ee342f984cb",
+        "fingerprint": "fd51b95a80282c061a8eb0ee061ad357c84171dac92251ca2b0343edbebe6302",
         "lastmod": "2026-12-12"
       },
       {
@@ -46,8 +46,8 @@
         "file": "site/cs/about/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "cf835e71622b252cb0b58d6c5858fb1007b6b8fb9a1bd92b85f2ca20ef3d6407",
-        "lastmod": "2026-11-26"
+        "fingerprint": "53d105509f5dfa311e7ceeeaf04a3e11b9970951b3e8095a3bc28852a4d9bfaf",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/cs/compatibility/",
@@ -55,7 +55,7 @@
         "file": "site/cs/compatibility/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "173303bd7e554f47b172a8dcf4f1ccd446479a8abf89fb5ee4fe81841abf0147",
+        "fingerprint": "278aba66c547aae774ee264e1fdec20eee5257c3a355005dcbc4e0af288c2629",
         "lastmod": "2026-12-12"
       },
       {
@@ -64,8 +64,8 @@
         "file": "site/cs/download/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "c7a4af562f91480ed39f9d5076e366febcf2b8bcb3c6f0ab1f79f22b3c17b5dc",
-        "lastmod": "2026-12-07"
+        "fingerprint": "98dd1b756e92c89a859f66b06675bbf3779a448bcfebf23a37036c4fb103b6ac",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/cs/guides/install-garmin-maps-edge-mac/",
@@ -73,8 +73,8 @@
         "file": "site/cs/guides/install-garmin-maps-edge-mac/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "514ff96d5c12aab7c1d4802d056143bbe3ab4c39682fed6a0c8e1997212b693d",
-        "lastmod": "2026-11-26"
+        "fingerprint": "e0263cad8cfa6b3e77b619acb6d413ffecd50892b49602ff056f0f99495c3767",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/cs/guides/install-garmin-maps-linux/",
@@ -82,8 +82,8 @@
         "file": "site/cs/guides/install-garmin-maps-linux/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "a6f64530fbf665eb2d8d637bae305b50e16dbb026aa04e742cb7688764127219",
-        "lastmod": "2026-11-26"
+        "fingerprint": "76084d81852adf63f336fb2fad5f0ac459ae3f405931a71d267830c4c48fb77a",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/cs/guides/install-garmin-maps-mac/",
@@ -91,8 +91,8 @@
         "file": "site/cs/guides/install-garmin-maps-mac/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "626ddb11c7460459ee9be6a3cdb05f6f95abb258211bd3db028d9952d062f57c",
-        "lastmod": "2026-12-07"
+        "fingerprint": "51c7f34d5f22b4fbcd2f6e8df975396cc57dc3cda2db0dfe4ca19ba8835b377e",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/cs/guides/troubleshooting/",
@@ -100,16 +100,16 @@
         "file": "site/cs/guides/troubleshooting/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "82efdf15ad5511733546996d69768c324ffd87ff2f93b8348e942ee5a4d3a73b",
-        "lastmod": "2026-11-26"
+        "fingerprint": "45b182f5871e9db85fe69ad7fa7b64ae10be371cd6203db7200f192344ab05a2",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/cs/install/",
         "url": "https://terento.app/cs/install/",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "da0721625321f2dac2fb323bff69f7f0fa476abdf9315be4b4191a453be9aaea",
-        "lastmod": "2026-11-06"
+        "fingerprint": "d4c6155487aab23302610cbb432b766d737fb13f66cdd8b5a61dff8fa21f99a8",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/cs/map-styles/",
@@ -117,8 +117,8 @@
         "file": "site/cs/map-styles/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "d201306011d869983581bd92d431846d25f91f4a51f006d4400d4847cc36435b",
-        "lastmod": "2026-12-10"
+        "fingerprint": "1aeed873576dc1fa0891226e977f09ac6573f75e9d017bf87dba4ddff7b7e638",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/de/",
@@ -126,7 +126,7 @@
         "file": "site/de/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "73d42caaf1c8f8662c16a8f23e996dfc73e82edab2037b4290211dd0beba4ef4",
+        "fingerprint": "10bdcf5e739b99d59967e4f4fdcc1be0cc635df04c376ce674b970891b8bb1fe",
         "lastmod": "2026-12-12"
       },
       {
@@ -135,8 +135,8 @@
         "file": "site/de/about/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "ff1da31ed412f8bc6a1b49701ed5a4cb977ca9f11eaf658eddbf80ae63554a94",
-        "lastmod": "2026-11-26"
+        "fingerprint": "bd11244483f00e1a91cbf10dbfd146dd3edc0371d1d5962a53989949013370ee",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/de/compatibility/",
@@ -144,7 +144,7 @@
         "file": "site/de/compatibility/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "ba01337cf2d6096d61f2a14052c0345df42ff26a43393b4a29b5c22978d6b09d",
+        "fingerprint": "17df67e186b85063e4dcf0e93e2268ef1f7d46f6b26a817e5cdb0be62cc8ec0e",
         "lastmod": "2026-12-12"
       },
       {
@@ -153,8 +153,8 @@
         "file": "site/de/download/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "113f3207ce93224497bf46ce7b16be514ae38d302e456c93e1d3d843e15f705c",
-        "lastmod": "2026-12-07"
+        "fingerprint": "7147914d2c245814535f6489435d1fa5c6599a63ab713453208f4a2a73366ab0",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/de/guides/install-garmin-maps-edge-mac/",
@@ -162,8 +162,8 @@
         "file": "site/de/guides/install-garmin-maps-edge-mac/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "8223cd50efdd3d744f7554ad2575ac703685e735e95a2f23125bcc3c24951fd1",
-        "lastmod": "2026-11-26"
+        "fingerprint": "1b082cf1af834855c37f4992dcb6f8f34a9639fe2621102d4d03dadd9daf9c61",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/de/guides/install-garmin-maps-linux/",
@@ -171,8 +171,8 @@
         "file": "site/de/guides/install-garmin-maps-linux/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "a13d74f9e5eb4e8ff794b4c5be79388d8338b56eba11f26ca85df4ff7848165d",
-        "lastmod": "2026-11-26"
+        "fingerprint": "136ca0bdaf137a6a0c3e73fab21fe6883f062133cbe7592ef030d2da0252d93e",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/de/guides/install-garmin-maps-mac/",
@@ -180,8 +180,8 @@
         "file": "site/de/guides/install-garmin-maps-mac/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "ebef606c882ab9a59285072266e57559b05275f8a04aa110f84ee7b376a2ffbe",
-        "lastmod": "2026-12-07"
+        "fingerprint": "46ebd7fedb0d8eadaac1a793a2197c6334accf6b6cba0ef1f5a28bb7c70f00f5",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/de/guides/troubleshooting/",
@@ -189,16 +189,16 @@
         "file": "site/de/guides/troubleshooting/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "11bae7730fc9bd536b93da4a7ec9393dd367e957925327ee1de1c9745cbc7822",
-        "lastmod": "2026-11-26"
+        "fingerprint": "b15534802cd79265d9ef0276e26d4a4d0b899a5a8708f20c1c4549b7f6bf29cf",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/de/install/",
         "url": "https://terento.app/de/install/",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "de810a588f07f2a4a04cc33882bc671c399483fd5db04bed5249960633a7f939",
-        "lastmod": "2026-11-06"
+        "fingerprint": "574c846f6ce47abe3da3f8c694f662320812013526bd0edb2e8a1ccbf80e6f3a",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/de/map-styles/",
@@ -206,8 +206,8 @@
         "file": "site/de/map-styles/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "f2038204e5183c1cd0f4ea2fb6271cdcff7c576b839b9e0ccb272a67501b515d",
-        "lastmod": "2026-12-10"
+        "fingerprint": "2c603bef517dfd4b522e86129cd2d16292e7b97911ba008a92a893b15e35aff2",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/download/",
@@ -215,8 +215,8 @@
         "file": "site/download/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "2606eb3ddc7b483f2740a2d856a2d257b3d92d846fff962d919570c70f6075d9",
-        "lastmod": "2026-12-07"
+        "fingerprint": "5f260e5decb4a250acac28e4c5dc4c3e738bdf5fe0ba95275593537c4fa948ae",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/fr/",
@@ -224,7 +224,7 @@
         "file": "site/fr/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "3b2744df4c6e4893b56ebc54b1d8455c412eb84ed85f9e8d99263f3f88af3702",
+        "fingerprint": "5ff0fe6da9724b4768c3489f4fde2a018e3fc7d445315d559275b2a71a41fa22",
         "lastmod": "2026-12-12"
       },
       {
@@ -233,8 +233,8 @@
         "file": "site/fr/about/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "ebcc635e89cf7fe6a39c9598efd6cd275aa415a42bb9fb31fa550f2880537927",
-        "lastmod": "2026-11-26"
+        "fingerprint": "138e364ad19822f358550c7e9cf9214fc63d3ff1c5b11a5e6040cc35bb055344",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/fr/compatibility/",
@@ -242,7 +242,7 @@
         "file": "site/fr/compatibility/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "f677a11fafed3cb3d3ab09561673119e1440d819c941f36c1395ce07756ecd69",
+        "fingerprint": "4e661931d72ecc801540b7de89b0032f1d88e2fc0291df6d5f04245a34866d95",
         "lastmod": "2026-12-12"
       },
       {
@@ -251,8 +251,8 @@
         "file": "site/fr/download/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "f1ce4d55336dfe089b835529c59df7b42ad042a396cf8b1580baca354a3ad795",
-        "lastmod": "2026-12-07"
+        "fingerprint": "a5ab78fff5e355eb906b6cc56bc806288c37b48ed76e0ac9e75b6f524ed031b7",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/fr/guides/install-garmin-maps-edge-mac/",
@@ -260,8 +260,8 @@
         "file": "site/fr/guides/install-garmin-maps-edge-mac/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "026608ac0766765487d161d702066d99996066782260e19a87e93b0ae56d73b6",
-        "lastmod": "2026-11-26"
+        "fingerprint": "bb7a9ff2103f62f80105943df62eb432b9999378c35ec626a60c57b20cc4bda8",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/fr/guides/install-garmin-maps-linux/",
@@ -269,8 +269,8 @@
         "file": "site/fr/guides/install-garmin-maps-linux/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "840ac54d2fc5ac37eeacb2d48985e4e5e3e95f7d3deaa111cdfd63b7313bed8e",
-        "lastmod": "2026-11-26"
+        "fingerprint": "a26d45d826f51acb6bd1eca37e649c6f4df1cbcdf0b1173bfefaeb62c2ebd4e2",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/fr/guides/install-garmin-maps-mac/",
@@ -278,8 +278,8 @@
         "file": "site/fr/guides/install-garmin-maps-mac/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "33dd5116e8a4c650407ee24e988cc60a7e87ecbe4fe3b07e08397bb29b5f5413",
-        "lastmod": "2026-12-07"
+        "fingerprint": "e1407dc4a31b1b4c88094eca317b3a6449f288085ac7cc4e513a874eca427261",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/fr/guides/troubleshooting/",
@@ -287,16 +287,16 @@
         "file": "site/fr/guides/troubleshooting/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "4fdfe267d018ef11e5440ebfc48498e3407bcd7cd0b0ebe8782cd3fc984f091f",
-        "lastmod": "2026-11-26"
+        "fingerprint": "f23625ba36a2d3525c42800f1c9ad113361d37f551f092e666305878a785646a",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/fr/install/",
         "url": "https://terento.app/fr/install/",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "5d7a936c3102800ef8e4959e10c0ceb84cf56b6920bfe6a22433f88addcf691f",
-        "lastmod": "2026-11-06"
+        "fingerprint": "501d5f755672aa3f58f0da7207afb73973950ad2db83c37e76f7ec3c9d5ed18e",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/fr/map-styles/",
@@ -304,8 +304,8 @@
         "file": "site/fr/map-styles/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "d90b4176971a7429f7f8e9f72669bf55e513fe5316c0aabfdf36d1d4fca780d9",
-        "lastmod": "2026-12-10"
+        "fingerprint": "b54cbdee2756a0cc1ce50421284e7d5ceff94013814b4324f8d917ad357f11bb",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/guides/install-garmin-maps-edge-mac/",
@@ -313,8 +313,8 @@
         "file": "site/guides/install-garmin-maps-edge-mac/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "4e6986937c5f16c96a399f1014d9b435444da0b73400d310e84cebd75af9de3e",
-        "lastmod": "2026-11-26"
+        "fingerprint": "193160b13e8d04588f1378196ee409a2fa25f028b0237ad41155b00f4001d009",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/guides/install-garmin-maps-linux/",
@@ -322,8 +322,8 @@
         "file": "site/guides/install-garmin-maps-linux/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "3d332e00e367a38bbd58579e6ad7f8940dad005f5a8b347cd9be4a4415e4a46a",
-        "lastmod": "2026-11-26"
+        "fingerprint": "60bdd4989652b91380b50aa7fd1926e407443c3a4ed0ec112a63aeb393d93c97",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/guides/install-garmin-maps-mac/",
@@ -331,8 +331,8 @@
         "file": "site/guides/install-garmin-maps-mac/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "055f8c4493f3a9c3c8aaa0ed53ff23b8bc6b93c5d9930183e4f084aa60741513",
-        "lastmod": "2026-12-07"
+        "fingerprint": "3d6d43d9e09e4a415c71166952bf4c3c695b7f7b2ca06e3eff222a60dc1d8a41",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/guides/troubleshooting/",
@@ -340,16 +340,16 @@
         "file": "site/guides/troubleshooting/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "7397ef74e65ab1eab5c2c50351b09d3066229c74f4ced8861ca26b7a46c5a8e8",
-        "lastmod": "2026-11-26"
+        "fingerprint": "c079539af045e61ded9008924ca33bf3bbc1da2ce204a87aa2510e99e565e829",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/install/",
         "url": "https://terento.app/install/",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "d9a7e2cb4ddb9ae7d16e6562f4ccf3a9ba768ad61c15b5dedaa5299de1a1dff2",
-        "lastmod": "2026-11-06"
+        "fingerprint": "54e25964ee4cfdd393d855e8ebddf7f63c35645ac13695515fac2908e61a34a4",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/it/",
@@ -357,7 +357,7 @@
         "file": "site/it/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "5a44bb0ebc530794b5f0d7c18c59d5bfc76faa0f47ae27e79b32ace97f6922c1",
+        "fingerprint": "de3a86438f2abb353b95e6c051b00a6af315637e1d84477eece5a30558755c28",
         "lastmod": "2026-12-12"
       },
       {
@@ -366,8 +366,8 @@
         "file": "site/it/about/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "d395aa0709cfd97a1eb9200a9e5887bb52e55143f9cc8f1a8a756a4258c40afa",
-        "lastmod": "2026-11-26"
+        "fingerprint": "3921d2dbfb21b1b97dc1eea748ca47680a420d5394baf2dd43e28db201114252",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/it/compatibility/",
@@ -375,7 +375,7 @@
         "file": "site/it/compatibility/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "06ea6c4767ed42fc74bfc96992e97a07e42107c5123799efce13c23243b22cce",
+        "fingerprint": "a8dfb7dd0d1610542958307e401bc9d25af14b1912639555ad18a418aa6c5c5c",
         "lastmod": "2026-12-12"
       },
       {
@@ -384,8 +384,8 @@
         "file": "site/it/download/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "6e40d2018f2ee60fbe09d239bcef6bd9d6d400df42f4d3aee32557cd49756085",
-        "lastmod": "2026-12-07"
+        "fingerprint": "005d90b53779f34d1262ba3d4ca74cb5003f468067273c5bb0bf78e4929b3121",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/it/guides/install-garmin-maps-edge-mac/",
@@ -393,8 +393,8 @@
         "file": "site/it/guides/install-garmin-maps-edge-mac/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "a82b55a2a85ee446b1e8768af3b7236947e2c5871419e18389e842fc4b79270b",
-        "lastmod": "2026-11-26"
+        "fingerprint": "2208f57c96b434c75dea4a20f95b2bf85360b159ad8f14032ff89006a8a625ab",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/it/guides/install-garmin-maps-linux/",
@@ -402,8 +402,8 @@
         "file": "site/it/guides/install-garmin-maps-linux/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "02071851289aa195ad0a79156ccc6ea517b58cd957d1f3bcf586b78008cc144f",
-        "lastmod": "2026-11-26"
+        "fingerprint": "debfe18bdc3799ae978a6582dc14b2e3c7be7a19c07080218378e25f2f7f0c7a",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/it/guides/install-garmin-maps-mac/",
@@ -411,8 +411,8 @@
         "file": "site/it/guides/install-garmin-maps-mac/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "ba5578e3577fbb6c9b8d47a0b930034734ba7e59d9f2e51c38bfd6f0d04d55c3",
-        "lastmod": "2026-12-07"
+        "fingerprint": "6419f912aa1c580fa75b7ee72cfa08e8e1e63f64738ec002892e417b3a562759",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/it/guides/troubleshooting/",
@@ -420,16 +420,16 @@
         "file": "site/it/guides/troubleshooting/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "e86080625844645e18ba73166f975b96684de9b795315bdda918f7d7b7729599",
-        "lastmod": "2026-11-26"
+        "fingerprint": "21de8170cc544ecf9c2bf070bd3d452f1c4c3c76c3e58a8ab05c5ea1a63c3b9c",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/it/install/",
         "url": "https://terento.app/it/install/",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "acbcfe6508c95e98d425154f5ac65f05f1ff0d2c864d9e3f7bf045e196386321",
-        "lastmod": "2026-11-06"
+        "fingerprint": "0448f5c38d824b77dec18c56a39df1c2b397ec34dc2b48ea09e3d12e54a02e49",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/it/map-styles/",
@@ -437,8 +437,8 @@
         "file": "site/it/map-styles/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "1114b14ccec85a8d8880067ea71791c459fba48c596840e8f62350a1caac2d9d",
-        "lastmod": "2026-12-10"
+        "fingerprint": "1eb4751259fd1659f569e57254ddac6d8ce4c184a880d1b643b25a9dbcd1646c",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/legal/",
@@ -446,8 +446,8 @@
         "file": "site/legal/index.html",
         "locale": "en",
         "indexable": false,
-        "fingerprint": "3746ec04efdbcacc6a92465e358a4ffda70997495ddd7da98d79f07073ba8e11",
-        "lastmod": "2026-12-10"
+        "fingerprint": "47a65834b6fcb74e26fef940a454d6cd636d9c56fa94897facff77f2903681a8",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/map-styles/",
@@ -455,8 +455,8 @@
         "file": "site/map-styles/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "3c7ba0625594ba3f619d32b740e98badc127fddf5c1d05d63d8a69a77ee06e0c",
-        "lastmod": "2026-12-10"
+        "fingerprint": "21d35fb9b8c2f135fab54f173183c6df3863f7d96a3e56811bd23e3a2567aa75",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/pl/",
@@ -464,7 +464,7 @@
         "file": "site/pl/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "b50de636401b5c5376f477fd774dfcaf6ae116eaf578271b95e4d6e667659d63",
+        "fingerprint": "8fb9bc03779568f3a80f3042329d6861865fb5e4ed67303bdb820a2a4d299171",
         "lastmod": "2026-12-12"
       },
       {
@@ -473,8 +473,8 @@
         "file": "site/pl/about/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "7767a8dc276a20e1799079bc8a5230a5c1c5a95f49c75b7e0b2c1b3f41a93dfc",
-        "lastmod": "2026-11-26"
+        "fingerprint": "2f912f31b4989d159e02c0e80775c692b547fd3350c8f00fe839e0e4419bc486",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/pl/compatibility/",
@@ -482,7 +482,7 @@
         "file": "site/pl/compatibility/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "cea8bb575e405985ba71335300f8aac3da23232e3b0288e694a67f6c5ecc9ff7",
+        "fingerprint": "4e7807062daed356f4fc45a44f2e76bd5d29a6297f8ed5616591ba4e8f3d61ce",
         "lastmod": "2026-12-12"
       },
       {
@@ -491,8 +491,8 @@
         "file": "site/pl/download/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "a897694898fd04950da4c8f118c14d86c919792a2bd924ecac367f105c0a9a22",
-        "lastmod": "2026-12-07"
+        "fingerprint": "8aac47e94199c606df5cdc2d8e6eaafdc6de51500fbbb5ec7be9b31e6048f29c",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/pl/guides/install-garmin-maps-edge-mac/",
@@ -500,8 +500,8 @@
         "file": "site/pl/guides/install-garmin-maps-edge-mac/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "2447bcd36225b9a9ba30eddce8311b34d589e316f279a3fd536c328bc784a3b8",
-        "lastmod": "2026-11-26"
+        "fingerprint": "a201381f681fd18a6c410d68593a2282b36acadf5bb01eac5be2b834b619db28",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/pl/guides/install-garmin-maps-linux/",
@@ -509,8 +509,8 @@
         "file": "site/pl/guides/install-garmin-maps-linux/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "2c694967eda428c2cbfcc609a8439edca3442edd53f69d0f713ea0566cd79055",
-        "lastmod": "2026-11-26"
+        "fingerprint": "f050bd367e98b22110654653f0df759e2e865cffa75ed366a1cbf9e6c02d3a8d",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/pl/guides/install-garmin-maps-mac/",
@@ -518,8 +518,8 @@
         "file": "site/pl/guides/install-garmin-maps-mac/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "32fe6b724e06d4da882adee3fd11a962b20bebc8b65949c5ddf2f47c179fe96b",
-        "lastmod": "2026-12-07"
+        "fingerprint": "374e9af9a1a1c89b2d088feed22be67c9427b47fcc8d2bb2fb84c7642adfa21b",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/pl/guides/troubleshooting/",
@@ -527,16 +527,16 @@
         "file": "site/pl/guides/troubleshooting/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "0d1d0684d7d98e64fe053f33a8149aa87c18845bdd124d1cdd6a980153beddc5",
-        "lastmod": "2026-11-26"
+        "fingerprint": "a0196473685331cda7e3cb5cbe8bccd2fd934d106477719cb26a2a8e761e601b",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/pl/install/",
         "url": "https://terento.app/pl/install/",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "8cfba7dce11dcb491e405e22a16b22fc0dee8e5b75cc2e65bbcb5922bbdaf1a2",
-        "lastmod": "2026-11-06"
+        "fingerprint": "e189aa95b9b01758d60509197bba5760c28205d6f5764eb773f0e7d73b0781ad",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/pl/map-styles/",
@@ -544,8 +544,8 @@
         "file": "site/pl/map-styles/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "f35aff107643b3fb9ac8556eb43cded2904b008f0cb08d94ebb79a1a51e1ae85",
-        "lastmod": "2026-12-10"
+        "fingerprint": "41bce625741a2cf4384426d4e578aa687c930f0e6ba8744f0b9b3478e4624807",
+        "lastmod": "2026-12-12"
       },
       {
         "path": "/privacy/",
@@ -553,8 +553,8 @@
         "file": "site/privacy/index.html",
         "locale": "en",
         "indexable": false,
-        "fingerprint": "5105e541c3a0acc610f951475dd833a599cd117ca78f985513d9f91a1948e967",
-        "lastmod": "2026-12-10"
+        "fingerprint": "8a488703804b5971b50712823884812b9d222cb437cf0678d17dbfe792c55c0a",
+        "lastmod": "2026-12-12"
       }
     ]
   },
@@ -10417,21 +10417,393 @@
         "fingerprint": "cea8bb575e405985ba71335300f8aac3da23232e3b0288e694a67f6c5ecc9ff7",
         "status": 200,
         "acceptedAt": "2026-12-12T21:59:02Z"
+      },
+      {
+        "url": "https://terento.app/",
+        "fingerprint": "94cbe87212b09ce24ff4b17da02b3587c2eb4ed09459daf179ba0a3af2ff3a16",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/about/",
+        "fingerprint": "3e0368cdf0bcf2ba4eee3e6bb3535fff6e2c1f466af2a56638b0f58115f65c5d",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/compatibility/",
+        "fingerprint": "7152c0cd403f08f2dc90d08482d6342eeca5cd600554a0eee7034beb0663cff9",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/cs/",
+        "fingerprint": "fd51b95a80282c061a8eb0ee061ad357c84171dac92251ca2b0343edbebe6302",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/cs/about/",
+        "fingerprint": "53d105509f5dfa311e7ceeeaf04a3e11b9970951b3e8095a3bc28852a4d9bfaf",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/cs/compatibility/",
+        "fingerprint": "278aba66c547aae774ee264e1fdec20eee5257c3a355005dcbc4e0af288c2629",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/cs/download/",
+        "fingerprint": "98dd1b756e92c89a859f66b06675bbf3779a448bcfebf23a37036c4fb103b6ac",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/cs/guides/install-garmin-maps-edge-mac/",
+        "fingerprint": "e0263cad8cfa6b3e77b619acb6d413ffecd50892b49602ff056f0f99495c3767",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/cs/guides/install-garmin-maps-linux/",
+        "fingerprint": "76084d81852adf63f336fb2fad5f0ac459ae3f405931a71d267830c4c48fb77a",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/cs/guides/install-garmin-maps-mac/",
+        "fingerprint": "51c7f34d5f22b4fbcd2f6e8df975396cc57dc3cda2db0dfe4ca19ba8835b377e",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/cs/guides/troubleshooting/",
+        "fingerprint": "45b182f5871e9db85fe69ad7fa7b64ae10be371cd6203db7200f192344ab05a2",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/cs/install/",
+        "fingerprint": "d4c6155487aab23302610cbb432b766d737fb13f66cdd8b5a61dff8fa21f99a8",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/cs/map-styles/",
+        "fingerprint": "1aeed873576dc1fa0891226e977f09ac6573f75e9d017bf87dba4ddff7b7e638",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/de/",
+        "fingerprint": "10bdcf5e739b99d59967e4f4fdcc1be0cc635df04c376ce674b970891b8bb1fe",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/de/about/",
+        "fingerprint": "bd11244483f00e1a91cbf10dbfd146dd3edc0371d1d5962a53989949013370ee",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/de/compatibility/",
+        "fingerprint": "17df67e186b85063e4dcf0e93e2268ef1f7d46f6b26a817e5cdb0be62cc8ec0e",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/de/download/",
+        "fingerprint": "7147914d2c245814535f6489435d1fa5c6599a63ab713453208f4a2a73366ab0",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/de/guides/install-garmin-maps-edge-mac/",
+        "fingerprint": "1b082cf1af834855c37f4992dcb6f8f34a9639fe2621102d4d03dadd9daf9c61",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/de/guides/install-garmin-maps-linux/",
+        "fingerprint": "136ca0bdaf137a6a0c3e73fab21fe6883f062133cbe7592ef030d2da0252d93e",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/de/guides/install-garmin-maps-mac/",
+        "fingerprint": "46ebd7fedb0d8eadaac1a793a2197c6334accf6b6cba0ef1f5a28bb7c70f00f5",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/de/guides/troubleshooting/",
+        "fingerprint": "b15534802cd79265d9ef0276e26d4a4d0b899a5a8708f20c1c4549b7f6bf29cf",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/de/install/",
+        "fingerprint": "574c846f6ce47abe3da3f8c694f662320812013526bd0edb2e8a1ccbf80e6f3a",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/de/map-styles/",
+        "fingerprint": "2c603bef517dfd4b522e86129cd2d16292e7b97911ba008a92a893b15e35aff2",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/download/",
+        "fingerprint": "5f260e5decb4a250acac28e4c5dc4c3e738bdf5fe0ba95275593537c4fa948ae",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/fr/",
+        "fingerprint": "5ff0fe6da9724b4768c3489f4fde2a018e3fc7d445315d559275b2a71a41fa22",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/fr/about/",
+        "fingerprint": "138e364ad19822f358550c7e9cf9214fc63d3ff1c5b11a5e6040cc35bb055344",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/fr/compatibility/",
+        "fingerprint": "4e661931d72ecc801540b7de89b0032f1d88e2fc0291df6d5f04245a34866d95",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/fr/download/",
+        "fingerprint": "a5ab78fff5e355eb906b6cc56bc806288c37b48ed76e0ac9e75b6f524ed031b7",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/fr/guides/install-garmin-maps-edge-mac/",
+        "fingerprint": "bb7a9ff2103f62f80105943df62eb432b9999378c35ec626a60c57b20cc4bda8",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/fr/guides/install-garmin-maps-linux/",
+        "fingerprint": "a26d45d826f51acb6bd1eca37e649c6f4df1cbcdf0b1173bfefaeb62c2ebd4e2",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/fr/guides/install-garmin-maps-mac/",
+        "fingerprint": "e1407dc4a31b1b4c88094eca317b3a6449f288085ac7cc4e513a874eca427261",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/fr/guides/troubleshooting/",
+        "fingerprint": "f23625ba36a2d3525c42800f1c9ad113361d37f551f092e666305878a785646a",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/fr/install/",
+        "fingerprint": "501d5f755672aa3f58f0da7207afb73973950ad2db83c37e76f7ec3c9d5ed18e",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/fr/map-styles/",
+        "fingerprint": "b54cbdee2756a0cc1ce50421284e7d5ceff94013814b4324f8d917ad357f11bb",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/guides/install-garmin-maps-edge-mac/",
+        "fingerprint": "193160b13e8d04588f1378196ee409a2fa25f028b0237ad41155b00f4001d009",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/guides/install-garmin-maps-linux/",
+        "fingerprint": "60bdd4989652b91380b50aa7fd1926e407443c3a4ed0ec112a63aeb393d93c97",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/guides/install-garmin-maps-mac/",
+        "fingerprint": "3d6d43d9e09e4a415c71166952bf4c3c695b7f7b2ca06e3eff222a60dc1d8a41",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/guides/troubleshooting/",
+        "fingerprint": "c079539af045e61ded9008924ca33bf3bbc1da2ce204a87aa2510e99e565e829",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/install/",
+        "fingerprint": "54e25964ee4cfdd393d855e8ebddf7f63c35645ac13695515fac2908e61a34a4",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/it/",
+        "fingerprint": "de3a86438f2abb353b95e6c051b00a6af315637e1d84477eece5a30558755c28",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/it/about/",
+        "fingerprint": "3921d2dbfb21b1b97dc1eea748ca47680a420d5394baf2dd43e28db201114252",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/it/compatibility/",
+        "fingerprint": "a8dfb7dd0d1610542958307e401bc9d25af14b1912639555ad18a418aa6c5c5c",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/it/download/",
+        "fingerprint": "005d90b53779f34d1262ba3d4ca74cb5003f468067273c5bb0bf78e4929b3121",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/it/guides/install-garmin-maps-edge-mac/",
+        "fingerprint": "2208f57c96b434c75dea4a20f95b2bf85360b159ad8f14032ff89006a8a625ab",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/it/guides/install-garmin-maps-linux/",
+        "fingerprint": "debfe18bdc3799ae978a6582dc14b2e3c7be7a19c07080218378e25f2f7f0c7a",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/it/guides/install-garmin-maps-mac/",
+        "fingerprint": "6419f912aa1c580fa75b7ee72cfa08e8e1e63f64738ec002892e417b3a562759",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/it/guides/troubleshooting/",
+        "fingerprint": "21de8170cc544ecf9c2bf070bd3d452f1c4c3c76c3e58a8ab05c5ea1a63c3b9c",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/it/install/",
+        "fingerprint": "0448f5c38d824b77dec18c56a39df1c2b397ec34dc2b48ea09e3d12e54a02e49",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/it/map-styles/",
+        "fingerprint": "1eb4751259fd1659f569e57254ddac6d8ce4c184a880d1b643b25a9dbcd1646c",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/legal/",
+        "fingerprint": "47a65834b6fcb74e26fef940a454d6cd636d9c56fa94897facff77f2903681a8",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/map-styles/",
+        "fingerprint": "21d35fb9b8c2f135fab54f173183c6df3863f7d96a3e56811bd23e3a2567aa75",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/pl/",
+        "fingerprint": "8fb9bc03779568f3a80f3042329d6861865fb5e4ed67303bdb820a2a4d299171",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/pl/about/",
+        "fingerprint": "2f912f31b4989d159e02c0e80775c692b547fd3350c8f00fe839e0e4419bc486",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/pl/compatibility/",
+        "fingerprint": "4e7807062daed356f4fc45a44f2e76bd5d29a6297f8ed5616591ba4e8f3d61ce",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/pl/download/",
+        "fingerprint": "8aac47e94199c606df5cdc2d8e6eaafdc6de51500fbbb5ec7be9b31e6048f29c",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/pl/guides/install-garmin-maps-edge-mac/",
+        "fingerprint": "a201381f681fd18a6c410d68593a2282b36acadf5bb01eac5be2b834b619db28",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/pl/guides/install-garmin-maps-linux/",
+        "fingerprint": "f050bd367e98b22110654653f0df759e2e865cffa75ed366a1cbf9e6c02d3a8d",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/pl/guides/install-garmin-maps-mac/",
+        "fingerprint": "374e9af9a1a1c89b2d088feed22be67c9427b47fcc8d2bb2fb84c7642adfa21b",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/pl/guides/troubleshooting/",
+        "fingerprint": "a0196473685331cda7e3cb5cbe8bccd2fd934d106477719cb26a2a8e761e601b",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/pl/install/",
+        "fingerprint": "e189aa95b9b01758d60509197bba5760c28205d6f5764eb773f0e7d73b0781ad",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/pl/map-styles/",
+        "fingerprint": "41bce625741a2cf4384426d4e578aa687c930f0e6ba8744f0b9b3478e4624807",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
+      },
+      {
+        "url": "https://terento.app/privacy/",
+        "fingerprint": "8a488703804b5971b50712823884812b9d222cb437cf0678d17dbfe792c55c0a",
+        "status": 200,
+        "acceptedAt": "2026-12-13T10:56:48Z"
       }
     ],
     "pending": [],
-    "lastSubmissionAt": "2026-12-12T21:59:02Z",
-    "lastSuccessfulSubmissionAt": "2026-12-12T21:59:02Z",
+    "lastSubmissionAt": "2026-12-13T10:56:47Z",
+    "lastSuccessfulSubmissionAt": "2026-12-13T10:56:47Z",
     "lastResult": "submitted",
     "lastErrorCode": null
   },
   "lastRun": {
-    "at": "2026-12-12T21:59:02Z",
+    "at": "2026-12-13T10:56:48Z",
     "status": "accepted",
     "bootstrap": false,
-    "planned": 12,
-    "accepted": 12,
+    "planned": 62,
+    "accepted": 62,
     "pending": 0,
-    "previousAccepted": 1631
+    "previousAccepted": 1643
   }
 }
