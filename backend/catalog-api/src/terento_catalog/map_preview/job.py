@@ -23,7 +23,7 @@ from typing import Any, Callable
 
 from .acquire import AcquisitionError, Limits, download, extract_img, remove_tree
 from .areas import PreviewArea, load_areas, tile_count
-from .publish import PreviewStore, directory_bytes, release_id
+from .publish import PreviewStore, directory_bytes, layer_is_blank, release_id
 from .render import RenderError, Renderer
 from .store import PreviewDatabase
 from .styles import STYLE_BY_ID, STYLES, Candidate, PreviewStyle, candidates_for, packages_from_snapshot
@@ -64,6 +64,8 @@ class WorkItem:
     candidates: list[Candidate]
     existing: dict[str, Any] | None = None
     attempts: list[str] = field(default_factory=list)
+    # A candidate package was drawn but left the whole layer blank.
+    drew_blank: bool = False
 
 
 @dataclass
@@ -192,8 +194,12 @@ class PreviewRun:
                 # A renderer stopped mid-publish (for example by a deploy) can
                 # switch the release before recording it; record it now.
                 self.db.mark_released(current, sorted(published), len(published), self.store.disk_usage())
-            # Layers an earlier renderer left with transparent land are redrawn.
-            published = {key for key in published if not self.store.has_transparency(current, *key)}
+            # Layers an earlier renderer left with transparent land, and layers
+            # whose package drew nothing there, are redrawn.
+            published = {
+                key for key in published
+                if not self.store.has_transparency(current, *key) and not self.store.is_blank(current, *key)
+            }
             work, uncovered = plan_work(
                 self.areas, packages, layers, bounds, enabled,
                 now=self.clock(), refresh_days=self.settings.refresh_days,
@@ -274,7 +280,11 @@ class PreviewRun:
         return None
 
     def _record_not_covered(self, item: WorkItem) -> None:
-        self.db.save_layer(item.area.id, item.style.id, item.style.provider_id, "NOT_COVERED")
+        # Packages that drew a blank layer still look like candidates, so they
+        # are tried again only after the refresh period.
+        retry = self.clock() + timedelta(days=self.settings.refresh_days) if item.drew_blank else None
+        self.db.save_layer(item.area.id, item.style.id, item.style.provider_id, "NOT_COVERED",
+                           retry_not_before=retry)
 
     def _within_budget(self, batch: list[WorkItem], staged: dict[tuple[str, str], Path]) -> bool:
         estimate = sum(tile_count(item.area) for item in batch) * ESTIMATED_TILE_BYTES
@@ -321,6 +331,16 @@ class PreviewRun:
                     remove_tree(target)
                     self._fail(item, error, None)
                     outcome["failed"] += 1
+                    continue
+                if layer_is_blank(target):
+                    # The header bounds contain the area but the map has no
+                    # data there; try the next package.
+                    remove_tree(target)
+                    LOGGER.info("map previews: %s drew nothing for %s/%s",
+                                package.package_id, item.area.id, item.style.id)
+                    item.attempts.append(package.package_id)
+                    item.drew_blank = True
+                    outcome["retry"].append(item)
                     continue
                 staged[(item.area.id, item.style.id)] = target
                 self.db.save_layer(

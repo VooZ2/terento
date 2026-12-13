@@ -29,7 +29,7 @@ from terento_catalog.map_preview.job import (
     PreviewRun, PreviewSettings, next_window, parse_window, plan_work,
 )
 from terento_catalog.map_preview.manifest import build_manifest
-from terento_catalog.map_preview.publish import PreviewStore, webp_has_alpha
+from terento_catalog.map_preview.publish import PreviewStore, layer_is_blank, webp_has_alpha
 from terento_catalog.map_preview.render import MapInfo, RenderError, RenderResult, Renderer
 from terento_catalog.map_preview.styles import STYLE_BY_ID, candidates_for, package_country_codes, packages_from_snapshot
 
@@ -37,6 +37,8 @@ ROOT = Path(__file__).resolve().parents[3]
 CONTRACTS = ROOT / "contracts"
 FIXTURE_IMG = ROOT / "backend/catalog-api/renderer/tests/fixture/synthetic-gmapsupp.img"
 WEBP = b"RIFF\x1a\x00\x00\x00WEBPVP8L\x0d\x00\x00\x00/\x00\x00\x00\x10\x07\x10\x11\x11\x88\x88\xfe\x07\x00"
+# A tile with map detail on it; a flat-colour tile is as small as WEBP.
+DRAWN_WEBP = WEBP + bytes(512)
 NOW = datetime(2026, 10, 6, 1, 0, tzinfo=timezone.utc)
 LIMITS = Limits(max_source_bytes=10 * 1024 * 1024, min_free_bytes=0)
 
@@ -420,8 +422,8 @@ class FakeRenderer:
         self.rendered.append((area.id, [path.name for path in imgs]))
         target = output / "14" / "8800"
         target.mkdir(parents=True)
-        (target / "5800.webp").write_bytes(WEBP)
-        return RenderResult(1, len(WEBP), 0.1)
+        (target / "5800.webp").write_bytes(DRAWN_WEBP)
+        return RenderResult(1, len(DRAWN_WEBP), 0.1)
 
     def compare(self, first, second, zoom):
         return 0.25
@@ -545,7 +547,7 @@ class PreviewRunTests(unittest.TestCase):
             store = PreviewStore(root / "assets")
             staged = store.staging_dir("stopped") / "a" / "bbbike" / "14" / "8800"
             staged.mkdir(parents=True)
-            (staged / "5800.webp").write_bytes(WEBP[:24] + b"\x00" + WEBP[25:])  # opaque paper
+            (staged / "5800.webp").write_bytes(WEBP[:24] + b"\x00" + WEBP[25:] + bytes(512))  # opaque, drawn
             store.publish(release="20261006T010000Z", staged={("a", "bbbike"): staged.parent.parent}, keep=[])
             db = FakePreviewDatabase()
             db.rows[("a", "bbbike")] = {
@@ -628,6 +630,86 @@ class PreviewRunTests(unittest.TestCase):
             self.assertEqual(result.rendered, 2)
             self.assertEqual(db.rows[("a", "bbbike")]["package_id"], "large")
             self.assertIn(("small", "2026-09-01"), db.bounds)
+
+    def test_package_that_draws_nothing_moves_to_next_candidate(self):
+        # Header bounds of both packages contain the area, but the smaller one
+        # has no map data there and leaves only white paper.
+        with tempfile.TemporaryDirectory() as directory:
+            rows = [
+                snapshot_row("alps", region="EUROPE-ALPS", size=10,
+                             url="https://data.bbbike.org/osm/garmin/region/europe/italy/alps.osm.garmin-bbbike-latin1.img"),
+                snapshot_row("italy", region="EUROPE-ITALY", size=900,
+                             url="https://data.bbbike.org/osm/garmin/region/europe/italy/italy.osm.garmin-bbbike-latin1.img"),
+            ]
+
+            class BlankForAlps(FakeRenderer):
+                def render(self, area, imgs, output):
+                    result = super().render(area, imgs, output)
+                    if any("alps" in path.name for path in imgs):
+                        (output / "14" / "8800" / "5800.webp").write_bytes(WEBP)
+                    return result
+
+            def fake_download(provider_id, url, destination, *, expected_bytes, limits):
+                destination = destination.with_name(url.rsplit("/", 1)[-1])
+                destination.write_bytes(b"IMG")
+                return destination
+
+            result, db, renderer, _, run = self.run_window(
+                Path(directory), rows, renderer=BlankForAlps(), downloader=fake_download,
+            )
+            self.assertEqual([imgs[0].split(".")[0] for _area, imgs in renderer.rendered],
+                             ["alps", "alps", "italy", "italy"])
+            self.assertEqual(result.rendered, 2)
+            self.assertEqual(db.rows[("a", "bbbike")]["package_id"], "italy")
+            self.assertEqual(db.rows[("b", "bbbike")]["package_id"], "italy")
+            self.assertFalse(run.store.is_blank(result.release, "a", "bbbike"))
+
+    def test_blank_with_every_package_is_not_covered_until_the_refresh_period(self):
+        with tempfile.TemporaryDirectory() as directory:
+            rows = [snapshot_row("nord-est", region="EUROPE-ITALY-NORD-EST",
+                                 url="https://data.bbbike.org/osm/garmin/region/europe/italy/nord-est.osm.garmin-bbbike-latin1.img")]
+
+            class AlwaysBlank(FakeRenderer):
+                def render(self, area, imgs, output):
+                    result = super().render(area, imgs, output)
+                    (output / "14" / "8800" / "5800.webp").write_bytes(WEBP)
+                    return result
+
+            result, db, _, _, _ = self.run_window(Path(directory), rows, renderer=AlwaysBlank())
+            self.assertEqual(result.rendered, 0)
+            self.assertIsNone(result.release)
+            row = db.rows[("a", "bbbike")]
+            self.assertEqual(row["status"], "NOT_COVERED")
+            self.assertEqual(row["retry_not_before"], NOW + timedelta(days=90))
+            packages = packages_from_snapshot(rows)
+            work, _ = plan_work([area("a", hints=("nord-est",))], packages, db.layers(), {}, {"bbbike"},
+                                now=NOW + timedelta(days=1), refresh_days=90)
+            self.assertEqual(work, [])
+
+    def test_published_blank_layer_is_drawn_again(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            store = PreviewStore(root / "assets")
+            staged = {}
+            opaque = WEBP[:24] + b"\x00" + WEBP[25:]
+            for area_id, tile in (("a", opaque), ("b", opaque + bytes(512))):
+                tile_dir = store.staging_dir("earlier") / area_id / "bbbike" / "14" / "8800"
+                tile_dir.mkdir(parents=True)
+                (tile_dir / "5800.webp").write_bytes(tile)
+                staged[(area_id, "bbbike")] = tile_dir.parent.parent
+            store.publish(release="20261006T010000Z", staged=staged, keep=[])
+            db = FakePreviewDatabase()
+            for area_id in ("a", "b"):
+                db.rows[(area_id, "bbbike")] = {
+                    "status": "AVAILABLE", "provider_id": "bbbike", "package_id": "nord-est",
+                    "package_version": "2026-09-01", "rendered_at": NOW - timedelta(hours=1),
+                    "retry_not_before": None, "release": "20261006T010000Z",
+                }
+            rows = [snapshot_row("nord-est", region="EUROPE-ITALY-NORD-EST",
+                                 url="https://data.bbbike.org/osm/garmin/region/europe/italy/nord-est.osm.garmin-bbbike-latin1.img")]
+            result, db, renderer, _, run = self.run_window(root, rows, db=db)
+            self.assertEqual([area_id for area_id, _imgs in renderer.rendered], ["a"])
+            self.assertFalse(run.store.is_blank(result.release, "a", "bbbike"))
 
     def test_failures_are_recorded_and_sources_removed(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -797,6 +879,18 @@ class PaperAndCountryTests(unittest.TestCase):
             self.assertTrue(store.has_transparency("20261006T180000Z", "zermatt", "bbbike"))
             self.assertFalse(store.has_transparency("20261006T180000Z", "zermatt", "freizeitkarte"))
             self.assertFalse(store.has_transparency("20261006T180000Z", "zermatt", "maprando"))
+
+    def test_layer_with_only_flat_colour_tiles_is_blank(self):
+        with tempfile.TemporaryDirectory() as directory:
+            layer = Path(directory) / "layer"
+            self.assertFalse(layer_is_blank(layer))
+            for zoom, tile in (("12", WEBP), ("14", WEBP)):
+                (layer / zoom / "8800").mkdir(parents=True)
+                (layer / zoom / "8800" / "5800.webp").write_bytes(tile)
+            self.assertTrue(layer_is_blank(layer))
+            # Blank at the lowest zoom only is a drawn layer.
+            (layer / "14" / "8800" / "5801.webp").write_bytes(DRAWN_WEBP)
+            self.assertFalse(layer_is_blank(layer))
 
     def test_opentopomap_regions_map_to_countries(self):
         def codes(region):

@@ -94,6 +94,10 @@ class PreviewStore:
                     return webp_has_alpha(Path(directory, name))
         return False
 
+    def is_blank(self, release: str, area_id: str, style_id: str) -> bool:
+        """Whether a published layer has no map drawn on any of its tiles."""
+        return layer_is_blank(self.releases / release / area_id / style_id)
+
     # Writing -------------------------------------------------------------
     def staging_dir(self, job: str) -> Path:
         path = self.staging / job
@@ -190,6 +194,32 @@ def webp_has_alpha(path: Path) -> bool:
     if chunk == b"VP8L":
         return bool(header[24] & 0x10) if len(header) > 24 else False
     return False
+
+
+# A 256 px tile of one flat colour (white paper with nothing drawn on it, or
+# open sea) encodes to about 180 bytes; any drawn map detail makes it larger.
+BLANK_TILE_BYTES = 256
+
+
+def layer_is_blank(path: Path) -> bool:
+    """Whether every tile of a layer is a flat colour.
+
+    A package whose header bounds contain an area can still hold no map data
+    there (for example an Alps map for a place in Tuscany); its layer is then
+    all white paper.
+    """
+    found = False
+    for directory, _dirs, files in os.walk(path):
+        for name in files:
+            if not name.endswith(".webp"):
+                continue
+            try:
+                if Path(directory, name).stat().st_size >= BLANK_TILE_BYTES:
+                    return False
+            except OSError:
+                return False
+            found = True
+    return found
 
 
 def directory_bytes(path: Path) -> int:

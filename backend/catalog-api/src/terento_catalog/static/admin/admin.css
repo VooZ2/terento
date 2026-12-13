@@ -1363,6 +1363,10 @@ g[class^='web-visits-series-'],circle[class*='web-visits-series-']{background:no
 @media(max-width:700px){.web-visits-events-chart.overview-trend-mobile{aspect-ratio:360/200}}
 @media(min-width:701px){main.first-run-page>:not(.heading-row)+*{margin-top:var(--admin-card-gap)}}
 .first-run-table{table-layout:fixed}.first-run-table th.column-number{width:112px}
+/* App versions: one column per version; the share sits in a fixed box so counts line up, and the
+   wrap contains the screen-reader text when many versions scroll sideways. */
+#first-run-versions .table-wrap{position:relative}
+.funnel-version-share{display:inline-block;min-width:5ch;margin-left:6px;color:var(--secondary);text-align:right}
 @media(min-width:701px){main.web-installer-page>.heading-row{margin-bottom:0}main.web-installer-page.overview-page>*+*{margin-top:var(--admin-card-gap)}}
 .web-installer-source{display:inline-flex;align-items:center;gap:6px;color:var(--secondary);font-size:12px}.web-installer-source>.admin-icon{width:16px;height:16px}
 .web-installer-export>.admin-icon{width:16px;height:16px}@media(max-width:760px){main.web-installer-page .overview-period-form{flex-wrap:nowrap}main.web-installer-page .overview-period-form>label{flex:1;min-width:0}.web-installer-export{flex:0 0 auto}}
@@ -1413,7 +1417,7 @@ g[class^='web-visits-series-'],circle[class*='web-visits-series-']{background:no
 .overview-attention-empty{display:flex;flex-direction:column}.overview-attention-empty>.overview-empty-state{flex:1;display:flex;align-items:center;justify-content:center;padding:32px 0}
 /* One App/Web switch beside the period picker, in the picker's height (owner 2026-10-11). */
 .overview-period-form:has(.overview-source-switch){display:flex;align-items:center;gap:8px}
-.installation-heading-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}.installation-heading-tools .page-meta{margin:0}.installation-source-form{display:flex;margin:0}.installation-reported-web{display:inline-flex;align-items:center;gap:4px}.installation-reported-web .activity-source-web{margin-left:0}.installation-reported-web .activity-source-app{display:inline-flex;color:var(--secondary)}.installation-reported-web .activity-source-app .admin-icon{width:16px;height:16px}@media(max-width:760px){.installation-heading-tools{justify-content:flex-start}}
+.installation-heading-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}.installation-heading-tools .page-meta{margin:0}.installation-source-form{display:flex;margin:0}.installation-reported-web{display:inline-flex;align-items:center;gap:4px}.installation-reported-web .activity-source-web{margin-left:0}.installation-reported-web .activity-source-app{display:inline-flex;color:var(--secondary)}.installation-reported-web .activity-source-app .admin-icon{width:16px;height:16px}.installation-unidentified-list{margin:0;padding:0;list-style:none}.installation-unidentified-list li{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px;white-space:normal}.installation-unidentified-list li+li{margin-top:4px}.installation-unidentified-list .muted-value{white-space:nowrap}.installation-unidentified-list a{color:var(--interactive);text-underline-offset:3px}@media(max-width:760px){.installation-heading-tools{justify-content:flex-start}}
 .overview-source-switch{display:inline-flex;flex:none;box-sizing:border-box;height:var(--admin-control-height);padding:3px;border:1px solid var(--border);border-radius:var(--admin-control-radius);background:var(--surface-muted)}
 .overview-source-switch button{min-height:0;height:100%;border:0;border-radius:calc(var(--admin-control-radius) - 3px);background:transparent;color:var(--secondary);font:600 var(--admin-control-font-size)/1 var(--font-ui);cursor:pointer}
 .overview-source-switch button.active{background:var(--surface);color:var(--graphite);box-shadow:0 1px 1px color-mix(in srgb,var(--graphite) 8%,transparent)}

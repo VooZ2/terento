@@ -70,6 +70,9 @@ class DefaultProviderProbe:
         if url.startswith("https://ligfietser.dev.openstreetmap.org/openfietsmap/"):
             from .openfietsmap import inspect_openfietsmap, source_for_url
             return inspect_openfietsmap(source_for_url(url))
+        if url.startswith("https://tmz.skr.jp/data/gmap/"):
+            from .tmz import inspect_tmz, source_url as tmz_source
+            return inspect_tmz(url, tmz_source(url)[0])
         if url.startswith("https://osmapa-garmin.las.org.pl/products/"):
             from .osmapa import inspect_osmapa, source_url as osmapa_source
             coverage, style, _, _ = osmapa_source(url)
@@ -174,7 +177,12 @@ def check_provider(
         if redirect_status == "DOWN":
             errors.append("website_redirect_host")
 
-    catalog = None if website is not None and website.status_code == 429 else _safe_inspect(probe, definition.catalog_url, read_body=True)
+    if definition.one_page_read_a_day:
+        # The index page is read once a day by the collection only; the
+        # website HEAD stands for it here.
+        catalog = website
+    else:
+        catalog = None if website is not None and website.status_code == 429 else _safe_inspect(probe, definition.catalog_url, read_body=True)
     if catalog is None:
         if website is not None and website.status_code == 429:
             errors.append("catalog_not_evaluated:rate_limited")
@@ -188,7 +196,7 @@ def check_provider(
             errors.append("catalog_redirect_host")
         if catalog.status_code < 200 or catalog.status_code >= 400:
             errors.append("catalog_http")
-        elif not catalog.body:
+        elif not catalog.body and not definition.one_page_read_a_day:
             catalog_status = "DEGRADED"
             errors.append("catalog_body_empty")
 
