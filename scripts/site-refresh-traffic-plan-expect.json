@@ -1,0 +1,220 @@
+{
+  "site/compatibility/index.html": {
+    "h2": [
+      "Models with successful installs",
+      "Don’t see your Garmin here?",
+      "How this list works",
+      "Install",
+      "Help",
+      "Project"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/cs/compatibility/index.html": {
+    "h2": [
+      "Modely s úspěšnými instalacemi",
+      "Nevidíte zde svůj Garmin?",
+      "Jak tento seznam funguje",
+      "Instalace",
+      "Nápověda",
+      "Projekt"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/cs/guides/install-garmin-maps-edge-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/cs/guides/install-garmin-maps-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/cs/index.html": {
+    "events_removed": [
+      "app-store-click @ home-section"
+    ]
+  },
+  "site/cs/map-styles/index.html": {
+    "description": "Porovnejte bezplatné topo mapy pro hodinky Garmin a cyklopočítače Edge: OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL a další vedle sebe.",
+    "events_removed": [
+      "guide-link-click @ map-styles-install"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/de/compatibility/index.html": {
+    "h2": [
+      "Modelle mit erfolgreichen Installationen",
+      "Dein Garmin ist nicht dabei?",
+      "So funktioniert diese Liste",
+      "Installieren",
+      "Hilfe",
+      "Projekt"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/de/guides/install-garmin-maps-edge-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/de/guides/install-garmin-maps-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/de/index.html": {
+    "events_removed": [
+      "app-store-click @ home-section"
+    ]
+  },
+  "site/de/map-styles/index.html": {
+    "events_removed": [
+      "guide-link-click @ map-styles-install"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/fr/compatibility/index.html": {
+    "h2": [
+      "Modèles avec des installations réussies",
+      "Votre Garmin n’apparaît pas ?",
+      "Comment fonctionne cette liste",
+      "Installer",
+      "Aide",
+      "Projet"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/fr/guides/install-garmin-maps-edge-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/fr/guides/install-garmin-maps-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/fr/index.html": {
+    "events_removed": [
+      "app-store-click @ home-section"
+    ]
+  },
+  "site/fr/map-styles/index.html": {
+    "description": "Comparez les cartes topo gratuites pour montres Garmin et Edge : OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL et d’autres, côte à côte.",
+    "events_removed": [
+      "guide-link-click @ map-styles-install"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/guides/install-garmin-maps-edge-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/guides/install-garmin-maps-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/index.html": {
+    "events_removed": [
+      "app-store-click @ home-section"
+    ]
+  },
+  "site/it/compatibility/index.html": {
+    "h2": [
+      "Modelli con installazioni riuscite",
+      "Non vedi il tuo Garmin?",
+      "Come funziona questo elenco",
+      "Installa",
+      "Aiuto",
+      "Progetto"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/it/guides/install-garmin-maps-edge-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/it/guides/install-garmin-maps-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/it/index.html": {
+    "events_removed": [
+      "app-store-click @ home-section"
+    ]
+  },
+  "site/it/map-styles/index.html": {
+    "events_removed": [
+      "guide-link-click @ map-styles-install"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/map-styles/index.html": {
+    "events_removed": [
+      "guide-link-click @ map-styles-install"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/pl/compatibility/index.html": {
+    "h2": [
+      "Modele z udanymi instalacjami",
+      "Nie widzisz swojego Garmina?",
+      "Jak działa ta lista",
+      "Instalacja",
+      "Pomoc",
+      "Projekt"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/pl/guides/install-garmin-maps-edge-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/pl/guides/install-garmin-maps-mac/index.html": {
+    "events_new_names": [
+      "app-store-click"
+    ]
+  },
+  "site/pl/index.html": {
+    "events_removed": [
+      "app-store-click @ home-section"
+    ]
+  },
+  "site/pl/map-styles/index.html": {
+    "events_removed": [
+      "guide-link-click @ map-styles-install"
+    ],
+    "events_new_names": [
+      "app-store-click"
+    ]
+  }
+}

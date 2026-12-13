@@ -11,6 +11,12 @@ Bezplatná open-source aplikace, která instaluje bezplatné mapy do hodinek Gar
 
 [Použijte webový instalátor](https://terento.app/cs/install/)
 
+[Instalovat z prohlížeče](https://terento.app/cs/install/) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
+
+Terento zatím ve Windows nefunguje. Použijte Mac nebo Chrome na počítači s Linuxem.
+
+[Prohlédnout mapy](https://terento.app/cs/map-styles/)
+
 Terento zobrazuje připojené hodinky Garmin v macOS
 
 ## Co budete potřebovat

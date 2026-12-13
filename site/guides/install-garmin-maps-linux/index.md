@@ -37,7 +37,11 @@ Pick a country or region and choose Install maps. Keep the tab open and the watc
 
 ### The browser can’t open the watch
 
-Your file manager may be using the watch. Eject it there without unplugging it, then reload the page. If you added the rule while the watch was connected, unplug it and plug it back in.
+Your file manager may be using the watch. Eject it there without unplugging it, or paste this command in Terminal, then reload the page. If you added the rule while the watch was connected, unplug it and plug it back in.
+
+```
+gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
+```
 
 ### The browser’s list stays empty
 

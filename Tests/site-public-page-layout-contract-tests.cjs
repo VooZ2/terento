@@ -8,7 +8,7 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 const styles = read("site/styles.css");
 const shellSource = read("site/site-shell.js");
 const languageSource = read("site/language.js");
-const styleVersion = "20261205-switch-hover-v1";
+const styleVersion = "20261212-traffic-plan-v1";
 const mobileLanguageNames = { en: "English", de: "Deutsch", fr: "Français", pl: "Polski", cs: "Čeština", it: "Italiano" };
 
 const cssBlock = (selector) => {
@@ -93,11 +93,16 @@ for (const [locale, contract] of Object.entries(locales)) {
   assert.equal((main.match(/<h1>/g) || []).length, 1);
   assert.doesNotMatch(main, /class="eyebrow"|→|·/, `${locale} Download has no eyebrow labels, arrows or middle dots`);
   // One primary action: the DMG. The Mac App Store listing is Apple's official badge with the site-download campaign.
-  assert.equal((main.match(/class="download-action[ "]/g) || []).length, 1, `${locale} has one primary download action`);
+  // Linux and Windows computers get their own hidden rows (site-shell.js, html[data-platform]).
+  const platformRows = main.match(/<div class="hero-actions home-actions platform-actions platform-actions--linux">[\s\S]*?<\/div><div class="hero-actions home-actions platform-actions platform-actions--windows"><p class="platform-note">[^<]+<\/p><a class="text-link" href="[^"]*\/map-styles\/" data-umami-event="maps-link-click" data-umami-event-location="download-page">[^<]+<\/a><\/div>/)?.[0];
+  assert.ok(platformRows, `${locale} has the Linux and Windows hero rows`);
+  assert.match(platformRows, /<a class="download-action download-action--store" href="[^"]*\/install\/" data-umami-event="web-installer-link-click" data-umami-event-location="download-page">/, `${locale}: Linux row opens the web installer`);
+  const defaultMain = main.replace(platformRows, "");
+  assert.equal((defaultMain.match(/class="download-action[ "]/g) || []).length, 1, `${locale} has one primary download action`);
   assert.match(main, new RegExp(`<a class="download-action download-action--store download-v2-primary" href="${manifest.downloadURL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
   const badge = appStoreBadge.badges[locale];
   const badgeLang = badge.artwork === locale ? "" : ` lang="${badge.artwork}"`;
-  assert.ok(main.includes(`<a class="app-store-badge download-v2-store-link" href="https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&amp;ct=site-download&amp;mt=8" data-umami-event="app-store-click" data-umami-event-location="download-page"><img src="/assets/app-store/download-on-the-mac-app-store-${badge.artwork}.svg?v=${appStoreBadge.asset_version}" width="156" height="40" alt="${badge.alt}"${badgeLang}></a></div><p class="hero-secondary download-v2-web">`), `${locale} App Store badge follows the Download button`);
+  assert.ok(main.includes(`<a class="app-store-badge download-v2-store-link" href="https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&amp;ct=site-download&amp;mt=8" data-umami-event="app-store-click" data-umami-event-location="download-page"><img src="/assets/app-store/download-on-the-mac-app-store-${badge.artwork}.svg?v=${appStoreBadge.asset_version}" width="156" height="40" alt="${badge.alt}"${badgeLang}></a></div><p class="hero-secondary download-v2-web platform-default">`), `${locale} App Store badge follows the Download button`);
   assert.equal((main.match(/apps\.apple\.com/g) || []).length, 1, `${locale} links the App Store once`);
   assert.equal((html.match(/class="app-store-badge /g) || []).length, 1, `${locale} shows one App Store badge`);
   assert.doesNotMatch(main, /download-v2-store-note|download-v2-store-status|Coming soon/, `${locale} has no App Store note or "coming soon" status`);
@@ -119,6 +124,9 @@ for (const [locale, contract] of Object.entries(locales)) {
   const links = [...main.matchAll(/<a class="text-link( download-info-link)?" href="([^"]+)" data-umami-event="([^"]+)" data-umami-event-location="([^"]+)">/g)].map((m) => [m[2], m[3], m[4], Boolean(m[1])]);
   assert.deepEqual(links, [
     [`${contract.root}install/`, "web-installer-link-click", "download-page", false],
+    // Linux row: Check compatibility; Windows row: the maps.
+    [`${contract.root}compatibility/`, "compatibility-link-click", "download-page", false],
+    [`${contract.root}map-styles/`, "maps-link-click", "download-page", false],
     [`${contract.root}compatibility/`, "compatibility-link-click", "download-page", true],
     [`${contract.root}guides/install-garmin-maps-mac/`, "guide-link-click", "download-page", false],
     [`${contract.root}guides/install-garmin-maps-edge-mac/`, "guide-link-click", "download-page-edge", false],
@@ -132,12 +140,13 @@ for (const locale of Object.keys(locales)) {
   assert.equal((html.match(/ compatibility-hero-copy"/g) || []).length, 1, `${locale} must use one constrained hero copy wrapper`);
   // Round 4 (owner): plain hero (no card): H1 and one lead, no device images, no model names.
   // Round 5: one quiet summary sentence under the lead; the grid starts right under the toolbar.
-  assert.match(html, /<section class="compatibility-hero page-hero" aria-labelledby="compatibility-title">\s*<div class="shell"><div class="hero-copy compatibility-hero-copy">\s*<h1 id="compatibility-title">[^<]+<\/h1>\s*<p class="hero-lede">[^<]+<\/p>\s*<div class="compatibility-summary" id="compatibility-summary"[^>]*><p class="compatibility-summary-line" data-summary-content>[\s\S]*?<\/p><p class="compatibility-freshness"[\s\S]*?<\/p><\/div>\s*<\/div><\/div>\s*<\/section>/);
+  assert.match(html, /<section class="compatibility-hero page-hero" aria-labelledby="compatibility-title">\s*<div class="shell"><div class="hero-copy compatibility-hero-copy">\s*<h1 id="compatibility-title">[^<]+<\/h1>\s*<p class="hero-lede">[^<]+<\/p>\s*<div class="compatibility-summary" id="compatibility-summary"[^>]*><p class="compatibility-summary-line" data-summary-content>[\s\S]*?<\/p><p class="compatibility-freshness"[\s\S]*?<\/p><\/div>\s*<div class="hero-actions home-actions page-install-actions platform-default"><a class="app-store-badge hero-app-store" href="[^"]*ct=site-compatibility[^"]*" data-umami-event="app-store-click" data-umami-event-location="compatibility-hero">[\s\S]*?<\/div><div class="hero-actions home-actions platform-actions platform-actions--linux">[\s\S]*?<\/div><div class="hero-actions home-actions platform-actions platform-actions--windows">[\s\S]*?<\/div>\s*<\/div><\/div>\s*<\/section>/);
   assert.match(html, /<\/form>\s*<p class="compatibility-results-count" id="results-count"[^>]*>[^<]+<\/p><div class="watch-grid"/, `${locale} the grid follows the toolbar directly`);
   assert.match(html, /<form class="compatibility-filters" id="compatibility-filters" role="search"><div class="segmented compatibility-chips" role="group" aria-label="[^"]+">(?:<button type="button" class="segmented-option" data-device-filter="[^"]+" aria-pressed="(?:true|false)">[^<]+<\/button>){3}<\/div><div class="compatibility-filter-control compatibility-search"><input id="watch-search" type="search" placeholder="[^"]+" aria-label="[^"]+" autocomplete="off"><\/div><details class="compatibility-more-filters">/, `${locale} segmented control, search without a visible label, More filters`);
   assert.match(html, /<div class="compatibility-after grid"><div class="compatibility-community-cta card">[\s\S]*?<\/div><\/div><div class="compatibility-how card"><h2>[^<]+<\/h2><div class="compatibility-how-body">(?:<p[^>]*>[^<]+<\/p>){3}<\/div><\/div><\/div><div class="cta-band end-cta">/, `${locale} "How this list works" sits under the grid next to "Don't see your Garmin here?", full text`);
   assert.doesNotMatch(html.match(/<div class="watch-grid"[\s\S]*?<\/div><script/)[0], /watch-variant">(?:Smartwatch|Montre connectée|Bike computer|Fahrradcomputer)<|\d{1,2}\/\d{1,2}\/\d{4}/, `${locale} no filler variant and no numeric US dates`);
-  assert.doesNotMatch(html.match(/<section class="compatibility-hero[\s\S]*?<\/section>/)[0], /<img\b|130 Plus/, `${locale} compatibility hero has no images and names no models`);
+  // The only image in the hero is Apple's badge (owner 2026-12-12).
+  assert.doesNotMatch(html.match(/<section class="compatibility-hero[\s\S]*?<\/section>/)[0].replace(/<a class="app-store-badge [^>]*><img [^>]*><\/a>/, ""), /<img\b|130 Plus/, `${locale} compatibility hero has no device images and names no models`);
 }
 
 for (const locale of Object.keys(locales)) {

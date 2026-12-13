@@ -25,27 +25,27 @@ RELEASE = json.loads((ROOT / "site/updates/macos-arm64.json").read_text())
 # dateModified: the later of the release date and the last content review of
 # the guide. Bump GUIDE_CONTENT_REVIEWED when the guide text or its preview image changes; the site
 # tests compare it with the sitemap lastmod (2026-11-02 SEO review, A6).
-GUIDE_CONTENT_REVIEWED = "2026-11-26"
+GUIDE_CONTENT_REVIEWED = "2026-12-12"
 REVIEWED = max(RELEASE["publishedAt"], GUIDE_CONTENT_REVIEWED) + "T00:00:00Z"
 IMAGE_VERSION = "20261122-app-screens-v4"
 READING_STATE_VERSION = "20260902-reading-state"
 UMAMI_SCRIPT_VERSION = "20261114-umami-monitoring"
 SHELL_VERSION = "20260905-in-page-language-v1"
-STYLE_VERSION = "20261205-switch-hover-v1"
+STYLE_VERSION = "20261212-traffic-plan-v1"
 LANGUAGE_VERSION = "20260905-language-selector-full-name-v1"
 SOCIAL_IMAGE = "/assets/social/terento-app-og.png"
 EMAIL_ADDRESS = "hello@terento.app"
 TROUBLESHOOTING_SLUG = "guides/troubleshooting/"
 TROUBLESHOOTING_PUBLISHED = "2026-10-06T00:00:00Z"
-TROUBLESHOOTING_REVIEWED = "2026-11-26T00:00:00Z"
+TROUBLESHOOTING_REVIEWED = "2026-12-12T00:00:00Z"
 TROUBLESHOOTING_COPY = json.loads((ROOT / "scripts/templates/troubleshooting-copy.json").read_text(encoding="utf-8"))
 LINUX_SLUG = "guides/install-garmin-maps-linux/"
 LINUX_PUBLISHED = "2026-11-02T00:00:00Z"
-LINUX_REVIEWED = "2026-11-26T00:00:00Z"
+LINUX_REVIEWED = "2026-12-12T00:00:00Z"
 LINUX_COPY = json.loads((ROOT / "scripts/templates/linux-guide-copy.json").read_text(encoding="utf-8"))
 EDGE_SLUG = "guides/install-garmin-maps-edge-mac/"
 EDGE_PUBLISHED = "2026-11-05T00:00:00Z"
-EDGE_REVIEWED = "2026-11-26T00:00:00Z"
+EDGE_REVIEWED = "2026-12-12T00:00:00Z"
 EDGE_COPY = json.loads((ROOT / "scripts/templates/edge-guide-copy.json").read_text(encoding="utf-8"))
 WATCH_COPY = json.loads((ROOT / "scripts/templates/watch-guide-copy.json").read_text(encoding="utf-8"))
 LOCALES = ("en", "de", "fr", "pl", "cs", "it")
@@ -57,6 +57,9 @@ LINUX_UDEV_COMMAND = (
     "echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"091e\", MODE=\"0660\", GROUP=\"plugdev\", TAG+=\"uaccess\"' "
     "| sudo tee /etc/udev/rules.d/70-garmin.rules >/dev/null && sudo udevadm control --reload-rules && sudo udevadm trigger"
 )
+# Ejects the watch from the file manager (gvfs desktops: GNOME, Cinnamon, Xfce, MATE; does nothing
+# elsewhere). The web installer offers the same command (2026-12-12).
+LINUX_EJECT_COMMAND = "gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u"
 # Stable public contract: the app opens
 # https://terento.app/guides/troubleshooting/#<anchor> for each error. Every
 # locale renders exactly these ids. Rename or remove one only together with the
@@ -385,12 +388,21 @@ def guide_link_event(target: str) -> str:
     return "internal-link-click"
 
 
+def guide_link(locale: str, match: re.Match, location: str) -> str:
+    label, target = match.group(1), match.group(2)
+    if target == "app-store":
+        # The Mac App Store listing as a text link (the badge stays on Home, Download, Map styles
+        # and Compatibility); its own App Store Connect campaign.
+        store = COMPONENTS["APP_STORE"]
+        href = esc(f'{store["listing_url"]}?pt={store["provider_token"]}&ct=site-guide&mt=8')
+        return f'<a href="{href}" data-umami-event="app-store-click" data-umami-event-location="{location}">{label}</a>'
+    return f'<a href="{localized_path(locale, target)}" data-umami-event="{guide_link_event(target)}" data-umami-event-location="{location}">{label}</a>'
+
+
 def guide_text(locale: str, value: str, location: str) -> str:
-    """Escape guide copy and turn [label](route/) into a localized, tracked site link."""
-    return GUIDE_LINK_RE.sub(
-        lambda match: f'<a href="{localized_path(locale, match.group(2))}" data-umami-event="{guide_link_event(match.group(2))}" data-umami-event-location="{location}">{match.group(1)}</a>',
-        esc(value),
-    )
+    """Escape guide copy and turn [label](route/) into a localized, tracked site link;
+    [label](app-store) links the Mac App Store listing."""
+    return GUIDE_LINK_RE.sub(lambda match: guide_link(locale, match, location), esc(value))
 
 
 def guide_json_ld(page: str, locale: str) -> str:
@@ -456,6 +468,17 @@ def guide_action(page: str, locale: str, where: str) -> str:
     )
 
 
+
+def command_block(copy: dict, text: str) -> str:
+    """A copyable Terminal command (Linux guide)."""
+    return (
+            f'<div class="guide-command-block"><pre class="guide-command" aria-label="{esc(copy["command_label"])}"><code>{esc(text)}</code></pre>'
+            f'<button type="button" class="guide-copy" title="{esc(copy["copy_label"])}" data-copy-command data-copied-label="{esc(copy["copied_label"])}" data-umami-event="guide-command-copy" data-umami-event-location="linux-guide">'
+            '<svg class="guide-copy-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>'
+            '<svg class="guide-copied-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --><path d="M20 6 9 17l-5-5"/></svg>'
+            f'<span class="sr-only" data-copy-text aria-live="polite">{esc(copy["copy_label"])}</span></button></div>'
+    )
+
 def render_guide(page: str, locale: str) -> str:
     """Render one install guide; metadata and shell are filled by later passes."""
     guide = GUIDES[page]
@@ -463,14 +486,7 @@ def render_guide(page: str, locale: str) -> str:
     canonical = f"{BASE_URL}{localized_path(locale, guide['slug'])}"
     steps = []
     for index, step in enumerate(copy["steps"], start=1):
-        command = (
-            f'<div class="guide-command-block"><pre class="guide-command" aria-label="{esc(copy["command_label"])}"><code>{esc(LINUX_UDEV_COMMAND)}</code></pre>'
-            f'<button type="button" class="guide-copy" title="{esc(copy["copy_label"])}" data-copy-command data-copied-label="{esc(copy["copied_label"])}" data-umami-event="guide-command-copy" data-umami-event-location="linux-guide">'
-            '<svg class="guide-copy-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>'
-            '<svg class="guide-copied-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --><path d="M20 6 9 17l-5-5"/></svg>'
-            f'<span class="sr-only" data-copy-text aria-live="polite">{esc(copy["copy_label"])}</span></button></div>'
-            if step.get("command") else ""
-        )
+        command = command_block(copy, LINUX_UDEV_COMMAND) if step.get("command") else ""
         substeps = (
             '<ol class="guide-substeps">'
             + "".join(f'<li><h4>{esc(item["title"])}</h4><p>{esc(item["body"])}</p></li>' for item in step["substeps"])
@@ -501,7 +517,7 @@ def render_guide(page: str, locale: str) -> str:
         f'''
               <div class="guide-v2-help-item">
                 <h3>{esc(item["title"])}</h3>
-                <p>{esc(item["body"])}{troubleshooting_related_links(locale, tuple(item.get("related", ())), page)}</p>
+                <p>{esc(item["body"])}{troubleshooting_related_links(locale, tuple(item.get("related", ())), page)}</p>{command_block(copy, LINUX_EJECT_COMMAND) if item.get("command") == "eject" else ""}
               </div>'''
         for item in copy["help"]
     )

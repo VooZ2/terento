@@ -21,7 +21,7 @@ Dopo il collegamento, Terento controlla l’Edge e ti dice se può installare le
 
 1. Scarica e apri Terento
 
-[Scarica Terento](https://terento.app/it/download/), trascinalo dall’immagine disco in Applicazioni e aprilo da lì. Alla prima apertura macOS chiede se aprire un’app scaricata da Internet: scegli Apri.
+Scarica Terento dal [Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-guide&mt=8) e aprilo. Oppure [scarica il .dmg](https://terento.app/it/download/), trascina Terento dall’immagine disco in Applicazioni e aprilo da lì; alla prima apertura macOS chiede se aprire un’app scaricata da Internet: scegli Apri.
 
 2. Collega l’Edge
 

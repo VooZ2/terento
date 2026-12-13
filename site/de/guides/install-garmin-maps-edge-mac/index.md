@@ -21,7 +21,7 @@ Nach dem Verbinden prüft Terento den Edge und sagt dir, ob es Karten installier
 
 1. Terento laden und öffnen
 
-[Lade Terento herunter](https://terento.app/de/download/), ziehe es aus dem Disk-Image in den Ordner „Programme“ und öffne es dort. Beim ersten Öffnen fragt macOS, ob du eine aus dem Internet geladene App öffnen möchtest: Wähle „Öffnen“.
+Lade Terento aus dem [Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-guide&mt=8) und öffne es. Oder [lade das .dmg herunter](https://terento.app/de/download/), ziehe Terento aus dem Disk-Image in den Ordner „Programme“ und öffne es dort; beim ersten Öffnen fragt macOS, ob du eine aus dem Internet geladene App öffnen möchtest: Wähle „Öffnen“.
 
 2. Edge verbinden
 

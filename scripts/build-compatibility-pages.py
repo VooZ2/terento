@@ -367,7 +367,9 @@ def how_markup(locale: str) -> str:
 
 def filters_markup(locale: str) -> str:
     copy = COPY[locale]
-    return f'''<form class="compatibility-filters" id="compatibility-filters" role="search">{chips_markup(locale)}<div class="compatibility-filter-control compatibility-search"><input id="watch-search" type="search" placeholder="{esc(copy["search"])}" aria-label="{esc(copy["search"])}" autocomplete="off"></div><details class="compatibility-more-filters"><summary>{esc(copy["more_filters"])}</summary><div class="compatibility-more-filters-body"><label class="compatibility-filter-control compatibility-filter-select"><span class="sr-only">{esc(copy["filter_successful"])}</span><select id="successful-install-filter"><option value="ALL">{esc(copy["all_successful"])}</option><option value="1_2">{esc(copy["one_two"])}</option><option value="3_4">{esc(copy["three_four"])}</option><option value="5_PLUS">{esc(copy["five_plus"])}</option></select></label><label class="compatibility-filter-control compatibility-filter-select"><span class="sr-only">{esc(copy["filter_family"])}</span><select id="family-filter"><option value="ALL">{esc(copy["all_families"])}</option></select></label><label class="compatibility-filter-control compatibility-filter-select"><span class="sr-only">{esc(copy["sort"])}</span><select id="sort-filter"><option value="successful">{esc(copy["most_successful"])}</option><option value="name">{esc(copy["name"])}</option></select></label></div></details><button type="button" class="compatibility-clear" id="compatibility-clear" disabled><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>{esc(copy["clear"])}</button></form>'''
+    # The model list's heading (screen readers; the page goes H1, H2, H3 on the cards).
+    heading = copy["model_many"][0].upper() + copy["model_many"][1:]
+    return f'''<h2 class="sr-only" id="compatibility-models-title">{esc(heading)}</h2><form class="compatibility-filters" id="compatibility-filters" role="search">{chips_markup(locale)}<div class="compatibility-filter-control compatibility-search"><input id="watch-search" type="search" placeholder="{esc(copy["search"])}" aria-label="{esc(copy["search"])}" autocomplete="off"></div><details class="compatibility-more-filters"><summary>{esc(copy["more_filters"])}</summary><div class="compatibility-more-filters-body"><label class="compatibility-filter-control compatibility-filter-select"><span class="sr-only">{esc(copy["filter_successful"])}</span><select id="successful-install-filter"><option value="ALL">{esc(copy["all_successful"])}</option><option value="1_2">{esc(copy["one_two"])}</option><option value="3_4">{esc(copy["three_four"])}</option><option value="5_PLUS">{esc(copy["five_plus"])}</option></select></label><label class="compatibility-filter-control compatibility-filter-select"><span class="sr-only">{esc(copy["filter_family"])}</span><select id="family-filter"><option value="ALL">{esc(copy["all_families"])}</option></select></label><label class="compatibility-filter-control compatibility-filter-select"><span class="sr-only">{esc(copy["sort"])}</span><select id="sort-filter"><option value="successful">{esc(copy["most_successful"])}</option><option value="name">{esc(copy["name"])}</option></select></label></div></details><button type="button" class="compatibility-clear" id="compatibility-clear" disabled><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>{esc(copy["clear"])}</button></form>'''
 
 
 def results_markup(snapshot: dict, locale: str) -> str:
@@ -399,6 +401,7 @@ def hero_markup(locale: str, snapshot: dict) -> str:
           <h1 id="compatibility-title">{esc(copy["title"])}</h1>
           <p class="hero-lede">{esc(copy["hero"])}</p>
           {summary_markup(snapshot, locale)}
+          {COMPONENTS["hero_install_actions"](locale, "site-compatibility", "compatibility-hero")}
         </div></div>
       </section>'''
 
@@ -411,6 +414,7 @@ def render_page(source: str, locale: str, snapshot: dict) -> str:
     # The summary sentence lives in the hero; "How this list works" under the grid (round 5).
     source = re.sub(r'\s*<div class="compatibility-summary" id="compatibility-summary"[\s\S]*?</p></div>(?=\s*(?:<details class="compatibility-how|<form class="compatibility-filters"))', "", source, count=1)
     source = re.sub(r'\s*<details class="compatibility-how[^"]*">[\s\S]*?</details>(?=\s*<form class="compatibility-filters")', "", source, count=1)
+    source = re.sub(r'<h2 class="sr-only" id="compatibility-models-title">[^<]*</h2>', "", source)
     source, count = re.subn(r'<form class="compatibility-filters"[\s\S]*?</form>(?:\s*<button[^>]*id="compatibility-clear"[^>]*>[\s\S]*?</button>)?', filters_markup(locale), source, count=1)
     if count != 1:
         raise ValueError(f"{page_path(locale)}: compatibility filters not found")

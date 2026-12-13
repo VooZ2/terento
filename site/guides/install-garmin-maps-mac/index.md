@@ -21,7 +21,7 @@ After you connect, Terento checks the watch and tells you whether it can install
 
 1. Download and open Terento
 
-[Download Terento](https://terento.app/download/), drag it from the disk image to Applications and open it there. The first time, macOS asks whether to open an app downloaded from the internet: choose Open.
+Get Terento from the [Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-guide&mt=8) and open it. Or [download the .dmg](https://terento.app/download/), drag Terento from the disk image to Applications and open it there; the first time, macOS asks whether to open an app downloaded from the internet: choose Open.
 
 2. Connect your watch
 

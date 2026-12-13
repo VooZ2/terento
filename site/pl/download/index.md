@@ -11,6 +11,12 @@ Darmowa aplikacja open source, która instaluje darmowe mapy na zegarkach Garmin
 
 [Użyj instalatora webowego](https://terento.app/pl/install/)
 
+[Zainstaluj z przeglądarki](https://terento.app/pl/install/) [Sprawdź kompatybilność](https://terento.app/pl/compatibility/)
+
+Terento nie działa jeszcze na Windowsie. Użyj Maca albo Chrome na komputerze z Linuksem.
+
+[Zobacz mapy](https://terento.app/pl/map-styles/)
+
 Terento pokazuje podłączony zegarek Garmin w macOS
 
 ## Czego potrzebujesz

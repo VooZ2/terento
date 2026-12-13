@@ -30,7 +30,7 @@ Collega l’orologio direttamente al Mac con un cavo USB che trasferisca i dati,
 
 Chiudi Garmin Express e le app di trasferimento file come Android File Transfer, OpenMTP o MacDroid: solo un’app alla volta può usare la connessione con l’orologio o con l’Edge.
 
-1. Chiudi Garmin Express, Android File Transfer, OpenMTP, MacDroid e le altre app MTP. Se Terento indica un’app, chiudi prima quella.
+1. Chiudi Garmin Express, Android File Transfer, OpenMTP, MacDroid e le altre app MTP. Se Terento indica un’app, chiudi prima quella. Garmin Express resta attivo anche dopo la chiusura della finestra: chiudilo dall’icona nella barra dei menu, oppure chiudi “Garmin Express Service” in Monitoraggio Attività.
 2. Chiudi anche Acquisizione Immagine, Foto e Anteprima se sono aperte.
 3. Se l’orologio appare nel Finder, espellilo da lì.
 4. Scollega l’orologio, ricollegalo e poi scegli “Refresh” in Terento.

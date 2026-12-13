@@ -10,9 +10,15 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SHELL_VERSION = "20261105-copy-command-v1"
+SHELL_VERSION = "20261212-platform-actions-v1"
 PROVIDER_SCRIPT_VERSION = "20261205-catalog-v7"
-STYLE_VERSION = "20261205-switch-hover-v1"
+STYLE_VERSION = "20261212-traffic-plan-v1"
+# Both fonts load on every page (Latin subsets, THIRD_PARTY_NOTICES.md): fetch them with the CSS,
+# not after it. Same URLs as the @font-face rules in styles.css; the web installer uses them too.
+FONT_PRELOADS = "".join(
+    f'\n    <link rel="preload" href="/assets/fonts/{name}.woff2" as="font" type="font/woff2" crossorigin>'
+    for name in ("inter-variable", "instrument-sans")
+)
 IMAGE_VERSION = "20261122-app-screens-v4"
 LANGUAGE_VERSION = "20260926-static-shell-v1"
 COMPATIBILITY_LOCALES_VERSION = "20261119-compatibility-labels-v4"
@@ -84,7 +90,7 @@ def shell(locale: str, route: str, page: str) -> tuple[str, str]:
         class_attribute = f' class="{variant}"' if variant else ""
         return f'<a{class_attribute} href="{nav[key]}" data-shell-copy="{key}" data-shell-route="{key}"{current}{umami_attributes(nav_events[key], location)}>{copy[key]}</a>'
     language_menu = f'''<details class="language-menu">
-          <summary class="language-trigger" data-shell-aria="language" aria-label="{copy["language"]}"><span class="language-code" aria-hidden="true">{locale.upper()}</span></summary>
+          <summary class="language-trigger" data-shell-aria="language" aria-label="{locale.upper()}, {copy["language"]}"><span class="language-code" aria-hidden="true">{locale.upper()}</span></summary>
           <div class="language-options">{language_links(locale, route_for_language, "header-language", page in {"legal", "privacy"})}</div>
         </details>'''
     header = f'''<header class="site-header">
@@ -108,7 +114,7 @@ def shell(locale: str, route: str, page: str) -> tuple[str, str]:
             {nav_link("compatibility", location="mobile-nav")}{nav_link("styles", location="mobile-nav")}{nav_link("guide", location="mobile-nav")}{nav_link("about", location="mobile-nav")}{nav_link("download", location="mobile-nav")}
           </nav>
           <div class="mobile-nav-language"><details class="language-menu mobile-language-menu">
-            <summary class="language-trigger" data-shell-aria="language" aria-label="{copy["language"]}"><span class="mobile-language-label">{copy["name"]}</span></summary>
+            <summary class="language-trigger" data-shell-aria="language" aria-label="{copy["name"]}, {copy["language"]}"><span class="mobile-language-label">{copy["name"]}</span></summary>
             <div class="language-options">{language_links(locale, route_for_language, "mobile-language", page in {"legal", "privacy"})}</div>
           </details></div>
         </div>
@@ -315,9 +321,10 @@ def main() -> None:
             count=1,
         )
         source = re.sub(r'\s*<link rel="stylesheet" href="/styles\.css\?v=[^"\s]+">', "", source)
+        source = re.sub(r'\s*<link rel="preload" href="/assets/fonts/[^"]+" as="font"[^>]*>', "", source)
         source, style_anchor_count = re.subn(
             r'(<script defer src="/site-shell\.js\?v=[^"\s]+"></script>)',
-            rf'\1\n    <link rel="stylesheet" href="/styles.css?v={STYLE_VERSION}">',
+            rf'\1\n    <link rel="stylesheet" href="/styles.css?v={STYLE_VERSION}">{FONT_PRELOADS}',
             source,
             count=1,
         )

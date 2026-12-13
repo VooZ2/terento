@@ -10,6 +10,8 @@ Terento currently bundles the following fonts for the public website and the mac
 - Source file: `fonts/webfonts/InstrumentSans[wdth,wght].woff2`
 - License: SIL Open Font License 1.1
 - License notice: `site/assets/fonts/Instrument-Sans-OFL.txt`
+- Site file is a Latin subset (2026-12-12, fontTools 4.69), both axes kept, no glyph changes:
+  `pyftsubset <upstream file> --unicodes="U+0020-007E,U+00A0-00FF,U+0100-017F,U+0218-021B,U+0300-036F,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212,U+2264-2265,U+2318,U+25B2,U+25BC,U+FFFD" --layout-features="kern,liga,calt,ccmp,locl,mark,mkmk,tnum,case" --flavor=woff2`
 - Use: Terento brand and marketing headings
 - macOS app files: `app/TerentoCore/Sources/TerentoPoC/Resources/Fonts/InstrumentSans-Regular.ttf`
   and `InstrumentSans-SemiBold.ttf`, static instances (width 100, weight 400
@@ -24,8 +26,13 @@ Terento currently bundles the following fonts for the public website and the mac
 - Upstream: <https://github.com/rsms/inter>
 - Source distribution: <https://rsms.me/inter/inter.css>
 - License: SIL Open Font License 1.1
-- License notice: the upstream SIL Open Font License 1.1 applies; no separate
-  copied license file is present in `site/assets/fonts/`
+- Upstream file: `web/InterVariable.woff2` in the upstream release archive `Inter-4.1.zip`
+- Site file is a Latin subset (2026-12-12, fontTools 4.69), both axes kept, no glyph changes:
+  `pyftsubset <upstream file> --unicodes="U+0020-007E,U+00A0-00FF,U+0100-017F,U+0218-021B,U+0300-036F,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212,U+2264-2265,U+2318,U+25B2,U+25BC,U+FFFD" --layout-features="kern,liga,calt,ccmp,locl,mark,mkmk,tnum,case" --flavor=woff2`
+  It covers every character on the site, the web installer, the map and device
+  catalogs; other scripts fall back to the system font.
+- License notice: `site/assets/fonts/Inter-OFL.txt` (upstream `LICENSE.txt`); no
+  Reserved Font Name is declared
 - Use: body copy and UI text
 - macOS app files: `app/TerentoCore/Sources/TerentoPoC/Resources/Fonts/Inter-Regular.ttf`,
   `Inter-Medium.ttf` and `Inter-SemiBold.ttf`, unmodified from `extras/ttf/`

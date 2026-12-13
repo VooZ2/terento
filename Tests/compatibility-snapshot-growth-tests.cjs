@@ -27,6 +27,8 @@ const sourceFiles = [
   "scripts/build-compatibility-pages.py",
   "scripts/page_schema.py",
   "scripts/site_components.py",
+  "scripts/templates/app-store-badge.json",
+  "scripts/templates/home-copy.json",
   "scripts/normalize-public-shell.py",
   "scripts/build-markdown-pages.py",
   "scripts/update-compatibility-snapshot.py",

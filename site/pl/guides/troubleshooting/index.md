@@ -30,7 +30,7 @@ Podłącz zegarek bezpośrednio do Maca kablem USB do przesyłania danych, odblo
 
 Zamknij Garmin Express i aplikacje do przesyłania plików, takie jak Android File Transfer, OpenMTP czy MacDroid: z połączenia z zegarkiem lub Edge może korzystać tylko jedna aplikacja naraz.
 
-1. Zamknij Garmin Express, Android File Transfer, OpenMTP, MacDroid i inne aplikacje MTP. Jeśli Terento wskaże aplikację, zamknij najpierw ją.
+1. Zamknij Garmin Express, Android File Transfer, OpenMTP, MacDroid i inne aplikacje MTP. Jeśli Terento wskaże aplikację, zamknij najpierw ją. Garmin Express działa dalej po zamknięciu okna: zamknij go ikoną na pasku menu albo zakończ „Garmin Express Service” w Monitorze aktywności.
 2. Zamknij też Pobieranie obrazów, Zdjęcia i Podgląd, jeśli są otwarte.
 3. Jeśli zegarek widać w Finderze, wysuń go tam.
 4. Odłącz zegarek, podłącz go ponownie, a następnie wybierz w Terento „Refresh”.

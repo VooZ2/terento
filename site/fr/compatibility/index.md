@@ -9,6 +9,15 @@ Terento fonctionne avec les montres Garmin et les compteurs vélo Edge qui peuve
 
 607 installations réussies sur 52 modèles. Dernière installation le 12 décembre 2026.
 
+[Télécharger dans le Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Télécharger le .dmg](https://terento.app/fr/download/) [Installer depuis votre navigateur](https://terento.app/fr/install/)
+[Installer depuis votre navigateur](https://terento.app/fr/install/) [Vérifier la compatibilité](https://terento.app/fr/compatibility/)
+
+Terento ne fonctionne pas encore sous Windows. Utilisez un Mac, ou Chrome sur un ordinateur Linux.
+
+[Voir les cartes](https://terento.app/fr/map-styles/)
+
+## Modèles avec des installations réussies
+
 52 modèles
 
 ### fēnix 8 47 mm, AMOLED

@@ -456,7 +456,7 @@
       "path": "/fr/map-styles/",
       "locale": "fr",
       "title": "Cartes Garmin gratuites : OpenTopoMap, Freizeitkarte",
-      "description": "Comparez les cartes topo gratuites pour montres Garmin et Edge : OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL et d’autres, côte à côte au même endroit.",
+      "description": "Comparez les cartes topo gratuites pour montres Garmin et Edge : OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL et d’autres, côte à côte.",
       "alternates": true,
       "socialImage": "/assets/social/terento-map-styles-og.png",
       "socialImageAlt": "Les Hautes Tatras dans cinq styles de cartes Garmin côte à côte : OpenTopoMap, Freizeitkarte, MapRando, OSMapaPL et BBBike Ontrail"
@@ -476,7 +476,7 @@
       "path": "/cs/map-styles/",
       "locale": "cs",
       "title": "Mapy Garmin zdarma: OpenTopoMap, Freizeitkarte a další",
-      "description": "Porovnejte bezplatné topo mapy pro hodinky Garmin a cyklopočítače Edge: OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL a další vedle sebe na jednom místě.",
+      "description": "Porovnejte bezplatné topo mapy pro hodinky Garmin a cyklopočítače Edge: OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL a další vedle sebe.",
       "alternates": true,
       "socialImage": "/assets/social/terento-map-styles-og.png",
       "socialImageAlt": "Vysoké Tatry v pěti stylech map Garmin vedle sebe: OpenTopoMap, Freizeitkarte, MapRando, OSMapaPL a BBBike Ontrail"
@@ -516,7 +516,7 @@
       "locale": "en",
       "title": "Install Garmin Watch & Edge Maps in Your Browser — Terento",
       "description": "Install free OpenStreetMap-based maps on your Garmin watch or Edge bike computer from Chrome, Microsoft Edge, Opera or Brave: connect by USB, choose, send.",
-      "lastmod": "2026-11-06",
+      "lastmod": "2026-12-12",
       "service": "web installer (VooZ2/terento-internal lab/web-installer; title and description = server.py HEAD)"
     },
     {
@@ -524,7 +524,7 @@
       "locale": "de",
       "title": "Garmin-Uhr & Edge: Karten im Browser installieren — Terento",
       "description": "Kostenlose OpenStreetMap-Karten aus Chrome, Microsoft Edge, Opera oder Brave auf Garmin-Uhr oder Edge-Radcomputer: per USB verbinden, wählen, senden.",
-      "lastmod": "2026-11-06",
+      "lastmod": "2026-12-12",
       "service": "web installer (VooZ2/terento-internal lab/web-installer; title and description = server.py HEAD)"
     },
     {
@@ -532,7 +532,7 @@
       "locale": "fr",
       "title": "Cartes montre Garmin et Edge depuis le navigateur — Terento",
       "description": "Cartes gratuites OpenStreetMap pour montre Garmin ou compteur vélo Edge, depuis Chrome, Microsoft Edge, Opera ou Brave : branchez en USB, choisissez, envoyez.",
-      "lastmod": "2026-11-06",
+      "lastmod": "2026-12-12",
       "service": "web installer (VooZ2/terento-internal lab/web-installer; title and description = server.py HEAD)"
     },
     {
@@ -540,7 +540,7 @@
       "locale": "pl",
       "title": "Mapy na zegarek Garmin i Edge z przeglądarki — Terento",
       "description": "Darmowe mapy OpenStreetMap na zegarku Garmin lub liczniku rowerowym Edge z Chrome, Microsoft Edge, Opery lub Brave: podłącz USB, wybierz mapę, wyślij.",
-      "lastmod": "2026-11-06",
+      "lastmod": "2026-12-12",
       "service": "web installer (VooZ2/terento-internal lab/web-installer; title and description = server.py HEAD)"
     },
     {
@@ -548,7 +548,7 @@
       "locale": "cs",
       "title": "Mapy do hodinek Garmin a Edge z prohlížeče — Terento",
       "description": "Bezplatné mapy z OpenStreetMap do hodinek Garmin a cyklopočítačů Edge z Chrome, Microsoft Edge, Opery nebo Brave: připojte USB, vyberte mapu, odešlete.",
-      "lastmod": "2026-11-06",
+      "lastmod": "2026-12-12",
       "service": "web installer (VooZ2/terento-internal lab/web-installer; title and description = server.py HEAD)"
     },
     {
@@ -556,7 +556,7 @@
       "locale": "it",
       "title": "Mappe su orologio Garmin o Edge dal browser — Terento",
       "description": "Mappe gratuite OpenStreetMap su orologio Garmin o ciclocomputer Edge da Chrome, Microsoft Edge, Opera o Brave: collega via USB, scegli e invia. Senza app.",
-      "lastmod": "2026-11-06",
+      "lastmod": "2026-12-12",
       "service": "web installer (VooZ2/terento-internal lab/web-installer; title and description = server.py HEAD)"
     }
   ]

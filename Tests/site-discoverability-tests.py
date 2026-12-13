@@ -208,6 +208,12 @@ class DiscoverabilityTests(unittest.TestCase):
         self.assertIn('@llmTxt path /llm.txt', caddy)
         self.assertIn('redir @llmTxt /llms.txt permanent', caddy)
         self.assertIn('redir @mapStylesStray /{re.mapStylesStray.1}map-styles/ permanent', caddy)
+        legal = re.search(r'path_regexp localizedLegal (\S+)', caddy)[1]
+        for path, target in (('/de/privacy/', 'privacy'), ('/fr/privacy', 'privacy'), ('/it/legal/', 'legal')):
+            self.assertEqual(re.fullmatch(legal, path)[1], target)
+        for path in ('/privacy/', '/de/privacy/x', '/lt/privacy/', '/de/legal/index.html'):
+            self.assertIsNone(re.fullmatch(legal, path))
+        self.assertIn('redir @localizedLegal /{re.localizedLegal.1}/ permanent', caddy)
         self.assertIn('redir @encodedFragment "{re.encodedFragment.1}#{re.encodedFragment.2}" permanent', caddy)
         for path in ('/map-styles/**', '/map-styles/Good', '/map-styles/\U0001f195', '/de/map-styles/Good', '/map-styles/Good/'):
             self.assertRegex(path, stray)

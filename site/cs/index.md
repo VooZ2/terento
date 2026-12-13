@@ -10,6 +10,11 @@ Terento nahraje mapy zdarma z projektů OpenStreetMap do hodinek Garmin a cyklop
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-hero&mt=8) [Stáhnout .dmg](https://terento.app/cs/download/) [Instalovat z prohlížeče](https://terento.app/cs/install/)
 
 [Poslat odkaz do počítače](mailto:?subject=Terento%3A%20mapy%20zdarma%20pro%20v%C3%A1%C5%A1%20Garmin&body=https%3A%2F%2Fterento.app%2Fcs%2F) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
+[Instalovat z prohlížeče](https://terento.app/cs/install/) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
+
+Terento zatím ve Windows nefunguje. Použijte Mac nebo Chrome na počítači s Linuxem.
+
+[Prohlédnout mapy](https://terento.app/cs/map-styles/)
 
 Hodinky Garmin s mapou OpenTopoMap okolí jezera Königssee v Bavorských Alpách
 
@@ -97,7 +102,7 @@ Podívejte se, jak každá zobrazuje stejné místo, a nainstalujte tu, která s
 
 Instalujte mapy z katalogu nebo vlastní mapu .img, podívejte se, co je ve vašem Garminu, a aktualizujte mapy, když vyjdou novější vydání.
 
-[Stáhnout pro Mac](https://terento.app/cs/download/) [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-home&mt=8)
+[Stáhnout pro Mac](https://terento.app/cs/download/)
 
 ### Webový instalátor
 

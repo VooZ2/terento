@@ -7,6 +7,11 @@ canonical: https://terento.app/pl/map-styles/
 
 OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap i Lucky Maps to darmowe mapy topograficzne z OpenStreetMap na zegarki Garmin i liczniki rowerowe Edge. Zobacz, jak każda przedstawia to samo miejsce, i zainstaluj tę, która pasuje do Twoich wycieczek.
 
+[Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-map-styles&mt=8) [Pobierz .dmg](https://terento.app/pl/download/) [Zainstaluj z przeglądarki](https://terento.app/pl/install/)
+[Zainstaluj z przeglądarki](https://terento.app/pl/install/) [Sprawdź kompatybilność](https://terento.app/pl/compatibility/)
+
+Terento nie działa jeszcze na Windowsie. Użyj Maca albo Chrome na komputerze z Linuksem.
+
 Styl lewej mapy Styl prawej mapy
 
 Podglądy są zbliżone, ale nie dokładne: zegarek sam rysuje mapę, więc kolory i szczegóły mogą się różnić w zależności od modelu i ustawień mapy.
@@ -177,11 +182,7 @@ Dane mapy © autorzy OpenStreetMap (ODbL). Mapa © luckymaps.ch, Lukas M. (CC BY
 
 ## Zainstaluj mapę
 
-Terento jest darmowe. Użyj aplikacji na Macu z Apple Silicon albo instalatora webowego w Chrome, Microsoft Edge, Operze lub Brave.
-
 [Pobierz na Maca](https://terento.app/pl/download/) [Otwórz instalator webowy](https://terento.app/pl/install/)
-
-Krok po kroku: [poradnik dla zegarków Garmin](https://terento.app/pl/guides/install-garmin-maps-mac/) i [poradnik dla Garmin Edge](https://terento.app/pl/guides/install-garmin-maps-edge-mac/).
 
 ## Pytania o darmowe mapy
 

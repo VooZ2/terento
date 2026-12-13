@@ -37,7 +37,11 @@ Wähle ein Land oder eine Region und dann „Karten installieren“. Lass den Ta
 
 ### Der Browser kann die Uhr nicht öffnen
 
-Möglicherweise verwendet dein Dateimanager die Uhr. Wirf sie dort aus, ohne sie zu trennen, und lade die Seite neu. Wenn du die Regel bei verbundener Uhr angelegt hast, trenne die Uhr und schließe sie wieder an.
+Möglicherweise verwendet dein Dateimanager die Uhr. Wirf sie dort aus, ohne sie zu trennen, oder füge diesen Befehl im Terminal ein. Lade dann die Seite neu. Wenn du die Regel bei verbundener Uhr angelegt hast, trenne die Uhr und schließe sie wieder an.
+
+```
+gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
+```
 
 ### Die Liste des Browsers bleibt leer
 

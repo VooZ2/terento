@@ -21,7 +21,7 @@ Après la connexion, Terento vérifie la montre et vous indique s’il peut inst
 
 1. Télécharger et ouvrir Terento
 
-[Téléchargez Terento](https://terento.app/fr/download/), faites-le glisser de l’image disque vers Applications, puis ouvrez-le depuis ce dossier. À la première ouverture, macOS demande si vous voulez ouvrir une app téléchargée depuis Internet : choisissez Ouvrir.
+Installez Terento depuis le [Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-guide&mt=8) et ouvrez-le. Ou [téléchargez le .dmg](https://terento.app/fr/download/), faites glisser Terento de l’image disque vers Applications, puis ouvrez-le depuis ce dossier ; à la première ouverture, macOS demande si vous voulez ouvrir une app téléchargée depuis Internet : choisissez Ouvrir.
 
 2. Connecter la montre
 
