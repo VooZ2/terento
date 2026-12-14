@@ -674,6 +674,22 @@
       "lastSuccessfulInstallation": "2026-10-20T14:56:42+00:00"
     },
     {
+      "model": "fēnix 9 Pro · inReach, Solar, 47 mm",
+      "variant": "inReach, Solar, 47 mm",
+      "caseSizeMm": 47,
+      "displayType": "Solar",
+      "screenTechnology": "MIP",
+      "solar": true,
+      "inReach": true,
+      "family": "fenix",
+      "familyName": "fēnix",
+      "imageUrl": "https://res.garmin.com/en/products/010-04338-00/g/cf-lg.jpg",
+      "successfulInstallations": 2,
+      "appSuccessfulInstallations": 2,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-12-13T13:06:50+00:00"
+    },
+    {
       "model": "fēnix 9 Pro · Solar, 51 mm",
       "variant": "Solar, 51 mm",
       "caseSizeMm": 51,
@@ -754,6 +770,22 @@
       "lastSuccessfulInstallation": "2026-12-09T21:10:18+00:00"
     },
     {
+      "model": "fēnix 7S · 42 mm",
+      "variant": "42 mm",
+      "caseSizeMm": 42,
+      "displayType": null,
+      "screenTechnology": null,
+      "solar": null,
+      "inReach": null,
+      "family": "fenix",
+      "familyName": "fēnix",
+      "imageUrl": "https://res.garmin.com/en/products/010-02539-01/v/cf-lg-2759aec9-b3e9-47b5-96ed-1a066f0af687.jpg",
+      "successfulInstallations": 1,
+      "appSuccessfulInstallations": 1,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-12-13T17:41:02+00:00"
+    },
+    {
       "model": "fēnix 8 · 51 mm, Solar",
       "variant": "51 mm, Solar",
       "caseSizeMm": 51,
@@ -768,22 +800,6 @@
       "appSuccessfulInstallations": 0,
       "webSuccessfulInstallations": 1,
       "lastSuccessfulInstallation": "2026-10-18T09:03:33+00:00"
-    },
-    {
-      "model": "fēnix 9 Pro · inReach, Solar, 47 mm",
-      "variant": "inReach, Solar, 47 mm",
-      "caseSizeMm": 47,
-      "displayType": "Solar",
-      "screenTechnology": "MIP",
-      "solar": true,
-      "inReach": true,
-      "family": "fenix",
-      "familyName": "fēnix",
-      "imageUrl": "https://res.garmin.com/en/products/010-04338-00/g/cf-lg.jpg",
-      "successfulInstallations": 1,
-      "appSuccessfulInstallations": 1,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-09-27T09:13:24+00:00"
     },
     {
       "model": "quatix 7 · Historical",
@@ -834,5 +850,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-13T12:53:26.192996+00:00"
+  "generatedAt": "2026-12-14T07:35:23.489389+00:00"
 }
