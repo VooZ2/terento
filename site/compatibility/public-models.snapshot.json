@@ -124,10 +124,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-02778-01/g/cf-lg.jpg",
-      "successfulInstallations": 23,
-      "appSuccessfulInstallations": 17,
+      "successfulInstallations": 24,
+      "appSuccessfulInstallations": 18,
       "webSuccessfulInstallations": 6,
-      "lastSuccessfulInstallation": "2026-12-01T23:51:20+00:00"
+      "lastSuccessfulInstallation": "2026-12-14T17:50:43+00:00"
     },
     {
       "model": "fēnix 8 · 47 mm, Solar",
@@ -850,5 +850,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-14T07:35:23.489389+00:00"
+  "generatedAt": "2026-12-15T09:54:43.239935+00:00"
 }
