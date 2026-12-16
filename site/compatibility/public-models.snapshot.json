@@ -12,10 +12,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://api.terento.app/assets/devices/garmin/fenix-8-47-amoled.webp",
-      "successfulInstallations": 81,
-      "appSuccessfulInstallations": 78,
+      "successfulInstallations": 83,
+      "appSuccessfulInstallations": 80,
       "webSuccessfulInstallations": 3,
-      "lastSuccessfulInstallation": "2026-12-11T01:54:57+00:00"
+      "lastSuccessfulInstallation": "2026-12-16T07:39:42+00:00"
     },
     {
       "model": "Forerunner 970",
@@ -850,5 +850,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-16T05:47:38.138994+00:00"
+  "generatedAt": "2026-12-16T16:57:34.810111+00:00"
 }
