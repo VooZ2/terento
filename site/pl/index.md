@@ -19,8 +19,8 @@ Terento nie działa jeszcze na Windowsie. Użyj Maca albo Chrome na komputerze z
 Zegarek Garmin z mapą OpenTopoMap okolic jeziora Königssee w Alpach Bawarskich
 
 - **53** modele z udanymi instalacjami
-- **621** udane instalacje
-- **15 grudnia 202615 gru 2026** Ostatnia udana instalacja
+- **623** udane instalacje
+- **16 grudnia 202616 gru 2026** Ostatnia udana instalacja
 
 ## Jak to działa
 
