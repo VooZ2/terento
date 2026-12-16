@@ -19,8 +19,8 @@ Terento doesn’t work on Windows yet. Use a Mac, or Chrome on a Linux computer.
 Garmin watch showing the OpenTopoMap map of Lake Königssee in the Bavarian Alps
 
 - **53** models with successful installs
-- **614** successful installs
-- **December 14, 2026Dec 14, 2026** Latest successful install
+- **621** successful installs
+- **December 15, 2026Dec 15, 2026** Latest successful install
 
 ## How it works
 
