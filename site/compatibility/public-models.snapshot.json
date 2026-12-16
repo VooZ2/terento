@@ -76,10 +76,10 @@
       "family": "epix",
       "familyName": "epix",
       "imageUrl": "https://res.garmin.com/en/products/010-02804-00/v/cf-lg.jpg",
-      "successfulInstallations": 33,
-      "appSuccessfulInstallations": 32,
+      "successfulInstallations": 34,
+      "appSuccessfulInstallations": 33,
       "webSuccessfulInstallations": 1,
-      "lastSuccessfulInstallation": "2026-12-15T17:27:08+00:00"
+      "lastSuccessfulInstallation": "2026-12-16T22:05:22+00:00"
     },
     {
       "model": "fēnix 9 Pro · 47 mm",
@@ -322,6 +322,22 @@
       "lastSuccessfulInstallation": "2026-11-29T17:03:20+00:00"
     },
     {
+      "model": "fēnix 9 Pro · inReach, 47 mm",
+      "variant": "inReach, 47 mm",
+      "caseSizeMm": 47,
+      "displayType": null,
+      "screenTechnology": "AMOLED",
+      "solar": null,
+      "inReach": true,
+      "family": "fenix",
+      "familyName": "fēnix",
+      "imageUrl": "https://res.garmin.com/en/products/010-04336-20/g/cf-lg.jpg",
+      "successfulInstallations": 10,
+      "appSuccessfulInstallations": 10,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-12-16T17:42:50+00:00"
+    },
+    {
       "model": "Edge 840",
       "variant": null,
       "caseSizeMm": null,
@@ -384,22 +400,6 @@
       "appSuccessfulInstallations": 8,
       "webSuccessfulInstallations": 0,
       "lastSuccessfulInstallation": "2026-11-01T13:53:32+00:00"
-    },
-    {
-      "model": "fēnix 9 Pro · inReach, 47 mm",
-      "variant": "inReach, 47 mm",
-      "caseSizeMm": 47,
-      "displayType": null,
-      "screenTechnology": "AMOLED",
-      "solar": null,
-      "inReach": true,
-      "family": "fenix",
-      "familyName": "fēnix",
-      "imageUrl": "https://res.garmin.com/en/products/010-04336-20/g/cf-lg.jpg",
-      "successfulInstallations": 8,
-      "appSuccessfulInstallations": 8,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-13T12:55:51+00:00"
     },
     {
       "model": "fēnix 6 Pro · Historical",
@@ -850,5 +850,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-16T16:57:34.810111+00:00"
+  "generatedAt": "2026-12-16T23:54:19.662621+00:00"
 }
