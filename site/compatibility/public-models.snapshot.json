@@ -146,6 +146,22 @@
       "lastSuccessfulInstallation": "2026-12-05T19:19:56+00:00"
     },
     {
+      "model": "fēnix 9 Pro · inReach, 47 mm",
+      "variant": "inReach, 47 mm",
+      "caseSizeMm": 47,
+      "displayType": null,
+      "screenTechnology": "AMOLED",
+      "solar": null,
+      "inReach": true,
+      "family": "fenix",
+      "familyName": "fēnix",
+      "imageUrl": "https://res.garmin.com/en/products/010-04336-20/g/cf-lg.jpg",
+      "successfulInstallations": 21,
+      "appSuccessfulInstallations": 21,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-12-18T17:45:03+00:00"
+    },
+    {
       "model": "Enduro 3",
       "variant": null,
       "caseSizeMm": null,
@@ -274,20 +290,20 @@
       "lastSuccessfulInstallation": "2026-11-16T11:27:02+00:00"
     },
     {
-      "model": "fēnix 9 Pro · inReach, 47 mm",
-      "variant": "inReach, 47 mm",
-      "caseSizeMm": 47,
-      "displayType": null,
-      "screenTechnology": "AMOLED",
+      "model": "Edge 840",
+      "variant": null,
+      "caseSizeMm": null,
+      "displayType": "Solar",
+      "screenTechnology": null,
       "solar": null,
-      "inReach": true,
-      "family": "fenix",
-      "familyName": "fēnix",
-      "imageUrl": "https://res.garmin.com/en/products/010-04336-20/g/cf-lg.jpg",
-      "successfulInstallations": 11,
-      "appSuccessfulInstallations": 11,
+      "inReach": null,
+      "family": "edge",
+      "familyName": "Edge",
+      "imageUrl": "https://res.garmin.com/en/products/010-02695-00/g/cf-lg.jpg",
+      "successfulInstallations": 10,
+      "appSuccessfulInstallations": 10,
       "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-12-18T09:36:23+00:00"
+      "lastSuccessfulInstallation": "2026-12-18T01:24:54+00:00"
     },
     {
       "model": "Edge 850",
@@ -336,22 +352,6 @@
       "appSuccessfulInstallations": 10,
       "webSuccessfulInstallations": 0,
       "lastSuccessfulInstallation": "2026-11-29T17:03:20+00:00"
-    },
-    {
-      "model": "Edge 840",
-      "variant": null,
-      "caseSizeMm": null,
-      "displayType": "Solar",
-      "screenTechnology": null,
-      "solar": null,
-      "inReach": null,
-      "family": "edge",
-      "familyName": "Edge",
-      "imageUrl": "https://res.garmin.com/en/products/010-02695-00/g/cf-lg.jpg",
-      "successfulInstallations": 8,
-      "appSuccessfulInstallations": 8,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-12-09T18:07:43+00:00"
     },
     {
       "model": "Enduro 4",
@@ -850,5 +850,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-18T12:22:25.526130+00:00"
+  "generatedAt": "2026-12-19T04:43:13.187933+00:00"
 }
