@@ -156,10 +156,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-04336-20/g/cf-lg.jpg",
-      "successfulInstallations": 21,
-      "appSuccessfulInstallations": 21,
+      "successfulInstallations": 22,
+      "appSuccessfulInstallations": 22,
       "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-12-18T17:45:03+00:00"
+      "lastSuccessfulInstallation": "2026-12-19T16:53:36+00:00"
     },
     {
       "model": "Enduro 3",
@@ -850,5 +850,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-19T04:43:13.187933+00:00"
+  "generatedAt": "2026-12-19T21:04:43.592226+00:00"
 }
