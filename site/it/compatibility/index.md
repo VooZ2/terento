@@ -7,7 +7,7 @@ canonical: https://terento.app/it/compatibility/
 
 Terento funziona con gli orologi Garmin e i ciclocomputer Edge che possono mostrare mappe. Qui sotto trovi i modelli esatti su cui qualcuno ha già installato una mappa con Terento. L’elenco cresce con ogni installazione condivisa.
 
-641 installazioni riuscite su 53 modelli. Ultima installazione: 20 dicembre 2026.
+646 installazioni riuscite su 53 modelli. Ultima installazione: 20 dicembre 2026.
 
 [Scarica su Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Scarica il .dmg](https://terento.app/it/download/) [Installa dal browser](https://terento.app/it/install/)
 [Installa dal browser](https://terento.app/it/install/) [Verifica la compatibilità](https://terento.app/it/compatibility/)
@@ -108,6 +108,14 @@ App 18
 
 Ultima installazione 5 dic 2026
 
+### Forerunner 955 Solar
+
+17 installazioni riuscite
+
+App 17
+
+Ultima installazione 20 dic 2026
+
 ### fēnix 7 Pro Solar
 
 17 installazioni riuscite
@@ -123,14 +131,6 @@ Ultima installazione 2 dic 2026
 App 16 Web 1
 
 Ultima installazione 1 dic 2026
-
-### Forerunner 955 Solar
-
-16 installazioni riuscite
-
-App 16
-
-Ultima installazione 20 nov 2026
 
 ### fēnix 7 47 mm, Solar
 
@@ -156,6 +156,14 @@ App 13
 
 Ultima installazione 12 nov 2026
 
+### Edge 840 Solar
+
+12 installazioni riuscite
+
+App 12
+
+Ultima installazione 20 dic 2026
+
 ### fēnix 8 Pro 51 mm, AMOLED, inReach
 
 11 installazioni riuscite
@@ -163,14 +171,6 @@ Ultima installazione 12 nov 2026
 App 11
 
 Ultima installazione 16 nov 2026
-
-### Edge 840 Solar
-
-10 installazioni riuscite
-
-App 10
-
-Ultima installazione 18 dic 2026
 
 ### Edge 850
 
@@ -236,6 +236,14 @@ App 6
 
 Ultima installazione 11 nov 2026
 
+### fēnix 9 47 mm, AMOLED
+
+6 installazioni riuscite
+
+App 4 Web 2
+
+Ultima installazione 20 dic 2026
+
 ### fēnix 7S Pro Solar
 
 4 installazioni riuscite
@@ -243,14 +251,6 @@ Ultima installazione 11 nov 2026
 App 4
 
 Ultima installazione 2 ott 2026
-
-### fēnix 9 47 mm, AMOLED
-
-4 installazioni riuscite
-
-App 4
-
-Ultima installazione 23 set 2026
 
 ### fēnix E 47 mm, AMOLED
 

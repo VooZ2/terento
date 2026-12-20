@@ -7,7 +7,7 @@ canonical: https://terento.app/cs/compatibility/
 
 Terento funguje s hodinkami Garmin a cyklopočítači Edge, které umí zobrazit mapy. Níže jsou přesné modely, do kterých už někdo nainstaloval mapu přes Terento. Seznam roste s každou sdílenou instalací.
 
-Úspěšné instalace: 641 na 53 modelech. Poslední instalace: 20. prosince 2026.
+Úspěšné instalace: 646 na 53 modelech. Poslední instalace: 20. prosince 2026.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Stáhnout .dmg](https://terento.app/cs/download/) [Instalovat z prohlížeče](https://terento.app/cs/install/)
 [Instalovat z prohlížeče](https://terento.app/cs/install/) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
@@ -108,6 +108,14 @@ App 18
 
 Poslední instalace 5. 12. 2026
 
+### Forerunner 955 Solar
+
+17 úspěšných instalací
+
+App 17
+
+Poslední instalace 20. 12. 2026
+
 ### fēnix 7 Pro Solar
 
 17 úspěšných instalací
@@ -123,14 +131,6 @@ Poslední instalace 2. 12. 2026
 App 16 Web 1
 
 Poslední instalace 1. 12. 2026
-
-### Forerunner 955 Solar
-
-16 úspěšných instalací
-
-App 16
-
-Poslední instalace 20. 11. 2026
 
 ### fēnix 7 47 mm, Solar
 
@@ -156,6 +156,14 @@ App 13
 
 Poslední instalace 12. 11. 2026
 
+### Edge 840 Solar
+
+12 úspěšných instalací
+
+App 12
+
+Poslední instalace 20. 12. 2026
+
 ### fēnix 8 Pro 51 mm, AMOLED, inReach
 
 11 úspěšných instalací
@@ -163,14 +171,6 @@ Poslední instalace 12. 11. 2026
 App 11
 
 Poslední instalace 16. 11. 2026
-
-### Edge 840 Solar
-
-10 úspěšných instalací
-
-App 10
-
-Poslední instalace 18. 12. 2026
 
 ### Edge 850
 
@@ -236,6 +236,14 @@ App 6
 
 Poslední instalace 11. 11. 2026
 
+### fēnix 9 47 mm, AMOLED
+
+6 úspěšných instalací
+
+App 4 Web 2
+
+Poslední instalace 20. 12. 2026
+
 ### fēnix 7S Pro Solar
 
 4 úspěšných instalací
@@ -243,14 +251,6 @@ Poslední instalace 11. 11. 2026
 App 4
 
 Poslední instalace 2. 10. 2026
-
-### fēnix 9 47 mm, AMOLED
-
-4 úspěšných instalací
-
-App 4
-
-Poslední instalace 23. 9. 2026
 
 ### fēnix E 47 mm, AMOLED
 
