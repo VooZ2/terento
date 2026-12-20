@@ -76,10 +76,10 @@
       "family": "epix",
       "familyName": "epix",
       "imageUrl": "https://res.garmin.com/en/products/010-02804-00/v/cf-lg.jpg",
-      "successfulInstallations": 34,
-      "appSuccessfulInstallations": 33,
+      "successfulInstallations": 36,
+      "appSuccessfulInstallations": 35,
       "webSuccessfulInstallations": 1,
-      "lastSuccessfulInstallation": "2026-12-16T22:05:22+00:00"
+      "lastSuccessfulInstallation": "2026-12-20T18:07:46+00:00"
     },
     {
       "model": "fēnix 9 Pro · 47 mm",
@@ -850,5 +850,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-20T17:05:28.408312+00:00"
+  "generatedAt": "2026-12-20T21:21:30.041951+00:00"
 }
