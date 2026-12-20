@@ -98,6 +98,22 @@
       "lastSuccessfulInstallation": "2026-12-13T07:28:58+00:00"
     },
     {
+      "model": "fēnix 7X Pro · Historical",
+      "variant": "Historical",
+      "caseSizeMm": null,
+      "displayType": "Solar",
+      "screenTechnology": null,
+      "solar": null,
+      "inReach": null,
+      "family": "fenix",
+      "familyName": "fēnix",
+      "imageUrl": "https://res.garmin.com/en/products/010-02778-01/g/cf-lg.jpg",
+      "successfulInstallations": 25,
+      "appSuccessfulInstallations": 19,
+      "webSuccessfulInstallations": 6,
+      "lastSuccessfulInstallation": "2026-12-20T01:41:34+00:00"
+    },
+    {
       "model": "Edge 1050",
       "variant": null,
       "caseSizeMm": null,
@@ -112,22 +128,6 @@
       "appSuccessfulInstallations": 19,
       "webSuccessfulInstallations": 5,
       "lastSuccessfulInstallation": "2026-11-29T09:46:32+00:00"
-    },
-    {
-      "model": "fēnix 7X Pro · Historical",
-      "variant": "Historical",
-      "caseSizeMm": null,
-      "displayType": "Solar",
-      "screenTechnology": null,
-      "solar": null,
-      "inReach": null,
-      "family": "fenix",
-      "familyName": "fēnix",
-      "imageUrl": "https://res.garmin.com/en/products/010-02778-01/g/cf-lg.jpg",
-      "successfulInstallations": 24,
-      "appSuccessfulInstallations": 18,
-      "webSuccessfulInstallations": 6,
-      "lastSuccessfulInstallation": "2026-12-14T17:50:43+00:00"
     },
     {
       "model": "fēnix 8 · 47 mm, Solar",
@@ -850,5 +850,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-19T21:04:43.592226+00:00"
+  "generatedAt": "2026-12-20T04:31:21.667864+00:00"
 }
