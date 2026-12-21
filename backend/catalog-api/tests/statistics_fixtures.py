@@ -54,7 +54,7 @@ class StatisticsRows:
             values["automatic_finishing_result"] = "FAILED" if values["phase_outcome"] == "FAILED" else "NOT_REACHED"
         columns = list(values)
         placeholders = ", ".join(
-            "%s::jsonb" if column == "identity_assessment" else "%s" for column in columns
+            "%s::jsonb" if column in {"identity_assessment", "failure_context"} else "%s" for column in columns
         )
         self.server.query(
             f"""INSERT INTO compatibility_evidence_event (

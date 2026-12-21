@@ -2,7 +2,8 @@
 
 The populations are the Dashboard Needs attention ones (open installation
 problems, open failed update reports, open support reports, failed or degraded
-Health checks). Issue titles and bodies are the sanitised reports Admin already
+Health checks), plus watch-side failures per release, which are not open
+problems. Issue titles and bodies are the sanitised reports Admin already
 prepares for GitHub issues; every other text value, including stored support
 report bodies, passes through the same sanitiser. Nothing here changes data.
 """
@@ -36,6 +37,7 @@ from .update_diagnostics import _update_identity, _update_issue_report, load_upd
 LOGGER = logging.getLogger(__name__)
 SCHEMA_VERSION = 1
 LIST_LIMIT = 50
+WATCH_SIDE_DAYS = 7
 REVIEW_COUNT_KEYS = (
     "installationIssues", "githubIssuesInProgress", "identityPending",
     "readyToPublish", "missingDiagnostics",
@@ -67,6 +69,7 @@ def attention_report(service: Any) -> dict[str, Any]:
         "updateProblems": section("updateProblems", lambda: _update_problems(service.database, admin_url)),
         "supportReports": section("supportReports", lambda: _support_reports(service.database, admin_url)),
         "systemChecks": section("systemChecks", lambda: _system_checks(service, admin_url)),
+        "watchSideFailures": section("watchSideFailures", lambda: _watch_side_failures(service.database)),
     }
 
 
@@ -133,6 +136,20 @@ def _installation_problems(service: Any, admin_url: str) -> dict[str, Any]:
         })
     items.sort(key=lambda item: item["occurredAt"] or "", reverse=True)
     return {"total": len(items), "items": items[:LIST_LIMIT]}
+
+
+def _watch_side_failures(database: Any) -> dict[str, Any]:
+    """Last 7 days of watch-side failures per app release (not open problems)."""
+    rows = database.watch_side_failure_counts(WATCH_SIDE_DAYS)
+    return {
+        "days": WATCH_SIDE_DAYS,
+        "total": sum(int(row.get("watch_side_failures") or 0) for row in rows),
+        "byAppVersion": [{
+            "appVersion": _admin_app_version_label(row.get("release_label"), row.get("app_build")),
+            "results": int(row.get("results") or 0),
+            "watchSideFailures": int(row.get("watch_side_failures") or 0),
+        } for row in rows],
+    }
 
 
 def _update_problems(database: Any, admin_url: str) -> dict[str, Any]:

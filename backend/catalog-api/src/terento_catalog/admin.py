@@ -40,6 +40,7 @@ from .compatibility_status import (
 from .device_catalog import _official_source_image_url
 from .models import RETAIL_RETIREMENT_MISSED_RUNS
 from .failure_reasons import failure_reason_label, normalize_failure_reason
+from .installation_problems import is_watch_side_failure, operation_failure_cause
 from .failure_context import PTP_RESPONSE_NAMES, validate_context
 from .map_capability import classify_map_capable
 from .installation_policy import installation_authorization_for_row
@@ -795,13 +796,15 @@ def _operation_is_problematic(results: list[dict[str, Any]]) -> bool:
 def _result_is_open_problem(results: list[dict[str, Any]]) -> bool:
     """Row-level mirror of the canonical open installation problem predicate.
 
-    A phase-FAILED diagnostic that is not a provider download/pre-install
-    failure, without a linked GitHub issue. The authoritative count and unit
-    (operations) come from ``Database.installation_problem_counts``.
+    A phase-FAILED diagnostic that is neither a provider download/pre-install
+    failure nor a watch-side failure, without a linked GitHub issue. The
+    authoritative count and unit (operations) come from
+    ``Database.installation_problem_counts``.
     """
     return any(
         str(result.get("phase_outcome") or "").strip().upper() == "FAILED"
         and not _is_preinstall_download_failure(result)
+        and not is_watch_side_failure(result)
         for result in results
     ) and not _operation_issue(results)
 
@@ -1208,6 +1211,9 @@ def login_page(*, error: str | None = None) -> bytes:
 
 def _diagnostic_error_reason(results: list[dict[str, Any]], *, resolved: bool = False) -> str:
     """Return a concise primary reason while keeping raw codes in Details."""
+    cause = operation_failure_cause(results)
+    if cause:
+        return cause
     for result in results:
         reason = normalize_failure_reason(result.get("error_category"))
         if reason != "unknown":
@@ -7019,12 +7025,13 @@ def _installation_explanation(results: list[dict[str, Any]]) -> tuple[str, str]:
         'INSTALL_BLOCKED_TRANSACTION_ALREADY_RUNNING': ('Another device operation is running.', 'Wait for that operation to finish, then retry in Terento.'),
         'INSTALL_BLOCKED_TERENTO_DEVICE_SCOPE': ('Device authorization did not permit installation.', 'Review the exact model and its authorization result in Terento.'),
     }
+    cause = operation_failure_cause(results)
     if code in specific:
-        return specific[code]
+        return (cause + '.' if cause else specific[code][0]), specific[code][1]
     if stage == 'extract':
         return 'The map package could not be extracted.', 'Check available Mac storage and the provider package before retrying.'
     reason = normalize_failure_reason(first.get('error_category'), failure_stage=stage, failure_code=code)
-    return {
+    explanation = {
         'verification': ('The transferred map did not pass device verification. The failed check does not establish the root cause.', 'Reconnect and inspect the installed-map status in Terento. Review the local diagnostic report before retrying.'),
         'source_validation': ('The map package did not pass source validation.', 'Recheck the provider package before retrying.'),
         'acquisition': ('The map could not be downloaded or prepared.', 'Check the provider package and Mac connection before retrying.'),
@@ -7032,6 +7039,7 @@ def _installation_explanation(results: list[dict[str, Any]]) -> tuple[str, str]:
         'device_disconnected': ('The device disconnected during installation.', 'Reconnect and inspect its map status in Terento before retrying.'),
         'transport': ('The map could not be written to the device.', 'Reconnect and inspect its map status in Terento. Review the local diagnostic report if the failure repeats.'),
     }.get(reason, ('The installation did not complete. This report does not establish the cause.', 'Review the technical details and request the local Terento diagnostic report. Prepare an issue with the available evidence.'))
+    return (cause + '.', explanation[1]) if cause else explanation
 
 
 def _diagnostic_outcome_sections(reason_markup: str, action_markup: str, safety_rows: str) -> str:

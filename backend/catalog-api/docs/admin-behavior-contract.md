@@ -255,7 +255,7 @@ compatibility status, identity assignment, sharing or device safety.
 | Success | SUCCEEDED with VERIFIED finishing; no success inferred from download completion or missing errors. |
 | Failed result | Recorded final failure; never a compatibility promotion. Preserve historical failed/attempt totals after resolution. |
 | Not started / cancellation | Not a successful or failed completed install merely because a later map was skipped or the user cancelled. Preserve the recorded distinction. |
-| Open problem | One install operation with an active, nonlocal, non-excluded failed diagnostic that is not a provider download/pre-install failure and has no linked GitHub issue. This is the single Needs attention installation-task predicate and unit; resolution or linking an issue removes it from open problems, never from historical failure totals. |
+| Open problem | One install operation with an active, nonlocal, non-excluded failed diagnostic that is neither a provider download/pre-install failure nor a watch-side failure (STATISTICS_CONTRACT) and has no linked GitHub issue: only work to fix in Terento. This is the single Needs attention installation-task predicate and unit; resolution or linking an issue removes it from open problems, never from historical failure totals. A watch-side failure stays in history and in every count. |
 | Identity review | Device identity requires a decision; distinct from an installation failure and from publication approval. |
 | Missing diagnostic | Map event lacks matching device diagnostic evidence. It cannot supply model-specific counts or public compatibility evidence by guessing. |
 | Public compatibility | Exact approved model/variant, retained verified app successes or counted web installer successes, and the operator publication decision. No family-wide inference or promotion from map statistics. A catalog of reviewed successful installs, not an authorization whitelist. |
@@ -1058,8 +1058,12 @@ started`; owner decision 2026-10-29 replaced `Blocked`, which read as a refusal
 although these results come from a lost watch link, a failed download or an
 earlier failed map), is not in the Failed filter, has its own Not started
 filter, and stays an
-open problem when the canonical predicate says so. Its Error cell always names
-the cause, never `No error`: a map not started because an earlier map of the
+open problem when the canonical predicate says so. Every failure's Error cell
+(and the dialog's What happened, and the agent read's `reason`) names what went
+wrong in one sentence from the stored facts (for example `The watch was busy:
+Garmin Express Service was running` or `The downloaded map did not match the
+catalog`); only when the facts name no cause does it fall back to the reason
+category. A Not started row always names the cause, never `No error`: a map not started because an earlier map of the
 same operation failed reads `Earlier map failed`, even when that earlier
 result is not listed (a pre-install download failure or an unreported result).
 Narrow layouts stack that same reading order. Historical catalog provenance
