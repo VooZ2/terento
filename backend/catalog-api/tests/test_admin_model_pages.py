@@ -105,11 +105,25 @@ class BlockedBeforeWritingTests(unittest.TestCase):
     PREWRITE = {
         "operation_key": "prewrite", "canonical_device_model_id": "garmin-fenix-8-47",
         "occurred_at": "2026-09-01T10:00:00Z", "phase_outcome": "FAILED", "write_started": False,
-        "failure_stage": "preflight", "failure_code": "INSTALL_BLOCKED_INSUFFICIENT_SPACE",
+        "failure_stage": "preflight", "failure_code": "INSTALL_BLOCKED_UNKNOWN_INSTALL_SIZE",
     }
 
     def test_prewrite_result_is_blocked_not_failed(self):
         self.assertEqual(_operation_result([self.PREWRITE]), "NOT_STARTED")
+
+    def test_watch_side_stop_before_writing_is_history_not_open_review(self):
+        device = _admin_device_payload([DEVICE_ROW], None)["devices"][0]
+        busy = {**self.PREWRITE, "failure_code": "INSTALL_FAILED_PREFLIGHT_MTP_READ",
+                "failure_context": {"boundary": "initial_snapshot", "classificationSource": "derived",
+                                    "devicePresence": "unknown", "nativeCategory": "session_open",
+                                    "nativeCodeNamespace": "terento_snapshot", "nativeResultCode": -5,
+                                    "conflictingApps": ["garmin_express_service"]}}
+        body = device_detail_page(device, {"username": "operator"}, "csrf", operations=[busy],
+                                  open_problem_count=0).decode()
+        row = body.split("<tbody id='diagnostic-rows'>", 1)[1].split("</tr>", 1)[0]
+        self.assertIn("<span>Not started</span>", row)
+        self.assertIn("data-review-open='false'", row)
+        self.assertIn("The watch was busy: Garmin Express Service was running", row)
 
     def test_history_shows_blocked_with_its_own_filter_and_keeps_open_review(self):
         device = _admin_device_payload([DEVICE_ROW], None)["devices"][0]
@@ -118,9 +132,10 @@ class BlockedBeforeWritingTests(unittest.TestCase):
         row = body.split("<tbody id='diagnostic-rows'>", 1)[1].split("</tr>", 1)[0]
         self.assertIn("data-diagnostic-result='not_started'", row)
         self.assertIn("title='Nothing was written'", row); self.assertIn("<span>Not started</span>", row)
-        # Pre-write storage blocks remain open problems that need review.
+        # A pre-write stop Terento must fix stays an open problem and names its cause.
         self.assertIn("data-review-open='true'", row)
         self.assertIn("data-status='OPEN'", row)
+        self.assertIn("The catalog has no install size for this map", row)
         self.assertIn("data-history-filter='blocked'", body)
         self.assertIn("selected === 'blocked' && row.dataset.diagnosticResult === 'not_started'", body)
         self.assertIn("Installation not started", body)

@@ -39,6 +39,9 @@ class InstallationProblemParityTests(PGliteTestCase):
                                  phase_outcome="FAILED", failure_stage="write",
                                  failure_code="INSTALL_FAILED_WRITE")
         self.rows.diagnostic(phase_outcome="FAILED", write_started=False, failure_stage="preflight",
+                             failure_code="INSTALL_BLOCKED_UNKNOWN_INSTALL_SIZE")
+        # A watch-side stop is history, not an open problem.
+        self.rows.diagnostic(phase_outcome="FAILED", write_started=False, failure_stage="preflight",
                              failure_code="INSTALL_BLOCKED_INSUFFICIENT_SPACE")
         self.rows.diagnostic(phase_outcome="FAILED", failure_stage="write",
                              failure_code="INSTALL_FAILED_WRITE", linked_github_issue="#41")
@@ -57,7 +60,7 @@ class InstallationProblemParityTests(PGliteTestCase):
         dashboard = self.db.admin_review_summary()["installationIssues"]
         problems = self.db.installation_problem_counts()
         kpi, rows = self.installations()
-        self.assertEqual(dashboard, 2)  # one batch + one pre-write storage block
+        self.assertEqual(dashboard, 2)  # one batch + one pre-write catalog stop
         self.assertEqual(problems["total"], dashboard)
         self.assertEqual(kpi, dashboard)
         self.assertEqual(sum(rows.values()), kpi)
@@ -90,7 +93,9 @@ class InstallationProblemParityTests(PGliteTestCase):
         self.assertEqual(problems["total"], 2)
         self.assertEqual(len({item["operationKey"] for item in problems["items"]}), 2)
         self.assertEqual(sorted(item["issueTitle"].split(" — ")[-1] for item in problems["items"]),
-                         ["INSTALL_BLOCKED_INSUFFICIENT_SPACE", "INSTALL_FAILED_WRITE"])
+                         ["INSTALL_BLOCKED_UNKNOWN_INSTALL_SIZE", "INSTALL_FAILED_WRITE"])
+        self.assertIn("The catalog has no install size for this map",
+                      [item["reason"] for item in problems["items"]])
         for section in ("updateProblems", "supportReports", "systemChecks"):
             self.assertNotEqual(report[section], {"available": False}, section)
 
@@ -98,7 +103,7 @@ class InstallationProblemParityTests(PGliteTestCase):
         self.rows.diagnostic(canonical_device_model_id=None, identity_resolution_state="UNRESOLVED",
                              compatibility_identity="Venu X1", model="Venu X1", phase_outcome="FAILED",
                              write_started=False, failure_stage="preflight",
-                             failure_code="INSTALL_BLOCKED_INSUFFICIENT_SPACE")
+                             failure_code="INSTALL_BLOCKED_UNKNOWN_INSTALL_SIZE")
         self.rows.diagnostic()
         kpi, rows = self.installations()
         self.assertEqual(rows.get("identity:Venu X1"), 1)

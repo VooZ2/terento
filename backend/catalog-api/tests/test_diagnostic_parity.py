@@ -51,7 +51,7 @@ class DiagnosticParityTests(unittest.TestCase):
         self.assertIn("<p class='back-link'><a href='/admin/update-diagnostics'>", update)
         self.assertNotIn('All update reports', update)
         for body in (install, update): self.assertIn('France · BBBike', body)
-        self.assertIn('did not pass device verification', install)
+        self.assertIn('The map on the watch did not match the downloaded file.', install)
         self.assertNotIn('Installation error', install)
         self.assertIn("action='/admin/diagnostics/resolve'", install)
         self.assertIn("action='/admin/update-diagnostics/resolve'", update)

@@ -10,8 +10,8 @@ requires-python = ">=3.12,<3.14"
 dependencies = [
   "psycopg[binary]==3.3.10",
   # Search Console token for Admin Google Search (service account, server side only).
-  "google-auth[urllib3]==2.63.4",
-  "urllib3==2.8.0",
+  "google-auth[urllib3]==2.63.7",
+  "urllib3==2.8.1",
   # ES256 tokens for Admin App Store statistics (App Store Connect API, server side only).
   "cryptography==51.0.1",
 ]

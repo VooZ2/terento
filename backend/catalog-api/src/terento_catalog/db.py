@@ -20,6 +20,7 @@ from .identity_assessment import (
     validate_correction,
 )
 from .failure_context import validate_event_contexts
+from .installation_problems import WATCH_SIDE_FAILURE_SQL
 from .compatibility_status import calculate_compatibility_status
 from .models import RETAIL_RETIREMENT_MISSED_RUNS, CollectedDevice, CollectedMap
 from .asset_attribution import normalize_asset_source
@@ -111,7 +112,8 @@ MISSING_DIAGNOSTIC_GAP_WHERE = """
 # The single canonical "open installation problem" population (STATISTICS_CONTRACT,
 # Needs attention). Unit: one operation (batch). An operation is an open problem
 # when it has an ACTIVE, nonlocal, non-excluded diagnostic with phase FAILED that
-# is not a provider download/pre-install failure, and no linked GitHub issue
+# is neither a provider download/pre-install failure nor a watch-side failure
+# (installation_problems.WATCH_SIDE_FAILURE_SQL), and no linked GitHub issue
 # (a linked issue moves the same task to the GitHub category). Each operation is
 # attributed to exactly one identity so per-identity counts sum to the total.
 INSTALLATION_PROBLEM_OPERATIONS_CTE = """
@@ -132,6 +134,7 @@ INSTALLATION_PROBLEM_OPERATIONS_CTE = """
                         OR failure_code = 'INSTALL_BLOCKED_DOWNLOAD_FAILED'
                     )
                 )
+                AND NOT COALESCE(""" + WATCH_SIDE_FAILURE_SQL + """, FALSE)
             ) AS is_failure,
             NULLIF(btrim(linked_github_issue), '') IS NOT NULL AS has_github_issue,
             (
@@ -2028,6 +2031,34 @@ class Database:
             for row in rows if row.get("identity_key")
         }
         return {"total": sum(by_identity.values()), "byIdentity": by_identity}
+
+    def watch_side_failure_counts(self, days: int = 7) -> list[dict[str, Any]]:
+        """Watch-side failures and all install results per app release, last ``days``.
+
+        Watch-side failures are not open problems; this read lets the operator
+        see a new release that suddenly fails more often at the watch. Unit:
+        one map result. Resolved results count too; local and excluded do not.
+        """
+        days = max(1, min(int(days), 90))
+        query = """
+            SELECT release_label, max(app_build) AS app_build,
+                   count(*) AS results,
+                   count(*) FILTER (WHERE phase_outcome = 'FAILED'
+                                    AND COALESCE(""" + WATCH_SIDE_FAILURE_SQL + """, FALSE))
+                       AS watch_side_failures
+            FROM compatibility_evidence_event
+            WHERE occurred_at >= now() - make_interval(days => %s)
+              AND is_local_test IS NOT TRUE
+              AND statistics_exclusion_code IS NULL
+              AND NOT (
+                  write_started IS FALSE
+                  AND (failure_stage = 'download' OR failure_code = 'INSTALL_BLOCKED_DOWNLOAD_FAILED')
+              )
+            GROUP BY release_label
+            ORDER BY watch_side_failures DESC, results DESC, release_label
+        """
+        with self.connection() as connection:
+            return [dict(row) for row in connection.execute(query, (days,)).fetchall()]
 
     def open_installation_problem_details(self) -> list[dict[str, Any]]:
         """Active result rows of every open installation problem operation.
@@ -5362,8 +5393,10 @@ class Database:
                 """
                 INSERT INTO app_funnel_event (
                     event_id, session_id, occurred_at, app_build, release_label,
-                    is_local_test, stage, outcome, base_model, dropped_package_count
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    is_local_test, stage, outcome, base_model, dropped_package_count,
+                    conflicting_apps, holder_kind, usb_product_id, usb_interface_class,
+                    catalog_failure_reason
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s)
                 ON CONFLICT (event_id) DO NOTHING
                 RETURNING event_id
                 """,
@@ -5371,6 +5404,9 @@ class Database:
                     event["id"], event["sessionId"], event["occurredAt"], event["appBuild"],
                     event["releaseLabel"], event["isLocalTest"], event["stage"], event["outcome"],
                     event.get("baseModel"), event.get("droppedPackageCount"),
+                    None if event.get("conflictingApps") is None else json.dumps(event["conflictingApps"]),
+                    event.get("holderKind"), event.get("usbProductId"), event.get("usbInterfaceClass"),
+                    event.get("catalogFailureReason"),
                 ),
             ).fetchone()
         return row is not None
@@ -5877,6 +5913,7 @@ class Database:
     def app_funnel_summary(
         self, since: datetime | None, until: datetime | None = None, *, model_limit: int = 10,
         trend_bucket: str | None = None, time_zone: str = "UTC", by_version: bool = False,
+        measurements: bool = False,
     ) -> dict[str, Any]:
         """Distinct-session funnel counts for a period (local test builds excluded).
 
@@ -5886,7 +5923,9 @@ class Database:
         ``trend_bucket`` (hour, day, week or month in ``time_zone``) adds the
         period's sessions per bucket of each session's first event.
         ``by_version`` adds the same session counts per app version (the
-        release label without build metadata).
+        release label without build metadata). ``measurements`` adds, per
+        measurement field, the sessions that reported it and the sessions per
+        reported value.
         """
         effective = _effective_occurred_at_sql("e")
         clauses = ["e.is_local_test IS NOT TRUE"]
@@ -5994,6 +6033,54 @@ class Database:
                     """,
                     values + values,
                 ).fetchall())
+            measurement_totals: dict[str, Any] = {}
+            measurement_values: list[dict[str, Any]] = []
+            if measurements:
+                measurement_totals = connection.execute(
+                    f"""
+                    SELECT count(DISTINCT e.session_id) FILTER (WHERE e.conflicting_apps IS NOT NULL) AS conflicting_apps,
+                           count(DISTINCT e.session_id) FILTER (WHERE e.conflicting_apps = '[]'::jsonb) AS conflicting_apps_empty,
+                           count(DISTINCT e.session_id) FILTER (WHERE e.holder_kind IS NOT NULL) AS holder_kind,
+                           count(DISTINCT e.session_id) FILTER (WHERE e.usb_product_id IS NOT NULL) AS usb_product_id,
+                           count(DISTINCT e.session_id) FILTER (WHERE e.usb_interface_class IS NOT NULL) AS usb_interface_class,
+                           count(DISTINCT e.session_id) FILTER (WHERE e.catalog_failure_reason IS NOT NULL) AS catalog_failure_reason
+                    FROM app_funnel_event AS e
+                    WHERE {where}
+                    """,
+                    values,
+                ).fetchone() or {}
+                # One row per field and reported value; a session with several
+                # conflicting apps counts once under each.
+                measurement_values = list(connection.execute(
+                    f"""
+                    SELECT 'conflictingApps' AS field, app.value AS value, count(DISTINCT e.session_id) AS session_count
+                    FROM app_funnel_event AS e
+                    CROSS JOIN LATERAL jsonb_array_elements_text(e.conflicting_apps) AS app(value)
+                    WHERE {where} AND e.conflicting_apps IS NOT NULL
+                    GROUP BY app.value
+                    UNION ALL
+                    SELECT 'holderKind', e.holder_kind, count(DISTINCT e.session_id)
+                    FROM app_funnel_event AS e
+                    WHERE {where} AND e.holder_kind IS NOT NULL
+                    GROUP BY e.holder_kind
+                    UNION ALL
+                    SELECT 'usbProductId', e.usb_product_id::text, count(DISTINCT e.session_id)
+                    FROM app_funnel_event AS e
+                    WHERE {where} AND e.usb_product_id IS NOT NULL
+                    GROUP BY e.usb_product_id
+                    UNION ALL
+                    SELECT 'usbInterfaceClass', e.usb_interface_class, count(DISTINCT e.session_id)
+                    FROM app_funnel_event AS e
+                    WHERE {where} AND e.usb_interface_class IS NOT NULL
+                    GROUP BY e.usb_interface_class
+                    UNION ALL
+                    SELECT 'catalogFailureReason', e.catalog_failure_reason, count(DISTINCT e.session_id)
+                    FROM app_funnel_event AS e
+                    WHERE {where} AND e.catalog_failure_reason IS NOT NULL
+                    GROUP BY e.catalog_failure_reason
+                    """,
+                    values * 5,
+                ).fetchall())
             trend_rows: list[dict[str, Any]] = []
             if trend_bucket is not None:
                 if trend_bucket not in {"hour", "day", "week", "month"}:
@@ -6051,6 +6138,24 @@ class Database:
                 }
                 for row in version_rows
             ]
+        if measurements:
+            summary["measurements"] = {
+                field: {
+                    "reportedSessionCount": int(measurement_totals.get(column) or 0),
+                    **({"emptySessionCount": int(measurement_totals.get("conflicting_apps_empty") or 0)}
+                       if field == "conflictingApps" else {}),
+                    "values": [
+                        {"value": int(row["value"]) if field == "usbProductId" else row["value"],
+                         "sessionCount": int(row["session_count"] or 0)}
+                        for row in measurement_values if row["field"] == field
+                    ],
+                }
+                for field, column in (
+                    ("conflictingApps", "conflicting_apps"), ("holderKind", "holder_kind"),
+                    ("usbProductId", "usb_product_id"), ("usbInterfaceClass", "usb_interface_class"),
+                    ("catalogFailureReason", "catalog_failure_reason"),
+                )
+            }
         if trend_bucket is not None:
             zone = _overview_time_zone(time_zone)
             trend = []

@@ -108,6 +108,7 @@ from .web_installer import (
     validate_relay_job,
 )
 from .app_funnel import (
+    FUNNEL_MEASUREMENT_FIELDS,
     FUNNEL_OUTCOMES,
     MAX_FUNNEL_EVENT_BYTES,
     FunnelValidationError,
@@ -307,6 +308,40 @@ def _funnel_outcome_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         )
         if count
     ]
+
+
+# Most values listed per measurement field; only usbProductId is open-ended.
+FUNNEL_MEASUREMENT_VALUE_LIMIT = 20
+
+
+def _funnel_measurements(
+    measured: dict[str, dict[str, Any]], counts: dict[tuple[str, str], int],
+) -> list[dict[str, Any]]:
+    """One entry per measurement field, in contract order: the sessions with
+    its outcome, the sessions that reported the field and the non-zero
+    sessions per reported value, largest first."""
+    result = []
+    for field, (stage, outcome, _) in FUNNEL_MEASUREMENT_FIELDS.items():
+        row = measured.get(field) or {}
+        entry: dict[str, Any] = {
+            "field": field,
+            "stage": stage,
+            "outcome": outcome,
+            "outcomeSessionCount": counts.get((stage, outcome), 0),
+            "reportedSessionCount": int(row.get("reportedSessionCount") or 0),
+        }
+        if field == "conflictingApps":
+            entry["emptySessionCount"] = int(row.get("emptySessionCount") or 0)
+        entry["values"] = [
+            {"value": value, "sessionCount": count}
+            for value, count in sorted(
+                ((item["value"], int(item["sessionCount"])) for item in row.get("values") or []),
+                key=lambda item: (-item[1], item[0]),
+            )
+            if count
+        ][:FUNNEL_MEASUREMENT_VALUE_LIMIT]
+        result.append(entry)
+    return result
 
 
 class CatalogService:
@@ -909,7 +944,7 @@ class CatalogService:
         since = period_start(period, now=until, time_zone=time_zone)
         bucket = PERIOD_BUCKETS[period]
         summary = self.database.app_funnel_summary(
-            since, until, trend_bucket=bucket, time_zone=time_zone, by_version=True,
+            since, until, trend_bucket=bucket, time_zone=time_zone, by_version=True, measurements=True,
         )
         counts = {(row["stage"], row["outcome"]): row["sessionCount"] for row in summary["stages"]}
         connected = counts.get(("DEVICE_CONNECT", "CONNECTED"), 0)
@@ -988,6 +1023,7 @@ class CatalogService:
                 for stage, outcomes in FUNNEL_OUTCOMES.items()
             ],
             "modelsNeedingReview": self._funnel_model_catalog_status(summary["modelsNeedingReview"]),
+            "measurements": _funnel_measurements(summary.get("measurements") or {}, counts),
         }
 
     def _funnel_model_catalog_status(self, models: list[dict[str, Any]]) -> list[dict[str, Any]]:

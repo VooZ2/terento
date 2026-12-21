@@ -1133,7 +1133,15 @@ the additive diagnostic `catalogStatus` from the current installation policy.
 Additive fields `journey`, `neverConnected`, `previous`, `versions`, `bucket`
 and `trend` carry the connected and approved session counts, the
 never-connected breakdown, the previous window, the same counts per app
-version and sessions per bucket (meanings in the contract). The visual Admin presentation is not part of this route.
+version and sessions per bucket (meanings in the contract). Intake also accepts
+the optional measurement fields `conflictingApps`, `holderKind` (with
+`DEVICE_CONNECT`/`BUSY`), `usbProductId`, `usbInterfaceClass` (with
+`DEVICE_CONNECT`/`NOT_MTP_MODE`) and `catalogFailureReason` (with
+`CATALOG`/`BUNDLED_FALLBACK`); a field with another stage/outcome pair or a
+value outside its closed set is `400` (`unexpected_<field>`,
+`invalid_<field>`). The additive `measurements` list of the read model has one
+entry per field: the sessions with its outcome, the sessions that reported the
+field and the sessions per reported value. The visual Admin presentation is not part of this route.
 
 ## `POST /support/reports`
 
@@ -1571,7 +1579,7 @@ independent of the Admin login, `OPERATIONS_INGEST_SECRET` and
 `WEB_INSTALLER_INGEST_SECRET`. Rotating or removing the digest and redeploying
 revokes it.
 
-`schemaVersion: 1` returns `generatedAt` and six sections. A section whose
+`schemaVersion: 1` returns `generatedAt` and seven sections. A section whose
 read fails is `{"available": false}`, never a shorter list:
 
 - `counts`: the Dashboard Needs attention counts (`installationIssues`,
@@ -1593,9 +1601,10 @@ read fails is `{"available": false}`, never a shorter list:
   installation problem operation (the `installationIssues` population and
   unit). Each item has `operationKey`, `diagnosticIds` (the exact open
   `result:<operation>:<index>` keys of that operation), `occurredAt`, catalog `model`/`variant`
-  or the reported identity, `canonicalDeviceModelId`, `reason`, `appVersion`,
-  `adminUrl`, and the sanitised `issueTitle`/`issueBody` that Admin prepares
-  for a GitHub issue.
+  or the reported identity, `canonicalDeviceModelId`, `reason` (one sentence
+  naming what went wrong, the same text as the Admin history Error cell),
+  `appVersion`, `adminUrl`, and the sanitised `issueTitle`/`issueBody` that
+  Admin prepares for a GitHub issue.
 - `updateProblems`: `total` (the Update reports Open tile: failed, active) and
   up to 50 newest `items` with `diagnosticId`, identity, `appVersion`,
   `linkedGithubIssue`, `adminUrl` and the sanitised update issue report.
@@ -1606,6 +1615,13 @@ read fails is `{"available": false}`, never a shorter list:
 - `systemChecks`: Health checks whose status is `FAILED` or `WARNING`
   (including provider catalogs) with `check`, `status`, `group`, `reason`,
   `action`, `actionUrl` and `lastChecked`.
+- `watchSideFailures`: watch-side failures of the last `days` (7), which are
+  not open problems (STATISTICS_CONTRACT, Needs attention): `total` and
+  `byAppVersion` items with `appVersion`, `results` (every nonlocal,
+  non-excluded install result of that release in the window, active or
+  resolved, without pre-install download failures) and `watchSideFailures`.
+  Unit: one map result. It lets the operator see a release that fails more
+  often at the watch.
 
 Every text value inside the sections, at any depth (including support report
 bodies, descriptions and Health reasons and actions), passes through the
@@ -2078,17 +2094,23 @@ Two packages, both a full main map of Japan (`country` `JP`,
 `gmapsupp_YYMMDD.zip`) and `tmz-japan-contours` ("Japan with contours", map
 type `tmz-contours`, `gmapsupp_YYMMDDcntr.zip`). Both carry `conflictGroup`
 `tmz-japan`: they share one Garmin family ID, so a watch holds at most one.
-The release is the OSM data day in the file name; each map takes its newest
-file on the page, a map missing from the page is not offered.
+`region`/`canonicalRegionId` are `TMZ-JAPAN` and `TMZ-JAPAN-CNTR`: the app
+builds its file name on the watch from this ID and reads the ending
+`_contours` as a contour add-on, so a full map never ends in `CONTOURS`.
+Each map takes its newest file on the page (the day in the file name is the
+OSM data day); a map missing from the page is not offered. Release and
+`version` (with `day`) are the IMG creation day, as for OpenFietsMap; the
+file name day stays in the source URL only.
 
 The page (Shift_JIS, links inside HTML comments ignored) is the index; no
 redirect is followed. Each file gets two ranged GETs of at most 64 KiB (ZIP
 tail and head), must have a strong ETag and Last-Modified, and its central
 directory may hold only `gmapsupp.img` (first, deflated, unencrypted, below
 4 GiB), `gmapsupp_search.img` and `osmmap_license.txt`; only `gmapsupp.img` is
-installed. The IMG title (`OSM Japan` or `"Japan OSM"`), a build day within 14
-days after the file day and one family ID are checked; the proof binds them
-with size, CRC-32, ETag and Last-Modified. The author publishes no checksum.
+installed. The IMG title (`OSM Japan` or `"Japan OSM"`), a creation day within
+14 days after the file day and one family ID are checked; the proof binds them
+(`generatedAt` and `imgCreatedAt` are the creation day) with size, CRC-32,
+ETag and Last-Modified. The author publishes no checksum.
 HTTP 403, 429 or 5xx stops the collection and keeps the previous snapshot.
 
 Reads per day: the nightly collection reads the page once (no retry); the
