@@ -20,6 +20,7 @@ from .identity_assessment import (
     validate_correction,
 )
 from .failure_context import validate_event_contexts
+from .installation_problems import WATCH_SIDE_FAILURE_SQL
 from .compatibility_status import calculate_compatibility_status
 from .models import RETAIL_RETIREMENT_MISSED_RUNS, CollectedDevice, CollectedMap
 from .asset_attribution import normalize_asset_source
@@ -111,7 +112,8 @@ MISSING_DIAGNOSTIC_GAP_WHERE = """
 # The single canonical "open installation problem" population (STATISTICS_CONTRACT,
 # Needs attention). Unit: one operation (batch). An operation is an open problem
 # when it has an ACTIVE, nonlocal, non-excluded diagnostic with phase FAILED that
-# is not a provider download/pre-install failure, and no linked GitHub issue
+# is neither a provider download/pre-install failure nor a watch-side failure
+# (installation_problems.WATCH_SIDE_FAILURE_SQL), and no linked GitHub issue
 # (a linked issue moves the same task to the GitHub category). Each operation is
 # attributed to exactly one identity so per-identity counts sum to the total.
 INSTALLATION_PROBLEM_OPERATIONS_CTE = """
@@ -132,6 +134,7 @@ INSTALLATION_PROBLEM_OPERATIONS_CTE = """
                         OR failure_code = 'INSTALL_BLOCKED_DOWNLOAD_FAILED'
                     )
                 )
+                AND NOT COALESCE(""" + WATCH_SIDE_FAILURE_SQL + """, FALSE)
             ) AS is_failure,
             NULLIF(btrim(linked_github_issue), '') IS NOT NULL AS has_github_issue,
             (
@@ -2028,6 +2031,34 @@ class Database:
             for row in rows if row.get("identity_key")
         }
         return {"total": sum(by_identity.values()), "byIdentity": by_identity}
+
+    def watch_side_failure_counts(self, days: int = 7) -> list[dict[str, Any]]:
+        """Watch-side failures and all install results per app release, last ``days``.
+
+        Watch-side failures are not open problems; this read lets the operator
+        see a new release that suddenly fails more often at the watch. Unit:
+        one map result. Resolved results count too; local and excluded do not.
+        """
+        days = max(1, min(int(days), 90))
+        query = """
+            SELECT release_label, max(app_build) AS app_build,
+                   count(*) AS results,
+                   count(*) FILTER (WHERE phase_outcome = 'FAILED'
+                                    AND COALESCE(""" + WATCH_SIDE_FAILURE_SQL + """, FALSE))
+                       AS watch_side_failures
+            FROM compatibility_evidence_event
+            WHERE occurred_at >= now() - make_interval(days => %s)
+              AND is_local_test IS NOT TRUE
+              AND statistics_exclusion_code IS NULL
+              AND NOT (
+                  write_started IS FALSE
+                  AND (failure_stage = 'download' OR failure_code = 'INSTALL_BLOCKED_DOWNLOAD_FAILED')
+              )
+            GROUP BY release_label
+            ORDER BY watch_side_failures DESC, results DESC, release_label
+        """
+        with self.connection() as connection:
+            return [dict(row) for row in connection.execute(query, (days,)).fetchall()]
 
     def open_installation_problem_details(self) -> list[dict[str, Any]]:
         """Active result rows of every open installation problem operation.

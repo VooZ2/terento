@@ -1571,7 +1571,7 @@ independent of the Admin login, `OPERATIONS_INGEST_SECRET` and
 `WEB_INSTALLER_INGEST_SECRET`. Rotating or removing the digest and redeploying
 revokes it.
 
-`schemaVersion: 1` returns `generatedAt` and six sections. A section whose
+`schemaVersion: 1` returns `generatedAt` and seven sections. A section whose
 read fails is `{"available": false}`, never a shorter list:
 
 - `counts`: the Dashboard Needs attention counts (`installationIssues`,
@@ -1593,9 +1593,10 @@ read fails is `{"available": false}`, never a shorter list:
   installation problem operation (the `installationIssues` population and
   unit). Each item has `operationKey`, `diagnosticIds` (the exact open
   `result:<operation>:<index>` keys of that operation), `occurredAt`, catalog `model`/`variant`
-  or the reported identity, `canonicalDeviceModelId`, `reason`, `appVersion`,
-  `adminUrl`, and the sanitised `issueTitle`/`issueBody` that Admin prepares
-  for a GitHub issue.
+  or the reported identity, `canonicalDeviceModelId`, `reason` (one sentence
+  naming what went wrong, the same text as the Admin history Error cell),
+  `appVersion`, `adminUrl`, and the sanitised `issueTitle`/`issueBody` that
+  Admin prepares for a GitHub issue.
 - `updateProblems`: `total` (the Update reports Open tile: failed, active) and
   up to 50 newest `items` with `diagnosticId`, identity, `appVersion`,
   `linkedGithubIssue`, `adminUrl` and the sanitised update issue report.
@@ -1606,6 +1607,13 @@ read fails is `{"available": false}`, never a shorter list:
 - `systemChecks`: Health checks whose status is `FAILED` or `WARNING`
   (including provider catalogs) with `check`, `status`, `group`, `reason`,
   `action`, `actionUrl` and `lastChecked`.
+- `watchSideFailures`: watch-side failures of the last `days` (7), which are
+  not open problems (STATISTICS_CONTRACT, Needs attention): `total` and
+  `byAppVersion` items with `appVersion`, `results` (every nonlocal,
+  non-excluded install result of that release in the window, active or
+  resolved, without pre-install download failures) and `watchSideFailures`.
+  Unit: one map result. It lets the operator see a release that fails more
+  often at the watch.
 
 Every text value inside the sections, at any depth (including support report
 bodies, descriptions and Health reasons and actions), passes through the
