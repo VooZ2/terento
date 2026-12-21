@@ -1,5 +1,5 @@
 ---
-title: "Darmowe mapy Garmin: OpenTopoMap, Freizeitkarte i inne"
+title: "OpenTopoMap, Freizeitkarte i inne na Garmina: darmowe mapy"
 canonical: https://terento.app/pl/map-styles/
 ---
 
