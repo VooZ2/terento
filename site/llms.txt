@@ -25,7 +25,7 @@ This supplemental index does not replace the website, robots.txt, or sitemap.
 - [Garmin Not Showing Up on Mac? Map Fixes — Terento](https://terento.app/guides/troubleshooting/): Garmin watch or Edge not showing up on your Mac, or the map is missing? Fixes for USB mode, Garmin Express, downloads and installs.
 - [Install Garmin Watch Maps on Linux in Chrome — Terento](https://terento.app/guides/install-garmin-maps-linux/): Install free OpenStreetMap maps on a Garmin watch from Linux in Chrome, Microsoft Edge, Opera or Brave. One udev rule, no app.
 - [Install Free Maps on Garmin Edge from a Mac — Terento](https://terento.app/guides/install-garmin-maps-edge-mac/): Put free OpenStreetMap maps on a Garmin Edge such as Edge 540, 840 or 1050 from an Apple Silicon Mac, then turn the map on.
-- [Free Garmin Maps: OpenTopoMap, Freizeitkarte and more](https://terento.app/map-styles/): Compare free topo maps for Garmin watches and Edge bike computers: OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL and more, side by side in one place.
+- [OpenTopoMap, Freizeitkarte and more for Garmin: free maps](https://terento.app/map-styles/): Install OpenTopoMap, Freizeitkarte, MapRando, OpenFietsMap and more free maps on your Garmin watch or Edge from a Mac or browser. Compare them side by side.
 
 ## Web installer
 
