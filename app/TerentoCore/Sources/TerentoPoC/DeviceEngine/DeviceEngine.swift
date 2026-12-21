@@ -398,6 +398,23 @@ final class DeviceEngine: ObservableObject {
         startReplugWatch()
     }
 
+    /// One new check after a final BUSY failure, started by an event (a
+    /// known app quit, Terento became active) and never by a timer: a check
+    /// opens a session, and closing one resets USB on most watches (ADR
+    /// 0026). The same path as Try again.
+    func retryAfterBusyEvent(_ event: String) {
+        guard state == .failed, connectFailure?.outcome == .busy else { return }
+        appendLog("\(event); checking the device again")
+        readDevice()
+    }
+
+#if TERENTO_TESTING
+    /// Ends the running episode as the connection clock would.
+    func finishDetectionFailureForTesting(_ outcome: DeviceConnectOutcome) {
+        finishDetectionFailure(outcome)
+    }
+#endif
+
     private func publishDetectionProgress() {
         if detectionPhase != detectionPolicy.phase {
             detectionPhase = detectionPolicy.phase

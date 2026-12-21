@@ -135,6 +135,7 @@ struct DeviceDetectionEngineTests {
         await testWatchAppearsLater()
         await testMultipleDevicesThenRecovery()
         await testNativeMultipleAndBusyClassification()
+        await testBusyEventStartsOneNewCheck()
         await testStoppedRespondingThenReplug()
         await testUnexpectedDisconnectRestartsDiscovery()
         await testAuthorizationResolvesAndRetries()
@@ -206,6 +207,39 @@ struct DeviceDetectionEngineTests {
         transport.enqueue(.success(watch))
         check(await waitUntil(6) { engine.hasConnectedDevice }, "a freed device connects automatically")
         check(outcomes.values == [.busy, .connected], "busy then connected are reported")
+    }
+
+    /// After a final BUSY an event starts one new check; nothing does after
+    /// another failure, and nothing does without an event.
+    @MainActor static func testBusyEventStartsOneNewCheck() async {
+        let transport = ScriptedDetectionTransport(usbCount: 1, snapshots: [
+            .failure(nativeSnapshotError(-5)), .failure(nativeSnapshotError(-5))
+        ])
+        let outcomes = OutcomeRecorder()
+        let engine = makeEngine(transport, outcomes: outcomes)
+        engine.setPresenceMonitoringEnabled(false)
+        engine.retryAfterBusyEvent("An app quit")
+        check(engine.state != .detecting && transport.calls == 0, "an event starts no check before a failure")
+        engine.readDevice()
+        check(await waitUntil(6) { engine.detectionPhase == .needsAttention(.busy) }, "the device reads as busy")
+        engine.finishDetectionFailureForTesting(.busy)
+        check(engine.state == .failed && engine.connectFailure?.outcome == .busy, "the connection window ends as busy")
+        let callsAtFailure = transport.calls
+        try? await Task.sleep(for: .milliseconds(2_500))
+        check(transport.calls == callsAtFailure && engine.state == .failed, "a final busy failure starts no check by itself")
+        transport.enqueue(.success(watch))
+        engine.retryAfterBusyEvent("An app quit")
+        check(await waitUntil(6) { engine.hasConnectedDevice } && engine.connectFailure == nil,
+              "one event after a final busy failure reconnects without Try again")
+
+        let stalled = ScriptedDetectionTransport(usbCount: 1, snapshots: [.failure(nativeSnapshotError(0, kind: .timeout))])
+        let other = makeEngine(stalled, outcomes: OutcomeRecorder())
+        other.setPresenceMonitoringEnabled(false)
+        other.readDevice()
+        check(await waitUntil(3) { other.state == .failed }, "a stalled read ends detection")
+        let stalledCalls = stalled.calls
+        other.retryAfterBusyEvent("An app quit")
+        check(other.state == .failed && stalled.calls == stalledCalls, "an event starts no check after another failure")
     }
 
     @MainActor static func testStoppedRespondingThenReplug() async {

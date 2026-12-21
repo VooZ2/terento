@@ -142,8 +142,14 @@ struct UserFacingErrorMessageTests {
         expect(both.finding == "OpenMTP and Garmin Express are running" && both.steps.first?.text == "Quit OpenMTP and Garmin Express",
                "BUSY names every detected app")
         let unnamed = UserFacingErrorMessage.detectionFailure(.busy, garminUSBPresent: true, detectedConflicts: [])
-        expect(unnamed.steps.first?.text == "Quit Garmin Express and other apps that connect to your device",
-               "BUSY without a detected app keeps the Garmin Express wording")
+        expect(unnamed.steps.map(\.text) == ["Unlock the device", "Quit other apps that connect to your device",
+                                             "Restart the device, then connect it again"]
+            && !unnamed.text.contains("Garmin Express") && !unnamed.text.contains("in use"),
+               "a connection that did not open, with no known app running, names no app and claims no use")
+        expect(unnamed.note == "Terento checks again when you return to it, reconnect or click Try again."
+            && named.note == "Terento checks again when Android File Transfer quits, or after you reconnect or click Try again."
+            && both.note == "Terento checks again when OpenMTP and Garmin Express quit, or after you reconnect or click Try again.",
+               "BUSY says which events start the one new check")
         expect(named.steps.last?.text == "Unplug the device and connect it again, or click Try again",
                "BUSY keeps the replug step")
         let liveNamed = UserFacingErrorMessage.detectionAttention(.busy, detectedConflicts: ["Android File Transfer"])!
@@ -151,8 +157,10 @@ struct UserFacingErrorMessageTests {
             && liveNamed.steps.map(\.text) == ["Quit Android File Transfer"] && !liveNamed.text.contains("Garmin Express"),
                "the live BUSY state names the detected app")
         let liveUnnamed = UserFacingErrorMessage.detectionAttention(.busy, detectedConflicts: [])!
-        expect(liveUnnamed.steps.map(\.text) == ["Quit Garmin Express and similar apps"],
-               "the live BUSY state without a detected app keeps the Garmin Express wording")
+        expect(liveUnnamed.title == "Your Garmin isn't connecting"
+            && liveUnnamed.steps.map(\.text) == ["Unlock the device", "Quit other apps that connect to your device"]
+            && !liveUnnamed.text.contains("Garmin Express") && !liveUnnamed.text.contains("busy"),
+               "the live state without a detected app names no app and does not call the device busy")
         var scanned = false
         _ = UserFacingErrorMessage.detectionAttention(.multipleDevices, detectedConflicts: { scanned = true; return [] }())
         expect(!scanned, "only the BUSY attention reads the running applications")
@@ -207,7 +215,9 @@ struct UserFacingErrorMessageTests {
             expect(["arrow.triangle.2.circlepath", "arrow.clockwise"].contains(last?.systemImage ?? "")
                     && (last?.text.hasSuffix("click Try again") == true || last?.text.hasSuffix("connect it again") == true),
                    "\(outcome) ends with how to retry")
-            expect(message.note == "Terento checks again only after you reconnect or click Try again.",
+            expect(message.outcome == .busy
+                    ? message.note.hasSuffix("reconnect or click Try again.")
+                    : message.note == "Terento checks again only after you reconnect or click Try again.",
                    "\(outcome) says detection resumes only after a reconnect or Try again")
         }
         for outcome in failureOutcomes {
@@ -221,9 +231,18 @@ struct UserFacingErrorMessageTests {
                "a stalled read is named and gives the replug recovery step")
         expect(UserFacingErrorMessage.detectionFailure(.timeoutNoUSB, garminUSBPresent: true, detectedConflicts: []).title
             == "Your device isn't showing up", "TIMEOUT_NO_USB never claims the device was detected")
-        let busy = UserFacingErrorMessage.detectionFailure(.busy, garminUSBPresent: true, detectedConflicts: [])
+        let busy = UserFacingErrorMessage.detectionFailure(.busy, garminUSBPresent: true, detectedConflicts: ["OpenMTP"])
         expect(busy.title == "Your device may be in use" && busy.reason == "Another app may be using your device.",
                "BUSY is inferred from session-open failures, so it is not stated as fact")
+        let unopened = UserFacingErrorMessage.detectionFailure(.busy, garminUSBPresent: true, detectedConflicts: [])
+        expect(unopened.title == "Your device didn't connect"
+            && unopened.reason == "Your Garmin is plugged in, but Terento couldn't connect to it.",
+               "a connection that did not open is not called in use without a running known app")
+        let noUSB = UserFacingErrorMessage.detectionFailure(.timeoutNoUSB, garminUSBPresent: false, detectedConflicts: [])
+        expect(noUSB.finding == "Terento doesn't see a Garmin on USB yet"
+            && noUSB.steps.contains(UserFacingErrorMessage.allowAccessoryStep)
+            && UserFacingErrorMessage.allowAccessoryStep.text == "If your Mac asks to allow the accessory to connect, click Allow",
+               "TIMEOUT_NO_USB does not claim nothing is plugged in and names the macOS accessory prompt")
         let live = attentionOutcomes.map { UserFacingErrorMessage.detectionAttention($0, detectedConflicts: [])! }
         expect(live.allSatisfy { !$0.text.contains("Try again") },
                "live states have no Try again; detection keeps polling")

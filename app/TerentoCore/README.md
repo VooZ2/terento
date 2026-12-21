@@ -85,17 +85,24 @@ not yet ready for file transfer) use the box while discovery keeps polling.
 Once a whole 2-minute window has passed with nothing on USB (the
 `timeoutNoUSB` signal), the waiting page's checklist becomes the "Still not
 showing up?" box (data cable, directly into the Mac rather than a USB hub,
-another port, unlock, restart, quit Garmin Express). A final failure is titled
+another port, allow the accessory if the Mac asks, unlock, restart, quit
+Garmin Express). A final failure is titled
 by its cause ("Your device didn't get ready", "Your device lost connection" when
 the watch left USB just before the window ended, "Your device may be in use",
-"Not ready for file transfer" or "Your device isn't responding"); its last
-step is to reconnect the watch or click Try again, and its note says Terento
-checks again only then. USB Mode is named as in the guide ("If your watch has
+"Your device didn't connect", "Not ready for file transfer" or "Your device
+isn't responding"); its last step is to reconnect the watch or click Try
+again, and its note says Terento checks again only then. A final busy failure
+is the exception (1.4.0): one new check also starts when Terento becomes the
+active app or when one of the known apps leaves the running-application list.
+Each such event starts at most one check, through the same path as Try again;
+no timer starts one, and the session and USB handling are unchanged. USB Mode is named as in the guide ("If your watch has
 USB Mode (usually under Settings › System), choose MTP"). A busy watch, and a
 timeout with the watch on USB, name the apps found by the read-only
 running-application scan (Garmin Express, OpenMTP, MacDroid, Android File
-Transfer, Image Capture); a busy watch with none found keeps the Garmin Express
-wording. Apps newer than 1.2.1 also name "Garmin Express" when only its
+Transfer, Image Capture). When the connection could not be opened and none
+of them is running (1.4.0), the message does not say the watch is in use and
+names no app: "Your device didn't connect" (live: "Your Garmin isn't
+connecting") with unlock, quit other apps and restart steps. Apps newer than 1.2.1 also name "Garmin Express" when only its
 background service (`com.garmin.renu.service`) is running, matched by that
 exact bundle identifier. The messages do not change detection: the policy and its timing, the
 error classification, the replug watch and the funnel outcomes are independent
@@ -172,7 +179,9 @@ than the wait: only the same watch, read again, gets it back as the selected
 map, and the file is revalidated (size, SHA-256) before any write like every
 import; any other end of the wait removes it. A watch still busy right after
 the wait continued the installation does not wait a second time: the failure
-dialog says what to do (quit the named app, or restart the watch). Quitting
+dialog says what to do (quit the named app, or restart the watch). That rule
+is bound to the one installation the wait started (1.4.0), so cancelling it
+leaves the next installation free to wait again. Quitting
 removes retained artifacts and a kept import. While maps are downloaded, prepared, written or verified, and during
 Update and Remove, the app holds a user-initiated activity that prevents idle
 system sleep; Quit during a device write asks for confirmation. The app has one

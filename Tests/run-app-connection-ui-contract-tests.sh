@@ -73,6 +73,15 @@ assert_contains 'showsConnectChecklist && deviceEngine.hasWaitedWithoutUSB' "$co
 assert_contains 'heading: "Still not showing up?"' "$connect_screen"
 assert_contains 'Plug it directly into the Mac, not into a USB hub' "$connect_screen"
 assert_contains 'detectionPolicy.reportedOutcomes.contains(.timeoutNoUSB)' "$device_engine"
+assert_contains 'UserFacingErrorMessage.allowAccessoryStep' "$connect_screen"
+# After a final BUSY one new check starts on an event, never on a timer.
+assert_contains 'guard state == .failed, connectFailure?.outcome == .busy else { return }' "$device_engine"
+assert_contains 'deviceEngine.retryAfterBusyEvent("Terento became active")' "$connect_screen"
+assert_contains 'NSWorkspace.shared.publisher(for: \.runningApplications)' "$connect_screen"
+assert_contains 'if !runningConflictCodes.isSubset(of: codes) {' "$connect_screen"
+# The "do not wait twice" mark belongs to the one resumed operation, so a cancelled one leaves none.
+assert_contains 'let resumedAfterWait = operationResumedAfterReconnectWait == evidenceOperationID' "$connect_screen"
+assert_contains 'operationResumedAfterReconnectWait = evidenceOperationID' "$connect_screen"
 # Every sidebar status has text and an icon; colour only supports it.
 assert_contains 'Image(systemName: statusIcon)' "$connect_screen"
 assert_contains 'return "Needs attention"' "$connect_screen"

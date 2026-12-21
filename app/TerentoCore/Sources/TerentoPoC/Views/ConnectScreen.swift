@@ -96,8 +96,11 @@ struct ConnectScreen: View {
     @State private var installationFailureFollowUp: InstallationFailureFollowUp = .backToDevice
     @State private var retryInstallationAfterScan = false
     @State private var watchReconnectWait: WatchReconnectWait?
-    /// The running installation was started by the reconnect wait.
-    @State private var installationResumedAfterReconnectWait = false
+    /// The installation the reconnect wait started. Bound to that one
+    /// operation, so a later one (after Cancel too) may wait again.
+    @State private var operationResumedAfterReconnectWait: UUID?
+    /// The known apps that may hold the device, as last seen running.
+    @State private var runningConflictCodes: Set<String> = []
     @State private var watchReconnectFollowUp: WatchReconnectFollowUp?
     @State private var installationFailureOverride: InstallationFailureOverride?
     @State private var installationFailureSnapshot: InstallationFailureSnapshot?
@@ -354,6 +357,20 @@ struct ConnectScreen: View {
             guard let fresh else { return }
             deviceEngine.applyFreshInstallationAuthorization(fresh.state, for: fresh.identity)
         }
+        // After a final "in use" failure one event starts one new check:
+        // Terento became active, or a known app that may hold the device quit.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            deviceEngine.retryAfterBusyEvent("Terento became active")
+        }
+        // Background apps post no termination notification; the running
+        // application list changes for every app.
+        .onReceive(NSWorkspace.shared.publisher(for: \.runningApplications).receive(on: RunLoop.main)) { _ in
+            let codes = Set(MTPConnectionConflictDiagnostics.runningApplicationCodes())
+            if !runningConflictCodes.isSubset(of: codes) {
+                deviceEngine.retryAfterBusyEvent("An app that may use the device quit")
+            }
+            runningConflictCodes = codes
+        }
         .onReceive(Timer.publish(every: 300, on: .main, in: .common).autoconnect()) { _ in
             deviceEngine.retryInstallationAuthorizationIfUnavailable()
             // Never refresh (and prune selections) during review or install.
@@ -410,8 +427,7 @@ struct ConnectScreen: View {
                 // A watch still busy right after a wait continued the
                 // installation does not wait again: the failure says what
                 // to do (quit the named app, or restart the watch).
-                let resumedAfterWait = installationResumedAfterReconnectWait
-                installationResumedAfterReconnectWait = false
+                let resumedAfterWait = operationResumedAfterReconnectWait == evidenceOperationID
                 let busyAgain = resumedAfterWait && mapEngine.evidenceFailureContext?.isWatchSessionBusy == true
                 if !busyAgain, let wait = makeWatchReconnectWait() {
                     watchReconnectWait = wait
@@ -424,7 +440,6 @@ struct ConnectScreen: View {
                 diagnosticLogMessage = nil
             }
             if phase == .completed {
-                installationResumedAfterReconnectWait = false
                 selectedSection = .installMaps
                 localInstallStep = .done
                 // A partial installation is not a successful operation.
@@ -940,8 +955,8 @@ struct ConnectScreen: View {
         }
         selectedInstallationPlan = plan
         localInstallStep = .install
-        installationResumedAfterReconnectWait = true
         beginInstallationAfterConsent(plan)
+        operationResumedAfterReconnectWait = evidenceOperationID
     }
 
     private func installAvailability(for plan: InstallationPlan) -> InstallReviewAvailability {
@@ -1140,6 +1155,7 @@ struct ConnectScreen: View {
         ConnectStep(systemImage: "cable.connector", text: "Use a USB data cable, not a charge-only cable"),
         ConnectStep(systemImage: "desktopcomputer", text: "Plug it directly into the Mac, not into a USB hub"),
         ConnectStep(systemImage: "cable.connector", text: "Try another USB port"),
+        UserFacingErrorMessage.allowAccessoryStep,
         ConnectStep(systemImage: "lock.open", text: "Unlock your device"),
         ConnectStep(systemImage: "arrow.clockwise", text: "Restart your device"),
         ConnectStep(systemImage: "xmark.app", text: "Quit Garmin Express")

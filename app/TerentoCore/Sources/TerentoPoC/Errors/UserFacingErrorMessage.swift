@@ -166,7 +166,8 @@ struct ConnectStep: Equatable, Sendable {
 /// leads with what Terento found, lists the steps with icons, links the guide
 /// and ends with what Terento does meanwhile. A final failure's last step and
 /// note say how to retry, because detection resumes only after the watch is
-/// reconnected or Try again is clicked.
+/// reconnected or Try again is clicked; after a final BUSY it also resumes
+/// once when a detected app quits or Terento becomes active.
 struct ConnectIssueMessage: Equatable, Sendable {
     /// The outcome the message explains; it selects the guide section.
     let outcome: DeviceConnectOutcome
@@ -205,18 +206,29 @@ enum UserFacingErrorMessage {
     ) -> ConnectIssueMessage {
         switch outcome {
         case .busy:
+            // The connection did not open. That is "in use" only when a
+            // known app is running; no app is named without that.
+            guard !detectedConflicts.isEmpty else {
+                return ConnectIssueMessage(
+                    outcome: .busy,
+                    title: "Your device didn't connect",
+                    reason: "Your Garmin is plugged in, but Terento couldn't connect to it.",
+                    finding: "Try these steps",
+                    steps: [unlockStep, quitOtherAppsStep, restartAndReconnectStep],
+                    note: "Terento checks again when you return to it, reconnect or click Try again."
+                )
+            }
             return ConnectIssueMessage(
                 outcome: .busy,
                 title: "Your device may be in use",
                 reason: "Another app may be using your device.",
                 finding: busyFinding(detectedConflicts),
                 steps: [
-                    ConnectStep(systemImage: "xmark.app", text: detectedConflicts.isEmpty
-                        ? "Quit Garmin Express and other apps that connect to your device"
-                        : "Quit \(joinedNames(detectedConflicts))"),
+                    ConnectStep(systemImage: "xmark.app", text: "Quit \(joinedNames(detectedConflicts))"),
                     reconnectStep
                 ],
-                note: retryNote
+                note: "Terento checks again when \(joinedNames(detectedConflicts)) "
+                    + "\(detectedConflicts.count == 1 ? "quits" : "quit"), or after you reconnect or click Try again."
             )
         case .multipleDevices:
             return ConnectIssueMessage(
@@ -266,10 +278,11 @@ enum UserFacingErrorMessage {
                 outcome: .timeoutNoUSB,
                 title: "Your device isn't showing up",
                 reason: "Terento can't find your Garmin on this Mac.",
-                finding: "No Garmin is plugged in to this Mac",
+                finding: "Terento doesn't see a Garmin on USB yet",
                 steps: [
                     ConnectStep(systemImage: "cable.connector", text: "Use a USB data cable, not a charge-only cable"),
                     ConnectStep(systemImage: "desktopcomputer", text: "Plug it directly into the Mac, not into a USB hub"),
+                    allowAccessoryStep,
                     unlockStep,
                     connectAgainStep
                 ],
@@ -296,6 +309,14 @@ enum UserFacingErrorMessage {
 
     private static let notOfferingFileTransfer = "Your Garmin is plugged in but isn't offering file transfer"
     private static let unlockStep = ConnectStep(systemImage: "lock.open", text: "Unlock the device")
+    private static let quitOtherAppsStep = ConnectStep(systemImage: "xmark.app",
+                                                       text: "Quit other apps that connect to your device")
+    /// macOS on Apple silicon laptops asks before a new USB accessory may
+    /// exchange data; declined, the device only charges and never shows up.
+    static let allowAccessoryStep = ConnectStep(
+        systemImage: "desktopcomputer",
+        text: "If your Mac asks to allow the accessory to connect, click Allow"
+    )
     private static let restartStep = ConnectStep(systemImage: "arrow.clockwise", text: "If it keeps happening, restart the device")
     private static let cableStep = ConnectStep(systemImage: "cable.connector",
                                                text: "Check that the cable is firmly plugged in at both ends")
@@ -311,9 +332,7 @@ enum UserFacingErrorMessage {
                                                       text: "Connect the device again, or click Try again")
 
     private static func busyFinding(_ conflicts: [String]) -> String {
-        conflicts.isEmpty
-            ? "Only one app at a time can use the device"
-            : "\(joinedNames(conflicts)) \(conflicts.count == 1 ? "is" : "are") running"
+        "\(joinedNames(conflicts)) \(conflicts.count == 1 ? "is" : "are") running"
     }
 
     /// The live message while detection keeps polling. Only BUSY reads the
@@ -334,14 +353,22 @@ enum UserFacingErrorMessage {
             )
         case .busy:
             let conflicts = detectedConflicts()
+            guard !conflicts.isEmpty else {
+                return ConnectIssueMessage(
+                    outcome: .busy,
+                    title: "Your Garmin isn't connecting",
+                    reason: "Your Garmin is plugged in, but hasn't connected yet.",
+                    finding: "Try these steps",
+                    steps: [unlockStep, quitOtherAppsStep],
+                    note: "Terento connects automatically when the device answers."
+                )
+            }
             return ConnectIssueMessage(
                 outcome: .busy,
                 title: "Your Garmin is busy",
                 reason: "Another app may be using your device.",
                 finding: busyFinding(conflicts),
-                steps: [ConnectStep(systemImage: "xmark.app", text: conflicts.isEmpty
-                    ? "Quit Garmin Express and similar apps"
-                    : "Quit \(joinedNames(conflicts))")],
+                steps: [ConnectStep(systemImage: "xmark.app", text: "Quit \(joinedNames(conflicts))")],
                 note: "Terento connects automatically when the device is free."
             )
         case .notMTPMode:
