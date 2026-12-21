@@ -43,7 +43,8 @@ PROBE_BYTES = 64 * 1024
 MAX_INDEX_BYTES = 256 * 1024
 MAX_IMG_BYTES = 4 * 1024**3 - 1
 HEADER_BYTES = 4096
-# The IMG is built a few days after the OSM data date in the file name.
+# The IMG is built a few days after the OSM data date in the file name. The
+# release is the build day in the IMG header, the day an installed copy shows.
 BUILD_WINDOW = timedelta(days=14)
 USER_AGENT = "TerentoCatalog/0.1 (+https://terento.app)"
 
@@ -67,6 +68,12 @@ def source_url(value: str):
 
 def package_id(style: str) -> str:
     return {"tmz": "tmz-japan", "tmz-contours": "tmz-japan-contours"}[style]
+
+
+def region_id(style: str) -> str:
+    """The app builds its file name on the watch from this ID and keeps the
+    ending "_contours" for a contour add-on, so a full map never ends in CONTOURS."""
+    return {"tmz": "TMZ-JAPAN", "tmz-contours": "TMZ-JAPAN-CNTR"}[style]
 
 
 def conflict_group(style: str) -> str:
@@ -283,9 +290,9 @@ def inspect_tmz(url, style, *, fetcher=None):
              "downloadSizeBytes": total, "installSizeBytes": size, "payloadPath": PAYLOAD,
              "crc32": f"{crc:08x}", "sourceIdentity": f"tmz:{style}", "mapType": style,
              "familyId": next(iter(hints)), "imgTitle": title, "imgCreatedAt": created.date().isoformat(),
-             "generatedAt": date.isoformat(), "headerIdentityValidated": True}
+             "generatedAt": created.isoformat(), "headerIdentityValidated": True}
     proof["revision"] = hashlib.sha256(json.dumps(proof, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    return TMZMeasurement(total, size, PAYLOAD, date, proof)
+    return TMZMeasurement(total, size, PAYLOAD, created, proof)
 
 
 class TMZProviderAdapter:
@@ -337,7 +344,7 @@ class TMZProviderAdapter:
                 continue  # No trustworthy release metadata: not a catalog member.
             pid = package_id(style)
             released = measurement.generated_at.date().isoformat()
-            identity = pid.upper()
+            identity = region_id(style)
             packages.append(CatalogPackage(
                 id=pid, provider_id="tmz", provider_region_id=pid.removeprefix("tmz-"),
                 canonical_region_id=identity, name=NAMES[style], region=identity, country="JP",

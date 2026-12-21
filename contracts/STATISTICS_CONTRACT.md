@@ -563,9 +563,25 @@ app status of `Tested` or higher, or with counted web installer successes,
 including a model with web successes only). Installation queue entries use
 operation-level grouping. This installation task is the single definition of an
 open installation problem: one operation with an active, nonlocal, non-excluded
-`phaseOutcome=FAILED` diagnostic that is not a provider download/pre-install
-failure and has no linked GitHub issue. Pre-write preflight/storage blocks are
-open problems (they need review) even though they are not fresh failures.
+`phaseOutcome=FAILED` diagnostic that is neither a provider download/pre-install
+failure nor a watch-side failure and has no linked GitHub issue. Open problems
+hold only work to fix in Terento (its code, catalog or install policy; owner
+decision 2026-12-21). A watch-side failure is one whose stored facts show that
+the watch, its USB link or the user's setup failed: the watch did not open its
+file session or was not found before writing (`writeStarted=false`,
+`INSTALL_FAILED_PREFLIGHT_MTP_READ`, failure context `nativeCategory`
+`session_open` or `detection`); the watch was full before writing
+(`writeStarted=false`, `INSTALL_BLOCKED_INSUFFICIENT_SPACE`); the watch was
+disconnected (`INSTALL_FAILED_DEVICE_DISCONNECTED`, native
+`DEVICE_DISCONNECTED` or `devicePresence=absent`); the map send failed at the
+PTP transport (`terento_map_write` -7 with `ptpResponseCode` 0x02F9, 0x02FA
+or 0x02FF); or the watch failed to return the map in the post-install check
+(`terento_map_verify` -9). A missing, NULL or older fact is never watch-side,
+so such a failure stays an open problem. A watch-side failure keeps its
+history row and every attempt, failure, success and Not started count; it only
+does not enter the review queue. Other pre-write stops (for example a catalog,
+source, protection or authorization stop) remain open problems even though
+they are not fresh failures.
 Installations `Open problems`, its per-identity column and model detail use this
 same predicate and unit; each operation is attributed to exactly one identity so
 the rows sum to the total, and Dashboard `Installation problems` equals

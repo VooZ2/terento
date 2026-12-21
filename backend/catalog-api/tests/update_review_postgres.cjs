@@ -9,7 +9,7 @@ const input=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
  await db.exec(`CREATE TABLE compatibility_evidence_event(event_id UUID,operation_id UUID,phase_outcome TEXT,write_started BOOLEAN,
  failure_stage TEXT,failure_code TEXT,linked_github_issue TEXT,canonical_device_model_id TEXT,identity_resolution_state TEXT,
  diagnostic_status TEXT,is_local_test BOOLEAN,statistics_exclusion_code TEXT,map_result_index INT,provider TEXT,region TEXT,
- compatibility_identity TEXT,model TEXT,release_label TEXT);
+ compatibility_identity TEXT,model TEXT,release_label TEXT,native_failure_code TEXT,failure_context JSONB);
  CREATE TABLE compatibility_model_statistics(canonical_device_model_id TEXT,calculated_status TEXT,successful_install_count INT,
  review_status TEXT,public_statistics_enabled BOOLEAN);
  CREATE TABLE map_download_event(event_id UUID,operation_id UUID,is_local_test BOOLEAN,statistics_exclusion_code TEXT,
