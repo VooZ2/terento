@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "5B1E7C2A-3D4F-4A6B-8C9D-0E1F2A3B4C60",
+  "sessionId": "9A8B7C6D-5E4F-4A3B-9C2D-1E0F9A8B7C6D",
+  "occurredAt": "2026-12-21T12:00:00Z",
+  "appBuild": "52",
+  "releaseLabel": "1.4.0",
+  "stage": "DEVICE_CONNECT",
+  "outcome": "BUSY",
+  "conflictingApps": [
+    "garmin_express_service"
+  ],
+  "holderKind": "candidate_running"
+}

@@ -68,6 +68,7 @@ def _funnel(**counts):
         **({"previous": counts["previous"]} if "previous" in counts else {}),
         **({"trend": counts["trend"], "bucket": counts.get("bucket", "hour")} if "trend" in counts else {}),
         **({"versions": counts["versions"]} if "versions" in counts else {}),
+        **({"measurements": counts["measurements"]} if "measurements" in counts else {}),
     }
 
 
@@ -526,6 +527,53 @@ class DashboardPresentationTests(unittest.TestCase):
         # A read model without the split shows the page without the card.
         self.assertNotIn("first-run-versions", first_run_page(
             _funnel(**self.FIRST_RUN), {"username": "operator"}, "csrf", period="7d").decode())
+
+    def test_first_run_page_shows_only_the_reported_measurement_fields(self):
+        def measured(field, reported, values, **extra):
+            return {"field": field, "outcomeSessionCount": 9, "reportedSessionCount": reported, **extra,
+                    "values": [{"value": value, "sessionCount": count} for value, count in values]}
+        page = first_run_page(_funnel(**self.FIRST_RUN, busy=4, not_mtp=3, measurements=[
+            measured("conflictingApps", 4, [("garmin_express_service", 3), ("garmin_express", 2)], emptySessionCount=1),
+            measured("holderKind", 0, []),
+            measured("usbProductId", 3, [(3, 2), (0x51B8, 1), ("x", 5), (70000, 5), (True, 5)]),
+            measured("usbInterfaceClass", 3, [("mass_storage_08", 2), ("still_image_06", 1)]),
+            measured("catalogFailureReason", 0, []),
+            measured("somethingElse", 5, [("a", 5)]),
+        ]), {"username": "operator"}, "csrf", period="7d").decode()
+        main = page.split("<main", 1)[1].split("</main>", 1)[0]
+        grid = main.split("<div class='web-installer-grid'>", 1)[1]
+        # The seven outcome cards plus one card per field that a session reported.
+        self.assertEqual(grid.count("<section class='admin-card"), 10)
+        titles = ["Connection problems", "Apps running", "USB product", "USB interface", "Permission check"]
+        positions = [main.index(f"-title'>{title}</h2>") for title in titles]
+        self.assertEqual(positions, sorted(positions))  # right after the card of their outcome
+        for gone in ("Watch holder", "Built-in reason", "first-run-holder", "first-run-fallback", "somethingElse",
+                     "admin-card-note", "funnel-hint"):
+            self.assertNotIn(gone, main)
+
+        def card(card_id):
+            return main.split(f"id='{card_id}'", 1)[1].split("</section>", 1)[0]
+
+        def row(label, count, share):
+            return (f"<tr><td>{label}</td><td class='column-number'>{count}</td><td class='column-number'>{share}"
+                    "<span class='sr-only'> of reporting sessions</span></td></tr>")
+        self.assertIn("<th scope='col'>Result</th><th scope='col' class='column-number'>Sessions</th>"
+                      "<th scope='col' class='column-number'>Share</th>", card("first-run-apps"))
+        # Shares are of the sessions that reported the field; a session can run two apps.
+        self.assertIn("<tbody>" + row("Garmin Express service", 3, "75%") + row("Garmin Express", 2, "50%")
+                      + row("None running", 1, "25%") + "</tbody>", card("first-run-apps"))
+        # Only a 16-bit product code is shown, with Garmin's vendor code.
+        self.assertIn("<tbody>" + row("091e:0003", 2, "67%") + row("091e:51b8", 1, "33%") + "</tbody>",
+                      card("first-run-usb-product"))
+        self.assertIn("<tbody>" + row("Mass storage", 2, "67%") + row("Still image", 1, "33%") + "</tbody>",
+                      card("first-run-usb-interface"))
+        # The cards are part of what the page shows, so they are in its freshness revision.
+        display = _funnel_display(_funnel(sessions=1, measurements=[measured("holderKind", 1, [("none", 1)])]))
+        self.assertEqual(display["measurements"], [{"field": "holderKind", "reported": 1, "rows": [("No holder found", 1)]}])
+        # A read model without the fields, or with none reported, shows the page as before.
+        for older in (_funnel(**self.FIRST_RUN), _funnel(**self.FIRST_RUN, measurements=[measured("holderKind", 0, [])])):
+            body = first_run_page(older, {"username": "operator"}, "csrf", period="7d").decode()
+            self.assertEqual(body.split("<div class='web-installer-grid'>", 1)[1].count("<section class='admin-card"), 7)
 
     def test_unavailable_map_snapshot_keeps_the_page_and_marks_sections(self):
         body = self.render(data={"available": False})

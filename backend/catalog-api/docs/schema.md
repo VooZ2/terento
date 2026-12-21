@@ -956,3 +956,21 @@ author allows one check a day), constrains its packages to map types `tmz` and
 `tmz-contours` with a geographic region, and adds `tmz` to the compatibility
 provider constraint. Additive: the previous revision ignores the row and lists
 no `tmz` package.
+
+### Migration104: app funnel measurement fields
+
+Additive and rollback-compatible: five nullable columns on `app_funnel_event`
+for apps newer than 1.3.1, each with a check that repeats its closed set and
+the one stage/outcome pair it belongs to.
+
+- `conflicting_apps` (`JSONB` array) and `holder_kind`: only with
+  `DEVICE_CONNECT`/`BUSY`. The array holds codes of the closed conflicting-app
+  list; `[]` means checked, none running.
+- `usb_product_id` (0 to 65535) and `usb_interface_class`: only with
+  `DEVICE_CONNECT`/`NOT_MTP_MODE`.
+- `catalog_failure_reason`: only with `CATALOG`/`BUNDLED_FALLBACK`.
+
+`NULL` means not reported. No app name, path, bundle identifier, serial number
+or device identifier is stored. The previous revision never writes or reads
+the columns, so its rows stay valid during the migration and after a rollback.
+Meaning: `contracts/APP_FUNNEL_CONTRACT.md`.
