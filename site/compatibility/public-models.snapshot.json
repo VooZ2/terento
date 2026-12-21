@@ -44,10 +44,10 @@
       "family": "forerunner",
       "familyName": "Forerunner",
       "imageUrl": "https://res.garmin.com/en/products/010-02809-01/v/cf-lg.jpg",
-      "successfulInstallations": 39,
-      "appSuccessfulInstallations": 36,
+      "successfulInstallations": 41,
+      "appSuccessfulInstallations": 38,
       "webSuccessfulInstallations": 3,
-      "lastSuccessfulInstallation": "2026-11-29T09:26:47+00:00"
+      "lastSuccessfulInstallation": "2026-12-21T01:44:32+00:00"
     },
     {
       "model": "fēnix 9 Pro · 51 mm",
@@ -850,5 +850,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-20T21:21:30.041951+00:00"
+  "generatedAt": "2026-12-21T04:57:57.493091+00:00"
 }
