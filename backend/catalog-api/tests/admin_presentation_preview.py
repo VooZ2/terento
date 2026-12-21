@@ -224,12 +224,16 @@ def _today_trend() -> list[dict[str, object]]:
 def _first_run_funnel() -> dict[str, object]:
     def stage(name, outcomes):
         return {"stage": name, "outcomes": [{"outcome": outcome, "sessionCount": count} for outcome, count in outcomes]}
+
+    def measured(field, outcome_sessions, reported, values, **extra):
+        return {"field": field, "outcomeSessionCount": outcome_sessions, "reportedSessionCount": reported, **extra,
+                "values": [{"value": value, "sessionCount": count} for value, count in values]}
     return {
         "sessionCount": 5, "neverConnectedSessionCount": 1,
         "stages": [
-            stage("DEVICE_CONNECT", (("CONNECTED", 4), ("TIMEOUT_NO_USB", 1), ("NOT_MTP_MODE", 0), ("BUSY", 0))),
+            stage("DEVICE_CONNECT", (("CONNECTED", 4), ("TIMEOUT_NO_USB", 1), ("NOT_MTP_MODE", 2), ("BUSY", 3))),
             stage("AUTHORIZATION", (("APPROVED", 3), ("PENDING", 1), ("UPDATE_REQUIRED", 0))),
-            stage("CATALOG", (("REMOTE", 4), ("BUNDLED_FALLBACK", 0), ("UPDATE_REQUIRED", 1))),
+            stage("CATALOG", (("REMOTE", 4), ("BUNDLED_FALLBACK", 1), ("UPDATE_REQUIRED", 1))),
             stage("INSTALL_BLOCKED", (("AUTHORIZATION", 0), ("DEVICE_STORAGE", 1), ("LOCAL_CAPABILITY", 0))),
         ],
         "modelsNeedingReview": [{"baseModel": "fenix 8", "outcome": "PENDING", "sessionCount": 1}],
@@ -242,6 +246,13 @@ def _first_run_funnel() -> dict[str, object]:
                                 "outcomes": [{"outcome": "TIMEOUT_NO_USB", "sessionCount": 1}]}},
             {"version": "1.3.0", "sessionCount": 2, "connectedSessionCount": 2, "approvedSessionCount": 1,
              "neverConnected": {"sessionCount": 0, "withoutConnectionSignalCount": 0, "outcomes": []}},
+        ],
+        "measurements": [
+            measured("conflictingApps", 3, 3, (("garmin_express_service", 2), ("garmin_express", 1)), emptySessionCount=1),
+            measured("holderKind", 3, 3, (("candidate_running", 2), ("none", 1))),
+            measured("usbProductId", 2, 2, ((3, 1), (0x4F42, 1))),
+            measured("usbInterfaceClass", 2, 2, (("mass_storage_08", 1), ("vendor_ff", 1))),
+            measured("catalogFailureReason", 1, 1, (("offline", 1),)),
         ],
     }
 

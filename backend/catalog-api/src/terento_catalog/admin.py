@@ -2638,6 +2638,28 @@ _FUNNEL_GROUPS: tuple[tuple[str, str, dict[str, str]], ...] = (
         "TIMED_OUT": "Didn't come back in time", "DIFFERENT_DEVICE": "Different device connected",
     }),
 )
+# Measurement cards (apps newer than 1.3.1), each after the card of its
+# outcome: field -> (title, card id, card it follows, value labels).
+_FUNNEL_MEASUREMENT_CARDS: dict[str, tuple[str, str, str, dict[str, str]]] = {
+    "conflictingApps": ("Apps running", "first-run-apps", "Connection problems", {
+        "garmin_express": "Garmin Express", "garmin_express_service": "Garmin Express service",
+        "openmtp": "OpenMTP", "macdroid": "MacDroid", "android_file_transfer": "Android File Transfer",
+        "image_capture": "Image Capture",
+    }),
+    "holderKind": ("Watch holder", "first-run-holder", "Connection problems", {
+        "registry_owner": "Held by another app", "candidate_running": "Known app running",
+        "none": "No holder found", "unknown": "Unknown",
+    }),
+    "usbProductId": ("USB product", "first-run-usb-product", "Connection problems", {}),
+    "usbInterfaceClass": ("USB interface", "first-run-usb-interface", "Connection problems", {
+        "mass_storage_08": "Mass storage", "still_image_06": "Still image", "vendor_ff": "Vendor specific",
+        "mixed": "Mixed", "unknown": "Unknown",
+    }),
+    "catalogFailureReason": ("Built-in reason", "first-run-fallback", "Map list", {
+        "unavailable": "Catalog unavailable", "incompatible": "Catalog incompatible", "offline": "Mac offline",
+        "timeout": "Timed out", "http_error": "Server error", "invalid_response": "Not a catalog",
+    }),
+}
 # What the current policy says about a waiting model (diagnostic only).
 _FUNNEL_MODEL_STATUS = {
     "NOT_IN_CATALOG": "Not in catalog",
@@ -2729,7 +2751,41 @@ def _funnel_display(funnel: dict[str, Any]) -> dict[str, Any]:
         "groups": groups,
         "waiting": waiting,
         "versions": versions,
+        "measurements": _funnel_measurement_rows(funnel.get("measurements")),
     }
+
+
+def _funnel_measurement_rows(measurements: Any) -> list[dict[str, Any]]:
+    """The measurement fields that any period session reported: the sessions
+    that reported the field and its non-zero values, largest first."""
+    result = []
+    for item in measurements if isinstance(measurements, list) else []:
+        if not isinstance(item, dict) or item.get("field") not in _FUNNEL_MEASUREMENT_CARDS:
+            continue
+        field = str(item["field"])
+        reported = _optional_nonnegative_int(item.get("reportedSessionCount")) or 0
+        if not reported:
+            continue
+        labels = _FUNNEL_MEASUREMENT_CARDS[field][3]
+        rows = []
+        for value in item.get("values") or []:
+            if not isinstance(value, dict):
+                continue
+            raw = value.get("value")
+            if field == "usbProductId":
+                # Garmin's USB vendor ID with the reported product ID.
+                label = f"091e:{raw:04x}" if type(raw) is int and 0 <= raw <= 0xFFFF else ""
+            else:
+                label = labels.get(str(raw), str(raw).replace("_", " ").capitalize())
+            if label:
+                rows.append((label, _optional_nonnegative_int(value.get("sessionCount")) or 0))
+        if field == "conflictingApps":
+            rows.append(("None running", _optional_nonnegative_int(item.get("emptySessionCount")) or 0))
+        result.append({
+            "field": field, "reported": reported,
+            "rows": sorted([row for row in rows if row[1]], key=lambda row: (-row[1], row[0])),
+        })
+    return result
 
 
 def _funnel_never_connected_rows(never: dict[str, Any]) -> list[tuple[str, int]]:
@@ -2858,6 +2914,24 @@ def _funnel_group_card(title: str, items: list[tuple[str, int]], display: dict[s
     return _section_card(title, body, card_id=card_id)
 
 
+def _funnel_measurement_cards(display: dict[str, Any], after: str) -> str:
+    """The measurement cards that follow the card ``after``: value, sessions
+    and share of the sessions that reported the field. A field nobody
+    reported in the period has no card."""
+    cards = []
+    for item in display.get("measurements") or []:
+        title, card_id, parent, _ = _FUNNEL_MEASUREMENT_CARDS[item["field"]]
+        if parent != after:
+            continue
+        cards.append(_section_card(title, _funnel_table(title, ["Result", "#Sessions", "#Share"], [
+            f"<tr><td>{html.escape(label)}</td><td class='column-number'>{value:,}</td>"
+            f"<td class='column-number'>{_funnel_share(value, item['reported']) or '—'}"
+            "<span class='sr-only'> of reporting sessions</span></td></tr>"
+            for label, value in item["rows"]
+        ]), card_id=card_id))
+    return "".join(cards)
+
+
 def _funnel_waiting_card(display: dict[str, Any]) -> str:
     """Models the permission check could not approve, with what the current
     catalog says about each (diagnostic only; never grants write authority)."""
@@ -2927,9 +3001,10 @@ def _funnel_page_body(funnel: dict[str, Any] | None, period: str, time_zone: str
     groups = dict(display["groups"])
     trend = _funnel_trend_chart(display, time_zone)
     cards = "".join(
-        _funnel_waiting_card(display) if title == "Waiting models"
-        else _funnel_versions_card(display) if title == "App versions"
-        else _funnel_group_card(title, groups.get(title, []), display)
+        (_funnel_waiting_card(display) if title == "Waiting models"
+         else _funnel_versions_card(display) if title == "App versions"
+         else _funnel_group_card(title, groups.get(title, []), display))
+        + _funnel_measurement_cards(display, title)
         for title in _FUNNEL_CARDS
     )
     return (

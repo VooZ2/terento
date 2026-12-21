@@ -39,8 +39,15 @@ oversized body `413`, a wrong content type `415`, and the per-client limit
 | `outcome` | one of the stage's outcomes below |
 | `baseModel` | optional normalized Garmin base model (for example `fenix 8`, `Forerunner 965`), at most 80 characters; only for `DEVICE_CONNECT=CONNECTED` and `AUTHORIZATION` |
 | `droppedPackageCount` | optional integer ≥ 0; only for `CATALOG=REMOTE_PARTIAL` |
+| `conflictingApps` | optional array of unique `garmin_express`, `garmin_express_service`, `openmtp`, `macdroid`, `android_file_transfer`, `image_capture` (empty = none running); only for `DEVICE_CONNECT=BUSY` |
+| `holderKind` | optional `registry_owner`, `candidate_running`, `none` or `unknown`; only for `DEVICE_CONNECT=BUSY` |
+| `usbProductId` | optional integer 0–65535; only for `DEVICE_CONNECT=NOT_MTP_MODE` |
+| `usbInterfaceClass` | optional `mass_storage_08`, `still_image_06`, `vendor_ff`, `mixed` or `unknown`; only for `DEVICE_CONNECT=NOT_MTP_MODE` |
+| `catalogFailureReason` | optional `unavailable`, `incompatible`, `offline`, `timeout`, `http_error` or `invalid_response`; only for `CATALOG=BUNDLED_FALLBACK` |
 
-Optional fields may be omitted or `null`.
+Optional fields may be omitted or `null`; both mean "not reported". A field
+sent with any other stage/outcome pair, or with a value outside its set, is
+rejected with `400`.
 
 | Stage | Outcomes |
 | --- | --- |
@@ -60,6 +67,50 @@ same watch ready) or `DIFFERENT_DEVICE`. The first stop keeps its own
 installation report; the wait never changes it, and a resumed installation is
 counted by its own operation, not here.
 
+### Measurement fields
+
+Apps newer than 1.3.1 may add five measurement fields (migration 104) that say
+more about three outcomes. Each is a closed set or a model-level USB code: no
+app name, path, bundle identifier, serial number, Unit ID or other device
+identifier, and no free text. Released clients through 1.3.1 send none of
+them, and their events are accepted and counted as before.
+
+With `DEVICE_CONNECT=BUSY` (the watch's file-transfer session could not be
+opened):
+
+- `conflictingApps` is the same closed list as in the
+  [installation failure context](README.md#structured-installation-failure-context):
+  the codes of the known apps that can hold a Garmin and were running on the
+  Mac at that moment. An empty array means the app checked and none was
+  running. A running app is a candidate, not proof that it held the watch.
+- `holderKind` says what the app learned about who holds the watch:
+  `registry_owner` (macOS reports that another process has the watch's USB
+  interface open; only this fact is sent, never which process),
+  `candidate_running` (no such report, but an app of the closed list was
+  running), `none` (neither) or `unknown` (the app could not check).
+
+With `DEVICE_CONNECT=NOT_MTP_MODE` (a Garmin is plugged in but does not offer
+file transfer):
+
+- `usbProductId` is the USB product ID of that Garmin device (USB vendor
+  `0x091E`; the app sends the field for no other vendor). It names a hardware
+  model or USB mode, like the `usbProductID` of installation reports, and is
+  the same for every unit of that model.
+- `usbInterfaceClass` is the kind of USB interfaces the device offered, read
+  on the Mac without any request to the device: `mass_storage_08` (USB drive
+  mode), `still_image_06`, `vendor_ff`, `mixed` (more than one kind) or
+  `unknown` (not readable).
+
+With `CATALOG=BUNDLED_FALLBACK` (the app used its built-in catalog copy):
+
+- `catalogFailureReason` says why the current catalog was not used:
+  `offline` (no network connection), `timeout` (no answer in time),
+  `http_error` (the server answered with an error status),
+  `invalid_response` (the answer was not a catalog document, for example a
+  captive-portal page), `incompatible` (a catalog this app version cannot use)
+  or `unavailable` (any other failure). No URL, status code or error text is
+  sent.
+
 The app sends at most one event per (stage, outcome, baseModel) per session,
 through the same durable queue and parking rules as other telemetry.
 
@@ -72,7 +123,11 @@ the stage/outcome and field-placement rules. Rows are deleted 24 months after
 receipt, like the other telemetry streams. Migration 096 widens the stage and outcome
 checks for `RECONNECT_WAIT` without changing any stored row. Local test rows are retained until
 that retention and are excluded from every read model; the admin local-test
-purge does not yet include this table.
+purge does not yet include this table. Migration 104 adds the nullable columns
+`conflicting_apps` (JSON array), `holder_kind`, `usb_product_id`,
+`usb_interface_class` and `catalog_failure_reason`, each with a check that
+repeats its closed set and its stage/outcome pair; rows without the fields
+keep `NULL`.
 
 ## Read model: `GET /admin/app-funnel.json`
 
@@ -133,6 +188,18 @@ The read model also reports, for the same population:
   `APPROVED_NOW`, or `UNAVAILABLE` when the policy could not be read). It is a
   diagnostic explanation for Admin and never grants or revokes write
   authorization.
+
+- `measurements`: one entry per measurement field, in the order of the field
+  table above, each with `field`, its `stage` and `outcome`,
+  `outcomeSessionCount` (the period's distinct sessions with that outcome),
+  `reportedSessionCount` (those of them that reported the field) and `values`
+  (`value` and `sessionCount`, the distinct sessions that reported that value;
+  non-zero, largest first, at most 20). `conflictingApps` counts a session
+  once under each app it reported and adds `emptySessionCount`, the sessions
+  that reported an empty list. Sessions of apps that do not send a field are
+  in `outcomeSessionCount` only, so a share of `reportedSessionCount`
+  describes the reporting sessions, not all sessions with that outcome. The
+  entries never change `sessionCount` or any other count above.
 
 ## Population boundary
 

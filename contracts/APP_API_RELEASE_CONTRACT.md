@@ -49,6 +49,27 @@ with 404 (cached or bundled catalog, no downloads); never roll the API back
 below v8 once 1.4.0 is published. Activating T-MZ is an Admin change after
 1.4.0 is published and the hardware test passes.
 
+## 1.4.0 server-first acceptance (app funnel measurement fields)
+
+Not deployed yet. Deploy and verify this API before any client that sends the
+fields is published; the 1.4.0 app is the first client that may. Migration 104
+adds five nullable columns to `app_funnel_event`, and `POST /app-funnel/events`
+accepts the optional fields `conflictingApps` and `holderKind` (only with
+`DEVICE_CONNECT=BUSY`), `usbProductId` and `usbInterfaceClass` (only with
+`DEVICE_CONNECT=NOT_MTP_MODE`) and `catalogFailureReason` (only with
+`CATALOG=BUNDLED_FALLBACK`); values and meaning are in the
+[funnel contract](APP_FUNNEL_CONTRACT.md#measurement-fields). The schema
+version stays 1 and no route changes.
+
+Released clients through 1.3.1 send none of the fields; their events are
+stored and counted exactly as before. The API before this change rejects an
+event that carries any of them with `400` (unknown field), and such an event
+is parked on the Mac under "Rejected telemetry parking", so it can be lost if
+this API is not deployed first. A rollback to the previous API revision is
+safe for the database (it never reads or writes the new columns) but rejects
+these events again, so after a client that sends them is published, keep
+accepting the fields.
+
 ## 1.3.1 server-first acceptance (Lucky Maps in catalog-v7)
 
 Deployed on 2026-12-05 (PR #797, main `c2ec402`) and live before 1.3.1 is

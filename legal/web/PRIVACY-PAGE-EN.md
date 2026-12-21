@@ -11,6 +11,7 @@ Data controller: private individual. Read [About Terento](/about/) or contact [p
 In the app downloaded from terento.app, two diagnostic streams are enabled by default to improve installation reliability and compatibility. There is no sharing choice during installation. Turn either stream off in **Terento → Diagnostics** without limiting the app. This stops future sharing and clears that stream’s unsent queue; uploaded reports cannot be deleted from the app. Privacy-rights requests can be sent to the contact above.
 
 - **Compatibility:** watch model and firmware, app and macOS versions, selected provider/maps, installation result and limited technical error information, plus short notes on how connecting the watch, checking its model and loading the map catalog went and why an installation could not start, grouped by a random code created at each app launch.
+- **Compatibility, from version 1.4.0:** also why the watch did not connect or the map catalog did not load. If the watch is busy: which of these apps are running on your Mac (Garmin Express or its background service, OpenMTP, MacDroid, Android File Transfer, Image Capture) and whether macOS shows that a program is holding the watch; no other apps are reported. If the watch is connected in a mode Terento cannot use: the USB product code, which stands for a type of product and not for your watch, and the type of USB connection. If the catalog did not load: one reason from a fixed list (catalog unavailable or incompatible, no internet connection, timeout, server error, unreadable response).
 - **Map usage:** provider, map/region, download or installation outcome, time, app build and random operation/event IDs. Custom `.img` imports are excluded from this stream.
 
 Reports exclude Garmin Unit IDs, serial-number values, account details, local paths, map files and raw logs. Individual reports are private; only reviewed aggregate compatibility results are published. The basis is legitimate interests in improving reliability and device coverage, under GDPR Article 6(1)(f).
@@ -79,4 +80,4 @@ Compatibility reports may also include a sanitized MTP model label, USB VID/PID,
 
 Reports may additionally include the original XML model description (up to 160 characters) and model product code (up to 64 ASCII letters, digits or hyphens). These identify a product model, not an individual watch. Whole XML documents, Unit IDs and serial numbers are excluded. Model-code mappings and any administrator corrections are kept separately from the original report.
 
-Updated: 10 December 2026.
+Updated: 22 December 2026.
