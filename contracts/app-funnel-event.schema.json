@@ -92,6 +92,67 @@
       "minimum": 0,
       "maximum": 2147483647,
       "description": "Allowed only for CATALOG=REMOTE_PARTIAL."
+    },
+    "conflictingApps": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "enum": [
+          "garmin_express",
+          "garmin_express_service",
+          "openmtp",
+          "macdroid",
+          "android_file_transfer",
+          "image_capture"
+        ]
+      },
+      "uniqueItems": true,
+      "maxItems": 6,
+      "description": "Allowed only for DEVICE_CONNECT=BUSY. Codes of the known apps that can hold a Garmin and were running on the Mac; an empty array means checked, none running. Never an app name, path or bundle identifier."
+    },
+    "holderKind": {
+      "enum": [
+        "registry_owner",
+        "candidate_running",
+        "none",
+        "unknown",
+        null
+      ],
+      "description": "Allowed only for DEVICE_CONNECT=BUSY. What the app learned about who holds the watch's USB interface."
+    },
+    "usbProductId": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 65535,
+      "description": "Allowed only for DEVICE_CONNECT=NOT_MTP_MODE. USB product ID of the plugged-in Garmin (USB vendor 0x091E) device; a model-level code, not a device identifier."
+    },
+    "usbInterfaceClass": {
+      "enum": [
+        "mass_storage_08",
+        "still_image_06",
+        "vendor_ff",
+        "mixed",
+        "unknown",
+        null
+      ],
+      "description": "Allowed only for DEVICE_CONNECT=NOT_MTP_MODE. Kind of USB interfaces the device offered, read on the Mac without a request to the device."
+    },
+    "catalogFailureReason": {
+      "enum": [
+        "unavailable",
+        "incompatible",
+        "offline",
+        "timeout",
+        "http_error",
+        "invalid_response",
+        null
+      ],
+      "description": "Allowed only for CATALOG=BUNDLED_FALLBACK. Why the built-in catalog copy was used."
     }
   },
   "required": [
@@ -294,6 +355,116 @@
           },
           "outcome": {
             "const": "REMOTE_PARTIAL"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "conflictingApps": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "conflictingApps"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stage": {
+            "const": "DEVICE_CONNECT"
+          },
+          "outcome": {
+            "const": "BUSY"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "holderKind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "holderKind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stage": {
+            "const": "DEVICE_CONNECT"
+          },
+          "outcome": {
+            "const": "BUSY"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "usbProductId": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "usbProductId"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stage": {
+            "const": "DEVICE_CONNECT"
+          },
+          "outcome": {
+            "const": "NOT_MTP_MODE"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "usbInterfaceClass": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "usbInterfaceClass"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stage": {
+            "const": "DEVICE_CONNECT"
+          },
+          "outcome": {
+            "const": "NOT_MTP_MODE"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "catalogFailureReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalogFailureReason"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stage": {
+            "const": "CATALOG"
+          },
+          "outcome": {
+            "const": "BUNDLED_FALLBACK"
           }
         }
       }

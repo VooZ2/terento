@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
+from .failure_context import CONFLICTING_APPS
 from .telemetry import (
     EARLIEST_EVENT_TIME, SEMVER_RELEASE_LABEL, is_local_release_label, validate_release_label,
 )
@@ -23,6 +24,7 @@ FUNNEL_SCHEMA_VERSION = 1
 ALLOWED_FUNNEL_KEYS = frozenset({
     "schemaVersion", "id", "sessionId", "occurredAt", "appBuild", "releaseLabel",
     "stage", "outcome", "baseModel", "droppedPackageCount",
+    "conflictingApps", "holderKind", "usbProductId", "usbInterfaceClass", "catalogFailureReason",
 })
 REQUIRED_FUNNEL_KEYS = frozenset({
     "schemaVersion", "id", "sessionId", "occurredAt", "appBuild", "releaseLabel", "stage", "outcome",
@@ -43,6 +45,38 @@ FUNNEL_OUTCOMES: dict[str, frozenset[str]] = {
     # Apps newer than 1.2.2: the "Reconnect your device" wait after a stop
     # before any write (shown, then how it ended).
     "RECONNECT_WAIT": frozenset({"SHOWN", "RESUMED", "CANCELLED", "TIMED_OUT", "DIFFERENT_DEVICE"}),
+}
+# Measurement fields (apps newer than 1.3.1; migration 104). Each belongs to
+# one stage/outcome pair and is a closed set or a model-level USB code: no
+# app name, path, bundle identifier, serial number or device identifier.
+#
+# With DEVICE_CONNECT=BUSY: ``conflictingApps`` is the same closed list as in
+# the installation failure context (apps that can hold a Garmin and were
+# running on the Mac; [] = checked, none running; a running app is a
+# candidate, not proof that it held the watch). ``holderKind`` says what the
+# app learned about who holds the watch's USB interface.
+FUNNEL_HOLDER_KINDS = ("registry_owner", "candidate_running", "none", "unknown")
+# With DEVICE_CONNECT=NOT_MTP_MODE: ``usbProductId`` is the USB product ID of
+# the Garmin (USB vendor 0x091E) device that was plugged in, and
+# ``usbInterfaceClass`` the kind of USB interfaces it offered, read on the Mac
+# without any request to the device.
+FUNNEL_USB_INTERFACE_CLASSES = ("mass_storage_08", "still_image_06", "vendor_ff", "mixed", "unknown")
+# With CATALOG=BUNDLED_FALLBACK: why the built-in catalog copy was used.
+# ``offline`` no network connection, ``timeout`` no answer in time,
+# ``http_error`` an HTTP error status, ``invalid_response`` an answer that is
+# not a catalog document, ``incompatible`` a catalog this app version cannot
+# use, ``unavailable`` any other failure. Never a URL, status text or message.
+FUNNEL_CATALOG_FAILURE_REASONS = (
+    "unavailable", "incompatible", "offline", "timeout", "http_error", "invalid_response",
+)
+_USB_PRODUCT_ID_MAX = 0xFFFF
+# field -> (stage, outcome, closed set); the closed set is None for usbProductId.
+FUNNEL_MEASUREMENT_FIELDS: dict[str, tuple[str, str, tuple[str, ...] | None]] = {
+    "conflictingApps": ("DEVICE_CONNECT", "BUSY", CONFLICTING_APPS),
+    "holderKind": ("DEVICE_CONNECT", "BUSY", FUNNEL_HOLDER_KINDS),
+    "usbProductId": ("DEVICE_CONNECT", "NOT_MTP_MODE", None),
+    "usbInterfaceClass": ("DEVICE_CONNECT", "NOT_MTP_MODE", FUNNEL_USB_INTERFACE_CLASSES),
+    "catalogFailureReason": ("CATALOG", "BUNDLED_FALLBACK", FUNNEL_CATALOG_FAILURE_REASONS),
 }
 _UUID_TEXT = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _POSTGRES_INTEGER_MAX = 2_147_483_647
@@ -122,6 +156,26 @@ def validate_funnel_event(raw: bytes) -> dict[str, Any]:
         if type(dropped) is not int or not 0 <= dropped <= _POSTGRES_INTEGER_MAX:
             raise FunnelValidationError("invalid_droppedPackageCount")
     normalized["droppedPackageCount"] = dropped
+    for field, (field_stage, field_outcome, allowed) in FUNNEL_MEASUREMENT_FIELDS.items():
+        value = event.get(field)
+        if value is not None:
+            if (stage, outcome) != (field_stage, field_outcome):
+                raise FunnelValidationError(f"unexpected_{field}")
+            if field == "conflictingApps":
+                if (
+                    not isinstance(value, list) or len(value) > len(CONFLICTING_APPS)
+                    or any(not isinstance(app, str) or app not in CONFLICTING_APPS for app in value)
+                    or len(set(value)) != len(value)
+                ):
+                    raise FunnelValidationError(f"invalid_{field}")
+                # Stored in the closed list's order, whatever order was sent.
+                value = [app for app in CONFLICTING_APPS if app in value]
+            elif field == "usbProductId":
+                if type(value) is not int or not 0 <= value <= _USB_PRODUCT_ID_MAX:
+                    raise FunnelValidationError(f"invalid_{field}")
+            elif not isinstance(value, str) or value not in (allowed or ()):
+                raise FunnelValidationError(f"invalid_{field}")
+        normalized[field] = value
     return normalized
 
 

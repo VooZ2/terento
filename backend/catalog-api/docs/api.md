@@ -1133,7 +1133,15 @@ the additive diagnostic `catalogStatus` from the current installation policy.
 Additive fields `journey`, `neverConnected`, `previous`, `versions`, `bucket`
 and `trend` carry the connected and approved session counts, the
 never-connected breakdown, the previous window, the same counts per app
-version and sessions per bucket (meanings in the contract). The visual Admin presentation is not part of this route.
+version and sessions per bucket (meanings in the contract). Intake also accepts
+the optional measurement fields `conflictingApps`, `holderKind` (with
+`DEVICE_CONNECT`/`BUSY`), `usbProductId`, `usbInterfaceClass` (with
+`DEVICE_CONNECT`/`NOT_MTP_MODE`) and `catalogFailureReason` (with
+`CATALOG`/`BUNDLED_FALLBACK`); a field with another stage/outcome pair or a
+value outside its closed set is `400` (`unexpected_<field>`,
+`invalid_<field>`). The additive `measurements` list of the read model has one
+entry per field: the sessions with its outcome, the sessions that reported the
+field and the sessions per reported value. The visual Admin presentation is not part of this route.
 
 ## `POST /support/reports`
 

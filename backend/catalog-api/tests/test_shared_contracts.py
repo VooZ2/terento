@@ -55,6 +55,7 @@ class SharedContractTests(unittest.TestCase):
             'map-event.invalid-custom-provider': ('not', ['providerId'], 'custom'),
             'app-funnel-event.invalid-disallowed-field': ('additionalProperties', [], 'serialNumber'),
             'app-funnel-event.invalid-stage-outcome': ('enum', ['outcome'], 'CONNECTED'),
+            'app-funnel-event.invalid-measurement-placement': ('const', ['outcome'], 'NOT_MTP_MODE'),
             'support-report.invalid-disallowed-field': ('additionalProperties', ['report'], 'unitId'),
             'support-report.invalid-local-path': ('pattern', ['report', 'message'], '/Users/someone'),
         }

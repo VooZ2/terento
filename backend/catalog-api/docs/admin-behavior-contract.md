@@ -678,7 +678,7 @@ fills the card width from 1240 px instead of sitting narrow in the middle
 (owner decision 2026-10-11): one stacked bar per hour
 (Today, Last 24 hours), day (Last 7 days), week (Last 30 days) or month (All
 time), `Connected` in the success colour and `Never connected` in the failed
-colour. Then eight cards in one grid, two side by side above 900 px, in journey
+colour. Then eight cards (and the measurement cards below) in one grid, two side by side above 900 px, in journey
 order: `Why not connected`, `Connection problems`, `Permission check`,
 `Waiting models`, `Map list`, `Install blocked`, `Reconnect wait`, then
 `App versions`; card titles are the only
@@ -718,7 +718,24 @@ reason that any version has, most sessions first, each with the share of that
 version's never-connected sessions. A cell shows the sessions and the share; a
 version without a reason shows `0`. An App Store build counts with its version.
 Many versions scroll sideways inside the card. The card is left out when the
-read model does not report `versions`. The
+read model does not report `versions`. Five measurement cards (the
+`measurements` of the read model, apps newer than 1.3.1) each follow the card
+of their outcome and are left out while no session of the period reported the
+field: after `Connection problems`, `Apps running` (`conflictingApps` with
+`Watch in use by another app`: `Garmin Express`, `Garmin Express service`,
+`OpenMTP`, `MacDroid`, `Android File Transfer`, `Image Capture`, and `None
+running` for an empty list), `Watch holder` (`holderKind`: `Held by another
+app`, `Known app running`, `No holder found`, `Unknown`), `USB product`
+(`usbProductId` with `Not in file-transfer mode`, shown as `091e:` and the
+four-digit hexadecimal product code) and `USB interface`
+(`usbInterfaceClass`: `Mass storage`, `Still image`, `Vendor specific`,
+`Mixed`, `Unknown`); after `Map list`, `Built-in reason`
+(`catalogFailureReason` with `Built-in copy`: `Catalog unavailable`, `Catalog
+incompatible`, `Mac offline`, `Timed out`, `Server error`, `Not a catalog`).
+Each is a table with Result, Sessions and Share like the outcome cards,
+largest first, and the share is of the sessions that reported the field, not
+of all sessions with that outcome; a session that ran two apps is in both
+rows. The
 Dashboard and First run page freshness revisions for First run cover exactly
 these displayed values, without zero trend buckets that only move with the
 rolling window. It never mixes into install counts. A failed sub-query renders that card as `Unavailable` with a Retry link
