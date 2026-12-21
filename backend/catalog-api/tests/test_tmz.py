@@ -15,7 +15,7 @@ from terento_catalog.http_api import CatalogService, _catalog_preview
 from terento_catalog.provider_catalog import KNOWN_PROVIDER_DEFINITIONS, TMZ, ProviderCollectionError
 from terento_catalog.provider_health import DefaultProviderProbe, HTTPProbeResult, check_provider
 from terento_catalog.tmz import (FILES, INDEX, TITLES, TMZFetcher, TMZProviderAdapter, conflict_group,
-    discover, inspect_tmz, source_url)
+    discover, inspect_tmz, region_id, source_url)
 
 DAY = '261119'
 
@@ -131,17 +131,42 @@ class TMZTests(unittest.TestCase):
         self.assertEqual((main.name, contours.name), ('Japan', 'Japan with contours'))
         self.assertEqual((main.map_type, contours.map_type), ('tmz', 'tmz-contours'))
         self.assertEqual((main.country_codes, main.geographic_region_id, main.capabilities), (('JP',), 'JAPAN', ('main',)))
-        self.assertEqual(main.release, '2026-11-19')
+        # The file is named for the data day (19 November); the release is the
+        # day the IMG was built, the day an installed copy carries.
+        for package in (main, contours):
+            self.assertEqual((package.release, package.version_label), ('2026-11-21', '2026-11-21'))
+            self.assertEqual(package.generated_at, datetime(2026, 11, 21, tzinfo=timezone.utc))
+            self.assertEqual(package.source_updated_at, package.generated_at)
+            self.assertEqual(package.artifacts[0].source_updated_at, package.generated_at)
+            self.assertIn('gmapsupp_261119', package.artifacts[0].source_url)
+            self.assertEqual(package.artifacts[0].source_proof['generatedAt'], '2026-11-21T00:00:00+00:00')
         artifact = main.artifacts[0]
         self.assertEqual((artifact.checksum_sha256, artifact.install_payload_path, artifact.validation_status),
                          (None, 'gmapsupp.img', 'VALIDATED'))
         proof = artifact.source_proof
         self.assertEqual((proof['familyId'], proof['imgTitle'], proof['imgCreatedAt']), (42, 'OSM Japan', '2026-11-21'))
+        self.assertEqual((main.provider_region_id, contours.provider_region_id), ('japan', 'japan-contours'))
         # One page read, then exactly a tail and a head range per file.
         self.assertEqual(fetcher.requests[0], ('GET', INDEX, None))
         self.assertEqual(sum(1 for r in fetcher.requests if r[1] == INDEX), 1)
         ranges = [r[2] for r in fetcher.requests[1:]]
         self.assertEqual(ranges, ['bytes=-65536', 'bytes=0-65535'] * 2)
+
+    def test_full_map_region_ids_never_read_as_a_contour_add_on(self):
+        # The app names the file on the watch terento_<provider>_<region>.img and
+        # reads "_contours" in that name as the contour add-on of another map.
+        packages = {p.id: p for p in TMZProviderAdapter(fetcher=MemoryFetcher()).collect().packages}
+        self.assertEqual({i: (p.canonical_region_id, p.region) for i, p in packages.items()},
+                         {'tmz-japan': ('TMZ-JAPAN', 'TMZ-JAPAN'),
+                          'tmz-japan-contours': ('TMZ-JAPAN-CNTR', 'TMZ-JAPAN-CNTR')})
+        self.assertEqual((region_id('tmz'), region_id('tmz-contours')), ('TMZ-JAPAN', 'TMZ-JAPAN-CNTR'))
+        names = set()
+        for package in packages.values():
+            self.assertEqual(package.capabilities, ('main',))
+            stem = 'terento_tmz_' + re.sub(r'[^a-z0-9]+', '_', package.canonical_region_id.lower()).strip('_')
+            self.assertNotIn('_contours', stem)
+            names.add(stem)
+        self.assertEqual(names, {'terento_tmz_tmz_japan', 'terento_tmz_tmz_japan_cntr'})
 
     def test_identity_and_archive_mismatches_are_rejected(self):
         good = img(TITLES['tmz'], date=(2026, 11, 21), fid=42)
@@ -252,10 +277,15 @@ class TMZTests(unittest.TestCase):
         maps = {m['id']: m for m in provider['maps']}
         self.assertEqual(set(maps), {'tmz-japan', 'tmz-japan-contours'})
         for published in maps.values():
-            self.assertEqual(published['version'], {'year': 2026, 'month': 11, 'day': 19})
+            self.assertEqual(published['version'], {'year': 2026, 'month': 11, 'day': 21})
+            self.assertEqual((published['release'], published['releaseDate'][:10]), ('2026-11-21', '2026-11-21'))
+            self.assertEqual(published['artifacts'][0]['sourceProof']['generatedAt'][:10], '2026-11-21')
             self.assertEqual((published['geographicRegionId'], published['conflictGroup']), ('JAPAN', 'tmz-japan'))
             self.assertEqual(published['countryCodes'], ['JP'])
         self.assertEqual(maps['tmz-japan-contours']['mapType'], 'tmz-contours')
+        self.assertEqual({i: (m['canonicalRegionId'], m['region'], m['providerRegionId']) for i, m in maps.items()},
+                         {'tmz-japan': ('TMZ-JAPAN', 'TMZ-JAPAN', 'japan'),
+                          'tmz-japan-contours': ('TMZ-JAPAN-CNTR', 'TMZ-JAPAN-CNTR', 'japan-contours')})
         self.assertEqual(conflict_group('tmz-contours'), 'tmz-japan')
 
     def test_health_check_does_not_read_the_page(self):
