@@ -17,8 +17,10 @@ enum TerentoAppMetadata {
 struct AboutTerentoView: View {
     @ObservedObject var appUpdateController: AppUpdateController
     @Environment(\.openWindow) private var openWindow
-    // The bundled, reviewed catalog is local and read once for notices.
-    private static let mapSources = (try? MapCatalogLoader().loadBundled().sortedProviders) ?? []
+    let mapEngine: MapEngine
+    // The bundled, reviewed catalog stands in until the app has loaded the
+    // current one, which names every provider it offers (credit and link).
+    @State private var mapSources = (try? MapCatalogLoader().loadBundled().sortedProviders) ?? []
 
     var body: some View {
         ScrollView {
@@ -74,9 +76,11 @@ struct AboutTerentoView: View {
 
                 DisclosureGroup("Map sources and licenses") {
                     VStack(alignment: .leading, spacing: 12) {
-                        ForEach(Self.mapSources) { provider in
+                        ForEach(mapSources) { provider in
+                            let website = Self.webLink(provider.website)
+                            let license = Self.webLink(provider.licenseURL)
                             VStack(alignment: .leading, spacing: 4) {
-                                if let url = provider.licenseURL {
+                                if let url = website ?? license {
                                     supportLink(provider.name + " ↗", destination: url)
                                 } else {
                                     Text(provider.name)
@@ -86,6 +90,9 @@ struct AboutTerentoView: View {
                                 }
                                 if let information = provider.licenseInformation {
                                     Text(information).font(.terento(.caption, weight: .regular))
+                                }
+                                if let license, website != nil, license != website {
+                                    supportLink("License ↗", destination: license)
                                 }
                             }
                         }
@@ -123,6 +130,16 @@ struct AboutTerentoView: View {
         .frame(minWidth: 520, idealWidth: 560, minHeight: 440, idealHeight: 580)
         .background(TerentoColors.canvas)
         .preferredColorScheme(.light)
+        // The catalog is stored before its source is published.
+        .onReceive(mapEngine.$catalogSource) { _ in
+            let loaded = mapEngine.availableMapProviders
+            if !loaded.isEmpty { mapSources = loaded }
+        }
+    }
+
+    /// Catalog links come from the server; only web pages are opened.
+    private static func webLink(_ url: URL?) -> URL? {
+        url?.scheme?.lowercased() == "https" ? url : nil
     }
 
     @ViewBuilder

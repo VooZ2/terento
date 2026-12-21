@@ -134,7 +134,7 @@ struct TerentoPoCApp: App {
             }
         }
         Window("About Terento", id: "about") {
-            AboutTerentoView(appUpdateController: appUpdateController)
+            AboutTerentoView(appUpdateController: appUpdateController, mapEngine: mapEngine)
                 .background(TerentoSecondaryWindowPlacement())
         }
         .defaultSize(width: 560, height: 580)

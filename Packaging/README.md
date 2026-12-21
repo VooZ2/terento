@@ -208,8 +208,8 @@ To hardware-test it before activation, put
 `Packaging/local-paused-provider-test.command` beside a `*-local`
 `Terento.app` (Debug, or the App Store configuration with a `-local`
 release label) and start the app with it. It sets
-`TERENTO_DEBUG_UNPAUSE_PROVIDERS` (default `luckymaps,openfietsmap`), which lifts only the
-`PROVIDER_PAUSED` reason for the named providers and asks catalog-v7 (1.3.1; catalog-v6 in 1.3.0) for
+`TERENTO_DEBUG_UNPAUSE_PROVIDERS` (default `luckymaps,openfietsmap,tmz`), which lifts only the
+`PROVIDER_PAUSED` reason for the named providers and asks catalog-v8 (1.4.0; catalog-v7 in 1.3.1, catalog-v6 in 1.3.0) for
 them with `?preview=`, so a new provider appears; `RETIRED`, other block
 reasons, region policy and installation authorization still apply, and the
 server state is not changed. Launching `Terento.app` directly keeps the

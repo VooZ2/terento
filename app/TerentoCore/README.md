@@ -259,7 +259,16 @@ one `gmapsupp.img` beside readme files; before extraction the Mac checks the
 archive's central directory (reviewed payload path, CRC-32 and size, only
 reviewed side files, no second IMG), then the whole IMG's size, CRC-32,
 header title, build day and MDR family ID. Its titles name the map, so an
-OpenFietsMap file on a watch is recognized from its header. OpenTopoMap
+OpenFietsMap file on a watch is recognized from its header. T-MZ
+(catalog-v8, from 1.4.0, provider PAUSED until activated) publishes two ZIP
+maps of Japan, "Japan" and "Japan with contours". Both share one Garmin map
+ID, so only one can be on a device: the other is not selectable, and a T-MZ
+file of the other style, an unreadable map file or another map with the same
+ID stops the install before writing; nothing is removed automatically. The
+archive is checked like an OpenFietsMap one, and only its `gmapsupp.img` is
+installed, under a Terento-managed name; `gmapsupp_search.img` and the
+licence file stay on the Mac. Every provider request names the app in its
+User-Agent (`Terento/<version> (+https://terento.app)`). OpenTopoMap
 and Lucky Maps contours are optional source-validated components, not a
 Debug-only feature.
 Compatible local IMG imports have no automatic provider update path.
@@ -626,10 +635,10 @@ code fix. No new release or API deployment is implied. See
 
 ## Catalog and privacy contracts
 
-The current app uses `/maps/catalog-v7.json` (1.3.1 and later: v6 plus Lucky
-Maps); 1.3.0 uses `/maps/catalog-v6.json` (v5 plus OpenFietsMap, never Lucky
+The current app uses `/maps/catalog-v8.json` (1.4.0 and later: v7 plus T-MZ);
+1.3.1 uses `/maps/catalog-v7.json` (v6 plus Lucky Maps); 1.3.0 uses `/maps/catalog-v6.json` (v5 plus OpenFietsMap, never Lucky
 Maps, whose download redirect 1.3.0 refuses); 1.1.0 to 1.2.x use `/maps/catalog-v5.json` and 1.0.1 used
-`/maps/catalog-v4.json`. Legacy v2 to v6 routes retain
+`/maps/catalog-v4.json`. Legacy v2 to v7 routes retain
 provider sets understood by older clients. The full bundled fallback is a
 native decoder projection; it must not be silently rewritten into an API schema.
 See [shared contracts](../../contracts/README.md).

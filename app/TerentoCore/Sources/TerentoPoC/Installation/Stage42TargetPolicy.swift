@@ -57,10 +57,11 @@ struct Stage42TargetPolicy: Sendable {
             throw Stage42TargetPolicyError.installationAuthorizationRequired
         }
         if deviceFiles.contains(where: { BBBikeProviderAdapter.conflicts(package, filename: $0.filename)
-            || OSMapaProviderAdapter.conflicts(package, filename: $0.filename) }) {
+            || OSMapaProviderAdapter.conflicts(package, filename: $0.filename)
+            || TMZProviderAdapter.conflicts(package, filename: $0.filename) }) {
             throw Stage42TargetPolicyError.unsupportedPackage
         }
-        if MapIdentity.normalizeProvider(package.providerId) == "osmapa" {
+        if ["osmapa", "tmz"].contains(MapIdentity.normalizeProvider(package.providerId)) {
             try validateOSMapaContent(package: package, deviceFiles: deviceFiles,
                                       installedMaps: installedMaps, inspectedFiles: inspectedFiles)
         }
@@ -72,7 +73,7 @@ struct Stage42TargetPolicy: Sendable {
         try validateDeviceProfile(profile: profile, identity: identity, deviceFiles: deviceFiles)
     }
 
-    /// OSMapaPL conflicts depend on file content, not names. Every map image
+    /// OSMapaPL and T-MZ conflicts depend on file content, not names. Every map image
     /// on the device must have scan evidence from this same inventory, and
     /// that evidence must show no conflict; otherwise nothing is written.
     private func validateOSMapaContent(
@@ -90,6 +91,8 @@ struct Stage42TargetPolicy: Sendable {
             evidence.append(matches[0])
         }
         guard OSMapaProviderAdapter.installedConflict(
+            for: package, installedMaps: installedMaps, inspectedFiles: evidence
+        ) == nil, TMZProviderAdapter.installedConflict(
             for: package, installedMaps: installedMaps, inspectedFiles: evidence
         ) == nil else {
             throw Stage42TargetPolicyError.unsupportedPackage
@@ -193,5 +196,22 @@ struct Stage42TargetPolicy: Sendable {
               profile.supportsMapWrite else {
             throw Stage42TargetPolicyError.unsupportedDeviceProfile
         }
+    }
+}
+
+// Kept beside the managed-name rules: test runners compile the catalog models
+// without the filename generator.
+extension TMZProviderAdapter {
+    /// Final pre-write boundary, where only file names are known: any file
+    /// in Terento's T-MZ namespace other than the package's own blocks.
+    static func conflicts(_ package: MapPackage, filename: String) -> Bool {
+        guard let variant = variant(package), filename.lowercased().hasPrefix("terento_tmz_") else { return false }
+        var name = filename
+        // An update writes the new file under a dated name first.
+        if let date = name.range(of: #"_[0-9]{4}-[0-9]{2}-[0-9]{2}(?=\.img$)"#, options: .regularExpression) {
+            name.removeSubrange(date)
+        }
+        return name != (try? TerentoManagedFilenameGenerator().filename(
+            providerId: "tmz", regionId: variant.region, artifactKind: .main))
     }
 }

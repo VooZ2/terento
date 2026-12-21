@@ -1858,6 +1858,10 @@ final class MapEngine: ObservableObject {
             OSMapaProviderAdapter.installedConflict(for: package, installedMaps: existingMaps, inspectedFiles: existingFiles)
                 .map { OSMapaProviderAdapter.installedConflictMessage(for: package, conflict: $0) }
         }.first ?? OSMapaProviderAdapter.selectionConflictReason(selectedPackages)
+            ?? selectedPackages.lazy.compactMap { package in
+                TMZProviderAdapter.installedConflict(for: package, installedMaps: existingMaps, inspectedFiles: existingFiles)
+                    .map { TMZProviderAdapter.installedConflictMessage(for: package, conflict: $0) }
+            }.first ?? TMZProviderAdapter.selectionConflictReason(selectedPackages)
         if BBBikeProviderAdapter.selectionConflicts(selectedPackages) || installedTypeConflict != nil || osmapaConflict != nil {
             installationErrorMessage = installedTypeConflict.map { BBBikeProviderAdapter.typeConflictMessage(for: $0, installedMaps: existingMaps, inspectedFiles: existingFiles) }
                 ?? osmapaConflict ?? BBBikeProviderAdapter.coexistenceReason

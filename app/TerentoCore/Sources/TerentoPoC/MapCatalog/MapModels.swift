@@ -92,6 +92,7 @@ struct MapArtifact: Codable, Equatable, Identifiable, Sendable {
     let osmapaSourceProof: OSMapaSourceProof?
     let luckyMapsSourceProof: LuckyMapsSourceProof?
     let openFietsMapSourceProof: OpenFietsMapSourceProof?
+    let tmzSourceProof: TMZSourceProof?
     /// The catalog sent a non-null `sourceProof`, even one neither proof type
     /// could decode. An unavailable artifact must not carry one at all.
     let carriesSourceProof: Bool
@@ -116,6 +117,7 @@ struct MapArtifact: Codable, Equatable, Identifiable, Sendable {
         osmapaSourceProof: OSMapaSourceProof? = nil,
         luckyMapsSourceProof: LuckyMapsSourceProof? = nil,
         openFietsMapSourceProof: OpenFietsMapSourceProof? = nil,
+        tmzSourceProof: TMZSourceProof? = nil,
         carriesSourceProof: Bool? = nil
     ) {
         self.id = id
@@ -137,9 +139,10 @@ struct MapArtifact: Codable, Equatable, Identifiable, Sendable {
         self.osmapaSourceProof = osmapaSourceProof
         self.luckyMapsSourceProof = luckyMapsSourceProof
         self.openFietsMapSourceProof = openFietsMapSourceProof
+        self.tmzSourceProof = tmzSourceProof
         self.carriesSourceProof = carriesSourceProof
             ?? (sourceProof != nil || osmapaSourceProof != nil || luckyMapsSourceProof != nil
-                || openFietsMapSourceProof != nil)
+                || openFietsMapSourceProof != nil || tmzSourceProof != nil)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -183,6 +186,7 @@ struct MapArtifact: Codable, Equatable, Identifiable, Sendable {
             osmapaSourceProof: try? container.decodeIfPresent(OSMapaSourceProof.self, forKey: .sourceProof),
             luckyMapsSourceProof: try? container.decodeIfPresent(LuckyMapsSourceProof.self, forKey: .sourceProof),
             openFietsMapSourceProof: try? container.decodeIfPresent(OpenFietsMapSourceProof.self, forKey: .sourceProof),
+            tmzSourceProof: try? container.decodeIfPresent(TMZSourceProof.self, forKey: .sourceProof),
             carriesSourceProof: container.contains(.sourceProof) && (try? container.decodeNil(forKey: .sourceProof)) == false
         )
     }
@@ -212,6 +216,8 @@ struct MapArtifact: Codable, Equatable, Identifiable, Sendable {
             try container.encode(luckyMapsSourceProof, forKey: .sourceProof)
         } else if let openFietsMapSourceProof {
             try container.encode(openFietsMapSourceProof, forKey: .sourceProof)
+        } else if let tmzSourceProof {
+            try container.encode(tmzSourceProof, forKey: .sourceProof)
         } else if carriesSourceProof {
             // Keep the marker: an undecodable proof re-decodes as carried.
             try container.encode([String: String](), forKey: .sourceProof)
@@ -372,7 +378,8 @@ struct MapProviderRegistry: Sendable {
         BBBikeProviderAdapter(),
         OSMapaProviderAdapter(),
         LuckyMapsProviderAdapter(),
-        OpenFietsMapProviderAdapter()
+        OpenFietsMapProviderAdapter(),
+        TMZProviderAdapter()
     ])
 
     init(adapters: [any MapProviderAdapter]) {
@@ -1000,7 +1007,7 @@ struct MapPackage: Codable, Equatable, Identifiable, Sendable {
         // Existing providers retain their reviewed catalog contract, including
         // source-unavailable MapRando rows. BBBike and OSMapaPL unavailable source
         // metadata is visible but never a usable install artifact.
-        if ["bbbike", "osmapa", "luckymaps", "openfietsmap"].contains(MapIdentity.normalizeProvider(providerId)),
+        if ["bbbike", "osmapa", "luckymaps", "openfietsmap", "tmz"].contains(MapIdentity.normalizeProvider(providerId)),
            mainArtifact.validationState == .unavailable || mainArtifact.validationState == .failed { return false }
         return mainArtifact.sourceURL != nil || mainArtifact.localURL != nil
     }
@@ -1305,6 +1312,7 @@ enum MapProviderDisplay {
         case "osmapa": return "OSMapaPL"
         case "luckymaps": return "Lucky Maps"
         case "openfietsmap": return "OpenFietsMap"
+        case "tmz": return "T-MZ"
         default: return "The map provider"
         }
     }
@@ -1985,5 +1993,164 @@ struct OpenFietsMapProviderAdapter: MapProviderAdapter, Sendable {
               proof.crc32.range(of: #"^[0-9a-f]{8}$"#, options: .regularExpression) != nil,
               proof.revision.range(of: #"^[a-f0-9]{64}$"#, options: .regularExpression) != nil else { return nil }
         return package.identity
+    }
+}
+
+/// Catalog proof for one T-MZ archive. The server measured it from bounded
+/// ranges of the original file; the client binds the downloaded archive and
+/// the whole extracted `gmapsupp.img` (size, CRC-32, header title, creation
+/// date and MDR family ID) to it again before any watch write.
+struct TMZSourceProof: Codable, Equatable, Sendable {
+    let sourceURL: URL
+    let etag: String
+    let lastModified: String
+    let downloadSizeBytes: UInt64
+    let installSizeBytes: UInt64
+    let payloadPath: String
+    let crc32: String
+    let sourceIdentity: String
+    let mapType: String
+    let familyId: UInt16
+    let imgTitle: String
+    let imgCreatedAt: String
+    let generatedAt: String
+    let headerIdentityValidated: Bool
+    let revision: String
+}
+
+/// T-MZ (tmz.skr.jp, author's written permission 2026-12-07) publishes two
+/// full maps of Japan, without and with contour lines, as ZIP archives named
+/// by their OSM data date. An archive holds `gmapsupp.img`, a search IMG and
+/// the licence text; only `gmapsupp.img` is installed, under Terento's own
+/// file name. Both maps share Garmin family ID 42, so a watch holds one of
+/// them. The package version is the IMG creation date, at most 14 days after
+/// the date in the file name.
+struct TMZProviderAdapter: MapProviderAdapter, Sendable {
+    struct Variant: Equatable, Sendable {
+        /// The catalog `providerRegionId`.
+        let key: String
+        let packageID: String
+        let region: String
+        let mapType: String
+        let title: String
+        var name: String { key == "japan" ? "Japan" : "Japan with contours" }
+    }
+
+    let id = "tmz"
+    static let sourceHost = "tmz.skr.jp"
+    static let rootPath = "/data/gmap/"
+    static let payloadPath = "gmapsupp.img"
+    static let familyID: UInt16 = 42
+    static let maximumIMGBytes: UInt64 = 4_294_967_295
+    static let buildWindowDays = 14
+    // The contours region avoids the word CONTOURS: a managed file name
+    // containing `_contours` is a contour add-on of another map.
+    static let variants = [
+        Variant(key: "japan", packageID: "tmz-japan", region: "TMZ-JAPAN", mapType: "tmz", title: "OSM Japan"),
+        Variant(key: "japan-contours", packageID: "tmz-japan-contours", region: "TMZ-JAPAN-CNTR",
+                mapType: "tmz-contours", title: "\"Japan OSM\""),
+    ]
+
+    static func variant(_ package: MapPackage) -> Variant? {
+        guard MapIdentity.normalizeProvider(package.providerId) == "tmz" else { return nil }
+        return variants.first { $0.key == package.providerRegionId }
+    }
+
+    /// The reviewed source of a URL: HTTPS on the author's host, one
+    /// `gmapsupp_YYMMDD[cntr].zip` below `/data/gmap/`, no query, port or escapes.
+    static func reviewedSource(_ url: URL) -> (mapType: String, dataDate: MapVersion)? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.scheme == "https", components.host == sourceHost,
+              components.user == nil, components.password == nil, components.port == nil,
+              components.query == nil, components.fragment == nil,
+              !url.absoluteString.contains("%"), components.path.hasPrefix(rootPath),
+              let groups = OpenFietsMapProviderAdapter.fullMatch(
+                  #"gmapsupp_([0-9]{2})([0-9]{2})([0-9]{2})(cntr)?\.zip"#,
+                  String(components.path.dropFirst(rootPath.count))),
+              groups.count == 4, let year = groups[0], let month = groups[1], let day = groups[2],
+              let dataDate = OpenFietsMapProviderAdapter.day("\(day)-\(month)-20\(year)") else { return nil }
+        return (groups[3] == nil ? "tmz" : "tmz-contours", dataDate)
+    }
+
+    static func validIdentity(_ package: MapPackage) -> Bool {
+        guard let variant = variant(package) else { return false }
+        return package.id == variant.packageID
+            && package.canonicalRegionId == variant.region
+            && package.regionId == variant.region
+            && package.mapType == variant.mapType
+            && package.countryCodes == ["JP"]
+            && package.version.day != nil
+    }
+
+    func canonicalRegionIdentity(for package: MapPackage) -> CanonicalMapRegionIdentity? {
+        CanonicalMapRegionIdentity(countryCode: "JP")
+    }
+
+    func expectedIMGIdentity(for package: MapPackage) -> MapIdentity? {
+        guard Self.validIdentity(package), let variant = Self.variant(package),
+              package.artifacts.count == 1,
+              let artifact = package.mainArtifact, artifact.required,
+              artifact.validationState == .validated,
+              artifact.sourceProof == nil, artifact.osmapaSourceProof == nil,
+              artifact.luckyMapsSourceProof == nil, artifact.openFietsMapSourceProof == nil,
+              let proof = artifact.tmzSourceProof,
+              proof.sourceURL == package.downloadURL, artifact.sourceURL == proof.sourceURL,
+              let source = Self.reviewedSource(proof.sourceURL), source.mapType == variant.mapType,
+              proof.imgCreatedAt == package.version.description,
+              let buildDays = OpenFietsMapProviderAdapter.dayDistance(from: source.dataDate, to: package.version),
+              (0...Self.buildWindowDays).contains(buildDays),
+              proof.etag.hasPrefix("\""), proof.etag.hasSuffix("\""), proof.etag.count > 2,
+              !proof.lastModified.isEmpty,
+              ISO8601DateFormatter().date(from: proof.generatedAt) != nil,
+              proof.sourceIdentity == "tmz:\(variant.mapType)",
+              proof.mapType == variant.mapType, proof.imgTitle == variant.title,
+              proof.familyId == Self.familyID,
+              proof.headerIdentityValidated,
+              proof.payloadPath == Self.payloadPath,
+              proof.downloadSizeBytes == package.expectedDownloadSizeBytes,
+              proof.installSizeBytes == package.installSizeBytes,
+              proof.downloadSizeBytes > 0, proof.installSizeBytes >= 0x1000,
+              proof.installSizeBytes <= Self.maximumIMGBytes,
+              artifact.checksum == nil,
+              proof.crc32.range(of: #"^[0-9a-f]{8}$"#, options: .regularExpression) != nil,
+              proof.revision.range(of: #"^[a-f0-9]{64}$"#, options: .regularExpression) != nil else { return nil }
+        return package.identity
+    }
+}
+
+/// One T-MZ map per watch: the two maps share family ID 42 and their tiles.
+/// The package's own managed file is its update path; the other managed
+/// variant, any other map with family ID 42 or an unreadable IMG blocks.
+/// Nothing is ever deleted, renamed or converted here.
+extension TMZProviderAdapter {
+    enum InstalledConflict: Equatable, Sendable {
+        case otherVariantManaged(Variant)
+        case sameMapID
+        case unreadable
+
+        var priority: Int {
+            switch self {
+            case .unreadable: return 0
+            case .sameMapID: return 1
+            case .otherVariantManaged: return 2
+            }
+        }
+    }
+
+    static let selectionConflictText = "Select either Japan or Japan with contours. These maps cannot be installed together."
+
+    static func selectionConflictReason(_ packages: [MapPackage]) -> String? {
+        packages.filter { MapIdentity.normalizeProvider($0.providerId) == "tmz" }.count > 1 ? selectionConflictText : nil
+    }
+
+    static func installedConflictMessage(for package: MapPackage, conflict: InstalledConflict) -> String {
+        switch conflict {
+        case .otherVariantManaged(let other):
+            return "To install “\(package.name)”, first remove “\(other.name)” in Manage maps. These maps cannot be installed together."
+        case .sameMapID:
+            return "Another map on this device uses the same Garmin map ID as “\(package.name)”. Remove it before installing."
+        case .unreadable:
+            return "One map file could not be read. Disconnect and reconnect the device."
+        }
     }
 }

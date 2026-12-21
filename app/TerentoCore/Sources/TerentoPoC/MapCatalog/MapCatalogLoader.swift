@@ -273,9 +273,9 @@ struct MapCatalogLoader: Sendable {
         if MapCatalogTestSwitch.usesBundledCatalog {
             return nil
         }
-        // v7 = v6 plus Lucky Maps, whose one same-file download redirect this
-        // version follows; 1.3.0 reads v6, which never lists Lucky Maps.
-        var components = URLComponents(string: "https://api.terento.app/maps/catalog-v7.json")
+        // v8 = v7 plus T-MZ, whose conditions (clear User-Agent, credit and
+        // link) this version meets; 1.3.x reads v7, which never lists T-MZ.
+        var components = URLComponents(string: "https://api.terento.app/maps/catalog-v8.json")
         // The server leaves a never-activated provider out of the catalog;
         // a Debug hardware test names it to see it (still PAUSED there).
         if let preview = MapCatalogDebugUnpause.previewQuery(MapCatalogDebugUnpause.providerIDs) {
@@ -583,6 +583,12 @@ struct MapCatalogClientCompatibilityValidator: Sendable {
                 && package.mainArtifact?.carriesSourceProof == false
                 && package.mainArtifact?.sourceURL.flatMap(OpenFietsMapProviderAdapter.reviewedSource)?.key == package.providerRegionId
         }
+        if MapIdentity.normalizeProvider(package.providerId) == "tmz",
+           package.mainArtifact?.validationState == .unavailable {
+            return TMZProviderAdapter.validIdentity(package) && package.artifacts.count == 1
+                && package.mainArtifact?.carriesSourceProof == false
+                && package.mainArtifact?.sourceURL.flatMap(TMZProviderAdapter.reviewedSource)?.mapType == package.mapType
+        }
         let providerID = MapIdentity.normalizeProvider(package.providerId)
         guard let adapter = providerRegistry.adapter(for: providerID),
               let sourcePolicy = sourcePolicyRegistry.policy(for: providerID),
@@ -607,10 +613,10 @@ struct MapCatalogClientCompatibilityValidator: Sendable {
         )
     }
 
-    /// Two BBBike, OSMapaPL, Lucky Maps or OpenFietsMap packages claiming one
+    /// Two BBBike, OSMapaPL, Lucky Maps, OpenFietsMap or T-MZ packages claiming one
     /// IMG identity are ambiguous; neither can be installed safely.
     private func duplicateBBBikeIdentityPackageIDs(_ packages: [MapPackage]) -> Set<String> {
-        let bbbike = packages.filter { ["bbbike", "osmapa", "luckymaps", "openfietsmap"].contains(MapIdentity.normalizeProvider($0.providerId)) }
+        let bbbike = packages.filter { ["bbbike", "osmapa", "luckymaps", "openfietsmap", "tmz"].contains(MapIdentity.normalizeProvider($0.providerId)) }
         let grouped = Dictionary(grouping: bbbike.compactMap { package in
             package.identity.map { ($0, package.id) }
         }, by: \.0)

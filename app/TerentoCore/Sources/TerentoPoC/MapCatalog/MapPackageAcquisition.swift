@@ -322,6 +322,15 @@ enum MacStorageCheck {
     }
 }
 
+/// Every request to a map provider names Terento and its version, so a
+/// provider can tell who is downloading (a condition of T-MZ's permission).
+enum MapProviderUserAgent {
+    static let value: String = {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        return "Terento/\(version ?? "0") (+https://terento.app)"
+    }()
+}
+
 struct ReviewedProviderURLPolicy: Sendable {
     static let freizeitkarte = ReviewedProviderURLPolicy(
         allowedHosts: ["download.freizeitkarte-osm.de"]
@@ -340,6 +349,8 @@ struct ReviewedProviderURLPolicy: Sendable {
     static let luckyMaps = ReviewedProviderURLPolicy(allowedHosts: [LuckyMapsProviderAdapter.sourceHost])
 
     static let openFietsMap = ReviewedProviderURLPolicy(allowedHosts: [OpenFietsMapProviderAdapter.sourceHost])
+
+    static let tmz = ReviewedProviderURLPolicy(allowedHosts: [TMZProviderAdapter.sourceHost])
 
     let allowedHosts: Set<String>
 
@@ -382,6 +393,9 @@ struct ReviewedProviderURLPolicy: Sendable {
         if host == OpenFietsMapProviderAdapter.sourceHost, OpenFietsMapProviderAdapter.reviewedSource(url) == nil {
             throw MapAcquisitionError.untrustedSourceURL(url.absoluteString)
         }
+        if host == TMZProviderAdapter.sourceHost, TMZProviderAdapter.reviewedSource(url) == nil {
+            throw MapAcquisitionError.untrustedSourceURL(url.absoluteString)
+        }
     }
 }
 
@@ -397,7 +411,8 @@ struct ReviewedProviderURLPolicyRegistry: Sendable {
             "bbbike": .bbbike,
             "osmapa": .osmapa,
             "luckymaps": .luckyMaps,
-            "openfietsmap": .openFietsMap
+            "openfietsmap": .openFietsMap,
+            "tmz": .tmz
         ]
     )
 
@@ -526,6 +541,7 @@ struct FoundationMapProviderHealthChecker: MapProviderHealthChecking, Sendable {
         request.httpMethod = method
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = timeout
+        request.setValue(MapProviderUserAgent.value, forHTTPHeaderField: "User-Agent")
         if let range {
             request.setValue(range, forHTTPHeaderField: "Range")
         }
@@ -594,7 +610,8 @@ private final class ReviewedProviderRedirectDelegate: NSObject, URLSessionTaskDe
             // Other proof-bound providers are measured without redirects.
             guard !policy.allowedHosts.contains("data.bbbike.org"),
                   !policy.allowedHosts.contains(OSMapaProviderAdapter.sourceHost),
-                  !policy.allowedHosts.contains(OpenFietsMapProviderAdapter.sourceHost) else {
+                  !policy.allowedHosts.contains(OpenFietsMapProviderAdapter.sourceHost),
+                  !policy.allowedHosts.contains(TMZProviderAdapter.sourceHost) else {
                 throw MapAcquisitionError.untrustedSourceURL(url.absoluteString)
             }
             completionHandler(request)
@@ -1131,6 +1148,7 @@ struct FoundationMapPackageDownloadClient: MapPackageDownloadClient, Sendable {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         // Bound an unresponsive connection without imposing a total map-download limit.
         request.timeoutInterval = 30
+        request.setValue(MapProviderUserAgent.value, forHTTPHeaderField: "User-Agent")
         if let sourceProof {
             request.setValue(sourceProof.etag, forHTTPHeaderField: "If-Match")
             request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
@@ -2001,6 +2019,10 @@ struct MapPackageAcquirer: Sendable {
            OpenFietsMapProviderAdapter().expectedIMGIdentity(for: acquisitionPackage) == nil {
             throw MapAcquisitionError.invalidPackage("The OpenFietsMap source proof is incomplete. Refresh the catalog.")
         }
+        if MapIdentity.normalizeProvider(acquisitionPackage.providerId) == "tmz",
+           TMZProviderAdapter().expectedIMGIdentity(for: acquisitionPackage) == nil {
+            throw MapAcquisitionError.invalidPackage("The T-MZ source proof is incomplete. Refresh the catalog.")
+        }
         let acquisitionWorkspace: MapAcquisitionWorkspace
         do {
             if let suppliedWorkspace = requestedWorkspace {
@@ -2142,6 +2164,10 @@ struct MapPackageAcquirer: Sendable {
            (format != .zip || downloadSize != package.expectedDownloadSizeBytes) {
             throw MapAcquisitionError.invalidPackage("The OpenFietsMap package changed. Refresh the catalog.")
         }
+        if MapIdentity.normalizeProvider(package.providerId) == "tmz",
+           (format != .zip || downloadSize != package.expectedDownloadSizeBytes) {
+            throw MapAcquisitionError.invalidPackage("The T-MZ package changed. Refresh the catalog.")
+        }
         let imgURL: URL
         switch format {
         case .rawIMG:
@@ -2170,6 +2196,16 @@ struct MapPackageAcquirer: Sendable {
                     try OpenFietsMapArchiveSafety.validate(archiveURL: workspace.downloadURL, proof: proof)
                 } catch {
                     throw MapAcquisitionError.invalidPackage("The OpenFietsMap package changed. Refresh the catalog.")
+                }
+            }
+            if MapIdentity.normalizeProvider(package.providerId) == "tmz" {
+                guard let proof = package.mainArtifact?.tmzSourceProof else {
+                    throw MapAcquisitionError.invalidPackage("The T-MZ source proof is incomplete. Refresh the catalog.")
+                }
+                do {
+                    try OpenFietsMapArchiveSafety.validate(archiveURL: workspace.downloadURL, proof: proof)
+                } catch {
+                    throw MapAcquisitionError.invalidPackage("The T-MZ package changed. Refresh the catalog.")
                 }
             }
             try archiveExtractor.extract(
@@ -2332,6 +2368,14 @@ struct MapPackageAcquirer: Sendable {
                   candidates[0].url.standardizedFileURL == extractionDirectory.appendingPathComponent("gmapsupp.img").standardizedFileURL else {
                 throw MapAcquisitionError.ambiguousIMG
             }
+        }
+        if MapIdentity.normalizeProvider(expectedPackage.providerId) == "tmz" {
+            // The archive also holds the search IMG; only the reviewed payload is ever returned.
+            let payload = extractionDirectory.appendingPathComponent(TMZProviderAdapter.payloadPath).standardizedFileURL.path
+            guard let match = candidates.first(where: { $0.url.standardizedFileURL.path == payload }) else {
+                throw MapAcquisitionError.ambiguousIMG
+            }
+            candidates = [match]
         }
         if MapIdentity.normalizeProvider(expectedPackage.providerId) == "openfietsmap" {
             guard candidates.count == 1, let proof = expectedPackage.mainArtifact?.openFietsMapSourceProof,
@@ -2585,6 +2629,27 @@ enum OpenFietsMapArchiveSafety {
     static let sideFilePattern = #"^(?:(?:readme|leesmij|leesme)(?:\(gps_version\))?\.(?:html|txt)|setup\.exe)$"#
 
     static func validate(archiveURL: URL, proof: OpenFietsMapSourceProof) throws {
+        try validate(archiveURL: archiveURL, payloadPath: proof.payloadPath, crc32: proof.crc32,
+                     downloadSizeBytes: proof.downloadSizeBytes, installSizeBytes: proof.installSizeBytes,
+                     maximumEntries: maximumEntries) { name in
+            !name.lowercased().hasSuffix(".img")
+                && name.range(of: sideFilePattern, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+    }
+
+    /// T-MZ archives hold `gmapsupp.img`, the search IMG and the licence
+    /// text. The two side files are bounded here and never installed.
+    static func validate(archiveURL: URL, proof: TMZSourceProof) throws {
+        try validate(archiveURL: archiveURL, payloadPath: proof.payloadPath, crc32: proof.crc32,
+                     downloadSizeBytes: proof.downloadSizeBytes, installSizeBytes: proof.installSizeBytes,
+                     maximumEntries: 3) { name in
+            name == "gmapsupp_search.img" || name == "osmmap_license.txt"
+        }
+    }
+
+    private static func validate(archiveURL: URL, payloadPath: String, crc32: String,
+                                 downloadSizeBytes: UInt64, installSizeBytes: UInt64,
+                                 maximumEntries: Int, isReviewedSideFile: (String) -> Bool) throws {
         let handle = try FileHandle(forReadingFrom: archiveURL)
         defer { try? handle.close() }
         let size = try handle.seekToEnd()
@@ -2612,11 +2677,11 @@ enum OpenFietsMapArchiveSafety {
                 cursor += 4 + length
             }
         }
-        let payload = Array(proof.payloadPath.utf8)
-        let folder: [UInt8]? = proof.payloadPath.contains("/")
-            ? Array((proof.payloadPath.split(separator: "/").dropLast().joined(separator: "/") + "/").utf8) : nil
-        guard let crc = UInt64(proof.crc32, radix: 16), proof.crc32.count == 8 else { throw Failure.invalidArchive }
-        try require(size == proof.downloadSizeBytes && size >= 22)
+        let payload = Array(payloadPath.utf8)
+        let folder: [UInt8]? = payloadPath.contains("/")
+            ? Array((payloadPath.split(separator: "/").dropLast().joined(separator: "/") + "/").utf8) : nil
+        guard let crc = UInt64(crc32, radix: 16), crc32.count == 8 else { throw Failure.invalidArchive }
+        try require(size == downloadSizeBytes && size >= 22)
         // No archive comment, so the end record is the last 22 bytes.
         let tail = try read(size - 22, 22)
         let entries = try number(tail, 10, 2)
@@ -2655,13 +2720,12 @@ enum OpenFietsMapArchiveSafety {
                 && localOffset < centralOffset)
             if name == payload {
                 try require(payloadEntry == nil && method == 8 && entryCRC == crc
-                    && unpacked == proof.installSizeBytes && mode & 0xf000 != 0x4000)
+                    && unpacked == installSizeBytes && mode & 0xf000 != 0x4000)
                 payloadEntry = (flags, packed, localOffset)
             } else if let folder, name == folder {
                 try require(packed == 0 && unpacked == 0)
             } else {
-                try require(!text.contains("/") && !text.lowercased().hasSuffix(".img")
-                    && text.range(of: sideFilePattern, options: [.regularExpression, .caseInsensitive]) != nil
+                try require(!text.contains("/") && isReviewedSideFile(text)
                     && unpacked <= maximumSideFileBytes && mode & 0xf000 != 0x4000)
             }
             cursor = end
@@ -2677,7 +2741,7 @@ enum OpenFietsMapArchiveSafety {
         try requireExtraFields(try read(entry.localOffset + 30 + UInt64(payload.count), localExtra))
         if entry.flags & 8 == 0 {
             try require(try number(local, 14, 4) == crc && number(local, 18, 4) == entry.packed
-                && number(local, 22, 4) == proof.installSizeBytes)
+                && number(local, 22, 4) == installSizeBytes)
         }
         let dataOffset = entry.localOffset + 30 + UInt64(payload.count) + localExtra
         try require(dataOffset <= centralOffset && entry.packed <= centralOffset - dataOffset)

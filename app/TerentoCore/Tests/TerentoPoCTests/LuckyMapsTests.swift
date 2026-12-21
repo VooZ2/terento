@@ -187,9 +187,9 @@ private final class LuckyRecovery: TerentoFailedInstallRecoveryStore, @unchecked
     }
 
     /// While Lucky Maps has never been activated the server leaves it out of
-    /// catalog-v7; the app asks for it only in a Debug hardware test.
+    /// the catalog; the app asks for it only in a Debug hardware test.
     static func providerOff() throws {
-        try check(MapCatalogLoader.defaultEndpoint?.absoluteString == "https://api.terento.app/maps/catalog-v7.json", "default endpoint has no preview")
+        try check(MapCatalogLoader.defaultEndpoint?.absoluteString == "https://api.terento.app/maps/catalog-v8.json", "default endpoint has no preview")
         try check(MapCatalogDebugUnpause.previewQuery([]) == nil, "no preview without a named provider")
         try check(MapCatalogDebugUnpause.previewQuery(MapCatalogDebugUnpause.parse("openfietsmap, LuckyMaps")) == "luckymaps,openfietsmap",
                   "preview names sorted, normalized providers")
@@ -229,8 +229,8 @@ private final class LuckyRecovery: TerentoFailedInstallRecoveryStore, @unchecked
         check(compatible(andorra) && LuckyMapsProviderAdapter().expectedIMGIdentity(for: andorra) == andorra.identity,
               "a main map with its optional contour add-on is compatible")
         try check(compatible(try self.package(contour: nil)), "a map without contours is compatible")
-        check(MapCatalogLoader.defaultEndpoint?.absoluteString == "https://api.terento.app/maps/catalog-v7.json",
-              "the app reads catalog-v7 (v6 never lists Lucky Maps)")
+        check(MapCatalogLoader.defaultEndpoint?.absoluteString == "https://api.terento.app/maps/catalog-v8.json",
+              "the app reads catalog-v8 (v7 plus T-MZ; v6 never lists Lucky Maps)")
         check(MapProviderDisplay.downloadName("luckymaps") == "Lucky Maps", "the provider is named Lucky Maps")
         let paused = try catalog([try document()], status: "PAUSED")
         check(paused.packages.allSatisfy { MapPackageAcquisitionPolicyResolver().availability(for: $0) != .available },
