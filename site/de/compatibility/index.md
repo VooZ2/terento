@@ -7,7 +7,7 @@ canonical: https://terento.app/de/compatibility/
 
 Terento funktioniert mit Garmin-Uhren und Edge Fahrradcomputern, die Karten anzeigen können. Unten stehen die genauen Modelle, auf denen schon jemand eine Karte mit Terento installiert hat. Die Liste wächst mit jeder geteilten Installation.
 
-640 erfolgreiche Installationen auf 53 Modellen. Letzte Installation am 19. Dezember 2026.
+650 erfolgreiche Installationen auf 53 Modellen. Letzte Installation am 21. Dezember 2026.
 
 [Laden im Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [.dmg herunterladen](https://terento.app/de/download/) [Direkt aus dem Browser installieren](https://terento.app/de/install/)
 [Direkt aus dem Browser installieren](https://terento.app/de/install/) [Kompatibilität prüfen](https://terento.app/de/compatibility/)
@@ -38,11 +38,11 @@ Letzte Installation 25.11.2026
 
 ### Forerunner 965
 
-39 erfolgreiche Installationen
+41 erfolgreiche Installationen
 
-App 36 Web 3
+App 38 Web 3
 
-Letzte Installation 29.11.2026
+Letzte Installation 21.12.2026
 
 ### fēnix 9 Pro 51 mm, AMOLED
 
@@ -54,11 +54,11 @@ Letzte Installation 15.12.2026
 
 ### epix Pro (Gen 2) 51 mm, AMOLED
 
-34 erfolgreiche Installationen
+36 erfolgreiche Installationen
 
-App 33 Web 1
+App 35 Web 1
 
-Letzte Installation 16.12.2026
+Letzte Installation 20.12.2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
@@ -68,6 +68,14 @@ App 25 Web 2
 
 Letzte Installation 13.12.2026
 
+### fēnix 7X Pro Solar
+
+25 erfolgreiche Installationen
+
+App 19 Web 6
+
+Letzte Installation 20.12.2026
+
 ### Edge 1050
 
 24 erfolgreiche Installationen
@@ -75,14 +83,6 @@ Letzte Installation 13.12.2026
 App 19 Web 5
 
 Letzte Installation 29.11.2026
-
-### fēnix 7X Pro Solar
-
-24 erfolgreiche Installationen
-
-App 18 Web 6
-
-Letzte Installation 14.12.2026
 
 ### fēnix 8 47 mm, MIP, Solar
 
@@ -108,6 +108,14 @@ App 18
 
 Letzte Installation 05.12.2026
 
+### Forerunner 955 Solar
+
+17 erfolgreiche Installationen
+
+App 17
+
+Letzte Installation 20.12.2026
+
 ### fēnix 7 Pro Solar
 
 17 erfolgreiche Installationen
@@ -123,14 +131,6 @@ Letzte Installation 02.12.2026
 App 16 Web 1
 
 Letzte Installation 01.12.2026
-
-### Forerunner 955 Solar
-
-16 erfolgreiche Installationen
-
-App 16
-
-Letzte Installation 20.11.2026
 
 ### fēnix 7 47 mm, Solar
 
@@ -156,6 +156,14 @@ App 13
 
 Letzte Installation 12.11.2026
 
+### Edge 840 Solar
+
+12 erfolgreiche Installationen
+
+App 12
+
+Letzte Installation 20.12.2026
+
 ### fēnix 8 Pro 51 mm, AMOLED, inReach
 
 11 erfolgreiche Installationen
@@ -163,14 +171,6 @@ Letzte Installation 12.11.2026
 App 11
 
 Letzte Installation 16.11.2026
-
-### Edge 840 Solar
-
-10 erfolgreiche Installationen
-
-App 10
-
-Letzte Installation 18.12.2026
 
 ### Edge 850
 
@@ -236,6 +236,14 @@ App 6
 
 Letzte Installation 11.11.2026
 
+### fēnix 9 47 mm, AMOLED
+
+6 erfolgreiche Installationen
+
+App 4 Web 2
+
+Letzte Installation 20.12.2026
+
 ### fēnix 7S Pro Solar
 
 4 erfolgreiche Installationen
@@ -243,14 +251,6 @@ Letzte Installation 11.11.2026
 App 4
 
 Letzte Installation 02.10.2026
-
-### fēnix 9 47 mm, AMOLED
-
-4 erfolgreiche Installationen
-
-App 4
-
-Letzte Installation 23.09.2026
 
 ### fēnix E 47 mm, AMOLED
 
