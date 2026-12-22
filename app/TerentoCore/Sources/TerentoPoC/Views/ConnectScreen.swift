@@ -2576,7 +2576,7 @@ struct ConnectScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } footer: {
-            VStack(spacing: TerentoPageLayout.sectionSpacing + 18) {
+            VStack(spacing: TerentoPageLayout.sectionSpacing * 2) {
                 MapSelectionStorageSummary(
                     plan: plan,
                     totalCapacity: snapshot?.totalCapacity ?? 0,
@@ -2720,13 +2720,7 @@ struct ConnectScreen: View {
                 isLast: true
             )
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-        .overlay {
-            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                .stroke(TerentoColors.border.opacity(0.72), lineWidth: 1)
-        }
+        .terentoCard()
     }
 
     private func installationStepRow(
@@ -3408,20 +3402,6 @@ struct ConnectScreen: View {
         )
     }
 
-    private func formatBytes(_ bytes: UInt64) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(bytes, UInt64(Int64.max))),
-            countStyle: .decimal
-        )
-    }
-
-    private func formatBytesPerSecond(_ bytes: Double) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(max(bytes, 0), Double(Int64.max))),
-            countStyle: .decimal
-        )
-    }
-
     private func beginInstallationAfterConsent(_ plan: InstallationPlan) {
         let operationID = UUID()
         evidenceOperationID = operationID
@@ -3763,13 +3743,7 @@ private struct WatchReconnectWaitPanel: View {
                 .controlSize(.small)
                 .accessibilityHidden(true)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-        .overlay {
-            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                .stroke(TerentoColors.border.opacity(0.72), lineWidth: 1)
-        }
+        .terentoCard()
         .accessibilityElement(children: .combine)
         .onAppear(perform: announceState)
         .onChange(of: isCheckingWatch) { _ in announceState() }
@@ -3884,13 +3858,7 @@ private struct InstallSharingCallout: View {
                 SecondaryButton(title: "Don't share") { onDecide(.dontShare) }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-        .overlay {
-            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                .stroke(TerentoColors.border.opacity(0.72), lineWidth: 1)
-        }
+        .terentoCard()
         .accessibilityElement(children: .contain)
     }
 }
@@ -5270,20 +5238,6 @@ private struct ManageOperationProgress: View {
         }
         return value
     }
-
-    private func formatBytes(_ bytes: UInt64) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(bytes, UInt64(Int64.max))),
-            countStyle: .decimal
-        )
-    }
-
-    private func formatBytesPerSecond(_ bytes: Double) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(max(bytes, 0), Double(Int64.max))),
-            countStyle: .decimal
-        )
-    }
 }
 
 /// The third line of a map row: a blocked or warning message, never part of
@@ -5469,8 +5423,9 @@ struct TerentoProgressBar: View {
                 if let value {
                     let filled = width * Self.clamped(value)
                     if selectedValue > 0 {
+                        // Graphite is the only palette colour at 3:1 or more against Lichen (5.67:1).
                         Capsule()
-                            .fill(TerentoColors.sky)
+                            .fill(TerentoColors.graphite)
                             .frame(width: min(width, filled + width * Self.clamped(selectedValue)))
                     }
                     Capsule()
@@ -5519,6 +5474,33 @@ struct TerentoProgressBar: View {
     static func measured(_ value: Double?) -> Double? {
         guard let value, value.isFinite, value > 0 else { return nil }
         return value
+    }
+}
+
+private func formatBytes(_ bytes: UInt64) -> String {
+    ByteCountFormatter.string(
+        fromByteCount: Int64(min(bytes, UInt64(Int64.max))),
+        countStyle: .decimal
+    )
+}
+
+private func formatBytesPerSecond(_ bytes: Double) -> String {
+    ByteCountFormatter.string(
+        fromByteCount: Int64(min(max(bytes, 0), Double(Int64.max))),
+        countStyle: .decimal
+    )
+}
+
+extension View {
+    /// The one card: padding from the spacing scale, Surface, card radius and
+    /// a hairline border.
+    func terentoCard(padding: CGFloat = 16) -> some View {
+        let shape = RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
+        return self
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(TerentoColors.surface, in: shape)
+            .overlay { shape.stroke(TerentoColors.border.opacity(0.72), lineWidth: 1) }
     }
 }
 
@@ -5622,13 +5604,7 @@ struct MapStatusRow: View {
                     .padding(.leading, Self.textColumnInset)
             }
         }
-        .padding(22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-        .overlay {
-            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                .stroke(TerentoColors.border.opacity(0.72), lineWidth: 1)
-        }
+        .terentoCard(padding: 24)
     }
 }
 
@@ -5752,13 +5728,7 @@ private struct InstallationResultCallout: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-        .overlay {
-            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                .stroke(TerentoColors.border, lineWidth: 1)
-        }
+        .terentoCard()
     }
 }
 
@@ -5796,13 +5766,7 @@ private struct InstallationNextStepsCard: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-        .overlay {
-            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                .stroke(TerentoColors.border, lineWidth: 1)
-        }
+        .terentoCard()
     }
 }
 
@@ -5987,13 +5951,6 @@ private struct SelectedMapArtifactSummaryRow: View {
         case .main:
             return "Map"
         }
-    }
-
-    private func formatBytes(_ bytes: UInt64) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(bytes, UInt64(Int64.max))),
-            countStyle: .decimal
-        )
     }
 }
 
@@ -6466,13 +6423,6 @@ struct MapSelectionRow: View {
             && !crossProviderSelectionDisabled
             && !item.usableOptionalArtifacts.isEmpty
             && showsSelectionControl
-    }
-
-    private func formatBytes(_ bytes: UInt64) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(bytes, UInt64(Int64.max))),
-            countStyle: .decimal
-        )
     }
 }
 

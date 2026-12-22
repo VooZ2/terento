@@ -93,7 +93,7 @@ if ! grep -Fq 'InstallReviewAvailabilityResolver' "$connect_screen" \
     || ! grep -Fq 'ReadyToInstallSelectedMapsList(plan: plan)' "$connect_screen" \
     || ! grep -Fq 'private static let visibleRowCapacity = 3' "$connect_screen" \
     || ! grep -Fq 'idealHeight: visibleListHeight' "$connect_screen" \
-    || ! grep -Fq 'VStack(spacing: TerentoPageLayout.sectionSpacing + 18)' "$connect_screen"; then
+    || ! grep -Fq 'VStack(spacing: TerentoPageLayout.sectionSpacing * 2)' "$connect_screen"; then
     print -u2 "FAIL: Review CTA or content-aware selected-map sizing is missing"
     exit 1
 fi

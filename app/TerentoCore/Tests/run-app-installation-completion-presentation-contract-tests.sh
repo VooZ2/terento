@@ -54,7 +54,7 @@ reject_source 'Disconnect it from the Mac.' 'Done still says disconnect instead 
 require_callout '"Open map settings and turn the new map on."' 'one-map turn-on step is missing'
 require_callout '"Open map settings and turn the new maps on."' 'multi-map turn-on step is missing'
 require_callout '"Not in the list? Restart the device."' 'restart step is missing'
-require_callout 'Radius.card' 'result callout does not use the card radius'
+require_callout '.terentoCard()' 'result callout does not use the shared card'
 reject_source 'Image(systemName: "switch.2")' 'Done still uses a settings toggle icon for a next step'
 reject_source 'InstallSharingDialog' 'the sharing question is still a dialog'
 require_finish 'InstallSharingCallout(onDecide: decideSharing)' 'the sharing question is not on the Done page'
