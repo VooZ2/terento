@@ -125,7 +125,7 @@ header = block('private struct TerentoMapSectionHeader: View {', 'private struct
 assert header.index('alignment: .center') < header.index('TerentoDisclosureIndicator(isExpanded: isExpanded)') < header.index('TerentoTitleCountLabel(') < header.index('count: countLabel,'), 'group header name and count are not on one baseline with the chevron centred'
 assert 'Text(title)' not in header, 'the group header must use the shared baseline label that TypographyTests measures'
 groups = block('private func managedMapGroups', 'title: "Imported maps"')
-assert 'count: group.items.count,' in groups and 'ForEach(group.items) { item in' in groups, 'the group count and its rows come from different lists'
+assert 'TerentoMapSection(' not in groups[:groups.index('if !importedMaps.isEmpty')] and 'ForEach(group.items) { item in' in groups, 'provider maps are not one list without provider headers'
 
 assert 'managedMapGroups(lifecycleInventory)' in manage_page and '.clipped()\n                .overlay(alignment: .top) { TerentoListTopDivider() }\n                .padding(.top, 8)' in manage_page, 'Manage rows can scroll visibly under the count line'
 # Owner 2026-12-05: the last Manage row was cut at the list's bottom edge. The

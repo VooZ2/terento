@@ -115,7 +115,7 @@ if ! grep -Fq 'ManageActionButton' "$connect_screen" \
     || ! grep -Fq '.buttonStyle(TerentoKeyIndependentButtonStyle())' "$connect_screen" \
     || ! grep -Fq '@FocusState' "$connect_screen" \
     || ! grep -Fq '.onHover' "$connect_screen" \
-    || ! grep -Fq 'action == .update ? 72 : 68' "$connect_screen" \
+    || ! grep -Fq 'action == .update ? 84 : 76' "$connect_screen" \
     || ! grep -Fq 'ManageOperationProgress' "$connect_screen" \
     || ! grep -Fq 'TerentoProgressBar(value: progress.fractionCompleted' \
         "$project_root/Sources/TerentoPoC/Views/ConnectScreen.swift"; then
@@ -210,7 +210,7 @@ fi
 
 if grep -Fq 'title: "Freizeitkarte maps"' "$connect_screen" \
     || grep -Fq 'title: "Managed maps"' "$connect_screen" \
-    || ! grep -Fq 'title: group.title' "$connect_screen" \
+    || ! grep -Fq 'managedMapRow(item, provider: group.title)' "$connect_screen" \
     || ! grep -Fq 'let count = filteredAvailableSelectionItems.count' "$connect_screen" \
     || grep -Fq 'availableMapsExpanded' "$connect_screen" \
     || grep -Fq 'title: "Available maps"' "$connect_screen" \

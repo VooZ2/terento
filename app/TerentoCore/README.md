@@ -317,7 +317,9 @@ the row's status icon. In Install maps an installed map has a check and
 in the right column, the other style of a selected map says why it cannot be
 added, and rows of another provider turn grey without fading. A BBBike style has one name everywhere:
 "BBBike (OpenTopoMap)", and every Manage row starts with its provider or style
-("Freizeitkarte · 2026-09 · 4 MB"). Install maps opens and closes the import
+("Freizeitkarte · 2026-09 · 4 MB"). Manage maps lists provider maps as one
+list without provider headers; Imported maps, External maps and Garmin keep a
+group header on the same left edge, and Update and Remove are 36 pt high. Install maps opens and closes the import
 panel with "Import map file" next to Refresh (selected look while open), and
 Storage ("14.77 GB available · 0 maps selected"; with a selection "1 map · 4.07 MB
 selected · 14.77 GB available after installation") shares the footer row with

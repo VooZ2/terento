@@ -47,7 +47,6 @@ struct ConnectScreen: View {
     @State private var importedMapsExpanded = false
     @State private var externalMapsExpanded = false
     @State private var garminMapsExpanded = true
-    @State private var expandedProviderMapGroups: Set<String> = []
     @State private var customMapImportExpanded = false
     @State private var customMapImportDidContinue = false
     @State private var updatePrompt: TerentoAppUpdateManifest?
@@ -707,7 +706,6 @@ struct ConnectScreen: View {
             importedMapsExpanded = false
             externalMapsExpanded = false
             garminMapsExpanded = true
-            expandedProviderMapGroups.formUnion(mapEngine.availableMapProviders.map(\.id))
         }
 
         selectedSection = section
@@ -1355,7 +1353,6 @@ struct ConnectScreen: View {
         visibleGarminSummary = GarminMapsSummary.visible(managedGarminMaps,
             query: managedSearchText, providerID: managedProviderID)
         if managedFiltersAreActive, let inventory = filteredManagedInventory {
-            expandedProviderMapGroups.formUnion(inventory.providerGroups.map(\.id))
             importedMapsExpanded = true
             externalMapsExpanded = true
             garminMapsExpanded = true
@@ -1601,32 +1598,20 @@ struct ConnectScreen: View {
                     !($0.sourceKind == .custom && $0.classification == .terentoManaged)
                 }
 
-                ForEach(Array(lifecycleInventory.providerGroups.enumerated()), id: \.element.id) { index, group in
-                    TerentoMapSection(
-                        title: group.title,
-                        count: group.items.count,
-                        isExpanded: providerGroupExpansionBinding(for: group.id)
-                    ) {
-                        ForEach(providerGroupNotices(group.items), id: \.self) { notice in
-                            // Icon in the chevron column, so the text starts
-                            // where the provider name starts in the header.
-                            TerentoWarningNotice(
-                                text: notice,
-                                iconColumnWidth: TerentoPageLayout.sectionHeaderChevronWidth,
-                                spacing: TerentoPageLayout.sectionHeaderItemSpacing
-                            )
+                // One list without provider headers: every row names its
+                // provider on its second line. A provider's rows stay
+                // together, with its notice above them.
+                ForEach(lifecycleInventory.providerGroups) { group in
+                    ForEach(providerGroupNotices(group.items), id: \.self) { notice in
+                        // Icon in the rows' icon column, text at the map titles.
+                        TerentoWarningNotice(text: notice, iconColumnWidth: 24, spacing: 9)
+                            .padding(.leading, 4)
+                            .padding(.top, 8)
                             .padding(.bottom, 4)
-                        }
-                        ForEach(group.items) { item in
-                            managedMapRow(item, provider: group.title)
-                        }
                     }
-                    .padding(
-                        .top,
-                        index == 0
-                            ? TerentoPageLayout.firstSectionTopPadding
-                            : TerentoPageLayout.sectionSpacing
-                    )
+                    ForEach(group.items) { item in
+                        managedMapRow(item, provider: group.title)
+                    }
                 }
 
                 if !importedMaps.isEmpty {
@@ -1794,19 +1779,6 @@ struct ConnectScreen: View {
             .padding(.bottom, 42)
             }
         }
-    }
-
-    private func providerGroupExpansionBinding(for providerID: String) -> Binding<Bool> {
-        Binding(
-            get: { expandedProviderMapGroups.contains(providerID) },
-            set: { isExpanded in
-                if isExpanded {
-                    expandedProviderMapGroups.insert(providerID)
-                } else {
-                    expandedProviderMapGroups.remove(providerID)
-                }
-            }
-        )
     }
 
     /// True only when the Manage row for this installed map offers Update,
@@ -5065,7 +5037,7 @@ private struct ManageActionGroup: View {
                 )
             }
         }
-        .frame(width: 152, alignment: .trailing)
+        .frame(width: 172, alignment: .trailing)
         .frame(minHeight: 36, alignment: .center)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Map actions")
@@ -5135,11 +5107,11 @@ private struct ManageActionButton: View {
             onAction(action)
         } label: {
             Text(title)
-                .font(.terento(.caption, weight: .semibold))
+                .font(.terento(.meta, weight: .semibold))
                 .foregroundStyle(foregroundColor)
                 .lineLimit(1)
-                .padding(.horizontal, 8)
-                .frame(minWidth: action == .update ? 72 : 68, minHeight: 30)
+                .padding(.horizontal, 12)
+                .frame(minWidth: action == .update ? 84 : 76, minHeight: 36)
                 .background(
                     backgroundColor,
                     in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control, style: .continuous)
@@ -6561,11 +6533,11 @@ private struct TerentoMapSectionHeader: View {
         } label: {
             // The chevron is centred on the name; name and count share the
             // first text baseline (QA 1.3.0-local: the count sat ~1.5 pt high).
-            HStack(
-                alignment: .center,
-                spacing: TerentoPageLayout.sectionHeaderItemSpacing
-            ) {
+            // On the rows' grid: chevron in the 24 pt icon column, name at
+            // the map titles (row inset 4, icon 24, gap 9).
+            HStack(alignment: .center, spacing: 9) {
                 TerentoDisclosureIndicator(isExpanded: isExpanded)
+                    .frame(width: 24)
 
                 TerentoTitleCountLabel(
                     title: title,
@@ -6574,6 +6546,7 @@ private struct TerentoMapSectionHeader: View {
                 )
             }
             .frame(minHeight: TerentoPageLayout.sectionHeaderMinHeight, alignment: .leading)
+            .padding(.leading, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -47,8 +47,8 @@ require_text 'productionMenuActions' "$presentation" "production action filterin
 require_text '[.update, .remove].filter(availability.allows)' "$presentation" "production rows expose actions beyond Update and Remove"
 require_text 'static func productionMenuActions' "$presentation" "production menu policy is missing"
 require_text 'return []' "$presentation" "production overflow menu is not empty"
-require_text '.frame(width: 152, alignment: .trailing)' "$connect_screen" "row actions do not use a stable right-side column"
-require_text 'action == .update ? 72 : 68' "$connect_screen" "Update and Remove widths are not stable"
+require_text '.frame(width: 172, alignment: .trailing)' "$connect_screen" "row actions do not use a stable right-side column"
+require_text 'action == .update ? 84 : 76' "$connect_screen" "Update and Remove widths are not stable"
 require_text 'return action == .update ? .white : TerentoColors.error' "$connect_screen" "Update must use a white label and Remove Error Rust text"
 require_text 'return TerentoColors.interactive' "$connect_screen" "Update does not use the Terento primary fill"
 
@@ -165,7 +165,7 @@ assert "acquisitionAvailability.detailedExplanation" not in presentation, "Manag
 groups = screen[screen.index("private func managedMapGroups"):screen.index('title: "Imported maps"')]
 assert groups.count("providerGroupNotices(group.items)") == 1, "the notices must appear once per provider group"
 assert groups.index("providerGroupNotices(group.items)") < groups.index("ForEach(group.items)"), \
-    "the notices must sit under the provider header, before the rows"
+    "the notices must sit above the provider's rows"
 helper = screen[screen.index("private func providerGroupNotices"):screen.index("private func managedAvailability")]
 assert "!notices.contains(notice)" in helper, "each provider-wide reason is said once"
 status = screen[screen.index("private var manageStatus: TerentoMapRowStatus?"):]
@@ -200,9 +200,14 @@ assert "static let sectionHeaderTitleInset: CGFloat = sectionHeaderChevronWidth 
     "the header title inset must come from the header geometry"
 groups = screen[screen.index("private func managedMapGroups"):screen.index('title: "Imported maps"')]
 notice = groups[groups.index("providerGroupNotices(group.items)"):groups.index("ForEach(group.items)")]
-assert "iconColumnWidth: TerentoPageLayout.sectionHeaderChevronWidth" in notice \
-    and "spacing: TerentoPageLayout.sectionHeaderItemSpacing" in notice and ".padding(.horizontal" not in notice, \
-    "the group notice text must start at the provider name (icon in the chevron column)"
+assert "iconColumnWidth: 24, spacing: 9" in notice and ".padding(.leading, 4)" in notice, \
+    "the provider notice text must start at the map titles (icon in the rows' icon column)"
+assert "TerentoMapSection(" not in groups[:groups.index("if !importedMaps.isEmpty")], "provider maps must be one list without provider headers"
+header = screen[screen.index("private struct TerentoMapSectionHeader: View {"):screen.index("struct MapSelectionStorageSummary")]
+assert "HStack(alignment: .center, spacing: 9) {" in header and ".frame(width: 24)" in header and ".padding(.leading, 4)" in header, \
+    "group headers must sit on the rows' grid (chevron in the icon column, name at the map titles)"
+assert ".frame(minWidth: action == .update ? 84 : 76, minHeight: 36)" in button and ".font(.terento(.meta, weight: .semibold))" in button, \
+    "Update and Remove must be 36 pt high with meta-size text"
 print("PASS: usable-only Update, Error Rust Remove, notice aligned with the provider name")
 PYROW
 
