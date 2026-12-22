@@ -91,11 +91,16 @@ assert 'title: item.title,' in manage and 'manageTitle' not in source, 'Manage r
 assert '[title, manageMetadataLabel]' in lifecycle and 'MapProviderDisplay.title(providerID: id' in lifecycle, 'Manage metadata does not start with the provider or "Provider (Style)" name'
 
 maps = block('private var mapsContent: some View {', 'private var selectedMapProviderLabel')
-assert maps.index('Label("Refresh", systemImage: "arrow.clockwise")') < maps.index('SecondaryButton(title: "Import map file", isSelected: customMapImportExpanded)') < maps.index('} mapRegion: {'), 'Import map file is not next to Refresh in the header'
-button = block('private struct SecondaryButton: View {', 'private struct ResourceImage')
-assert '.buttonStyle(TerentoButtonStyle(isSelected: isSelected))' in button and '.isSelected' in button, 'Import map file does not pass its on/off state to the shared button'
-button_style = (Path(sys.argv[1]).parent / 'DesignSystem/TerentoButtonStyle.swift').read_text()
-assert 'if selected { return TerentoColors.interactive }' in button_style and 'TerentoGeneratedTokens.Light.textMuted' in button_style and 'selected ? TerentoColors.interactiveHover' in button_style, 'Import map file has no selected look or 3:1 border'
+# Import map file is a quiet header button left of Refresh, so Refresh keeps
+# the same right edge on Install maps and Manage maps.
+assert maps.index('Label("Import map file", systemImage:') < maps.index('Label("Refresh", systemImage: "arrow.clockwise")') < maps.index('} mapRegion: {'), 'Import map file is not left of Refresh in the header'
+assert '.buttonStyle(TerentoQuietButtonStyle(isSelected: customMapImportExpanded))' in maps and '.accessibilityAddTraits(customMapImportExpanded ? .isSelected : [])' in maps, 'Import map file does not show its on/off state'
+assert source.count('.buttonStyle(TerentoQuietButtonStyle())') == 2, 'the two Refresh buttons do not share the quiet header style'
+quiet = block('private struct TerentoQuietButtonChrome: View {', 'private struct ManageActionButton: View {')
+assert 'if isSelected { return TerentoColors.selectedBackground }' in quiet and 'TerentoGeneratedTokens.Light.focusRing' in quiet, 'the quiet header buttons have no selected look or focus ring'
+assert quiet.index('.background(fill, in: shape)') < quiet.index('.padding(.horizontal, -8)'), 'the quiet button tint moves the text off the page edge'
+# Kept downloads: Delete is the same text button as Remove in Manage maps.
+assert 'titleOverride: "Delete"' in maps and 'mapTitle: "kept downloads"' in maps and 'isEnabled: mapEngine.canDeleteKeptDownloads && !lifecycleViewModel.isBusy' in maps, 'Delete kept downloads is not the Manage text button'
 footer = maps.split('} footer: {', 1)[1]
 assert footer.index('MapSelectionStorageLine(') < footer.index('PrimaryButton(title: "Continue")'), 'Storage is not on the Continue row'
 line = block('struct MapSelectionStorageLine: View {', '/// One look for the Install and Manage search field')

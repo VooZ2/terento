@@ -324,7 +324,9 @@ added, and rows of another provider turn grey without fading. A BBBike style has
 ("Freizeitkarte · 2026-09 · 4 MB"). Manage maps lists provider maps as one
 list without provider headers; Imported maps, External maps and Garmin keep a
 group header on the same left edge, and Update and Remove are 36 pt high. Install maps opens and closes the import
-panel with "Import map file" next to Refresh (selected look while open), and
+panel with "Import map file", a quiet header button left of Refresh in the
+same style (selected look while open), so Refresh sits on the same right edge
+as on Manage maps; "Delete" for kept downloads is a text button like Remove, and
 Storage ("14.77 GB available · 0 maps selected"; with a selection "1 map · 4.07 MB
 selected · 14.77 GB available after installation") shares the footer row with
 Continue.

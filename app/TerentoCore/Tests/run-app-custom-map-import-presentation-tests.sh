@@ -26,9 +26,10 @@ catalog_region="$(awk '
     capture { print }
 ' "$connect_screen")"
 
-# "Import map file" is a header button next to Refresh; the panel appears
+# "Import map file" is a quiet header button left of Refresh; the panel appears
 # under the list only while it is on, so a collapsed list keeps its room.
-if [[ "$maps_header" != *'SecondaryButton(title: "Import map file", isSelected: customMapImportExpanded)'* \
+if [[ "$maps_header" != *'Label("Import map file", systemImage:'* \
+    || "$maps_header" != *'.accessibilityValue(customMapImportExpanded ? "Expanded" : "Collapsed")'* \
     || "$maps_header" != *'customMapImportExpanded.toggle()'* \
     || "$maps_header" != *'Label("Refresh", systemImage: "arrow.clockwise")'* \
     || "$catalog_region" != *'if !customMapImportExpanded {'* \

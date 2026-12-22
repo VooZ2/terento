@@ -12,12 +12,6 @@ struct TerentoButtonStyle: ButtonStyle {
     var height: CGFloat = 44
     var width: CGFloat? = nil
     var minWidth: CGFloat? = nil
-    /// Non-nil makes a secondary button an on/off button (Import map file).
-    /// Off, its border is Text Muted, 3.45:1 against the page (WCAG 1.4.11
-    /// needs 3:1). On, it looks like the other selected controls: selected
-    /// tint, Interactive border (4.07:1 on the tint) and Interactive Hover
-    /// text (4.63:1).
-    var isSelected: Bool? = nil
 
     func makeBody(configuration: Configuration) -> some View {
         TerentoButtonChrome(style: self, configuration: configuration)
@@ -35,13 +29,11 @@ private struct TerentoButtonChrome: View {
         RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control, style: .continuous)
     }
 
-    private var selected: Bool { isEnabled && style.isSelected == true }
-
     private var textColor: Color {
         guard isEnabled else { return TerentoColors.secondaryText }
         switch style.kind {
         case .primary, .destructive: return .white
-        case .secondary: return selected ? TerentoColors.interactiveHover : TerentoColors.graphite
+        case .secondary: return TerentoColors.graphite
         }
     }
 
@@ -56,7 +48,7 @@ private struct TerentoButtonChrome: View {
             return isEnabled ? TerentoColors.error : TerentoColors.border
         case .secondary:
             guard isEnabled else { return TerentoColors.border.opacity(0.55) }
-            return selected ? TerentoColors.selectedBackground : TerentoColors.canvas
+            return TerentoColors.canvas
         }
     }
 
@@ -79,9 +71,7 @@ private struct TerentoButtonChrome: View {
 
     private var borderColor: Color {
         guard style.kind == .secondary else { return .clear }
-        guard isEnabled else { return TerentoColors.inactiveBorder }
-        if selected { return TerentoColors.interactive }
-        return style.isSelected == nil ? TerentoColors.border : TerentoGeneratedTokens.Light.textMuted
+        return isEnabled ? TerentoColors.border : TerentoColors.inactiveBorder
     }
 
     var body: some View {

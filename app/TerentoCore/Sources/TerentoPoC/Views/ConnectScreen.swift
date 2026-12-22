@@ -1470,7 +1470,7 @@ struct ConnectScreen: View {
                             .foregroundStyle(mapManagementActionsBusy
                                 ? TerentoGeneratedTokens.Light.textDisabled : TerentoColors.secondaryText)
                     }
-                    .buttonStyle(TerentoKeyIndependentButtonStyle())
+                    .buttonStyle(TerentoQuietButtonStyle())
                     .disabled(mapManagementActionsBusy)
                     .help("Refresh map information")
                     .accessibilityLabel("Refresh map information")
@@ -2110,6 +2110,24 @@ struct ConnectScreen: View {
                         Spacer(minLength: 20)
 
                         if mapEngine.state == .scanned {
+                            // Opens the import panel under the list and closes it
+                            // again; it looks selected while the panel is open.
+                            // Left of Refresh, so Refresh keeps the same right
+                            // edge here and on Manage maps.
+                            Button {
+                                customMapImportExpanded.toggle()
+                            } label: {
+                                Label("Import map file", systemImage: customMapImportExpanded ? "arrow.down.doc.fill" : "arrow.down.doc")
+                                    .font(.terento(.meta))
+                                    .foregroundStyle(customMapImportExpanded
+                                        ? TerentoColors.interactiveHover : TerentoColors.secondaryText)
+                            }
+                            .buttonStyle(TerentoQuietButtonStyle(isSelected: customMapImportExpanded))
+                            .accessibilityLabel("Import map file")
+                            .accessibilityValue(customMapImportExpanded ? "Expanded" : "Collapsed")
+                            .accessibilityHint("Shows or hides the local Garmin IMG import controls.")
+                            .accessibilityAddTraits(customMapImportExpanded ? .isSelected : [])
+
                             Button {
                                 refreshMapInventory()
                             } label: {
@@ -2117,18 +2135,9 @@ struct ConnectScreen: View {
                                     .font(.terento(.meta))
                                     .foregroundStyle(TerentoColors.secondaryText)
                             }
-                            .buttonStyle(TerentoKeyIndependentButtonStyle())
+                            .buttonStyle(TerentoQuietButtonStyle())
                             .help("Refresh map information")
                             .accessibilityLabel("Refresh map information")
-
-                            // Opens the import panel under the list and closes it
-                            // again; it looks selected while the panel is open.
-                            SecondaryButton(title: "Import map file", isSelected: customMapImportExpanded) {
-                                customMapImportExpanded.toggle()
-                            }
-                            .accessibilityLabel("Import map file")
-                            .accessibilityValue(customMapImportExpanded ? "Expanded" : "Collapsed")
-                            .accessibilityHint("Shows or hides the local Garmin IMG import controls.")
                         }
                     }
 
@@ -2148,15 +2157,19 @@ struct ConnectScreen: View {
 
                     // Downloads kept on this Mac for a later install (ADR 0035).
                     if mapEngine.keptDownloadBytes > 0 {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
                             Text("Kept downloads: \(formatBytes(mapEngine.keptDownloadBytes))")
                                 .font(.terento(.meta))
                                 .foregroundStyle(TerentoColors.secondaryText)
-                            SecondaryButton(title: "Delete") {
+                            // The same text button as Remove in Manage maps.
+                            ManageActionButton(
+                                action: .remove,
+                                mapTitle: "kept downloads",
+                                isEnabled: mapEngine.canDeleteKeptDownloads && !lifecycleViewModel.isBusy,
+                                titleOverride: "Delete"
+                            ) { _ in
                                 isConfirmingKeptDownloadsDelete = true
                             }
-                            .disabled(!mapEngine.canDeleteKeptDownloads || lifecycleViewModel.isBusy)
-                            .accessibilityLabel("Delete kept downloads")
                         }
                         .padding(.top, 10)
                     }
@@ -5040,10 +5053,60 @@ private struct TerentoKeyIndependentButtonStyle: ButtonStyle {
     }
 }
 
+/// The quiet page-header buttons (Refresh, Import map file): the label keeps
+/// its own colour like the key-independent style, with a tint on hover, a
+/// selected tint and a keyboard focus ring. The tint is drawn outside the
+/// layout frame, so the text itself stays on the page's right edge and on
+/// the title's baseline.
+private struct TerentoQuietButtonStyle: ButtonStyle {
+    var isSelected = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        TerentoQuietButtonChrome(isSelected: isSelected, configuration: configuration)
+    }
+}
+
+private struct TerentoQuietButtonChrome: View {
+    let isSelected: Bool
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.isFocused) private var isFocused
+    @State private var isHovered = false
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control, style: .continuous)
+    }
+
+    private var fill: Color {
+        guard isEnabled else { return .clear }
+        if isSelected { return TerentoColors.selectedBackground }
+        return isHovered ? TerentoColors.interactive.opacity(0.08) : .clear
+    }
+
+    var body: some View {
+        configuration.label
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(fill, in: shape)
+            .overlay {
+                if isFocused && isEnabled {
+                    shape.strokeBorder(TerentoGeneratedTokens.Light.focusRing, lineWidth: 2)
+                }
+            }
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? 0.78 : 1)
+            .onHover { isHovered = $0 }
+            .padding(.horizontal, -8)
+            .padding(.vertical, -6)
+    }
+}
+
 private struct ManageActionButton: View {
     let action: MapLifecycleAction
     let mapTitle: String
     let isEnabled: Bool
+    /// "Delete" for kept downloads; the action's own word otherwise.
+    var titleOverride: String? = nil
     let onAction: (MapLifecycleAction) -> Void
     @Environment(\.isEnabled) private var environmentIsEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -5051,6 +5114,7 @@ private struct ManageActionButton: View {
     @State private var isHovered = false
 
     private var title: String {
+        if let titleOverride { return titleOverride }
         switch action {
         case .update:
             return "Update"
@@ -6783,16 +6847,11 @@ private extension View {
 
 private struct SecondaryButton: View {
     let title: String
-    /// Non-nil makes it an on/off button (Import map file); the shared style
-    /// draws its off and on looks.
-    var isSelected: Bool? = nil
     let action: () -> Void
-    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button(title, action: action)
-            .buttonStyle(TerentoButtonStyle(isSelected: isSelected))
-            .accessibilityAddTraits(isEnabled && isSelected == true ? .isSelected : [])
+            .buttonStyle(TerentoButtonStyle())
     }
 }
 
