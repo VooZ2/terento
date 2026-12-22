@@ -448,11 +448,12 @@ struct MapRegionGroup: Identifiable, Equatable, Sendable {
             ? String(item.title.dropLast(code.count)) : item.title
     }
 
-    /// Owner 2026-12-22: names that differ only in punctuation, spaces or
-    /// letter case are one region ("Czech-Republic", "Czech Republic").
+    /// Owner 2026-12-22: names that differ only in punctuation, spaces,
+    /// accents or letter case are one region ("Czech-Republic", "Czech Republic").
     /// Different words stay apart ("Balearic Islands", "Balearics").
     static func key(for item: MapSelectionItem) -> String {
-        regionName(of: item).lowercased().filter { $0.isLetter || $0.isNumber }
+        regionName(of: item).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+            .filter { $0.isLetter || $0.isNumber }
     }
 
     /// Keeps the list order: a group sits where its first map was.

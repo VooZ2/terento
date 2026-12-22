@@ -322,7 +322,7 @@ the row's status icon. In Install maps an installed map has a check and
 in the right column, the other style of a selected map says why it cannot be
 added, and rows of another provider turn grey without fading. A region name
 appears once in Install maps: when several maps have the same name (compared by
-letters and digits only, so "Czech-Republic" joins "Czech Republic", and a
+letters and digits only, without accents, so "Czech-Republic" joins "Czech Republic", and a
 provider's whole-country "Germany (DEU)" joins "Germany"; parts such as
 "Germany (North)" and different words such as "Balearics" stay apart), one
 row with a chevron shows "7 maps · from 5,7 MB" (or "· 1 selected" / "· 1 installed")

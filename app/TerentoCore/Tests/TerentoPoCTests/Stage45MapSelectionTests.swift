@@ -1447,13 +1447,15 @@ struct Stage45MapSelectionTests {
             makeComparison(id: "cze", region: "CZE", name: "Czech Republic", status: .notInstalled),
             makeComparison(id: "gcc-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "GCC-OTM", name: "Gcc-States", status: .notInstalled),
             makeComparison(id: "gcc", providerID: "bbbike", providerName: "BBBike", region: "GCC", name: "GCC States", status: .notInstalled),
+            makeComparison(id: "stp-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "STP-OTM", name: "Sao-Tome-And-Principe", status: .notInstalled),
+            makeComparison(id: "stp", providerID: "bbbike", providerName: "BBBike", region: "STP", name: "São Tomé and Príncipe", status: .notInstalled),
             makeComparison(id: "fra", region: "FRA", name: "France", status: .notInstalled, identifier: "FRA"),
             makeComparison(id: "fra-ne", region: "FRA+NORTHEAST", name: "France", status: .notInstalled, identifier: "FRA+NORTHEAST"),
             makeComparison(id: "fra-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "FRA-OTM", name: "France", status: .notInstalled)
         ], preflightStatuses: [:], recommendedRegionID: nil)).filtered(query: ""))
-        expect(spelled.map(\.title).sorted() == ["Czech Republic", "France", "France (Northeast)", "GCC States"]
-               && spelled.map(\.items.count).sorted() == [1, 2, 2, 2],
-               "Names that differ only in punctuation or case are one region, shown with spaces; a whole-country code joins the country, a part does not: \(spelled.map(\.title))")
+        expect(spelled.map(\.title).sorted() == ["Czech Republic", "France", "France (Northeast)", "GCC States", "São Tomé and Príncipe"]
+               && spelled.map(\.items.count).sorted() == [1, 2, 2, 2, 2],
+               "Names that differ only in punctuation, accents or case are one region, shown with spaces; a whole-country code joins the country, a part does not: \(spelled.map(\.title))")
         expect(MapProviderDisplay.purposeLine(providerID: "bbbike", regionID: "EUROPE-ANDORRA-ONTRAIL-LATIN1") == "Compact, with small roads and paths."
                && MapProviderDisplay.purposeLine(providerID: "unknown-provider", regionID: nil) == nil,
                "A variant row says what the provider's map is for; an unknown provider has no line")
