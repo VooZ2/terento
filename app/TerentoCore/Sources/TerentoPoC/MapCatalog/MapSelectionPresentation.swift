@@ -358,12 +358,6 @@ struct InstallReviewAvailabilityResolver: Sendable {
     }
 }
 
-enum MapRowDividerPolicy: Sendable {
-    static func showsDivider(at index: Int, in count: Int) -> Bool {
-        index >= 0 && index < count - 1
-    }
-}
-
 /// Presentation-only state rules for the native installation flow. The map
 /// engine remains the source of truth for the transaction itself; this keeps
 /// navigation, sidebar status, and the active screen in sync with that state.

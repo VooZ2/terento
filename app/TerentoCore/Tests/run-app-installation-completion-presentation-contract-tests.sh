@@ -47,6 +47,11 @@ require_callout '"Contour lines were not added"' 'missing contours have no notic
 require_callout '"The map works without them."' 'the contour notice does not say the map works'
 require_callout '.foregroundStyle(TerentoColors.warning)' 'the contour notice icon is not the warning colour'
 require_callout '.accessibilityHidden(true)' 'decorative success icon is announced redundantly'
+require_callout 'private static let iconColumnWidth: CGFloat = 24' 'the result check is not in the map icon column'
+require_callout 'private static let iconTextGap: CGFloat = 9' 'the result text does not start at the map titles'
+if grep -Fq 'Rectangle()' <<< "$callout"; then
+  print -u2 'FAIL: the result card draws a line'; exit 1
+fi
 require_callout 'is on your Garmin' 'one-map result is missing'
 require_callout 'maps are on your Garmin' 'multi-map result is missing'
 require_callout '"On your Garmin"' 'numbered next steps have no title'

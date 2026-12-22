@@ -5626,13 +5626,13 @@ struct MapStatusRow: View {
     var onInstallMaps: (() -> Void)? = nil
 
     /// Icon column plus its gap: note and buttons start where the title does.
-    private static let textColumnInset: CGFloat = 36
+    private static let textColumnInset: CGFloat = 33
 
     private var accent: Color { isError ? TerentoColors.error : TerentoColors.lichenDark }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 9) {
                 Group {
                     if isReading {
                         ProgressView()
@@ -5739,8 +5739,11 @@ private struct InstallationResultCallout: View {
     let singleMapDetail: String
     let contoursMissing: Bool
 
+    /// The columns of the map rows below: icons under each other, text at the
+    /// map titles.
     private static let iconSize: CGFloat = 16
-    private static let iconTextGap: CGFloat = 10
+    private static let iconColumnWidth: CGFloat = 24
+    private static let iconTextGap: CGFloat = 9
 
     private var resultTitle: String {
         if items.count < plannedCount {
@@ -5760,7 +5763,7 @@ private struct InstallationResultCallout: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: Self.iconSize, weight: .semibold))
                     .foregroundStyle(TerentoColors.lichenDark)
-                    .frame(width: Self.iconSize)
+                    .frame(width: Self.iconColumnWidth)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(resultTitle)
@@ -5774,6 +5777,7 @@ private struct InstallationResultCallout: View {
                     }
                 }
             }
+            .padding(.leading, 4)
             .accessibilityElement(children: .combine)
 
             if showsMapList {
@@ -5792,33 +5796,29 @@ private struct InstallationResultCallout: View {
         .terentoCard()
     }
 
-    /// A separate calm line under the result, never beside an installed map.
+    /// A separate calm notice under the result, never beside an installed map.
     private func notice(_ title: String, detail: String?) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Rectangle()
-                .fill(TerentoColors.border)
-                .frame(height: 1)
-                .padding(.vertical, 12)
-            HStack(alignment: .firstTextBaseline, spacing: Self.iconTextGap) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: Self.iconSize, weight: .semibold))
-                    .foregroundStyle(TerentoColors.warning)
-                    .frame(width: Self.iconSize)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.terento(.meta, weight: .semibold))
-                        .foregroundStyle(TerentoColors.graphite)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let detail {
-                        Text(detail)
-                            .font(.terento(.meta))
-                            .foregroundStyle(TerentoColors.secondaryText)
-                    }
+        HStack(alignment: .firstTextBaseline, spacing: Self.iconTextGap) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: Self.iconSize, weight: .semibold))
+                .foregroundStyle(TerentoColors.warning)
+                .frame(width: Self.iconColumnWidth)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.terento(.meta, weight: .semibold))
+                    .foregroundStyle(TerentoColors.graphite)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail {
+                    Text(detail)
+                        .font(.terento(.meta))
+                        .foregroundStyle(TerentoColors.secondaryText)
                 }
             }
-            .accessibilityElement(children: .combine)
         }
+        .padding(.leading, 4)
+        .padding(.top, 16)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -5880,17 +5880,15 @@ private struct InstallationMapsList: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                ForEach(items) { item in
                     MapSelectionRow(
                         item: item,
                         isSelected: .constant(false),
                         isAvailable: false,
                         showsSelectionControl: false,
                         showsSize: true,
-                        showsDivider: MapRowDividerPolicy.showsDivider(
-                            at: index,
-                            in: items.count
-                        )
+                        showsDivider: false,
+                        trailingInset: items.count > Self.visibleRowCapacity ? MapSelectionRow.scrollerTrailingInset : 0
                     )
                     .frame(minHeight: Self.rowHeight)
                 }
@@ -5941,30 +5939,23 @@ private struct ReadyToInstallSelectedMapsList: View {
 
     private var rows: some View {
         VStack(spacing: 0) {
-            ForEach(Array(plan.selectedPackagePlans.enumerated()), id: \.element.item.id) { packageIndex, packagePlan in
+            ForEach(plan.selectedPackagePlans, id: \.item.id) { packagePlan in
                 MapSelectionRow(
                     item: packagePlan.item,
                     isSelected: .constant(false),
                     isAvailable: false,
                     showsSelectionControl: false,
                     showsSize: true,
-                    showsDivider: packagePlan.artifactPlan.optionalArtifacts.isEmpty
-                        ? !isLastComponent(packageIndex: packageIndex, artifactIndex: nil)
-                        : true
+                    showsDivider: false,
+                    trailingInset: trailingInset
                 )
                 .frame(minHeight: Self.rowHeight)
 
-                ForEach(
-                    Array(packagePlan.artifactPlan.optionalArtifacts.enumerated()),
-                    id: \.element.id
-                ) { artifactIndex, artifact in
+                ForEach(packagePlan.artifactPlan.optionalArtifacts) { artifact in
                     SelectedMapArtifactSummaryRow(
                         artifact: artifact,
                         providerVersionLabel: packagePlan.item.providerVersionLabel,
-                        showsDivider: !isLastComponent(
-                            packageIndex: packageIndex,
-                            artifactIndex: artifactIndex
-                        )
+                        trailingInset: trailingInset
                     )
                 }
             }
@@ -5978,27 +5969,18 @@ private struct ReadyToInstallSelectedMapsList: View {
         }
     }
 
-    private func isLastComponent(packageIndex: Int, artifactIndex: Int?) -> Bool {
-        guard packageIndex == plan.selectedPackagePlans.count - 1,
-              let lastPackage = plan.selectedPackagePlans.last else {
-            return false
-        }
-
-        guard let artifactIndex else {
-            return lastPackage.artifactPlan.optionalArtifacts.isEmpty
-        }
-
-        return artifactIndex == lastPackage.artifactPlan.optionalArtifacts.count - 1
+    private var trailingInset: CGFloat {
+        componentRowCount > Self.visibleRowCapacity ? MapSelectionRow.scrollerTrailingInset : 0
     }
 }
 
 private struct SelectedMapArtifactSummaryRow: View {
     let artifact: MapArtifact
     let providerVersionLabel: String?
-    let showsDivider: Bool
+    let trailingInset: CGFloat
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: 9) {
             Image(systemName: "map")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(TerentoColors.lichenDark)
@@ -6021,14 +6003,11 @@ private struct SelectedMapArtifactSummaryRow: View {
                 .foregroundStyle(TerentoColors.secondaryText)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 190, alignment: .trailing)
+                .padding(.trailing, trailingInset)
         }
-        .padding(.leading, 38)
-        .modifier(
-            MapRowSurface(
-                verticalPadding: 10,
-                showsDivider: showsDivider
-            )
-        )
+        // Starts where the title of its map does: icon 24, gap 9.
+        .padding(.leading, 33)
+        .modifier(MapRowSurface(verticalPadding: 10, showsDivider: false))
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(artifactTitle), \(artifact.sizeBytes.map(formatBytes) ?? "size calculated before installation")")
@@ -6145,6 +6124,8 @@ struct MapSelectionRow: View {
     /// Under a region row: titled by provider and release, with the checkbox
     /// in the map-icon column.
     let isVariant: Bool
+    /// 0 in a short list that never scrolls: sizes end at the list's edge.
+    let trailingInset: CGFloat
 
     init(
         item: MapSelectionItem,
@@ -6160,9 +6141,11 @@ struct MapSelectionRow: View {
         downloadEstimate: String? = nil,
         updateOfferedInManage: Bool = false,
         selectionConflictReason: String? = nil,
-        isVariant: Bool = false
+        isVariant: Bool = false,
+        trailingInset: CGFloat = MapSelectionRow.scrollerTrailingInset
     ) {
         self.isVariant = isVariant
+        self.trailingInset = trailingInset
         self.updateOfferedInManage = updateOfferedInManage
         self.selectionConflictReason = selectionConflictReason
         self.highlightsRecommendation = highlightsRecommendation
@@ -6189,7 +6172,7 @@ struct MapSelectionRow: View {
                 titleColor: isDimmed ? TerentoColors.secondaryText : TerentoColors.graphite,
                 contentSpacing: 9,
                 rowVerticalPadding: 6,
-                showsDivider: !showsOptionalControl,
+                showsDivider: showsDivider && !showsOptionalControl,
                 badge: showsRecommendation
                     ? (FirstMapGuidance.recommendedLabel, "star.fill") : nil
             ) {
@@ -6233,7 +6216,7 @@ struct MapSelectionRow: View {
                     }
                     .lineLimit(1)
                     .fixedSize()
-                    .padding(.trailing, Self.scrollerTrailingInset)
+                    .padding(.trailing, trailingInset)
                 } else if showsSize && item.acquisitionAvailability == .available {
                     VStack(alignment: .trailing, spacing: 3) {
                         Text(item.installSizeBytes.map(formatBytes) ?? "Size calculated before installation")
@@ -6249,14 +6232,14 @@ struct MapSelectionRow: View {
                                 .fixedSize()
                         }
                     }
-                    .padding(.trailing, Self.scrollerTrailingInset)
+                    .padding(.trailing, trailingInset)
                 } else if item.acquisitionAvailability != .available {
                     Text("Unavailable")
                         .font(.terento(.meta))
                         .foregroundStyle(TerentoColors.secondaryText)
                         .lineLimit(1)
                         .fixedSize()
-                        .padding(.trailing, Self.scrollerTrailingInset)
+                        .padding(.trailing, trailingInset)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

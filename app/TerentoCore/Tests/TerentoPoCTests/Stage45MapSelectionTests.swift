@@ -31,7 +31,6 @@ struct Stage45MapSelectionTests {
         testInstalledPresentationUsesRecognizedInventoryOwnership()
         testStorageBarProjectionIsBoundedAndSegmented()
         testInstallReviewAvailabilityMatchesRealState()
-        testSelectedMapDividerPolicy()
         testInstallationFlowPresentation()
         testWithheldCatalogRowsRemainVisibleAndNonSelectable()
         testCrimeaSearchAliasesAndPresentation()
@@ -984,18 +983,6 @@ struct Stage45MapSelectionTests {
                 verdict.title.contains(term) || (verdict.detail ?? "").contains(term)
             }
         }, "verdict copy avoids technical terms")
-    }
-
-    private static func testSelectedMapDividerPolicy() {
-        expect(
-            !MapRowDividerPolicy.showsDivider(at: 0, in: 1)
-                && MapRowDividerPolicy.showsDivider(at: 0, in: 2)
-                && !MapRowDividerPolicy.showsDivider(at: 1, in: 2)
-                && MapRowDividerPolicy.showsDivider(at: 0, in: 4)
-                && MapRowDividerPolicy.showsDivider(at: 2, in: 4)
-                && !MapRowDividerPolicy.showsDivider(at: 3, in: 4),
-            "selected-map dividers appear only between rows"
-        )
     }
 
     private static func testInstallationFlowPresentation() {

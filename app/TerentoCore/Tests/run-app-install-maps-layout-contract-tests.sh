@@ -144,9 +144,15 @@ assert '.padding(.bottom, TerentoPageLayout.listBottomFade + 8)' in manage_page 
 trailing = selection.split('} trailing: {', 1)[1].split('.frame(maxWidth: .infinity, alignment: .leading)', 1)[0]
 assert 'maxWidth: 190' not in trailing and '.multilineTextAlignment(.trailing)' not in trailing, 'the size column can still wrap'
 assert trailing.count('.lineLimit(1)\n') == 4 and trailing.count('.fixedSize()\n') == 4, 'installed state, size, estimate and Unavailable must each stay on one line'
-assert trailing.count('.padding(.trailing, Self.scrollerTrailingInset)') == 3, 'the right column can sit under the overlay scroller'
+assert trailing.count('.padding(.trailing, trailingInset)') == 3 and 'trailingInset: CGFloat = MapSelectionRow.scrollerTrailingInset' in selection, 'the right column can sit under the overlay scroller'
 inset = float(selection.split('static let scrollerTrailingInset: CGFloat = ', 1)[1].split('\n', 1)[0])
 assert inset >= 12, 'the scroller inset is narrower than the overlay scroller'
+# The short lists (Ready to install, Installing maps, Maps installed) have no
+# lines between rows, and a size ends at the list's edge unless the list scrolls.
+short = block('private struct InstallationMapsList: View {', '/// Install maps checkbox')
+assert short.count('showsDivider: false') == 3 and 'MapRowDividerPolicy' not in source, 'a short map list still draws lines between rows'
+assert short.count('? MapSelectionRow.scrollerTrailingInset : 0') == 2, 'a short map list keeps an empty scroller inset or loses it when it scrolls'
+assert 'showsDivider: showsDivider && !showsOptionalControl,' in selection, 'a map row ignores its divider setting'
 print('PASS: Install maps size column on one line, clear of the overlay scroller')
 print('PASS: map row status line, one style name, Import in the header, Storage beside Continue, no ready badge')
 PYTEST

@@ -326,7 +326,10 @@ row with a chevron shows "7 maps · from 5,7 MB" (or "· 1 selected" / "· 1 ins
 and opens to one row per map, titled by provider or style and release with a
 line on what that provider's map is for (the lines live in the app, so a new
 provider shows only its name); a search that leaves one region opens it at once.
-Selection rules do not change. A BBBike style has one name everywhere:
+Selection rules do not change. Lines separate rows only in the long Install maps
+and Manage maps lists; the short lists (Ready to install, Installing maps, Maps
+installed) use spacing. Icons, checks and titles of every map row and of the
+Maps installed card share one grid: inset 4, icon column 24, gap 9. A BBBike style has one name everywhere:
 "BBBike (OpenTopoMap)", and every Manage row starts with its provider or style
 ("Freizeitkarte · 2026-09 · 4 MB"). Manage maps lists provider maps as one
 list without provider headers; Imported maps, External maps and Garmin keep a
