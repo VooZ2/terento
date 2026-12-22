@@ -96,6 +96,8 @@ any change to their boundaries requires its own UI/UX and safety decision.
   44 pt on pages, 40 pt in dialogs), which owns the hover, pressed, focus and
   disabled states. Hover and pressed states get darker, never lighter. Do not
   restyle a button at the call site.
+- Cards draw with `.terentoCard()` (Surface, card radius, hairline border,
+  padding from the spacing scale). Do not build a card at the call site.
 - Map rows: line 1 title, line 2 metadata, line 3 only for a blocked or
   warning message (meta semibold, the row status colour). Never append a status
   to the metadata line. In Install maps an installed map has a check in the
