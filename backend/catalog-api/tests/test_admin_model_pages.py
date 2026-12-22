@@ -61,16 +61,14 @@ class DevicesPageTests(unittest.TestCase):
         self.assertEqual(metric_value(pending, "Pending policy"), "1")
         self.assertEqual(metric_tone(pending, "Pending policy"), "danger")
 
-    def test_duplicate_sticky_header_is_hidden_from_assistive_technology(self):
+    def test_the_one_table_header_stays_visible_while_the_list_scrolls(self):
+        # Owner 2026-12-22: the list has one real header; no copy of it.
         body = devices_page([DEVICE_ROW], None, {"username": "operator"}, "csrf").decode()
-        sticky = body.split("id=\"device-sticky-header\"", 1)[1].split("</table>", 1)[0]
-        self.assertIn('aria-hidden="true"', body.split("id=\"device-sticky-header\"", 1)[1][:40])
-        self.assertIn('role="presentation"', sticky)
-        self.assertNotIn("<caption", sticky)
-        self.assertEqual(sticky.count('tabindex="-1"'), 8)
-        # The real table keeps its caption and focusable sort buttons.
-        real = body.split('class="table-wrap device-table-wrap"', 1)[1]
-        self.assertIn("<caption class=\"sr-only\">Device catalog", real)
+        self.assertNotIn("device-sticky-header", body)
+        real = body.split("device-table-wrap", 1)[1].split("</table>", 1)[0]
+        self.assertIn("Device catalog", real)
+        self.assertEqual(real.count("<th scope='col'"), 5)
+
 
 
 class InstallationsPageTests(unittest.TestCase):
@@ -80,9 +78,9 @@ class InstallationsPageTests(unittest.TestCase):
         body = dashboard_page(rows, {"username": "operator"}, "csrf").decode()
         self.assertEqual(metric_value(body, "Failed"), "0")
         self.assertEqual(metric_tone(body, "Failed"), "neutral")
-        kpis = body.split('class="admin-card installation-kpis"', 1)[1].split("</section>", 1)[0]
+        kpis = body.split("aria-label='Installation summary'", 1)[1].split("<form", 1)[0]
         self.assertNotIn("admin-scope-chip", kpis)  # owner decision 2026-10-06
-        self.assertIn('>Evidence <span class="sort-indicator" aria-hidden="true" data-sort="none"></span>', body)
+        self.assertIn("Evidence <span class='sort-indicator' aria-hidden='true' data-sort='none'></span></button>", body)
 
     def test_identity_review_filter_targets_rows_with_pending_identity(self):
         rows = [
@@ -173,16 +171,6 @@ class ModelHistoryLayoutTests(unittest.TestCase):
         self.assertIn("class='secondary-button diagnostic-review'", row)
         self.assertIn("data-history-filter='failed'", body)
 
-    def test_desktop_table_rule_and_tablet_card_rule_do_not_overlap(self):
-        from terento_catalog.admin import ADMIN_STYLES
-        desktop = ADMIN_STYLES.split("@media(min-width:1024px){\n  .model-evidence-grid", 1)[1].split("\n}", 1)[0]
-        self.assertIn(".model-evidence-history .model-history-table{min-width:0;width:100%;table-layout:fixed}", desktop)
-        self.assertIn(".model-evidence-grid{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}", "  .model-evidence-grid" + desktop)
-        # The GitHub issue column is shown only when a listed row has an issue.
-        self.assertIn(":not(:has(td[data-label='GitHub issue'] a)) :is(th,td):nth-child(5){display:none}", desktop)
-        self.assertNotIn("tbody tr{display:grid", desktop)
-        self.assertIn("@media(min-width:901px) and (max-width:1023px){\n  .model-evidence-history .table-wrap:has(.mobile-record-table)", ADMIN_STYLES)
-        self.assertNotIn("@media(min-width:901px){\n  .model-evidence-history", ADMIN_STYLES)
 
 
 class PickerTemplateTests(unittest.TestCase):

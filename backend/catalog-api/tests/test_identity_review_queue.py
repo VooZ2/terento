@@ -163,17 +163,16 @@ class IdentityReviewEntryPointTests(unittest.TestCase):
             USER, "csrf", identity="fēnix 8", operations=operations, identity_devices=DEVICES, unresolved_only=True,
         ).decode()
         self.assertIn("href='/admin/review/identity'>Review all pending identities", body)
-        kpis = body.split("class='admin-card admin-kpi-panel diagnostic-model-metrics model-statistics'", 1)[1].split("</section>", 1)[0]
+        kpis = body.split("aria-label='Model installation statistics'", 1)[1].split("<section", 1)[0]
         self.assertNotIn("admin-scope-chip", kpis)
-        self.assertIn(">Installs</h2>", kpis)
         self.assertIn("data-stat='failed'>1</strong>", kpis)
         self.assertIn("admin-pill", kpis)
         self.assertNotIn("<select", body.split("id='diagnostic-filters'", 1)[1].split("</form>", 1)[0])
         for value in ("all", "failed", "open", "identity-pending", "resolved", "with-issue", "succeeded"):
             self.assertIn(f"data-history-filter='{value}'", body)
         self.assertNotIn("records</p>", body)
-        self.assertIn("class='diagnostic-list-table mobile-record-table'", body)
-        self.assertIn("data-label='Review'", body)
+        self.assertIn("<table class='admin-table compact-rows' data-own-mobile-layout>", body)
+        self.assertIn(">Review</th>", body)
 
 
 class QueueDatabase(FakeProviderDatabase):

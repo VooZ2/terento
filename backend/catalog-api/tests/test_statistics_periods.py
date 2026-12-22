@@ -259,8 +259,7 @@ class TodayServiceTests(unittest.TestCase):
         self.assertEqual((overview["period"], overview["since"]), ("today", midnight))
         self.assertEqual(database.overview_map_requests[0], (midnight, "today", "Europe/Vilnius"))
         self.assertEqual(database.overview_download_requests[0], ("today", "Europe/Vilnius"))
-        self.assertEqual(overview["funnel"]["since"], midnight.isoformat())
-        self.assertEqual(overview["funnel"]["timeZone"], "Europe/Vilnius")
+        self.assertNotIn("funnel", overview)  # First run has its own page (owner decision 2026-12-22)
         # Unknown values keep falling back to the unchanged default.
         self.assertEqual(fallback["period"], "24h")
         self.assertEqual(database.overview_map_requests[1][0], self.now - timedelta(hours=24))
@@ -277,8 +276,7 @@ class MapEventSummaryTests(unittest.TestCase):
         self.assertEqual((len(payload["detailRows"]), payload["detailTotal"], payload["detailEventCount"]), (25, 30, 60))
         body = map_statistics_page(payload, [{"id": "freizeitkarte", "name": "Freizeitkarte"}],
                                    {"username": "operator"}, "csrf", selected_filters={"period": "all"}).decode()
-        self.assertIn("Events <span class='disclosure-meta'>· 30 event groups · 60 event records</span>", body)
-        self.assertIn("aria-live='polite'>30 event groups · 60 event records</p>", body)
+        self.assertIn("Events <span class='disclosure-meta'>· 60</span>", body)
 
 
 class PickerOptions(HTMLParser):

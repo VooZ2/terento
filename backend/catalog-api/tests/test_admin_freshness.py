@@ -72,6 +72,9 @@ class DashboardRevisionTests(unittest.TestCase):
     def render(self, payload: dict) -> dict[str, str]:
         return revisions(overview_page(payload, USER, "csrf"))
 
+    def first_run(self, payload: dict) -> str:
+        return revisions(first_run_page(payload["funnel"], USER, "csrf", period="24h"))["funnel"]
+
     def test_same_displayed_data_at_two_times_has_the_same_revision(self):
         first = self.render(overview(now="2026-10-07T10:00:01.123456+00:00", since="2026-10-06T10:00:01.123456+00:00"))
         second = self.render(overview(now="2026-10-07T11:02:00.654321+00:00", since="2026-10-06T11:02:00.654321+00:00"))
@@ -82,10 +85,11 @@ class DashboardRevisionTests(unittest.TestCase):
         later = copy.deepcopy(payload)
         later["funnel"]["until"] = "2026-10-07T10:02:00.000001+00:00"
         later["funnel"]["since"] = "2026-10-06T10:02:00.000001+00:00"
-        self.assertEqual(self.render(payload)["funnel"], self.render(later)["funnel"])
+        self.assertEqual(self.first_run(payload), self.first_run(later))
 
     def test_displayed_changes_still_change_the_revision(self):
         base = self.render(overview())
+        first_run = self.first_run(overview())
 
         new_install = overview()
         new_install["data"]["completedInstallCount"] = 3
@@ -97,24 +101,30 @@ class DashboardRevisionTests(unittest.TestCase):
 
         new_session = overview()
         new_session["funnel"]["sessionCount"] = 6
-        self.assertNotEqual(base["funnel"], self.render(new_session)["funnel"])
+        self.assertNotEqual(first_run, self.first_run(new_session))
 
         never_connected = overview()
         never_connected["funnel"]["neverConnectedSessionCount"] = 2
-        self.assertNotEqual(base["funnel"], self.render(never_connected)["funnel"])
+        self.assertNotEqual(first_run, self.first_run(never_connected))
+        # First run is not on the Dashboard (owner 2026-12-22), so it never
+        # moves the Dashboard's revision.
+        self.assertEqual(base, self.render(new_session))
 
-        # The breakdown is on First run (owner 2026-10-10), so it moves only
-        # that page's revision, not the Dashboard's.
         for stage, outcome in (("CATALOG", "REMOTE"), ("INSTALL_BLOCKED", "DEVICE_STORAGE")):
             shown = overview()
             for item in shown["funnel"]["stages"]:
                 for row in item["outcomes"]:
                     if (item["stage"], row["outcome"]) == (stage, outcome):
                         row["sessionCount"] = 2
-            self.assertEqual(base["funnel"], self.render(shown)["funnel"], stage)
-            self.assertNotEqual(
-                revisions(first_run_page(overview()["funnel"], USER, "csrf", period="24h"))["funnel"],
-                revisions(first_run_page(shown["funnel"], USER, "csrf", period="24h"))["funnel"], stage)
+            self.assertNotEqual(first_run, self.first_run(shown), stage)
+
+        failed_update = overview()
+        failed_update["failedUpdates"] = {"openCount": 1}
+        self.assertNotEqual(base["failedUpdates"], self.render(failed_update)["failedUpdates"])
+
+        provider_problem = overview()
+        provider_problem["providers"][0]["status"] = "PAUSED"  # was stale, so a problem
+        self.assertNotEqual(base["providerProblems"], self.render(provider_problem)["providerProblems"])
 
         new_report = overview()
         new_report["supportReports"] = {"openCount": 1}
@@ -142,9 +152,8 @@ class DashboardRevisionTests(unittest.TestCase):
             self.assertNotEqual(base, self.render(shown)["mapActivity"], key)
 
     def test_undisplayed_first_run_data_does_not_change_the_revision(self):
-        # The Dashboard names at most three waiting models (plus "+N more") and
-        # not their catalog status; the population text and zero trend
-        # buckets that only move with the rolling window are not displayed.
+        # The population text and zero trend buckets that only move with the
+        # rolling window are not displayed.
         payload = overview()
         payload["funnel"]["modelsNeedingReview"] = [
             {"baseModel": name, "outcome": "PENDING", "sessionCount": 1}
@@ -155,17 +164,15 @@ class DashboardRevisionTests(unittest.TestCase):
             {"bucket": "2026-10-10T09:00:00+00:00", "sessionCount": 1, "connectedSessionCount": 1},
         ]
         hidden = copy.deepcopy(payload)
-        hidden["funnel"]["modelsNeedingReview"][0]["catalogStatus"] = "NOT_IN_CATALOG"
         hidden["funnel"]["population"] = "changed description"
         hidden["funnel"]["trend"][0]["bucket"] = "2026-10-10T07:00:00+00:00"
-        self.assertEqual(self.render(payload)["funnel"], self.render(hidden)["funnel"])
+        self.assertEqual(self.first_run(payload), self.first_run(hidden))
         shown = copy.deepcopy(payload)
         shown["funnel"]["modelsNeedingReview"].append({"baseModel": "Edge 1050", "outcome": "AMBIGUOUS", "sessionCount": 1})
-        self.assertNotEqual(self.render(payload)["funnel"], self.render(shown)["funnel"])
-        # On First run the catalog status is shown, so it moves that revision.
-        self.assertNotEqual(
-            revisions(first_run_page(payload["funnel"], USER, "csrf", period="24h"))["funnel"],
-            revisions(first_run_page(hidden["funnel"], USER, "csrf", period="24h"))["funnel"])
+        self.assertNotEqual(self.first_run(payload), self.first_run(shown))
+        status = copy.deepcopy(payload)
+        status["funnel"]["modelsNeedingReview"][0]["catalogStatus"] = "NOT_IN_CATALOG"
+        self.assertNotEqual(self.first_run(payload), self.first_run(status))
 
 
 class DashboardHttpRevisionTests(unittest.TestCase):

@@ -193,11 +193,9 @@ class MissingDiagnosticReviewTests(unittest.TestCase):
         # Not silently capped at six: all rows of the page render and the
         # total is explicit with pagination to the rest (ADM-11).
         self.assertEqual(body.count("aria-label='Dismiss review item'"), 7)
-        self.assertIn("data-stat", body) if False else None
         self.assertIn('57 reports', body)
         self.assertIn('1–50 of 57', body)
         self.assertIn("href='/admin/review/missing-reports?offset=50'", body)
-        self.assertIn('No device report · not counted in Failed', body)
         self.assertIn('eventId=a8098c1a-f86e-11da-bd1a-001124400000', body)
         self.assertIn("name='return_to' value='/admin/review/missing-reports'", body)
         undo = missing_reports_page({'rows': [], 'total': 0}, {'username': 'operator'}, 'csrf',

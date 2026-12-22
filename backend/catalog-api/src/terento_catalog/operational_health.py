@@ -62,6 +62,47 @@ class OperationalObservationError(ValueError):
     pass
 
 
+# Provider check codes (provider_health.py) in plain words. The code itself
+# stays in the check details.
+_CHECK_REASONS = {
+    "website_unreachable": "The website did not answer",
+    "website_redirect_host": "The website redirects to another address",
+    "catalog_unreachable": "The map list did not answer",
+    "catalog_redirect_host": "The map list redirects to another address",
+    "catalog_http": "The map list returned an error",
+    "catalog_body_empty": "The map list is empty",
+    "catalog_not_evaluated": "The map list was not checked",
+    "rate_limited": "The provider asked to wait",
+    "download_unreachable": "The download server did not answer",
+    "download_redirect_host": "A download redirects to another address",
+    "download_mime": "A download has the wrong file type",
+    "download_magic": "A download is not a valid archive",
+    "download_not_evaluated": "No download was checked",
+    "img_missing": "A download has no map file",
+    "package_check": "One package failed its check",
+}
+_CHECK_CODE = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?::\w+)?|[A-Z][A-Za-z]*(?:Error|Exception|Timeout)")
+
+
+def plain_check_reason(value: Any) -> str:
+    """Check codes as text; a message that is already text stays as it is."""
+    text = str(value or "").strip()
+    parts = [part.strip() for part in text.split(",") if part.strip()]
+    if not parts or not all(_CHECK_CODE.fullmatch(part) for part in parts):
+        return text
+    reasons: list[str] = []
+    for part in parts:
+        code = part.split(":", 1)[0]
+        status = re.fullmatch(r"(download|package)_http_(\d{3})", code)
+        reason = (
+            f"A download returned HTTP {status[2]}" if status
+            else _CHECK_REASONS.get(code, "Check failed")
+        )
+        if reason not in reasons:
+            reasons.append(reason)
+    return "; ".join(reasons)
+
+
 def provider_catalog_health(
     provider: dict[str, Any], *, now: datetime | None = None,
 ) -> dict[str, str]:
@@ -74,17 +115,20 @@ def provider_catalog_health(
     success_at = _optional_timestamp(
         provider.get("lastCollectionSuccess") or provider.get("lastCatalogSync")
     )
-    error = str(
+    code = str(
         provider.get("lastCollectionErrorDetail")
         or provider.get("lastCollectionErrorCode")
         or provider.get("lastHealthError")
         or ""
     ).strip()
+    error = plain_check_reason(code)
+    technical = {"code": code} if code and code != error else {}
 
     if collection_status == "FAILED":
         return {
             "status": "FAILED",
             "reason": error or f"The latest {name} catalog collection failed.",
+            **technical,
             "action": "Open the provider collection run, correct the source error, and retry collection.",
         }
     if success_at is None:
@@ -110,12 +154,14 @@ def provider_catalog_health(
         return {
             "status": "FAILED",
             "reason": error or f"The latest {name} source health check reports DOWN.",
+            **technical,
             "action": "Inspect the provider health check before offering new downloads or updates.",
         }
     if provider_health in {"DEGRADED", "UNKNOWN"}:
         return {
             "status": "WARNING",
             "reason": error or f"The latest {name} source health is {provider_health.title()}.",
+            **technical,
             "action": "Run the provider health check and review its source diagnostics.",
         }
     if not str(provider.get("latestRelease") or "").strip():

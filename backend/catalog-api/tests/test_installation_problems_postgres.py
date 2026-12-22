@@ -99,6 +99,17 @@ class InstallationProblemParityTests(PGliteTestCase):
         for section in ("updateProblems", "supportReports", "systemChecks"):
             self.assertNotEqual(report[section], {"available": False}, section)
 
+    def test_dashboard_counts_open_failed_public_updates_without_an_issue(self):
+        for number, (outcome, status, local, issue) in enumerate((
+            ("FAILED", "ACTIVE", False, None), ("FAILED", "RESOLVED", False, None), ("FAILED", "ACTIVE", True, None),
+            ("FAILED", "ACTIVE", False, "#12"), ("SUCCEEDED", "ACTIVE", False, None),
+        )):
+            self.sql(
+                "INSERT INTO map_update_diagnostic (event_id, operation_id, occurred_at, provider, region, outcome, payload,"
+                " is_local_test, diagnostic_status, linked_github_issue) VALUES (%s, %s, now(), 'bbbike', 'LTU', %s, '{}'::jsonb, %s, %s, %s)",
+                (self.rows.uuid(), self.rows.uuid(), outcome, local, status, issue))
+        self.assertEqual(self.db.open_failed_update_count(), 1)
+
     def test_prewrite_only_identity_stays_visible_and_counts(self):
         self.rows.diagnostic(canonical_device_model_id=None, identity_resolution_state="UNRESOLVED",
                              compatibility_identity="Venu X1", model="Venu X1", phase_outcome="FAILED",

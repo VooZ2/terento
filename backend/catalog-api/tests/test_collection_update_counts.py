@@ -43,7 +43,6 @@ class CollectionUpdateCountsTests(unittest.TestCase):
     def test_unknown_and_failed_are_not_zero(self):
         self.assertIn('—', _provider_update_count({'status':'SUCCEEDED', 'release_change_detected':False}))
         self.assertIn('—', _provider_update_count({'status':'FAILED', 'new_package_count':2,'updated_package_count':1}))
-        self.assertIn('<strong>0</strong>', _provider_update_count({'status':'SUCCEEDED','new_package_count':0,'updated_package_count':0}))
+        self.assertEqual('0 new · 0 updated', _provider_update_count({'status':'SUCCEEDED','new_package_count':0,'updated_package_count':0}))
         rendered = _provider_update_count({'status':'SUCCEEDED','new_package_count':2,'updated_package_count':3})
-        self.assertIn('<strong>5</strong>', rendered)
         self.assertIn('2 new · 3 updated', rendered)

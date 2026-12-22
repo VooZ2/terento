@@ -42,16 +42,8 @@ LAST_RESULT_SECONDS = 24 * 60 * 60
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 DOWNLOAD_EVENT = "download-click"
 USER_AGENT = "Terento-Admin/1.0 (+https://terento.app)"
-# The Web installer funnel: (block, Umami event), in step order. Each step is
-# the event's distinct visitors (owner request 2026-11-15).
-FUNNEL_STEPS = (
-    ("funnelCta", "web-installer-cta-click"),
-    ("funnelGate", "web-installer-gate"),
-    ("funnelConnected", "web-installer-connected"),
-    ("funnelDone", "web-installer-done"),
-)
-# The Key events chart: only these three events, in this order.
-KEY_EVENTS = ("download-click", "web-installer-done", "map-compare")
+# The Key events chart: only these two events, in this order.
+KEY_EVENTS = ("download-click", "web-installer-done")
 EVENT_LIMIT = 50
 # The Map styles page (owner request 2026-11-16): its visitors in every
 # language (Umami's "contains" path filter, so /de/map-styles/ and old hash
@@ -66,7 +58,7 @@ MAC_OS = "Mac OS"
 # Block order; each is one Umami request (previousErrors and previousEvents
 # feed a change, not a card of their own).
 BLOCKS = ("visitors", "downloads", "macVisitors", "macDownloads", "referrers", "entries", "countries", "vitals", "errors", "previousErrors",
-          "events", "previousEvents", "eventSeries", *(name for name, _ in FUNNEL_STEPS),
+          "events", "previousEvents", "eventSeries",
           "mapPage", "mapCompare", "mapCountries", "mapChanges", "mapAreas")
 # Umami has measured terento.app since this day; "all" starts here.
 TRACKING_START = datetime(2026, 8, 20, tzinfo=timezone.utc)
@@ -417,8 +409,6 @@ class UmamiStats:
             "previousEvents": (f"{base}/metrics", {**previous, "type": "event", "limit": EVENT_LIMIT}, parse_events),
             "eventSeries": (f"{base}/events/series", {**window, "unit": unit, "timezone": time_zone},
                             lambda raw: parse_event_series(raw, unit)),
-            **{name: (f"{base}/events/stats", {**window, "event": event}, parse_event_stats)
-               for name, event in FUNNEL_STEPS},
             "mapPage": (f"{base}/stats", {**window, "path": MAP_STYLES_PATH}, parse_stats),
             "mapCompare": (f"{base}/events/stats", {**window, "event": MAP_COMPARE_EVENT}, parse_event_stats),
             "mapCountries": (f"{base}/metrics", {**window, "type": "country", "limit": MAP_STYLES_LIMIT,

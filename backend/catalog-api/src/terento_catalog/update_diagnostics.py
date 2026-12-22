@@ -273,42 +273,38 @@ def _update_review_controls(row: dict[str, Any], csrf_token: str, return_to: str
     return f"{issue_form}<div class='diagnostic-disclosure-stack'>{administration}{technical_form}</div>"
 
 
-def update_summary_markup(summary: dict[str, Any], device_id: str, *, web: dict[str, Any] | None = None) -> str:
-    """Update reports for one model: diagnostic stream, all time. Styled like
-    the Installs card beside it, with plain (unlinked) counts (owner decision
-    2026-10-06); the update history below filters by outcome. App, App Store,
-    Web and All rows (owner decisions 2026-10-11 and 2026-10-30); the web
-    installer has no Not started result."""
-    from .admin import _metric_row, _metric_tile, _source_count_grid
+def _update_conflicts(summary: dict[str, Any]) -> str:
+    conflicts = int(summary.get('ambiguousUpdateCount') or 0)
+    return f"{conflicts} conflicting, not counted" if conflicts else ''
+
+
+def model_updates_card(summary: dict[str, Any], web: dict[str, Any]) -> str:
+    """The model page's Updates card beside its history: app reports and web
+    installer results, all time. App, App Store, Web and All rows (owner
+    decisions 2026-10-11 and 2026-10-30); the web installer has no Not started
+    result."""
+    from .admin import _source_count_grid
 
     app = {
         'successful': int(summary.get('successfulUpdateCount') or 0),
         'failed': int(summary.get('failedUpdateCount') or 0),
         'blocked': int(summary.get('notStartedCount') or 0),
     }
-    if web is None:
-        # The Update diagnostics page is the app report stream only.
-        values = _metric_row([
-            _metric_tile('Successful', app['successful'], data_stat='successfulUpdateCount'),
-            _metric_tile('Failed', app['failed'], failure=True, data_stat='failedUpdateCount'),
-            _metric_tile('Not started', app['blocked'], data_stat='notStartedCount'),
-        ], label='Update reports for this model')
-    else:
-        web_counts = {'successful': int(web.get('updatesSuccessful') or 0),
-                      'failed': int(web.get('updatesFailed') or 0), 'blocked': None}
-        store = summary.get('appStore') if isinstance(summary.get('appStore'), dict) else {}
-        store_counts = {'successful': int(store.get('successfulUpdateCount') or 0),
-                        'failed': int(store.get('failedUpdateCount') or 0),
-                        'blocked': int(store.get('notStartedCount') or 0)}
-        direct = {key: app[key] - store_counts[key] for key in app}
-        values = _source_count_grid(
-            [('Successful', 'successful', False), ('Failed', 'failed', True),
-             ('Not started', 'blocked', False)],
-            [('app', direct), ('appstore', store_counts), ('web', web_counts),
-             ('all', {'successful': app['successful'] + web_counts['successful'],
-                      'failed': app['failed'] + web_counts['failed'], 'blocked': app['blocked']})],
-            label='Updates by source',
-        )
+    web_counts = {'successful': int(web.get('updatesSuccessful') or 0),
+                  'failed': int(web.get('updatesFailed') or 0), 'blocked': None}
+    store = summary.get('appStore') if isinstance(summary.get('appStore'), dict) else {}
+    store_counts = {'successful': int(store.get('successfulUpdateCount') or 0),
+                    'failed': int(store.get('failedUpdateCount') or 0),
+                    'blocked': int(store.get('notStartedCount') or 0)}
+    direct = {key: app[key] - store_counts[key] for key in app}
+    values = _source_count_grid(
+        [('Successful', 'successful', False), ('Failed', 'failed', True),
+         ('Not started', 'blocked', False)],
+        [('app', direct), ('appstore', store_counts), ('web', web_counts),
+         ('all', {'successful': app['successful'] + web_counts['successful'],
+                  'failed': app['failed'] + web_counts['failed'], 'blocked': app['blocked']})],
+        label='Updates by source',
+    )
     conflicts = int(summary.get('ambiguousUpdateCount') or 0)
     note = f"<p class='table-help'>{conflicts} conflicting reported results excluded from attempt totals. Inspect update history.</p>" if conflicts else ''
     return (
@@ -316,6 +312,19 @@ def update_summary_markup(summary: dict[str, Any], device_id: str, *, web: dict[
         f"<header class='admin-card-head'><h2 id='model-update-kpis-title'>Updates</h2></header>"
         f"{values}{note}</section>"
     )
+
+
+def update_summary_markup(summary: dict[str, Any]) -> str:
+    """Update reports of one model on the Update reports page: the app report
+    stream only, all time."""
+    from .admin import _metric_row, _metric_tile
+
+    return _metric_row([
+        _metric_tile('Successful', int(summary.get('successfulUpdateCount') or 0), data_stat='successfulUpdateCount',
+                     secondary=_update_conflicts(summary)),
+        _metric_tile('Failed', int(summary.get('failedUpdateCount') or 0), failure=True, data_stat='failedUpdateCount'),
+        _metric_tile('Not started', int(summary.get('notStartedCount') or 0), data_stat='notStartedCount'),
+    ], label='Update reports for this model')
 
 
 def update_history_markup(data: dict[str, Any], *, base_url: str = '/admin/update-diagnostics', embedded: bool = False) -> str:
@@ -419,7 +428,7 @@ def _report_list_markup(data: dict[str, Any], base_url: str) -> str:
     marked with ``aria-current`` and Clear appears only while a filter is active.
     The GitHub issue column appears only when a listed report has a linked issue.
     """
-    from .admin import (_timestamp_markup, _diagnostic_result, _github_issue_link,
+    from .admin import (_timestamp_markup, _diagnostic_result, _github_issue_link, _empty_state, _section_card,
                         _admin_app_version_label, _operation_map_label)
     selected = data.get('outcome', '') or ''
     lifecycle = data.get('lifecycle', '') or ''
@@ -436,8 +445,7 @@ def _report_list_markup(data: dict[str, Any], base_url: str) -> str:
     filtered = bool(selected or lifecycle)
     section = "<section class='update-report-list' id='updates' aria-label='Update report list'>"
     if not rows and not filtered and not offset:
-        return ("<section class='update-report-list compact-empty-state' id='updates' aria-label='Update report list'>"
-                "<p>No update reports yet. Reports appear when diagnostic sharing is enabled.</p></section>")
+        return _section_card('Update reports', _empty_state('empty', 'No update reports yet.'), card_id='updates', hide_title=True)
     filters = ''
     for value, label in _UPDATE_OUTCOME_FILTERS:
         active = selected == value
@@ -452,10 +460,10 @@ def _report_list_markup(data: dict[str, Any], base_url: str) -> str:
         show_issue = any(_linked_issue(row) for row in rows)
         issue_head = "<th scope='col'>GitHub issue</th>" if show_issue else ''
         result += (
-            "<div class='table-wrap update-report-table-wrap'><table class='diagnostic-list-table update-history-table update-report-table mobile-record-table'>"
+            "<div class='table-wrap evidence-table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout>"
             "<caption class='sr-only'>Reported map update results</caption><thead><tr>"
             "<th scope='col' class='column-date'>Date</th><th scope='col'>Map</th><th scope='col' class='column-status'>Result</th>"
-            f"{issue_head}<th scope='col'>App version</th><th scope='col' class='column-status'>Action</th>"
+            f"{issue_head}<th scope='col'>App version</th><th scope='col' class='column-action'><span class='sr-only'>Action</span></th>"
             "</tr></thead><tbody>"
         )
         for index, row in enumerate(rows):
@@ -463,14 +471,14 @@ def _report_list_markup(data: dict[str, Any], base_url: str) -> str:
             link = '/admin/update-diagnostics?' + urlencode({'diagnosticId': str(row['event_id'])})
             release = _admin_app_version_label(payload.get('terentoVersion'), payload.get('appBuild'))
             release_markup = _escape(release) if release != '—' else "<span class='muted-value'>—</span>"
-            issue_cell = (f"<td data-label='GitHub issue'>{_github_issue_link(row.get('linked_github_issue'))}</td>"
+            issue_cell = (f"<td>{_github_issue_link(row.get('linked_github_issue'))}</td>"
                           if show_issue else '')
             result += (
-                f"<tr><td class='column-date' data-label='Date'>{_timestamp_markup(row.get('occurred_at'))}</td>"
-                f"<td class='history-map' data-label='Map'>{_escape(_operation_map_label([row]))}</td>"
-                f"<td class='column-status' data-label='Result'>{_diagnostic_result(row.get('outcome'))}</td>"
-                f"{issue_cell}<td data-label='App version'>{release_markup}</td>"
-                "<td class='column-status' data-label='Action'><a class='secondary-button update-history-inspect' "
+                f"<tr><td class='column-date row-sub'>{_timestamp_markup(row.get('occurred_at'))}</td>"
+                f"<td class='row-main'>{_escape(_operation_map_label([row]))}</td>"
+                f"<td class='column-status row-note'>{_diagnostic_result(row.get('outcome'))}</td>"
+                f"{issue_cell}<td>{release_markup}</td>"
+                "<td class='column-action row-value'><a class='secondary-button update-history-inspect' "
                 f"href='{html.escape(link, quote=True)}' aria-label='Inspect update {offset + index + 1}'>Inspect</a></td></tr>"
             )
         result += '</tbody></table></div>'
@@ -511,7 +519,7 @@ def _update_totals_markup(totals: dict[str, Any] | None) -> str:
         tile('Open', 'open_failed', failure=True, href=open_href,
              hint='Failed update reports that are not resolved'),
     ], label='Update report totals')
-    return f"<section class='admin-card installation-kpis update-report-kpis' aria-label='Update report summary'>{tiles}</section>"
+    return tiles
 
 
 def _update_identity_section(row: dict[str, Any]) -> str:
@@ -567,8 +575,10 @@ def update_diagnostics_page(data: dict[str, Any], user: dict[str, Any], csrf_tok
             model, variant, _ = _identity_parts(data['device'])
             content += (f"<p class='back-link'><a href='{html.escape(_device_detail_url(data['device_id']), quote=True)}'>"
                         f"{_admin_icon('arrow-left')} {_escape(model)} · {_escape(variant)}</a></p>")
-        meta = 'All time · This model' if data.get('device_id') else 'All time · Reports received'
-        content += f"<div class='heading-row'><div><h1>Update reports</h1></div><p class='page-meta'>{meta}</p></div>{status}"
+        else:
+            # The list opens from Maps and from a failed update on the Dashboard.
+            content += f"<p class='back-link'><a href='/admin/map-statistics'>{_admin_icon('arrow-left')} Maps</a></p>"
+        content += f"<div class='heading-row'><h1>Update reports</h1></div>{status}"
     if lookup and (detail or event):
         row = detail or event
         payload = row.get('payload') if isinstance(row.get('payload'), dict) else {}
@@ -582,7 +592,8 @@ def update_diagnostics_page(data: dict[str, Any], user: dict[str, Any], csrf_tok
             ('Map / region', _escape(_operation_map_label([row]))),
             ('Result', _diagnostic_result(row.get('outcome'))),
             ('App version', _escape(_admin_app_version_label(payload.get('terentoVersion') or row.get('release_label'), payload.get('appBuild') or row.get('app_build'))))]
-        if detail:
+        if detail and str(row.get('outcome') or '').upper() == 'FAILED':
+            # Only a failed report waits for a review.
             review_state = 'RESOLVED' if row.get('diagnostic_status') == 'RESOLVED' else row.get('diagnostic_workflow_status') or 'OPEN'
             fields.append(('Review state', _diagnostic_state_badge(review_state)))
         content += ''.join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in fields) + '</dl>'
@@ -605,7 +616,7 @@ def update_diagnostics_page(data: dict[str, Any], user: dict[str, Any], csrf_tok
         content += status
     else:
         if data.get('device_id'):
-            content += update_summary_markup(data.get('summary') or {}, data['device_id'])
+            content += update_summary_markup(data.get('summary') or {})
         else:
             content += _update_totals_markup(data.get('totals'))
         content += update_history_markup(data)
