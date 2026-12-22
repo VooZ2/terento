@@ -339,6 +339,24 @@ typealias Edit = (inout [String: Any], inout [String: Any]) -> Void
         check(ownJapan.installedMaps.first?.managementState == .managedByTerento && ownJapan.installedMaps.first?.provider == "T-MZ"
             && ownJapan.installedMaps.first?.region == "TMZ-JAPAN", "Terento's own Japan file is recognized from its header and record")
         allowed(japan, ownJapan, "the same managed style is the update path, not a conflict")
+        func comparison(_ package: MapPackage, _ result: MapScanResult) throws -> MapComparison {
+            let all = try catalog([document(), document(contours: true)])
+            return MapComparisonEngine().compare(installedMaps: result.installedMaps, provider: all.provider(for: package.providerId)!,
+                region: all.region(for: package.regionId, providerId: package.providerId)!, catalogMap: package)
+        }
+        func compared(_ package: MapPackage, _ result: MapScanResult) throws -> MapStatus { try comparison(package, result).status }
+        let newerJapan = try package(edit: { map, proof in
+            map["version"] = ["year": 2026, "month": 12, "day": 27]
+            proof["imgCreatedAt"] = "2026-12-27"
+            proof["generatedAt"] = "2026-12-27T00:00:00+00:00"
+        })
+        check(try compared(japan, ownJapan) == .upToDate, "installed Japan is matched to its catalog package")
+        check(try compared(newerJapan, ownJapan) == .updateAvailable, "a newer catalog Japan is an update for installed Japan")
+        check(try compared(contours, ownJapan) == .notInstalled, "installed Japan is not matched to the other style")
+        let update = InstallationPreflightEngine().evaluate(identity: identity, selectedMap: newerJapan,
+            comparison: try comparison(newerJapan, ownJapan), installedMaps: ownJapan.installedMaps, inspectedFiles: ownJapan.files,
+            availableStorage: 16 << 30, profile: profile)
+        check(update.status == .readyWithExistingMapConflict, "a Japan update passes the pre-install checks as a replacement")
         blocked(contours, ownJapan, .otherVariantManaged(TMZProviderAdapter.variants[0]), "Japan installed, contours selected")
         check(TMZProviderAdapter.installedConflictMessage(for: contours, conflict: .otherVariantManaged(TMZProviderAdapter.variants[0]))
             == "To install “Japan with contours”, first remove “Japan” in Manage maps. These maps cannot be installed together.",

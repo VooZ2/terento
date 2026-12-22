@@ -223,7 +223,7 @@ struct MapSourceValidator: Sendable {
               inspected.sizeBytes == proof.installSizeBytes,
               inspected.crc32 == proof.crc32,
               let metadata = TMZIMGMetadata.metadata(inspected.prefix),
-              metadata.identifier == proof.imgTitle,
+              TMZProviderAdapter.variants.first(where: { $0.key == metadata.identifier })?.title == proof.imgTitle,
               MapIdentity.normalizeRegion(metadata.region ?? "") == MapIdentity.normalizeRegion(package.canonicalRegionId) else {
             throw MapSourceValidationError.identityMismatch
         }

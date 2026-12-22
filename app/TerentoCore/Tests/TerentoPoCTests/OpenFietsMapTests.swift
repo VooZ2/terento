@@ -335,5 +335,20 @@ typealias Edit = (inout [String: Any], inout [String: Any]) -> Void
         let foreign = result.installedMaps.first { $0.sourceFile.filename == copied.filename }
         check(foreign?.provider == "OpenFietsMap" && foreign?.managementState != .managedByTerento,
               "a hand-copied OpenFietsMap gmapsupp.img is recognized but not claimed")
+        func compared(_ package: MapPackage) throws -> MapStatus {
+            let all = try catalog([document(), document(europe: true)])
+            return MapComparisonEngine().compare(installedMaps: result.installedMaps.filter { $0.sourceFile.filename == managed.filename },
+                provider: all.provider(for: package.providerId)!,
+                region: all.region(for: package.regionId, providerId: package.providerId)!, catalogMap: package).status
+        }
+        let newer = try package(edit: { map, proof in
+            map["version"] = ["year": 2026, "month": 11, "day": 28]
+            map["release"] = "2026-11-28"
+            proof["imgTitle"] = "OFM_BNL(28-11-2026)"
+            proof["generatedAt"] = "2026-11-28T00:00:00+00:00"
+        })
+        check(try compared(package()) == .upToDate, "installed Benelux is matched to its catalog package")
+        check(try compared(newer) == .updateAvailable, "a newer catalog Benelux is an update for installed Benelux")
+        check(try compared(package(europe: true)) == .notInstalled, "installed Benelux is not matched to another package")
     }
 }

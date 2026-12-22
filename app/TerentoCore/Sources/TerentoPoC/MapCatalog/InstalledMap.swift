@@ -1114,7 +1114,8 @@ enum OpenFietsMapIMGMetadata {
         return GarminIMGMetadata(
             name: "OpenFietsMap \(title)", provider: "OpenFietsMap", region: key.uppercased(),
             family: "OpenFietsMap", rawVersion: version.description, version: version,
-            identifier: title, productId: nil, familyId: OSMapaIMGMetadata.mdrFamilyIDs(bytes).first
+            // The catalog identifies a package by its key, not by the dated header title.
+            identifier: key, productId: nil, familyId: OSMapaIMGMetadata.mdrFamilyIDs(bytes).first
         )
     }
 }
@@ -1161,7 +1162,7 @@ enum TMZIMGMetadata {
             name: variant.name,
             provider: "T-MZ", region: variant.region, family: "T-MZ",
             rawVersion: version.description, version: version,
-            identifier: variant.title, productId: nil, familyId: TMZProviderAdapter.familyID
+            identifier: variant.key, productId: nil, familyId: TMZProviderAdapter.familyID
         )
     }
 }
