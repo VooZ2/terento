@@ -236,6 +236,33 @@ struct MapCatalogLoadResult: Sendable {
     /// Remote packages this app version could not accept. They are omitted;
     /// every other package remains available.
     var droppedPackageCount: Int = 0
+    /// Set only with the bundled fallback: why the current catalog was not used.
+    var fallbackReason: MapCatalogFallbackReason? = nil
+}
+
+/// Why the current catalog was not used, as the closed values of the
+/// first-run funnel (contracts/APP_FUNNEL_CONTRACT.md). Only the kind of
+/// failure is kept: no URL, status code or error text.
+enum MapCatalogFallbackReason: String, Error, CaseIterable, Sendable {
+    case unavailable
+    case incompatible
+    case offline
+    case timeout
+    case httpError = "http_error"
+    case invalidResponse = "invalid_response"
+
+    /// Classifies a failed catalog request.
+    init(requestError error: Error) {
+        if let reason = error as? MapCatalogFallbackReason {
+            self = reason
+            return
+        }
+        switch (error as? URLError)?.code {
+        case .notConnectedToInternet?: self = .offline
+        case .timedOut?: self = .timeout
+        default: self = .unavailable
+        }
+    }
 }
 
 /// Why the current remote catalog could not be used.
@@ -305,10 +332,11 @@ struct MapCatalogLoader: Sendable {
     /// binaries. Connect and the periodic refresh share this load path.
     func loadRemoteThenFallback() async throws -> MapCatalogLoadResult {
         do {
-            return try await loadCurrentMerged()
+            return try await merged(loadAcceptedRemoteClassified())
         } catch {
             if Task.isCancelled { throw CancellationError() }
-            let incompatible = (error as? MapCatalogRemoteFailure) == .incompatible
+            let reason = error as? MapCatalogFallbackReason ?? .unavailable
+            let incompatible = reason == .incompatible
             if let catalog = await LatestRemoteMapCatalog.shared.load(for: endpoint) {
                 return MapCatalogLoadResult(
                     catalog: incompatible ? catalog.withAppUpdateRequiredDownloadAvailability()
@@ -319,7 +347,8 @@ struct MapCatalogLoader: Sendable {
             return MapCatalogLoadResult(
                 catalog: incompatible ? bundled.withAppUpdateRequiredDownloadAvailability()
                     : bundled.withUnverifiedDownloadAvailability(),
-                source: incompatible ? .appUpdateRequired : .bundledFallback
+                source: incompatible ? .appUpdateRequired : .bundledFallback,
+                fallbackReason: incompatible ? nil : reason
             )
         }
     }
@@ -328,7 +357,10 @@ struct MapCatalogLoader: Sendable {
     /// bundled supplement exactly like the connect-time load. Throws
     /// `MapCatalogRemoteFailure` without any fallback.
     func loadCurrentMerged() async throws -> MapCatalogLoadResult {
-        let remote = try await loadAcceptedRemote()
+        try await merged(loadAcceptedRemote())
+    }
+
+    private func merged(_ remote: MapCatalogRemoteLoad) async throws -> MapCatalogLoadResult {
         let bundledCatalog = try loadBundled()
         // The API may roll out provider records independently from the
         // app. Keep the remote catalog authoritative for records it knows
@@ -347,26 +379,35 @@ struct MapCatalogLoader: Sendable {
     /// only document shape and catalog-level invariants reject the whole
     /// catalog. Never merged with or replaced by bundled data.
     func loadAcceptedRemote() async throws -> MapCatalogRemoteLoad {
+        do {
+            return try await loadAcceptedRemoteClassified()
+        } catch let reason as MapCatalogFallbackReason {
+            throw reason == .incompatible ? MapCatalogRemoteFailure.incompatible : .unavailable
+        }
+    }
+
+    /// The same load; a failure is thrown as its `MapCatalogFallbackReason`.
+    private func loadAcceptedRemoteClassified() async throws -> MapCatalogRemoteLoad {
         let data: Data
         do {
             data = try await loadRemoteData()
         } catch {
             if Task.isCancelled || error is CancellationError { throw CancellationError() }
-            throw MapCatalogRemoteFailure.unavailable
+            throw MapCatalogFallbackReason(requestError: error)
         }
         // A captive portal or proxy page is not evidence of an incompatible
         // catalog. Only a JSON object can be judged against this app version.
         guard (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else {
-            throw MapCatalogRemoteFailure.unavailable
+            throw MapCatalogFallbackReason.invalidResponse
         }
         let report: MapCatalogDecodeReport
         do {
             report = try MapCatalogDocumentDecoder().decodeTolerant(data)
         } catch {
-            throw MapCatalogRemoteFailure.incompatible
+            throw MapCatalogFallbackReason.incompatible
         }
         guard let accepted = MapCatalogClientCompatibilityValidator().acceptCompatiblePackages(report.catalog) else {
-            throw MapCatalogRemoteFailure.incompatible
+            throw MapCatalogFallbackReason.incompatible
         }
         return MapCatalogRemoteLoad(
             catalog: accepted.catalog,
@@ -460,9 +501,11 @@ struct MapCatalogLoader: Sendable {
         request.timeoutInterval = 15
 
         let (data, response) = try await dataLoader(request)
-        guard let httpResponse = response as? HTTPURLResponse,
-              (200...299).contains(httpResponse.statusCode) else {
+        guard let httpResponse = response as? HTTPURLResponse else {
             throw MapCatalogError.remoteUnavailable
+        }
+        guard (200...299).contains(httpResponse.statusCode) else {
+            throw MapCatalogFallbackReason.httpError
         }
 
         return data

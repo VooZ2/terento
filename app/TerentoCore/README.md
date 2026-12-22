@@ -707,7 +707,13 @@ records pre-install outcomes under the device-compatibility reporting
 preference: device connect, resolved authorization (with the normalized base
 model), catalog load result (`REMOTE`, `REMOTE_PARTIAL` with the dropped package
 count, `BUNDLED_FALLBACK`, `UPDATE_REQUIRED`) and Install presses refused before
-any device write. The session ID is random per launch and memory-only; at most one
+any device write. Three outcomes also carry the closed measurement fields of the
+contract: a busy connection sends which listed apps were running and whether macOS
+reports another process on the watch's USB interface (never which process); a
+Garmin that is not in file-transfer mode sends its USB product ID and interface
+kind; the bundled fallback sends why the current catalog was not used. They come
+from the Mac's own app list, USB registry and the failed catalog request, with no
+request to the watch. The session ID is random per launch and memory-only; at most one
 event per stage, outcome and base model is queued per session in a durable outbox
 with the shared parking rules. Turning off compatibility reporting clears it.
 Connect outcomes are inferred from Device state until the connect classifier

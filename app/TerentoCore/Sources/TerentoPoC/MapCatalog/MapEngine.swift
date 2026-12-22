@@ -297,6 +297,8 @@ final class MapEngine: ObservableObject {
     @Published private(set) var catalogUpdatedAt: Date?
     /// Remote packages this app version could not accept and omitted.
     @Published private(set) var catalogDroppedPackageCount = 0
+    /// Why the built-in catalog copy is in use; `nil` with any other source.
+    private(set) var catalogFallbackReason: MapCatalogFallbackReason?
     @Published private(set) var errorMessage: String?
     @Published private(set) var userErrorMessage: String?
     @Published private(set) var mapStatisticsEvents: [MapStatisticsEvent] = []
@@ -625,6 +627,7 @@ final class MapEngine: ObservableObject {
                 // The dropped count precedes the source: observers of the
                 // source read both (first-run funnel CATALOG stage).
                 self?.catalogDroppedPackageCount = loaded.droppedPackageCount
+                self?.catalogFallbackReason = loaded.fallbackReason
                 self?.catalogSource = loaded.source
                 self?.catalogUpdatedAt = loaded.catalog.updatedAt
                 self?.state = .scanning
