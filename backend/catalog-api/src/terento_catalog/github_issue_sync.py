@@ -173,6 +173,7 @@ def sync_health(connection) -> dict:
             SELECT linked_github_issue,diagnostic_status FROM map_update_diagnostic WHERE is_local_test IS FALSE
         )
         SELECT count(DISTINCT e.linked_github_issue) AS linked,
+            count(DISTINCT e.linked_github_issue) FILTER (WHERE e.diagnostic_status = 'ACTIVE') AS active,
             count(DISTINCT e.linked_github_issue) FILTER (
                 WHERE e.diagnostic_status = 'ACTIVE' AND
                     (s.checked_at IS NULL OR s.checked_at < now() - interval '30 minutes')

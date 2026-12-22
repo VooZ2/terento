@@ -75,6 +75,29 @@ class ModelSourceReviewTests(PGliteTestCase):
         self.assertEqual(self.sql("SELECT count(*) AS n FROM device_identity_mapping_audit m JOIN device_identity_mapping d"
                                   " ON d.id = m.mapping_id WHERE d.value = '091e:50d8'")[0]["n"], 0)
 
+    def test_the_agent_decides_open_links_and_changes_only_its_own_decision(self):
+        admin = self.sql("INSERT INTO admin_user (username, password_hash) VALUES ('source-admin', 'x') RETURNING id")[0]["id"]
+        prefix = "Claude agent: "
+        link = self.link("RETAIL_SKU", "010-66666-00", "garmin-fenix-7-47")
+        state = lambda: tuple(self.sql("SELECT status, reviewed_by, review_reason FROM device_identity_mapping WHERE id = %s", (link,))[0].values())
+        decide = lambda status, note: self.db.review_identity_mapping(link, status, prefix + note, None, only_note_prefix=prefix)
+        self.assertTrue(decide("APPROVED", "Garmin names it"))
+        self.assertEqual(state(), ("APPROVED", None, prefix + "Garmin names it"))
+        self.assertTrue(decide("REJECTED", "Wrong size"))
+        # The owner's decision, and an import's, stay as they are.
+        self.assertTrue(self.db.review_identity_mapping(link, "APPROVED", "Checked", admin))
+        with self.assertRaises(PermissionError):
+            decide("REJECTED", "No")
+        self.assertEqual(state(), ("APPROVED", admin, "Checked"))
+        imported = self.link("RETAIL_SKU", "010-55555-00", "garmin-fenix-7-47", status="APPROVED")
+        with self.assertRaises(PermissionError):
+            self.db.review_identity_mapping(imported, "REJECTED", prefix + "No", None, only_note_prefix=prefix)
+        self.assertFalse(self.db.review_identity_mapping(2**62, "APPROVED", prefix + "x", None, only_note_prefix=prefix))
+        self.assertEqual(
+            [tuple(row.values()) for row in self.sql("SELECT previous_status, new_status, reviewed_by FROM device_identity_mapping_audit"
+                                                     " WHERE mapping_id = %s ORDER BY id", (link,))],
+            [("PENDING", "APPROVED", None), ("APPROVED", "REJECTED", None), ("REJECTED", "APPROVED", admin)])
+
     def test_undecided_duplicates_of_a_link_are_removed(self):
         kept = self.link("RETAIL_SKU", "010-99999-00", "garmin-fenix-7-47", status="APPROVED", version="1")
         self.link("RETAIL_SKU", "010-99999-00", "garmin-fenix-7-47", version="2")

@@ -3,7 +3,7 @@
 The populations are the Dashboard Needs attention ones (open installation
 problems, open failed update reports, open support reports, failed or degraded
 Health checks), plus watch-side failures per release, which are not open
-problems. Issue titles and bodies are the sanitised reports Admin already
+problems, and the Model sources links that wait for a decision. Issue titles and bodies are the sanitised reports Admin already
 prepares for GitHub issues; every other text value, including stored support
 report bodies, passes through the same sanitiser. Nothing here changes data.
 """
@@ -23,6 +23,7 @@ from .admin import (
     _display_identity,
     _github_issue_report,
     _group_operation_tasks,
+    _identification_label,
     _identity_parts,
     _model_detail_url,
     _result_key,
@@ -37,6 +38,7 @@ from .update_diagnostics import _update_identity, _update_issue_report, load_upd
 LOGGER = logging.getLogger(__name__)
 SCHEMA_VERSION = 1
 LIST_LIMIT = 50
+MODEL_SOURCE_LIMIT = 500
 WATCH_SIDE_DAYS = 7
 REVIEW_COUNT_KEYS = (
     "installationIssues", "githubIssuesInProgress", "identityPending",
@@ -69,6 +71,7 @@ def attention_report(service: Any) -> dict[str, Any]:
         "updateProblems": section("updateProblems", lambda: _update_problems(service.database, admin_url)),
         "supportReports": section("supportReports", lambda: _support_reports(service.database, admin_url)),
         "systemChecks": section("systemChecks", lambda: _system_checks(service, admin_url)),
+        "modelSources": section("modelSources", lambda: _model_sources(service, admin_url)),
         "watchSideFailures": section("watchSideFailures", lambda: _watch_side_failures(service.database)),
     }
 
@@ -136,6 +139,24 @@ def _installation_problems(service: Any, admin_url: str) -> dict[str, Any]:
         })
     items.sort(key=lambda item: item["occurredAt"] or "", reverse=True)
     return {"total": len(items), "items": items[:LIST_LIMIT]}
+
+
+def _model_sources(service: Any, admin_url: str) -> dict[str, Any]:
+    """Garmin code links nobody has approved or rejected yet; POST
+    /internal/attention decides one of them by its mapping ID."""
+    items = [{
+        "mappingId": int(mapping["id"]),
+        "kind": mapping["kind"],
+        "code": mapping["value"],
+        "sourceNames": list(mapping.get("source_names") or []),
+        "sourceUrl": mapping.get("source_url"),
+        "model": _identification_label(device),
+        "canonicalDeviceModelId": str(device["id"]),
+        "adminUrl": f"{admin_url}/device-identification?device={device['id']}",
+    } for device in service.admin_devices().get("devices", [])
+        for mapping in device.get("identityMappings") or [] if mapping["status"] == "PENDING"]
+    items.sort(key=lambda item: (item["model"].casefold(), item["code"]))
+    return {"total": len(items), "items": items[:MODEL_SOURCE_LIMIT]}
 
 
 def _watch_side_failures(database: Any) -> dict[str, Any]:

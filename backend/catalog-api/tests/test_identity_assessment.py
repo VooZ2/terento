@@ -360,10 +360,9 @@ class IdentityAssessmentTests(unittest.TestCase):
         from terento_catalog.admin import _identity_mapping_markup
         mapping = dict(self.mappings[0], id=1, history=[])
         rendered = _identity_mapping_markup(dict(id='test', identityMappings=[mapping, dict(mapping, id=2, source_version='2')]), 'csrf')
-        self.assertIn("class='identity-mappings'", rendered)
-        self.assertEqual(rendered.count("class='admin-card identity-mapping-source'"), 2)
+        self.assertEqual(rendered.count("<td class='row-main'>"), 2)
+        self.assertEqual(rendered.count("<option value="), 2)
         self.assertEqual(rendered.count('<summary>Technical details</summary>'), 1)
-        self.assertNotIn('identity-mapping-code', rendered)
         self.assertNotIn('2 sources', rendered)
 
     def test_identity_form_escapes_catalog_text_and_mapping_requires_a_reason(self):

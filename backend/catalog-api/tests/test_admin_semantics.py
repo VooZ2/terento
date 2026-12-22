@@ -19,7 +19,6 @@ from terento_catalog.admin import (
     GITHUB_ISSUE_URL_MAX_LENGTH,
     _admin_device_payload,
     _admin_error_counter,
-    _admin_event_outcome_label,
     _admin_map_display_name,
     _admin_region_identity,
     _admin_timezone_script,
@@ -27,7 +26,6 @@ from terento_catalog.admin import (
     _admin_mobile_script,
     _admin_dropdown_script,
     _layout,
-    _campaign_links_script,
     _client_issue_note_sanitizer_script,
     _dashboard_script,
     _device_last_success_comparator_script,
@@ -51,7 +49,6 @@ from terento_catalog.admin import (
     format_timestamp,
     _status_badge,
     _table_filter_state_script,
-    campaign_links_page,
     dashboard_page,
     device_detail_page,
     diagnostics_page,
@@ -298,7 +295,6 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             "timezone": _admin_timezone_script(),
             "freshness": _admin_freshness_script(),
             "mobile": _admin_mobile_script(),
-            "campaign-links": _campaign_links_script(),
             "provider-detail": _provider_detail_script(),
             "map-statistics": _map_statistics_script(),
             "overview-period": _overview_period_script(),
@@ -337,14 +333,14 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
     def test_map_statistics_async_error_counters_follow_zero_positive_unknown_sequence(self):
         rows = [{"provider_id": "p", "event_type": "INSTALL_FAILED", "outcome": "FAILED", "operation_count": 1}]
         body = map_statistics_page({"rows": rows, "summary": _map_statistics_summary(rows)}, [{"id": "p", "name": "Provider"}], {"username": "operator"}, "csrf").decode()
-        self.assertIn("class='admin-error-counter is-positive' data-stat='failedInstalls'>1</strong>", body)
+        self.assertIn("<span class='admin-metric-failed' data-count='1'><span data-stat='failedInstalls'>1</span> failed</span>", body)
         self.assertNotIn("/admin/map-statistics.json", _map_statistics_script())
         self.assertNotIn("setFailed(", _map_statistics_script())
 
     def test_visual_consistency_uses_one_popularity_renderer_and_semantic_alignment(self):
         script = _map_statistics_script()
         self.assertEqual(script.count("const mapRow ="), 1)
-        self.assertIn('return `<tr class="popular-map-row">', script)
+        self.assertIn('return `<tr><td class="row-main">', script)
         self.assertIn("map-statistics-ranking", _rendered_map_statistics_page())
         self.assertNotIn("popularityViews", script)
         self.assertNotIn("top-region-rows", script)
@@ -354,8 +350,8 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         # compact list rows instead of labelled record cards, and More filters
         # shares one row with Filters and sorting.
         body = _rendered_map_statistics_page()
-        self.assertIn("<table class='admin-table popular-maps-table' data-own-mobile-layout><caption class='sr-only'>Top countries</caption>", body)
-        self.assertIn("<table class='admin-table popular-maps-table' data-own-mobile-layout><caption class='sr-only'>Top maps</caption>", body)
+        self.assertIn("<table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Installs by country</caption>", body)
+        self.assertIn("<table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Top maps</caption>", body)
         script = _map_statistics_script()
         self.assertIn('data-sort-value="${item.installs}"', script)
         self.assertIn('<span class="sr-only"> installs</span>', script)
@@ -386,9 +382,8 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertIn("overview-trend-title", overview)
         self.assertEqual(overview.count("Trend data is unavailable for this period."), 1)
         main = overview.split("id='main-content'", 1)[1]
-        self.assertLess(main.index("overview-attention-title"), main.index("overview-primary-grid"))
-        self.assertLess(main.index("overview-primary-grid"), main.index("overview-activity-title"))
-        self.assertIn("overview-composition-grid", main)
+        self.assertLess(main.index("overview-attention-title"), main.index("overview-activity-title"))
+        self.assertLess(main.index("overview-activity-title"), main.index("overview-download-trend-title"))
         self.assertNotIn("overview-tertiary-grid", main)
 
         installations = dashboard_page(
@@ -400,8 +395,8 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             {"username": "operator"}, "csrf",
         ).decode()
         installation_panel = installations.split(
-            'class="admin-card installation-kpis"', 1,
-        )[1].split("\n        </section>", 1)[0]
+            "aria-label='Installation summary'", 1,
+        )[1].split("<form", 1)[0]
         self.assertEqual(installation_panel.count("<div class='admin-metric'") + installation_panel.count("<a class='admin-metric "), 5)
         self.assertIn(">Open problems<", installation_panel)
         self.assertNotIn("admin-scope-chip", installation_panel)
@@ -469,7 +464,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         day = render("24h", 1)
         month = render("30d", 30)
         for body, count, scope in ((day, 1, "Last 24 hours"), (month, 30, "Last 30 days")):
-            heads = body.split("class='admin-card overview-kpi-strip'", 1)[1].split("</section>", 1)[0]
+            heads = body.split("aria-label='Headline numbers'", 1)[1].split("<div class='admin-columns'>", 1)[0]
             # Headline totals follow the selected period and say so visibly (ADM-04/05).
             self.assertIn(f"data-stat='completedInstallCount'>{count}</strong>", heads)
             self.assertIn(f"data-stat='completedDownloadCount'>{count}</strong>", heads)
@@ -496,14 +491,10 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             "csrf",
         ).decode()
         self.assertIn('class="dashboard test-data-page"', body)
-        self.assertIn('class="provider-card test-data-card"', body)
-        self.assertIn('class="admin-kpi-grid test-data-metrics"', body)
-        self.assertIn("<strong>2</strong>", body)
-        self.assertIn("<strong>3</strong>", body)
-        self.assertIn("<strong>4</strong>", body)
-        self.assertIn('class="test-data-danger-zone"', body)
-        self.assertIn('class="admin-danger-form"', body)
-        self.assertIn('placeholder="DELETE_LOCAL_TEST_DATA"', body)
+        for label, value in (("Installation events", "2"), ("Map events", "3"), ("Operations", "4")):
+            self.assertEqual(metric_value(body, label), value)
+        self.assertIn("class='admin-danger-form'", body)
+        self.assertIn("placeholder='DELETE'", body)
 
     def test_freshness_notice_preserves_edits_and_handles_stale_checks(self):
         harness = r"""
@@ -621,9 +612,9 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
                 "attention": [{"model": "Old unresolved watch", "open_error": True,
                     "has_failed": True, "last_occurred_at": "2026-01-01T00:00:00Z"}]},
         }, {"username": "operator"}, "csrf").decode()
-        # Without the canonical review summary the row is unavailable; the
-        # result-level compatibility fallback is never shown instead (ADM-02).
-        self.assertIn("aria-label='Open problems: unavailable'", body)
+        # Without the canonical review summary its rows are missing and one line
+        # says why; the result-level compatibility fallback is never shown (ADM-02).
+        self.assertNotIn("Open problems", body)
         self.assertNotIn(">12<", body)
         self.assertIn("Review counts are unavailable.", body)
         self.assertNotIn("No pending work", body)
@@ -749,8 +740,8 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertIn("<h1>Dashboard</h1>", body)
         # Missing period totals stay unknown (—), measured period zeros stay 0.
         self.assertIn("data-stat='completedInstallCount'>0</strong>", body)
-        self.assertIn("data-stat='completedDownloadCount'>—</strong>", body)
-        self.assertIn("data-stat='failedInstallCount'>0</strong>", body)
+        self.assertIn("data-stat='completedDownloadCount'>—<span class='sr-only'>Unknown</span></strong>", body)
+        self.assertIn("data-stat='failedInstallCount'>0</span> failed", body)
         self.assertIn("No map activity in this period.", body)
 
     def test_overview_uses_existing_operation_and_provider_drill_downs(self):
@@ -816,13 +807,13 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         ).decode()
         self.assertIn("Last 7 days", body)
         self.assertIn("Install failed", body)
-        # Provider problems live on Providers, not in Needs attention.
-        self.assertNotIn("aria-label='Provider problems", body)
+        # An active provider with a problem is one row (owner 2026-12-22).
+        self.assertIn("href='/admin/providers' aria-label='Providers: 1'", body)
         self.assertNotIn("<section class='overview-panel overview-provider-panel'", body)
         self.assertIn("data-stat='completedInstallCount'>3</strong>", body)
-        self.assertIn("data-stat='installSuccessRate'>75%</strong>", body)
+        self.assertIn("data-stat='installSuccessRate'>75%</span> successful", body)
         self.assertIn("data-stat='completedDownloadCount'>2</strong>", body)
-        self.assertIn("data-stat='downloadSuccessRate'>66.7%</strong>", body)
+        self.assertIn("data-stat='downloadSuccessRate'>66.7%</span> successful", body)
         self.assertIn("/admin/map-statistics?period=7d", body)
         self.assertIn("overview-chart-success", body)
         self.assertIn("overview-chart-update", body)
@@ -933,9 +924,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertNotIn("fēnix 8 · 47 mm, AMOLED", body)
         self.assertNotIn("New / review-required devices", body)
         self.assertIn("Needs attention", body)
-        self.assertIn("Publication review", body)
         self.assertIn("Last 24 hours", body)
-        self.assertIn("<div class='overview-primary-grid'>", body)
         self.assertIn("overview-activity-panel", body)
         self.assertNotIn("overview-model-panel", body)
         self.assertNotIn("Failures by reason", body)
@@ -952,7 +941,6 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             {"username": "operator"}, "csrf",
         ).decode()
         self.assertNotIn("overview-model-title", body)
-        self.assertIn("<div class='overview-primary-grid'>", body)
         self.assertNotIn("No diagnostic activity in this period.", body)
         self.assertIn("overview-activity-panel", body)
 
@@ -1085,10 +1073,8 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             "2026-09-03 00:00",
         )
 
-    def test_admin_map_labels_are_human_and_unknown_outcomes_are_neutral(self):
+    def test_admin_map_labels_are_human(self):
         self.assertEqual(_admin_map_display_name("PRINCIPALITY_OF_ANDORRA"), "Andorra")
-        self.assertEqual(_admin_event_outcome_label("UNKNOWN"), "—")
-        self.assertEqual(_admin_event_outcome_label("SUCCEEDED"), "Successful")
         script = _map_statistics_script()
         self.assertIn("row.region_identity || row.canonical_region_id", script)
         self.assertIn("row.map_package_id", script)
@@ -1503,6 +1489,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
                     }],
                 },
                 "providers": [],
+                "review": {"available": True, "installationIssues": 0},
             },
             {"username": "operator"}, "csrf",
         ).decode()
@@ -1780,14 +1767,14 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             selected_filters={"period": "all"},
         ).decode()
         self.assertIn("data-stat='completedInstallCount'>96</strong>", dashboard_body)
-        self.assertIn("data-stat='failedInstallCount'>10</strong>", dashboard_body)
-        self.assertIn("data-stat='installSuccessRate'>90.6%</strong>", dashboard_body)
+        self.assertIn("data-stat='failedInstallCount'>10</span> failed", dashboard_body)
+        self.assertIn("data-stat='installSuccessRate'>90.6%</span> successful", dashboard_body)
         # With All time selected the tiles are the all-time totals; no
         # duplicate All time line is rendered under the chart.
         self.assertNotIn("Installs <strong>96</strong> · Failed <strong>10</strong>", dashboard_body)
         self.assertIn("data-stat='completedInstalls'>96</strong>", maps_body)
         self.assertIn("data-stat='failedInstalls'", maps_body)
-        self.assertIn("data-stat='installSuccessRate'>90.6%</strong>", maps_body)
+        self.assertIn("data-stat='installSuccessRate'>90.6%</span> successful", maps_body)
         self.assertIn("Install successful: 96", dashboard_body)
         self.assertIn("Install failed: 10", dashboard_body)
 
@@ -2197,8 +2184,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         }], None, {"username": "operator"}, "csrf").decode()
         for label in (
             "Install policy", "Evidence", "Last success",
-            "aria-label=\"Maps\"", "aria-label=\"Install policy\"",
-            "aria-label=\"Successful installations\"",
+            "data-device-sort='model'", "aria-label='Install policy'",
         ):
             self.assertIn(label, body)
         self.assertNotIn("Support decision", body)
@@ -2263,26 +2249,31 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertNotIn('aria-label="Analytics"', body)
         primary = body.split('aria-label="Primary"', 1)[1].split('</div>', 1)[0]
         positions = [primary.index(f'>{label}</a>') for label in (
-            'Dashboard', 'Web visits', 'Installations', 'Devices', 'Maps', 'Providers', 'First run'
+            'Dashboard', 'Web visits', 'Installations', 'Devices', 'Maps', 'Providers'
         )]
         self.assertEqual(positions, sorted(positions))
-        # Health lives in Tools (owner request 2026-11-14).
+        # Health and First run live in Tools (owner 2026-11-14, 2026-12-22);
+        # Update reports open from Maps and Campaign links are gone.
+        for label in ("First run", "Update reports", "Campaign links"):
+            self.assertNotIn(f">{label}</a>", primary)
+        tools = body.split('aria-label="Admin tools"', 1)[1].split("</details>", 1)[0]
+        self.assertIn(">First run</a>", tools)
+        self.assertNotIn("Update reports", tools)
+        self.assertNotIn("Campaign links", body)
         self.assertNotIn('>Health</a>', primary)
         self.assertIn('href="/admin/system-health">Health</a>', body.split('aria-label="Admin tools"', 1)[1])
-        self.assertIn('class="admin-nav" aria-label="Admin navigation"', body)
-        self.assertIn(
-            'class="admin-website-link" href="https://terento.app/"',
-            body,
-        )
+        # Time zone, Account, Website and Sign out share the account menu.
+        account = body.split('<details class="admin-account-menu">', 1)[1].split("</details>", 1)[0]
+        for part in ('href="https://terento.app/"', '>Account</a>', '>Sign out</button>', 'id="admin-timezone"'):
+            self.assertIn(part, account)
         self.assertIn('target="_blank" rel="noopener noreferrer"', body)
         self.assertIn("Website <svg class='admin-icon admin-icon-external'", body)
-        self.assertIn('aria-label="Account settings for operator"', body)
-        self.assertNotIn('>Account</a>', body)
+        self.assertIn('aria-label="Account menu for operator"', body)
         self.assertIn("Auto · ${browserTimeZone}", body)
         self.assertIn("Automatic browser time zone: ${browserTimeZone}", body)
         self.assertIn("matchMedia('(max-width: 760px)')", body)
 
-    def test_modal_campaign_and_timezone_details_keep_the_refined_workflows(self):
+    def test_modal_and_timezone_details_keep_the_refined_workflows(self):
         devices_body = devices_page([], None, {"username": "operator"}, "csrf").decode()
         device = _admin_device_payload([{
             "device_id": "garmin-fenix-8-47-amoled", "model": "fēnix 8",
@@ -2294,7 +2285,6 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         detail_body = device_detail_page(
             device, {"username": "operator"}, "csrf",
         ).decode()
-        campaign_body = campaign_links_page({"username": "operator"}, "csrf").decode()
         dashboard_body = dashboard_page([{
             "model": "fēnix 8", "attempted_install_count": 1,
             "successful_install_count": 1,
@@ -2311,10 +2301,6 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertIn("Device information", detail_body)
         self.assertIn("device-information-section", detail_body)
         self.assertNotIn("Change history", detail_body)
-        self.assertIn("placeholder='garmin_maps'", campaign_body)
-        self.assertIn("Rarely needed: only for paid search keywords.", campaign_body)
-        self.assertIn("<summary>More options</summary>", campaign_body)
-        self.assertNotIn('value="47mm"', campaign_body)
         positions = [dashboard_body.index(f">{status.title()}<") for status in ("TESTING", "TESTED", "SUPPORTED", "VERIFIED")]
         self.assertEqual(positions, sorted(positions))
         self.assertIn("Time zone", devices_body)
@@ -2351,7 +2337,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             [], {"username": "operator"}, "csrf",
             identity=result["compatibility_identity"], operations=[result],
         ).decode()
-        table = body.split("class='diagnostic-list-table", 1)[1].split("</table>", 1)[0]
+        table = body.split("<table class='admin-table compact-rows", 1)[1].split("</table>", 1)[0]
         for label in ("Map", "Result", "GitHub issue", "Review", "Action"):
             self.assertIn(f">{label}<", table)
         self.assertNotIn(">Stage<", table)
@@ -2412,7 +2398,6 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             }],
         ).decode()
         self.assertNotIn("class='metric'", body)
-        self.assertIn('class="admin-card installation-kpis"', body)
         self.assertEqual(metric_value(body, "Attempts"), "3")
         self.assertEqual(metric_value(body, "Successful"), "1")
         self.assertEqual(metric_value(body, "Failed"), "2")
@@ -2662,7 +2647,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
                 "familyName": "fēnix",
             }],
         ).decode()
-        table = body.split("class='diagnostic-list-table", 1)[1].split("</table>", 1)[0]
+        table = body.split("<table class='admin-table compact-rows", 1)[1].split("</table>", 1)[0]
         for label in ("Date", "Map", "Result", "GitHub issue", "Review", "Action"):
             self.assertIn(f">{label}<", table)
         self.assertNotIn(">Stage<", table)
@@ -2771,7 +2756,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertNotIn("No installation evidence yet.", main)
         self.assertEqual(main.count("<tr class='evidence-model-row"), 1)
         row = main.split("installation-unidentified-row", 1)[1].split("</tr>", 1)[0]
-        self.assertIn("<td>Model not identified</td>", row)
+        self.assertIn(">Model not identified</td>", row)
         self.assertIn("data-search='Model not identified Edge 840 · Solar'", row)
         self.assertIn("data-activity='2026-11-30T22:49:00+00:00'", row)
         self.assertIn("<a href='/admin/diagnostics?identity=Edge+840+%C2%B7+Solar&amp;identity_scope=unresolved'>Edge 840 · Solar</a>", row)
@@ -2795,7 +2780,6 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         ).decode()
         self.assertIn("<h1>Installations</h1>", body)
         self.assertIn("All time · Model evidence", body)
-        self.assertIn('class="admin-card installation-kpis"', body)
         labels = ("Attempts", "Successful", "Failed", "Success rate", "Open problems")
         for label in labels:
             self.assertIsNotNone(metric_value(body, label), label)
@@ -2806,7 +2790,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         positions = [body.index(f"<span class='admin-metric-label'>{label}") for label in labels]
         self.assertEqual(positions, sorted(positions))
         self.assertNotIn("Historical failures: 2", body)
-        self.assertIn('data-installation-sort="attempts"', body)
+        self.assertIn("data-installation-sort='successfulCount'", body)
         self.assertNotIn("installation-summary-strip", body)
 
     def test_map_and_model_evidence_keep_their_distinct_attributable_populations(self):
@@ -2827,7 +2811,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         }], {"username": "operator"}, "csrf").decode()
 
         self.assertIn("data-stat='completedInstalls'>95</strong>", maps)
-        self.assertIn("data-stat='failedInstalls'>10</strong>", maps)
+        self.assertIn("data-stat='failedInstalls'>10</span> failed", maps)
         self.assertEqual(metric_value(installations, "Failed"), "10")
         self.assertEqual(metric_value(installations, "Successful"), "98")
         self.assertIn("All time · Model evidence", installations)
@@ -2838,7 +2822,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
     def test_map_statistics_distinguishes_empty_population_from_unavailable_data(self):
         body = map_statistics_page({"rows": [], "summary": _map_statistics_summary([])}, [], {"username":"operator"}, "csrf").decode()
         self.assertIn("No map activity for this scope", body)
-        self.assertNotIn("id='map-statistics-metrics'", body)
+        self.assertNotIn("Map statistics for the selected period", body)
         self.assertNotIn("id='map-statistics-provider-table'", body)
         self.assertNotIn("Diagnostic coverage", body)
         self.assertIn("id='map-download-trend-title'", body)
@@ -2858,7 +2842,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             [], {"username": "operator"}, "csrf",
             selected_filters={"period": "24h"},
         ).decode()
-        self.assertIn("id='map-statistics-metrics'", body)
+        self.assertIn("Map statistics for the selected period", body)
         # Tiles follow the selected period (measured zero); the filter bar names
         # the period, so Maps shows no scope chips and no All time line
         # (owner decision 2026-10-06).
@@ -2930,9 +2914,9 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             selected_filters={"eventType": "DOWNLOAD_FAILED"},
         ).decode()
         self.assertIn("data-stat='completedInstalls'>9</strong>", body)
-        self.assertIn("<strong data-stat='installSuccessRate'>90%</strong>", body)
+        self.assertIn("<span data-stat='installSuccessRate'>90%</span> successful", body)
         self.assertNotIn("Diagnostic coverage", body)
-        self.assertIn("No matching event groups", body)
+        self.assertIn("No events.", body)
         self.assertNotIn("map-events-card' hidden", body)
 
     def test_map_statistics_counts_failed_installations_and_scopes_provider_health(self):
@@ -2940,7 +2924,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         summary = _map_statistics_summary(rows)
         self.assertEqual(summary["failedInstalls"], 2)
         body = map_statistics_page({"rows":rows,"summary":summary}, [{"id":"p","name":"Provider"}], {"username":"operator"}, "csrf").decode()
-        self.assertIn("data-stat='failedInstalls'>2</strong>", body)
+        self.assertIn("data-stat='failedInstalls'>2</span> failed", body)
         self.assertIn(">Providers</h2>", body)
         self.assertIn("data-provider-stream='installs' aria-pressed='true'", body)
 
@@ -2950,8 +2934,8 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertEqual(summary["failedDownloads"], 1)
         self.assertEqual(summary["failedInstalls"], 0)
         body = map_statistics_page({"rows":rows,"summary":summary}, [{"id":"p","name":"Provider"}], {"username":"operator"}, "csrf").decode()
-        self.assertIn("data-stat='failedDownloads'>1</strong>", body)
-        self.assertIn("data-stat='failedInstalls'>0</strong>", body)
+        self.assertIn("data-stat='failedDownloads'>1</span> failed", body)
+        self.assertIn("data-stat='failedInstalls'>0</span> failed", body)
 
     def test_activity_by_provider_separates_failed_downloads_from_interruptions(self):
         script = _map_statistics_script()
@@ -3007,8 +2991,8 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         const read = (stream) => {
           window.terentoRenderProviderStream(stream);
           const html = nodes['#provider-statistic-rows'].innerHTML;
-          return Object.fromEntries([...html.matchAll(/<tr><td>(.*?)<\/td>(.*?)<\/tr>/g)].map(match => [
-            match[1], [...match[2].matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(cell => cell[1].replace(/<[^>]*>/g,''))
+          return Object.fromEntries([...html.matchAll(/<tr[^>]*><td class="row-main">(.*?)<\/td>(.*?)<\/tr>/g)].map(match => [
+            match[1], [...match[2].matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(cell => cell[1].replace(/<span class="phone-only">.*?<\/span>/,'').replace(/<[^>]*>/g,''))
           ]));
         };
         // One stream at a time; each keeps its own Successful, Failed and Rate.
@@ -3020,10 +3004,10 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         assert.deepEqual(updates.MapRando.slice(0,3), ['1','1','50%']);
         assert.deepEqual(installs.Freizeitkarte.slice(0,3), ['19','6','76%']);
         assert.deepEqual(installs.BBBike.slice(0,3), ['8','1','88.9%']);
-        assert.deepEqual(downloads.custom.slice(0,3), ['0','0','—']);
+        assert.deepEqual(downloads['Custom .img'].slice(0,3), ['0','0','—']);
         assert.equal(downloads.OpenTopoMap[3].includes('2026-09-20'),true,'Downloads shows Last download; a zero-count row cannot advance it');
-        assert.equal(downloads.custom[3],'—','no download means no Last download');
-        assert.deepEqual(installs.custom.slice(0,3), ['20','3','87.0%']);
+        assert.equal(downloads['Custom .img'][3],'—','no download means no Last download');
+        assert.deepEqual(installs['Custom .img'].slice(0,3), ['20','3','87.0%']);
         assert.equal(installs.MapRando[3].includes('2026-09-18'),true,'updates do not advance Last install');
         """
         providers = [{"id": key, "name": name} for key, name in (
@@ -3052,8 +3036,6 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             {"rows": install_rows, "summary": _map_statistics_summary(install_rows)},
             [], {"username":"operator"}, "csrf",
         ).decode()
-        self.assertIn("id='map-statistics-updates'", body)
-        self.assertNotIn("id='map-statistics-updates' hidden", body)
         self.assertIn("data-stat='completedMapUpdates'>0</strong>", body)
 
         unavailable_summary = _map_statistics_summary(install_rows)
@@ -3062,19 +3044,20 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             {"rows": install_rows, "summary": unavailable_summary},
             [], {"username":"operator"}, "csrf",
         ).decode()
-        self.assertIn("data-stat='mapUpdateSuccessRate'>—</strong>", unavailable)
+        # An unknown rate is left out, never shown as 0%.
+        self.assertNotIn("data-stat='mapUpdateSuccessRate'", unavailable)
 
     def test_map_statistics_admin_presentation_keeps_semantics_compact_and_separate(self):
         rows = [{"provider_id":"p","map_package_id":"m","region":"LT","region_country":"LT","event_type":"INSTALL_SUCCEEDED","outcome":"SUCCEEDED","operation_count":3}]
         body = map_statistics_page({"rows":rows,"summary":_map_statistics_summary(rows),"trend":[]}, [{"id":"p","name":"Provider"}], {"username":"operator"}, "csrf").decode()
         main = body.split("<main",1)[1]
-        for text in ("Downloads", "Installs", "Updates", ">Providers</h2>", "Top countries", ">Top maps</h2>", ">Countries</h2>", ">Events <"):
+        for text in ("Downloads", "Installs", "Updates", ">Providers</h2>", "Top countries", ">Top maps</h2>", ">Countries</h2>", ">Events<"):
             self.assertIn(text, main)
         # Reading order: tiles, the trend charts, then countries, providers,
         # top maps and events (owner decision 2026-11-03).
         order = [main.index(marker) for marker in (
-            "id='map-statistics-filters'", "id='map-statistics-metrics'",
-            "class='overview-primary-grid map-statistics-trends'", "id='map-download-trend-title'",
+            "id='map-statistics-filters'", "Map statistics for the selected period",
+            "map-statistics-trends'", "id='map-download-trend-title'",
             "id='map-statistics-coverage'", "id='map-statistics-provider-table'", "id='maps-by-provider'",
             "id='map-statistics-event-detail'",
         )]
@@ -3096,7 +3079,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             self.assertIn(primary_id, main)
             self.assertNotIn(primary_id, event_detail)
         self.assertNotIn("Diagnostic coverage", main)
-        self.assertEqual(main.count("id='map-statistics-metrics'"), 1)
+        self.assertEqual(main.count("Map statistics for the selected period"), 1)
         self.assertNotIn("Popular maps", main)
         self.assertNotIn("Regions</button>", main)
 
@@ -3141,7 +3124,8 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertIn("<span class='sr-only'> with issues</span>", cell)
         self.assertIn(">Issues</th>", body)
         self.assertNotIn(">Problems</th>", body)
-        self.assertIn("health_timeout", body)
+        # The reason is in words; the code stays in the provider's details.
+        self.assertNotIn("health_timeout", body)
         self.assertNotIn("provider issue(s)", body)
         self.assertNotIn(">Adapter<", body)
         self.assertNotIn("Open map statistics", body)
@@ -3671,8 +3655,6 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             {"username": "operator"},
             "csrf",
         ).decode()
-        self.assertIn("<h2 id='github-issue-queue-title'>Tasks</h2>", body)
-        self.assertIn("<span class='table-help'>1 task</span>", body)
         self.assertEqual(body.count("class='diagnostic-detail-dialog'"), 1)
 
     def test_issue_workflow_migration_is_additive_and_backfills_linked_active_rows(self):

@@ -12,8 +12,8 @@ class Boundary(unittest.TestCase):
  def test_enforced_mode_rejects_unprotected_login(self):
   with self.assertRaises(AssertionError):m.verify_response('/admin/login',200,{},b'<title>Admin sign in \xc2\xb7 Terento</title>',True)
  def test_transition_mode_preserves_app_gate(self):
-  m.verify_response('/admin/campaign-links',303,{'Location':'/admin/login','Content-Security-Policy':"script-src 'none'"},b'',False)
-  with self.assertRaises(AssertionError):m.verify_response('/admin/campaign-links',200,{},b'',False)
+  m.verify_response('/admin/devices',303,{'Location':'/admin/login','Content-Security-Policy':"script-src 'none'"},b'',False)
+  with self.assertRaises(AssertionError):m.verify_response('/admin/devices',200,{},b'',False)
  def test_app_store_statistics_are_admin_only(self):
   m.verify_response('/admin/api/app-store',401,{},b'{"error": "unauthorized"}',False)
   m.verify_response('/admin/api/app-store',302,{'Location':'https://'+m.TEAM+'/cdn-cgi/access/login/api.terento.app'},b'',True)

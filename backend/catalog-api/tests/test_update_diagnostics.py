@@ -227,8 +227,8 @@ class UpdateDiagnosticsHTTPTests(unittest.TestCase):
             self.assertIn(f">{value}</strong>", page)
         # One Installations-style summary card, plain numbers, no scope chips and
         # no duplicate Reports card title (owner decision 2026-10-06).
-        self.assertIn("<section class='admin-card installation-kpis update-report-kpis' aria-label='Update report summary'>", page)
-        self.assertEqual(page.count("<div class='admin-metric-row'"), 1)
+        self.assertIn("role='group' aria-label='Update report totals'>", page)
+        self.assertEqual(page.count("<div class='admin-metric-row "), 1)
         self.assertNotIn('All time</span>', page)
         self.assertNotIn('All update reports', page)
         self.assertNotIn('update-history-title', page)
@@ -255,7 +255,7 @@ class UpdateDiagnosticsHTTPTests(unittest.TestCase):
         labels = [part.split('>', 1)[1].split('<', 1)[0] for part in main.split("<a class='quick-filter")[1:]]
         self.assertEqual(labels, ['All', 'Failed', 'Not started', 'Successful'])
         self.assertEqual(main.count("aria-current='page'"), 1)
-        self.assertIn("</nav><div class='table-wrap update-report-table-wrap'>", main)
+        self.assertIn("</nav><div class='table-wrap evidence-table-wrap'>", main)
         self.assertNotIn('filter-clear', main)
         self.assertNotIn('records', main)
         # No linked issue on this page: no GitHub issue column.
@@ -270,7 +270,7 @@ class UpdateDiagnosticsHTTPTests(unittest.TestCase):
                                           'outcome': 'failed', 'lifecycle': 'ACTIVE', 'offset': 50},
                                          {'username': 'operator'}, 'csrf').decode()
         self.assertIn("<th scope='col'>GitHub issue</th>", linked)
-        self.assertEqual(linked.count("<td data-label='GitHub issue'>"), 2)
+        self.assertEqual(linked.split('<main', 1)[1].count("class='github-issue'"), 1)
         self.assertIn("<a class='quick-filter active' href='/admin/update-diagnostics?outcome=failed&amp;lifecycle=ACTIVE' aria-current='page'>Failed</a>", linked)
         self.assertIn("<a class='secondary-button filter-clear' href='/admin/update-diagnostics' aria-label='Clear update report filters'>Clear</a>", linked)
         self.assertIn("aria-label='Previous update reports'>Previous</a>", linked)
@@ -301,21 +301,16 @@ class UpdateDiagnosticsHTTPTests(unittest.TestCase):
         self.assertIn('Diagnostic not found.', unknown)
         self.assertNotIn('quick-filter', unknown.split('<main', 1)[1].split('</main>', 1)[0])
 
-    def test_update_reports_live_in_the_tools_menu_not_the_maps_heading(self):
+    def test_update_reports_open_from_maps_and_are_no_tools_page(self):
         from terento_catalog.admin import map_statistics_page
         user = {'username': 'operator'}
         page = update_diagnostics_page(load_update_diagnostics(FakeDatabase([[], {}])), user, 'csrf').decode()
         tools = page.split('<details class="admin-tools-menu">', 1)[1].split('</details>', 1)[0]
-        self.assertIn("<summary class='active'>Tools</summary>", tools)
-        self.assertIn("<a class='active' href=\"/admin/update-diagnostics\">Update reports</a>", tools)
-        self.assertLess(tools.index('Model sources'), tools.index('Update reports'))
-        primary = page.split('aria-label="Primary"', 1)[1].split('</div>', 1)[0]
-        self.assertNotIn("class='active'", primary)
+        self.assertNotIn('Update reports', tools)
+        self.assertIn("<p class='back-link'><a href='/admin/map-statistics'>", page)
         maps = map_statistics_page({'rows': []}, [], user, 'csrf').decode()
-        self.assertIn("<a href=\"/admin/update-diagnostics\">Update reports</a>", maps)
-        heading = maps.split("class='dashboard map-statistics-page'", 1)[1].split('<form', 1)[0]
-        self.assertIn('<h1>Maps</h1>', heading)
-        self.assertNotIn('update-diagnostics', heading)
+        self.assertEqual(maps.split('<main', 1)[1].split('<script', 1)[0].count("href='/admin/update-diagnostics'"), 1)
+
 
 
 if __name__ == '__main__':

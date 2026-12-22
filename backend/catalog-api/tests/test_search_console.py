@@ -297,15 +297,6 @@ class MarkupTests(unittest.TestCase):
     def test_all_time_has_no_change_lines(self):
         self.assertNotIn("vs previous", self.render("all"))
 
-    def test_its_own_period_picker(self):
-        markup = self.render("7d")
-        picker = markup.split("<select id='gsc-period' data-admin-dropdown>", 1)[1].split("</select>", 1)[0]
-        self.assertEqual(picker, "<option value='7d' selected>Last 7 days</option><option value='30d'>Last 30 days</option>"
-                                 "<option value='all'>All time</option>")
-        self.assertIn("data-gsc-period='7d'", markup)
-        self.assertIn("<option value='30d' selected>", search_console_blocks(None, console_url=None))
-        self.assertNotIn("whole days", visible_text(self.render("today")))
-
     def test_unavailable_stale_and_empty(self):
         self.assertIn("Search Console unavailable.", visible_text(search_console_blocks(None, console_url=None)))
         fake = FakeGsc()
@@ -368,7 +359,7 @@ class RouteTests(unittest.TestCase):
         payload = json.loads(body)
         self.assertEqual((payload["configured"], payload["period"]), (True, "30d"))
         self.assertEqual(payload["blocks"]["totals"]["state"], "ok")
-        self.assertIn("id='web-visits-gsc'", payload["html"])
+        self.assertIn("id='web-visits-gsc-kpis'", payload["html"])
         for secret in ("secret-key-material", TOKEN, ACCOUNT["client_email"], "Bearer"):
             self.assertNotIn(secret, body)
 
@@ -387,28 +378,14 @@ class RouteTests(unittest.TestCase):
         self.assertEqual((payload["configured"], payload["blocks"]), (False, None))
         self.assertIn("Search Console unavailable.", payload["html"])
 
-    def test_the_page_loads_google_search_after_umami(self):
-        _, body = self.get("/admin/web-visits")
-        self.assertIn("/admin/api/gsc", body)
-        self.assertLess(body.index("id='website-stats-failed'"), body.index("id='web-visits-gsc'"))
+    def test_the_tab_loads_only_google_search_with_its_own_period(self):
+        _, body = self.get("/admin/web-visits?view=google", cookie=COOKIE + "; terento_admin_period=7d")
+        self.assertIn("data-source='/admin/api/gsc'", body)
+        self.assertNotIn("/admin/api/umami", body)
+        self.assertIn("<option value='30d' selected>", body)  # never the Admin period
         self.assertNotIn("secret-key-material", body)
         self.assertEqual(self.fake.calls, [])  # the page never waits for Search Console
 
-
-class PageTests(unittest.TestCase):
-    def test_page_has_the_loading_block_and_its_failed_template(self):
-        body = website_stats_page({"username": "owner"}, "csrf", period="7d").decode()
-        self.assertIn("<section class='web-visits-gsc' id='web-visits-gsc'", body)
-        self.assertIn("<template id='gsc-failed'>", body)
-
-    def test_the_admin_period_does_not_set_the_google_search_period(self):
-        for period in ("today", "24h", "7d", "all"):
-            with self.subTest(period=period):
-                body = website_stats_page({"username": "owner"}, "csrf", period=period).decode()
-                gsc = body.split("<section class='web-visits-gsc'", 1)[1]
-                self.assertIn("data-gsc-period='30d'", gsc.split(">", 1)[0])
-                self.assertIn("let period = '30d';", body)
-                self.assertNotIn("#overview-period')?.value", body.split("let period = '30d';", 1)[1])
 
 
 if __name__ == "__main__":

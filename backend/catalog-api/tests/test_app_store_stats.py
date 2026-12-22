@@ -631,21 +631,21 @@ class BlockTests(unittest.TestCase):
         AscSync(db, client(apple), APP).run_once()
         return admin_snapshot(db, period, configured=True), db
 
-    def test_the_block_has_kpis_trend_sources_campaigns_and_lines(self):
+    def test_the_block_has_kpis_trend_sources_and_lines(self):
         snapshot, _ = self.snapshot()
         markup = app_store_blocks(snapshot)
         text = visible_text(markup)
-        for label in ("App Store", "Impressions", "Product page views", "First-time downloads", "Conversion",
-                      "Trend", "Sources", "Campaigns", "Facebook", "Reddit", "Site", "fb-lt", "rd-fenix",
-                      "Open App Store Connect", asc_stats.CONSOLE_URL and "App Store Connect · data updated daily, about 1–2 days late",
-                      "Apple shows a campaign only after a day and at least 5 downloads; small sources may be hidden."):
-            self.assertIn(label, text if not label.startswith("http") else markup)
+        for label in ("Impressions", "Product page views", "First-time downloads", "Redownloads3", "Updates13", "Conversion",
+                      "Trend", "Sources", "Open App Store Connect",
+                      "App Store Connect · data updated daily, about 1–2 days late"):
+            self.assertIn(label, text)
+        self.assertIn(asc_stats.CONSOLE_URL, markup)
         self.assertIn("vs previous 30 days", text)
-        self.assertIn("Redownloads 3 · Updates 13", text)
         self.assertIn("target='_blank'", markup)
-        self.assertIn("id='asc-period'", markup)
         self.assertNotIn("unavailable", text.lower())
-        self.assertNotIn("not-a-campaign", text)
+        # The Campaigns card is gone (owner decision 2026-12-22); the rows stay stored.
+        for gone in ("Campaigns", "fb-lt", "not-a-campaign"):
+            self.assertNotIn(gone, text)
 
     def test_not_set_up_unavailable_waiting_and_stale(self):
         self.assertIn("App Store statistics are not set up.", visible_text(app_store_blocks(
@@ -662,20 +662,20 @@ class BlockTests(unittest.TestCase):
         stale = app_store_blocks(admin_snapshot(db, "30d", configured=True))
         self.assertIn("App Store unavailable", visible_text(stale))
         self.assertIn("Last result", visible_text(stale))
-        self.assertIn("Campaigns", visible_text(stale))
+        self.assertIn("Sources", visible_text(stale))
 
     def test_its_own_period(self):
         for period, expected in (("7d", "7d"), ("all", "all"), ("24h", "30d"), ("nope", "30d")):
             with self.subTest(period=period):
                 snapshot, _ = self.snapshot(period)
                 self.assertEqual(snapshot["period"], expected)
-                self.assertIn(f"<option value='{expected}' selected>", app_store_blocks(snapshot))
 
-    def test_the_page_loads_app_store_after_google_search(self):
-        body = website_stats_page({"username": "owner"}, "csrf", period="7d").decode()
-        self.assertLess(body.index("id='web-visits-gsc'"), body.index("id='web-visits-asc'"))
-        self.assertIn("/admin/api/app-store", body)
-        self.assertIn("<template id='asc-failed'>", body)
+    def test_the_app_store_tab_loads_only_the_app_store(self):
+        body = website_stats_page({"username": "owner"}, "csrf", period="7d", view="app-store").decode()
+        self.assertIn("data-source='/admin/api/app-store'", body)
+        self.assertNotIn("/admin/api/gsc", body)
+        self.assertIn("App Store unavailable.", body.split("<template id='website-stats-failed'>", 1)[1])
+
 
 
 class _Database(FakeProviderDatabase, FakeAscDatabase):
@@ -721,7 +721,7 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(response.headers["X-Robots-Tag"], "noindex, nofollow")
         payload = json.loads(body)
         self.assertEqual((payload["configured"], payload["period"], payload["state"]), (True, "30d", "ok"))
-        self.assertIn("id='web-visits-asc'", payload["html"])
+        self.assertIn("id='web-visits-asc-kpis'", payload["html"])
         for secret in (PEM_BODY[:30], "Bearer", "eyJ", "signed-secret", KEY_ID):
             self.assertNotIn(secret, body)
 
@@ -785,10 +785,10 @@ class DashboardTests(unittest.TestCase):
 
     def test_tile_and_all_time_line(self):
         from terento_catalog.admin import _app_store_period_total
-        self.assertEqual(_app_store_period_total(self.STORE, "2026-11-14T00:00:00+00:00", "UTC"), 15)
-        self.assertEqual(_app_store_period_total(self.STORE, "2026-11-17T00:00:00+00:00", "UTC"), 7)
-        self.assertIsNone(_app_store_period_total(self.STORE, "2026-11-19T10:00:00+00:00", "UTC"))
-        self.assertEqual(_app_store_period_total(self.STORE, "2026-11-16T10:00:00+00:00", "UTC"), 7)  # 11-16 only partly in
+        self.assertEqual(_app_store_period_total(self.STORE), 15)
+        # No reported day in the period: unknown, never 0.
+        self.assertIsNone(_app_store_period_total({**self.STORE, "days": {}, "total": 0, "firstDay": None, "reportedThrough": None}))
+        self.assertIsNone(_app_store_period_total(None))
 
 
 def asc_stats_counts(store, trend, bucket):

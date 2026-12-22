@@ -247,26 +247,24 @@ when the browser zone differs from the zone the page was rendered in
 trends, Activity, First run and App downloads) uses the same window.
 
 There is no summary tile row. The Downloads and Installs chart cards come
-first; each header shows a visible period chip and the period totals
-(successful, failed and success rate; Installs counts fresh installs only),
-then the chart and a legend naming its series without counts; nothing else is
-shown in these cards (all-time totals are on Maps).
-The Needs attention header shows its Now total. The payload still carries the
+first; the number row carries the period totals (successful, failed, success
+rate and the change against `previous`, the same values one period earlier),
+the cards only the chart and a legend naming its series without counts (all-time
+totals are on Maps). The payload still carries the
 period purpose breakdown (`downloadPurposes`: install, update, unknown), which
 the Dashboard does not render. Needs attention covers unresolved work across all dates in
-up to six review-queue rows (zero-count rows are omitted; all zero collapses
-the card to its header) read only from `admin_review_summary()` and the open
+rows (zero-count rows are omitted) read only from `admin_review_summary()`, the
+open failed update count (`open_failed_update_count()`, section `failedUpdates`)
+and the open
 public support-report count (`support_report_open_count()`), plus one System
 checks row only when the overview's system health snapshot (the same
 `operational_health_snapshot()` data Health renders) has failed or degraded
 checks other than the provider Catalogs check; it links to
 `/admin/system-health?status=FAILED` (or `WARNING` when none failed), a
-client-side query the Health status filter honours. Maps unknown and provider
-problems are not rendered there; an unavailable query shows
-`—` and `Unavailable`. The Identity review row links to `/admin/review/identity`. First run shows a short review of the
-`/admin/app-funnel.json` read model for the period (journey totals, one row per
-loss with its most common reason, and up to three waiting model names) with
-`View all` to `/admin/first-run`. App downloads is the separate Terento `.dmg` and `.zip`
+client-side query the Health status filter honours, and one Providers row only
+when an active provider has a problem. Maps unknown is not rendered there; an
+unavailable query shows
+`—` and `Unavailable`. The Identity review row links to `/admin/review/identity`. App downloads is the separate Terento `.dmg` and `.zip`
 cumulative-counter trend and is omitted without usable data. Activity is bounded
 and internally scrollable: the newest rows of the period, selected by the same
 effective time as the totals (receipt time for a client clock more than 10
@@ -275,7 +273,8 @@ without an outcome) left out before the bound. Generic rows have no Maps link
 unless an exact event/detail destination exists.
 
 `admin_overview` reads every section independently (map snapshot, GitHub
-downloads, providers, system health, funnel, support reports); it reads no
+downloads, providers, system health, previous period, failed updates, support
+reports); it reads no first-run funnel,
 compatibility snapshot, all-time map totals, Maps unknown count or missing-report
 rows, which the Dashboard does not render;
 one failing read model is logged and renders that card as unavailable while the
@@ -393,7 +392,9 @@ summaries and trend; `detailRows` stay app reports only.
 
 ## `GET https://api.terento.app/admin/web-visits` and `GET /admin/api/umami`
 
-The authenticated Web visits page renders at once with every block loading and
+The authenticated Web visits page shows one source per tab: `?view=` absent or
+`website` (Umami), `google` or `app-store` (below); any other value is the
+website. It renders at once with every block loading and the website tab
 then reads `GET /admin/api/umami?period=&timeZone=` (periods as the Dashboard;
 without `period` the shared Admin period from cookie `terento_admin_period`,
 else `7d`; an unknown zone is UTC). `GET /admin/website-stats` answers `303` to
@@ -407,10 +408,8 @@ noindex. The answer is `schemaVersion: 1`, `configured`, `period`, `timeZone`,
 country, ISO 3166-1 alpha-2 codes, `""` for unknown), `vitals` (`lcp`, `inp`,
 `cls`, `fcp`, `ttfb` p75 and `count`), `errors`, `previousErrors`, `events` and
 `previousEvents` (`[{name, count}]`, at most 50), `eventSeries` (`{unit,
-series}`: `download-click`, `web-installer-done` and `map-compare` counts per
-local `YYYY-MM-DD`, or `YYYY-MM-DD HH` for Today and Last 24 hours), and
-`funnelCta`, `funnelGate`, `funnelConnected`, `funnelDone` (event stats of the
-four web installer steps), `mapPage` (`stats` for paths containing
+series}`: `download-click` and `web-installer-done` counts per
+local `YYYY-MM-DD`, or `YYYY-MM-DD HH` for Today and Last 24 hours), `mapPage` (`stats` for paths containing
 `/map-styles/`, every language), `mapCompare` (`map-compare` event stats),
 `mapCountries` (top 10 countries of those paths), `mapChanges` and `mapAreas`
 (`[{name, count}]`: `map-compare` events per `change` and `area` value, from
@@ -427,8 +426,8 @@ The server reads Umami 3.5 with `UMAMI_BASE_URL` (HTTPS origin),
 `/metrics?type=entry&limit=5`, `/metrics?type=country&limit=500`,
 `/performance/stats`, `/errors?pageSize=100` and `/errors?pageSize=100` for
 the previous period of the same length, `/metrics?type=event&limit=50` for the
-period and the previous period, `/events/series?unit=day|hour&timezone=<Admin
-zone>` and `/events/stats?event=` for each funnel step. The map's shapes are
+period and the previous period and `/events/series?unit=day|hour&timezone=<Admin
+zone>`. The map's shapes are
 `GET /admin/map-assets/visits-map.<hash>.svg` (Admin session, immutable). Each block result is cached for 15
 minutes per (block, period, time zone); a 400 or 404 answer is cached as
 `hidden` the same way. With `last=1` (the page's first read) blocks older than
@@ -451,8 +450,8 @@ the HTTP status or reason when Umami does not answer, Healthy otherwise.
 
 ## `GET /admin/api/gsc`
 
-The Web visits page's `Google Search` block renders as a skeleton and then
-reads `GET /admin/api/gsc?period=` with its own period, `7d`, `30d` or `all`
+The Web visits page's Google Search tab (`/admin/web-visits?view=google`)
+renders as a skeleton and then reads `GET /admin/api/gsc?period=` with its own period, `7d`, `30d` or `all`
 (default and any other value `30d`); the shared Admin period and its cookie
 never change it (owner 2026-11-14), and Search Console has no time zone. The route needs the same Admin session and CSRF
 cookie as the pages; without them it is `401 {"error":"unauthorized"}`. It is
@@ -461,7 +460,7 @@ no-store, noindex and always `200`. The answer is `schemaVersion: 1`,
 (Pacific Time dates, as Search Console counts days), `blocks` (`totals`,
 `previousTotals`, `dates`, `queries`, `pages`, each `{state, fetchedAt,
 data}`, or `null` when Search Console is not configured) and `html` (the
-rendered block, with its period picker).
+rendered blocks).
 
 The server signs in with google-auth (`google.oauth2.service_account`, scope
 `webmasters.readonly`) from `GSC_SERVICE_ACCOUNT_JSON` (the JSON itself or a
@@ -485,7 +484,8 @@ block shows `Search Console unavailable.` and the rest of Admin works.
 
 ## `GET /admin/api/app-store`
 
-The Web visits page's `App Store` block renders as a skeleton and then reads
+The Web visits page's App Store tab (`/admin/web-visits?view=app-store`)
+renders as a skeleton and then reads
 `GET /admin/api/app-store?period=` with its own period, `7d`, `30d` or `all`
 (default and any other value `30d`); the shared Admin period and its cookie
 never change it. The route needs the same Admin session and CSRF cookie as the
@@ -502,7 +502,8 @@ report's impressions plus product page views), `product_page_views`,
 downloads ÷ product page views), `days` and `sources` (the same impressions
 rule; no updates), `campaigns` (groups Facebook `fb-*`,
 Reddit `rd-*`, Site `site-*`, Other, each with its campaigns), `dayCount`;
-`null` without data) and `html` (the rendered block with its period picker).
+`null` without data; `campaigns` is not rendered) and `html` (the rendered
+blocks).
 The period ends on the last day Apple has reported for both reports (one day
 before the newest processed processing date), so Last 7 days are seven
 reported days and the change compares as many days just before them.
@@ -674,24 +675,6 @@ Successful, Failed, Open problems, and Resolved errors filters, and uses a
 shows the newest observation even when stale; its compact history (Technical
 details → Health checks) contains at most 10 previous checks from the last 30
 days, so the newest row is not repeated.
-
-## `GET https://api.terento.app/admin/campaign-links`
-
-Returns the authenticated operator's local Campaign link builder. It is a
-client-side tool: no campaign links, history, or analytics data are stored and
-no campaign-link API is exposed. The operator picks where the link is shared;
-each channel maps to one fixed `utm_source`/`utm_medium` pair from
-`campaign_links.CHANNELS` (Reddit post `reddit`/`community`, Garmin forum
-`garmin_forum`/`community`, GitHub `github`/`referral`, Discord
-`discord`/`community`, Facebook group `facebook`/`social`, X post `x`/`social`,
-Email `email`/`email`; Other takes a typed source and a medium choice). The
-builder restricts destinations to `terento.app`, normalizes UTM values, rejects
-values longer than the 80 characters the public site forwards to Umami,
-replaces existing UTM parameters, and keeps the canonical parameter order
-`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`. Page
-behavior is specified in `admin-behavior-contract.md` (Campaign links). The
-page uses the same private admin session, CSRF cookie, no-store response
-policy, and noindex policy as `GET https://api.terento.app/admin`.
 
 ## `GET https://api.terento.app/admin/glossary`
 
@@ -1574,12 +1557,13 @@ route answers `401 {"error":"unauthorized"}`. At most 12 requests per client
 per minute are counted before authorization (`429` above that). The token
 grants no Admin login, form or CSRF token and only the diagnostic review writes
 ([below](#resolve-or-reopen-one-diagnostic-post-internalattention)): Resolve
-one installation or update diagnostic, or Reopen one the agent resolved; it is
+one installation or update diagnostic, Reopen one the agent resolved, or approve
+or reject one Model sources link; it is
 independent of the Admin login, `OPERATIONS_INGEST_SECRET` and
 `WEB_INSTALLER_INGEST_SECRET`. Rotating or removing the digest and redeploying
 revokes it.
 
-`schemaVersion: 1` returns `generatedAt` and seven sections. A section whose
+`schemaVersion: 1` returns `generatedAt` and eight sections. A section whose
 read fails is `{"available": false}`, never a shorter list:
 
 - `counts`: the Dashboard Needs attention counts (`installationIssues`,
@@ -1612,6 +1596,11 @@ read fails is `{"available": false}`, never a shorter list:
   with `reference`, `receivedAt`, `category`, `appVersion`, `operationId`,
   `linkedGithubIssue`, `adminUrl`, the stored allowlisted `report` and the
   user's description.
+- `modelSources`: Garmin code links nobody has approved or rejected yet
+  (Model sources `Needs review`): `total` and up to 500 `items` by model and
+  code, each with `mappingId`, `kind` (`XML_PART_NUMBER`, `USB`, `RETAIL_SKU`),
+  `code`, `sourceNames`, `sourceUrl`, `model`, `canonicalDeviceModelId` and
+  `adminUrl`.
 - `systemChecks`: Health checks whose status is `FAILED` or `WARNING`
   (including provider catalogs) with `check`, `status`, `group`, `reason`,
   `action`, `actionUrl` and `lastChecked`.
@@ -1647,7 +1636,8 @@ Resolve and Reopen of the agent's own resolution): the agent may close an
 installation or update problem it has diagnosed, and undo its own mistake, so
 the owner does not have to click in Admin. The same token and route accept one
 JSON body (`Content-Type: application/json`, no query string) with exactly the
-fields of one of four actions:
+fields of one of these diagnostic actions, or of the Model sources action
+below:
 
 ```json
 {"action": "resolve_installation_diagnostic",
@@ -1691,14 +1681,34 @@ An already active diagnostic stays as it is. The reopen note is kept in the
 audit (installation lifecycle audit `resolution_note`; update `admin_audit_log`
 `details.note`). Admin Reopen of any resolution stays an owner action.
 
-Answers: `200 {"status":"resolved"|"reopened","diagnosticId":…}`, `400
+Model sources (owner decision 2026-12-22): the agent reviews Garmin code links
+itself.
+
+```json
+{"action": "review_model_source", "mappingId": 123, "status": "APPROVED",
+ "note": "The product page of this model lists this part number."}
+```
+
+`mappingId` comes from `modelSources.items[]`, `status` is `APPROVED` or
+`REJECTED` and `note` follows the rule above. It runs the same change as Admin
+Model sources (`review_identity_mapping`) with one audit row: no installation,
+write permission or public compatibility changes. It decides only a link that
+waits for review or that the agent decided itself; a decision by the owner or
+the catalog import answers `409 not_agent_decision`, and a refused review
+answers `409` with its own code (for example
+`identity_mapping_report_conflict`). The answer is `200
+{"status":"approved"|"rejected","mappingId":…}`, or `404 mapping_not_found`.
+
+Answers of the diagnostic actions: `200
+{"status":"resolved"|"reopened","diagnosticId":…}`, `400
 invalid_action` (any other action, field, value or shape), `401
 unauthorized`, `404 diagnostic_not_found`, `409 not_agent_resolution`,
 `413`/`415` for a body of the wrong size or type, `429 rate_limited` (10 per
-client per minute for all four actions together, counted before
+client per minute for all actions together, counted before
 authorization, own budget) and `503 action_unavailable`. All answers are
 `no-store` and `noindex`. Link issue, workflow, Archive, Handle, support
-reports, identity, policy, catalog and provider changes have no agent write,
+reports, identity assignments, policy, catalog and provider changes have no
+agent write,
 and nothing is deleted.
 
 ### Admin page text: `GET /internal/attention?page=/admin/...`
@@ -2176,11 +2186,10 @@ labels when all phases occur on the same day in the selected timezone.
 
 `GET /admin/device-identification` is the authenticated, no-store Model
 sources tool under Tools (`?q=` searches models and codes, `?device=` opens one
-model). The list has one summary card, a filter bar (client-side state quick
-filters plus the `?q=` search) and a sortable paginated table; the detail workflow is
-`Source says` ⇄ `Catalog model` → `Same code` → `Confirm` → `Technical details`
-with a `Next in queue` link. Raw codes, mapping/catalog IDs, source revision, policy internals,
-missing-source inventory, reasons, and history remain secondary. Existing
+model). The list has a number row, client-side state quick filters and search
+(`?q=` fills the search) and a sortable paginated table (Model, Garmin code,
+State); a model's page lists its code links with source, state and decision, and
+keeps `Change a decision` and Technical details closed. Existing
 CSRF-protected `POST /admin/devices/identity-mapping` remains the mutation route.
 Saved installation assignments and compatibility approval semantics are
 unchanged.

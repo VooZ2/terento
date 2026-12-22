@@ -64,18 +64,27 @@ class SupportReportRenderingTests(unittest.TestCase):
         self.assertIn("<title>Support reports · Terento</title>", body)
         self.assertIn("<h1>Support reports</h1>", body)
         self.assertTrue(all(len(title.split()) <= 2 for title in card_titles(body)), card_titles(body))
-        for label in ("Open", "Handled", "Reports"):
-            self.assertIn(f"<span class='admin-metric-label'>{label}", body)
-        self.assertIn("data-scope='now'>Now</span>", body)
+        self.assertNotIn("admin-metric-label", body)  # the filter carries both counts
         self.assertIn("href='/admin/support-reports/TR-FYMEFT'", body)
-        # Status pill: icon plus text, never colour alone.
-        self.assertRegex(body, r"<span class='admin-pill admin-pill-warning' data-status='OPEN'><svg[^>]*>.*?</svg><span>Open</span></span>")
+        # The filter names the status; only the report itself has a pill: icon plus text, never colour alone.
+        self.assertNotIn("data-status='OPEN'><svg", body)
+        self.assertRegex(support_report_detail_page(detail(), USER, "csrf-token").decode(),
+                         r"<span class='admin-pill admin-pill-warning' data-status='OPEN'><svg[^>]*>.*?</svg><span>Open</span></span>")
         self.assertIn("class='quick-filter active' href='/admin/support-reports?status=open' aria-current='page'>Open · 1</a>", body)
         self.assertIn("href='/admin/support-reports?status=handled'>Handled · 4</a>", body)
         self.assertIn("fēnix 8 · 51 mm, AMOLED", body)
         self.assertIn("beta.19 · build 42", body)
         nav = body.split('aria-label="Primary"', 1)[1].split("</div>", 1)[0]
         self.assertIn("<a class='active' href=\"/admin\">Dashboard</a>", nav)
+
+    def test_codes_and_provider_ids_are_words_in_the_list(self):
+        for title, text in (
+            ("Installation stopped during failedInsufficientSpace — bbbike / Poland", "Installation stopped: not enough space — BBBike / Poland"),
+            ("Update failed: SOME_NEW_CODE", "Update failed: some new code"),
+            ("Installation stopped during Finishing", "Installation stopped during Finishing"),
+        ):
+            body = support_reports_page(list_payload([{**ROW, "title": title}]), USER, "csrf").decode()
+            self.assertIn(f">{text}</a>", body)
 
     def test_list_empty_unavailable_and_pagination(self):
         empty = support_reports_page(list_payload([]), USER, "csrf").decode()
@@ -94,14 +103,16 @@ class SupportReportRenderingTests(unittest.TestCase):
 
     def test_detail_shows_facts_description_actions_and_collapsed_technical_details(self):
         body = support_report_detail_page(detail(), USER, "csrf-token").decode()
-        self.assertIn("<h1><code>TR-FYMEFT</code></h1>", body)
+        self.assertIn("<h1>TR-FYMEFT <span class='admin-pill admin-pill-warning' data-status='OPEN'>", body)
         self.assertTrue(all(len(title.split()) <= 2 for title in card_titles(body)), card_titles(body))
         self.assertIn("<dt>Model</dt><dd>fēnix 8</dd>", body)
-        self.assertIn("<dt>Error code</dt><dd>READBACK_FAILED, verificationRequired</dd>", body)
-        self.assertIn("maprando / Lithuania · 2026-09-02", body)
+        # Words in the summary, raw codes in Technical details.
+        self.assertIn("<dt>Error</dt><dd>Could not confirm the map, check needed</dd>", body)
+        self.assertIn("<dt>Error codes</dt><dd>READBACK_FAILED, verificationRequired</dd>", body.split("<summary>Technical details</summary>", 1)[1])
+        self.assertIn("MapRando / Lithuania · 2026-09-02", body)
         self.assertIn("The watch disconnected near the end of the transfer.\nIt was on the charging cable.", body)
-        self.assertIn("<details class='admin-disclosure support-report-technical'><summary>Technical details</summary>", body)
-        self.assertNotIn("<details class='admin-disclosure support-report-technical' open", body)
+        self.assertIn("<details class='admin-card admin-disclosure support-report-technical'><summary>Technical details</summary>", body)
+        self.assertNotIn("<details class='admin-card admin-disclosure support-report-technical' open", body)
         self.assertIn("FINISH_TRACE native event=read_failed", body)
         self.assertIn("boundary: readback", body)
         self.assertEqual(body.count("name='csrf_token' value='csrf-token'"), 2)  # handle and issue forms
@@ -154,13 +165,13 @@ class SupportReportRenderingTests(unittest.TestCase):
         summary = {"diagnosticEventCount": 0, "mapEventCount": 0, "operationCount": 0, "releaseLabels": [],
                    "activity": [], "supportReports": list_payload([{**ROW, "is_local_test": True}])}
         body = local_test_data_page(summary, USER, "csrf").decode()
-        self.assertIn(">Support reports</h2>", body)
+        self.assertIn(">Test support reports</h2>", body)
         self.assertIn("href='/admin/support-reports/TR-FYMEFT'", body)
-        self.assertIn("local test support reports", body)
+        self.assertIn("<caption class='sr-only'>Test support reports, newest first, up to 50</caption>", body)
         unavailable = local_test_data_page({**summary, "supportReports": {"available": False}}, USER, "csrf").decode()
         self.assertIn("admin-card-unavailable", unavailable)
         without = local_test_data_page({k: v for k, v in summary.items() if k != "supportReports"}, USER, "csrf").decode()
-        self.assertNotIn(">Support reports</h2>", without)
+        self.assertNotIn(">Test support reports</h2>", without)
 
 
 class SupportReportAdminHTTPTests(PGliteTestCase):
@@ -272,7 +283,7 @@ class SupportReportAdminHTTPTests(PGliteTestCase):
         self.assertIn(f"/admin/support-reports/{local}'", body)
         self.assertNotIn(public, body)
         response, _ = self.request("POST", "/admin/test-data/purge",
-                                   {"csrf_token": self.csrf, "confirmation": "DELETE_LOCAL_TEST_DATA"})
+                                   {"csrf_token": self.csrf, "confirmation": "DELETE"})
         self.assertEqual(response.status, 303)
         self.assertIsNone(self.db.support_report_detail(local))
         self.assertIsNotNone(self.db.support_report_detail(public))

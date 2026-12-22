@@ -9,7 +9,7 @@ from statistics_fixtures import FENIX_8, StatisticsRows
 from terento_catalog.admin import (
     _map_statistics_summary, _overview_map_activity_row, _source_switch, dashboard_page, device_detail_page,
 )
-from terento_catalog.update_diagnostics import update_summary_markup
+from terento_catalog.update_diagnostics import model_updates_card
 from terento_catalog.http_api import CatalogService
 from terento_catalog.telemetry import is_app_store_release_label
 
@@ -152,7 +152,7 @@ class AppStorePresentationTests(unittest.TestCase):
     def test_updates_card_splits_the_app_reports(self):
         summary = {"successfulUpdateCount": 5, "failedUpdateCount": 2, "notStartedCount": 1,
                    "appStore": {"successfulUpdateCount": 2, "failedUpdateCount": 1, "notStartedCount": 0}}
-        card = update_summary_markup(summary, FENIX_8, web={"updatesSuccessful": 4, "updatesFailed": 0})
+        card = model_updates_card(summary, {"updatesSuccessful": 4, "updatesFailed": 0})
         for stat, value in (("app-successful", 3), ("app-failed", 1), ("app-blocked", 1), ("appstore-successful", 2),
                             ("appstore-failed", 1), ("web-successful", 4), ("all-successful", 9), ("all-failed", 2)):
             self.assertIn(f"data-stat='{stat}'>{value}</span>", card)

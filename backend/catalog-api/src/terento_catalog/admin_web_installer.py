@@ -275,7 +275,7 @@ def _connect(problems: list[dict[str, Any]], groups: dict[str, list[dict[str, An
     if not problems:
         return _empty_state("empty", "No connection problems in this period.")
     columns = [("Watch models", "web-installer-col-models"), ("#Visits", "web-installer-col-visits"),
-               ("#Count", "web-installer-col-count"), ("Last", "web-installer-col-last")]
+               ("#Count", "web-installer-col-count"), ("Last seen", "web-installer-col-last")]
     # Watch models and Last move under the label on phones.
     phone = lambda p: "<span class='web-installer-phone-line'>" + " · ".join(
         [html.escape(", ".join(p["models"]))] * bool(p["models"]) + [_timestamp_markup(p["last"])]) + "</span>"
@@ -288,8 +288,8 @@ def _connect(problems: list[dict[str, Any]], groups: dict[str, list[dict[str, An
         for group in groups[name]:
             members = [p for p in problems if p.get(key) == group.get(key)]
             if name == "problem":
-                title, extra = _words(group[key]), _code(group[key])
-                first = lambda p: dims(f"<span>{_text(p['os_family'])}</span>", _browser(p["browser_family"])) + _code(p["error_name"], *_detail(p))
+                title, extra = _words(group[key]), ""
+                first = lambda p: dims(f"<span>{_text(p['os_family'])}</span>", _browser(p["browser_family"])) + _code(p["outcome"], p["error_name"], *_detail(p))
             else:
                 title, extra = (_browser(group[key]) if name == "browser" else _text(group[key])), ""
                 other = (lambda p: _browser(p["browser_family"])) if name == "system" else (lambda p: f"<span>{_text(p['os_family'])}</span>")
@@ -363,15 +363,14 @@ def _median_tile(label: str, seconds: Any) -> str:
 
 
 def _summary(watch: dict[str, Any]) -> str:
-    tiles = _metric_row([
+    return _metric_row([
+        _metric_tile("Visits", watch["visits"], secondary=f"{watch['connectedSessions']:,} connected"),
         _metric_tile("Maps installed", watch["installed"]),
         _metric_tile("Maps updated", watch["updated"]),
         _metric_tile("Failed after write start", watch["failed"], failure=True),
-        _metric_tile("Connected visits", watch["connectedSessions"]),
         _median_tile("Writing · median", watch["medianWriteS"]),
         _median_tile("Checking · median", watch["medianVerifyS"]),
     ], label="Results on watches")
-    return f"<section class='admin-card admin-kpi-panel web-installer-kpis' aria-label='Results on watches'>{tiles}</section>"
 
 
 def _problems(watch: dict[str, Any]) -> str:
@@ -389,7 +388,7 @@ def _problems(watch: dict[str, Any]) -> str:
             _words(p["reason"]), _text(", ".join(p["models"])),
             [("Count", _stat(p["count"])), ("After writing started", _stat(p["writeStarted"]))],
             [("Action", "Remove" if p["stage"] == "REMOVE" else "Install or update"), ("Step", _words(p["failure_stage"])),
-             ("Last", _timestamp_markup(p["last"])), ("Codes", _code(p["failure_stage"], p["reason"], p["error_name"], *_detail(p)) or "—")],
+             ("Last seen", _timestamp_markup(p["last"])), ("Codes", _code(p["failure_stage"], p["reason"], p["error_name"], *_detail(p)) or "—")],
         ) for p in rows], "No problems at this step in this period.")))
     default = next((key for key, _, count, _ in panels if count), "connect")
     return _section_card("Problems", _switch("web-installer-problem-steps", "Problem step", [
@@ -427,7 +426,7 @@ def _server(server: dict[str, Any]) -> str:
     http = lambda status: f"HTTP {status}" if status else None
     problems = _records("Server problems", [(
         _words(p["reason"]), _provider(p["provider"]), [("Count", _stat(p["count"]))],
-        [("Result", _outcome(p["outcome"])), ("Last", _timestamp_markup(p["last"])),
+        [("Result", _outcome(p["outcome"])), ("Last seen", _timestamp_markup(p["last"])),
          ("Codes", _code(p["reason"], http(p["providerHttpStatus"])) or "—")],
     ) for p in server["problems"]], "No server problems in this period.")
     empty = "No requests in this period."
@@ -457,7 +456,7 @@ def _server(server: dict[str, Any]) -> str:
         ("problems", _counted("Problems", sum(p["count"] for p in server["problems"])), problems),
         ("providers", "Providers", providers),
         ("requests", _counted("Recent requests", len(server["recent"])), requests),
-    ]), card_id="web-installer-server", css="admin-kpi-panel web-installer-server")
+    ]), card_id="web-installer-server")
 
 
 def _history(recent: list[dict[str, Any]]) -> str:
@@ -481,9 +480,9 @@ def _history(recent: list[dict[str, Any]]) -> str:
          ("Why", why(r) or "—"), ("Writing", _text(seconds(r.get("write_s")))), ("Checking", _text(seconds(r.get("verify_s"))))],
     ) for r in recent], "No results in this period.")
     return (
-        "<section class='admin-card web-installer-history' id='web-installer-recent' aria-labelledby='web-installer-recent-title'>"
-        f"<details><summary><h2 id='web-installer-recent-title'>{_counted('Recent results on watches', len(recent))}</h2>"
-        f"{_admin_icon('chevron-down')}</summary>{_wide_narrow(table, records)}</details></section>"
+        "<details class='admin-card admin-disclosure web-installer-history' id='web-installer-recent'>"
+        f"<summary><h2>{_counted('Recent results on watches', len(recent))}</h2></summary>"
+        f"<div class='disclosure-body'>{_wide_narrow(table, records)}</div></details>"
     )
 
 
@@ -585,7 +584,7 @@ def web_installer_page(data: dict[str, Any] | None, user: dict[str, Any], csrf_t
     content = f"""
       {_admin_header(user, csrf_token, active='web-installer')}
       <main class='dashboard overview-page web-installer-page' id='main-content' data-admin-no-titles>
-        <div class='heading-row overview-heading'><div><h1>Web installer</h1></div><form class='filter-bar overview-period-form' id='overview-period-form' method='get' action='/admin/web-installer' data-time-zone='{html.escape(time_zone, quote=True)}'><span class='web-installer-source'>{_admin_icon('source-web')}Web</span><a class='secondary-button web-installer-export' href='{html.escape(export_href, quote=True)}' download>{_admin_icon('download')}Download CSV</a><label><span class='sr-only'>Time period</span><select id='overview-period' data-admin-dropdown name='period'>{options}</select></label></form></div>
+        <div class='heading-row overview-heading'><div><h1>Web installer</h1></div><form class='filter-bar overview-period-form' id='overview-period-form' method='get' action='/admin/web-installer' data-time-zone='{html.escape(time_zone, quote=True)}'><a class='secondary-button web-installer-export' href='{html.escape(export_href, quote=True)}' download>{_admin_icon('download')}Download CSV</a><label><span class='sr-only'>Time period</span><select id='overview-period' data-admin-dropdown name='period'>{options}</select></label></form></div>
         {body}
         {tests}
       </main>

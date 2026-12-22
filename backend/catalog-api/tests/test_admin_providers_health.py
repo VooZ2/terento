@@ -44,11 +44,11 @@ class ProviderDetailTests(unittest.TestCase):
         self.assertEqual(problems.count("<li class='provider-problem'>"), 6)
         self.assertIn("Show all 8 in Packages", problems)
         self.assertIn("data-show-problems", problems)
-        # A single-package group rechecks that package; a larger group says what it does.
+        # Each row rechecks its package; one button in the heading rechecks all.
         self.assertIn("data-package-id='bbbike-region-8'>Recheck</button>", problems)
-        self.assertIn(">Recheck affected</button>", problems)
-        self.assertIn(">Recheck affected packages</button>", problems)
-        self.assertIn("BBBike · Main map", problems)
+        self.assertNotIn(">Recheck affected</button>", problems)
+        self.assertEqual(problems.count(">Recheck all issues</button>"), 1)
+        self.assertIn("Main map · ", problems)  # the page names the provider
         self.assertNotIn("Bbbike", body)
         self.assertNotIn("Installation availability", body)
 
@@ -67,7 +67,7 @@ class ProviderDetailTests(unittest.TestCase):
         main = body.split("<main", 1)[1]
         # One KPI card holding every tile, like Installations (owner decision 2026-10-06).
         self.assertEqual(main.count("class='admin-metric-row"), 1)
-        summary = main.split("<section class='admin-card installation-kpis provider-kpis' aria-label='Provider summary'>", 1)[1].split("</section>", 1)[0]
+        summary = main.split("aria-label='Provider summary'>", 1)[1].split("<section", 1)[0]
         for label in ("Health", "Catalog", "Package issues", "Downloads", "Previews"):
             self.assertIn(f"<span class='admin-metric-label'>{label}</span>", summary)
             self.assertIsNotNone(metric_value(body, label), label)
@@ -150,7 +150,7 @@ class ProviderDetailTests(unittest.TestCase):
     def test_no_problems_shows_an_empty_state(self):
         body = self.render([_package(0, broken=False)])
         self.assertIn("No known package issues.", body)
-        self.assertNotIn(">Recheck affected packages</button>", body)
+        self.assertNotIn(">Recheck all issues</button>", body)
 
 
 class ProvidersListTests(unittest.TestCase):
@@ -169,9 +169,9 @@ class ProvidersListTests(unittest.TestCase):
         ])
         rows = body.split("<tbody id='provider-rows'>", 1)[1].split("</tbody>", 1)[0].split("</tr>")[:3]
         zero, positive, unknown = (row.split("</td>")[4].rsplit("<td", 1)[1] for row in rows)
-        self.assertIn("class='column-number numeric' data-sort-value='0'>", zero)
+        self.assertIn("data-sort-value='0'>", zero)
         self.assertIn("<strong class='admin-error-counter'>0</strong>", zero)
-        self.assertIn("class='column-number numeric' data-sort-value='2'>", positive)
+        self.assertIn("data-sort-value='2'>", positive)
         self.assertIn("<strong class='admin-error-counter is-positive'>2</strong>", positive)
         self.assertEqual(visible_text(positive.split(">", 1)[1]), "2 packages · 2 sources")
         self.assertIn("<span class='sr-only'> with issues</span>", positive)
@@ -193,12 +193,13 @@ class ProvidersListTests(unittest.TestCase):
         heading = main.split("<div class='heading-row installation-heading'>", 1)[1].split("<section", 1)[0]
         self.assertIn("<p class='page-meta provider-summary-sync'><strong>Last sync</strong> ", heading)
         self.assertIn("2026-09-16T10:30:00", heading)
-        card = main.split("<section class='admin-card installation-kpis provider-summary' aria-label='Provider summary'>", 1)[1].split("</section>", 1)[0]
+        card = main.split("aria-label='Provider summary'>", 1)[1].split("<section", 1)[0]
         self.assertEqual(re.findall(r"<span class='admin-metric-label'>([^<]+)</span>", card),
                          ["Active", "Healthy", "Package issues", "Provider issues"])
         self.assertEqual(main.count("class='admin-metric-row"), 1)
         self.assertNotIn("admin-scope-chip", main.split("<section class='provider-section'", 1)[0])
-        self.assertEqual(card.count("<span class='admin-metric-secondary'>of 2</span>"), 2)
+        # "of N" stands once, on Healthy.
+        self.assertEqual(card.count("<span class='admin-metric-secondary'>of 2</span>"), 1)
         self.assertIsNone(metric_value(body, "Last sync"))
 
     def test_empty_provider_list_has_no_summary_or_sync_meta(self):
@@ -258,8 +259,7 @@ class HealthPageTests(unittest.TestCase):
         main = body.split("<main", 1)[1]
         # One KPI card like Installations: plain numbers, no icons, no chips,
         # no tiles doubling as filter buttons (owner decision 2026-10-06).
-        card = main.split("<section class='admin-card installation-kpis health-kpis'", 1)[1].split("</section>", 1)[0]
-        self.assertEqual(main.count("installation-kpis"), 1)
+        card = main.split("aria-label='Health summary'", 1)[1].split("<form", 1)[0]
         for label in ("Failed", "Degraded", "No data", "Healthy"):
             self.assertIn(f"<span class='admin-metric-label'>{label}</span>", card)
         self.assertNotIn("admin-icon", card)
@@ -375,7 +375,7 @@ class HealthPageTests(unittest.TestCase):
         weekly = body.split("data-health-name='weekly tests'", 1)[1].split("</tr>", 1)[0]
         self.assertIn("—<span class='sr-only'>Not recorded</span>", weekly)
 
-    def test_dashboard_needs_attention_shows_system_checks_but_not_provider_checks(self):
+    def test_dashboard_needs_attention_shows_system_checks_and_provider_problems_apart(self):
         review = {"available": True, "installationIssues": 2, "githubIssuesInProgress": 0,
                   "identityPending": 0, "readyToPublish": 0, "missingDiagnostics": 0}
 
@@ -383,31 +383,27 @@ class HealthPageTests(unittest.TestCase):
             body = overview_page({"period": "24h", "data": {"hasData": False}, "providers": HEALTH["providers"],
                                   "review": review, "supportReports": {"openCount": 1}, "system": system},
                                  {"username": "operator"}, "csrf").decode()
-            # The card plus its headline tile, which carries the total (owner 2026-11-03).
-            strip = body.split("class='admin-card overview-kpi-strip'", 1)[1].split("</section>", 1)[0]
-            return body.split("id='overview-attention-title'", 1)[1].split("</section>", 1)[0] + strip
+            return body.split("id='overview-attention-title'", 1)[1].split("</section>", 1)[0]
 
-        # HEALTH: Database failed, Catalogs failed (a provider problem, which
-        # stays on Providers) -> one System checks issue.
+        # HEALTH: Database failed and one provider down -> one System checks
+        # issue and, in its own row (owner 2026-12-22), one provider.
         card = attention(HEALTH)
         self.assertIn("<span class='overview-attention-label'>System checks</span><strong>1</strong>", card)
         self.assertIn("href='/admin/system-health?status=FAILED' aria-label='System checks: 1'", card)
-        # System checks is the one urgent row; review counts stay neutral.
+        # Failing systems are the urgent rows; review counts stay neutral.
         self.assertIn("<li class='overview-attention-row' data-state='urgent'><a href='/admin/system-health?status=FAILED'", card)
-        self.assertNotIn("Provider problems", card)
-        self.assertIn("data-stat='attentionTotal'>4</strong>", card)
+        self.assertIn("<li class='overview-attention-row' data-state='urgent'><a href='/admin/providers' aria-label='Providers: 1'", card)
         labels = re.findall(r"<span class='overview-attention-label'>([^<]+)</span>", card)
-        self.assertEqual(labels[-1], "System checks")
+        self.assertEqual(labels[-2:], ["System checks", "Providers"])
         # Only degraded checks: the link preselects Degraded.
         degraded = dict(HEALTH, database="HEALTHY", githubSync={"overdue": 1, "errors": 0})
         card = attention(degraded)
         self.assertIn("href='/admin/system-health?status=WARNING' aria-label='System checks: 1'", card)
         # No failed or degraded system check (provider failures alone do not
-        # count): no row, and the total excludes it.
+        # count): no System checks row.
         healthy = dict(HEALTH, database="HEALTHY", githubSync={"overdue": 0, "errors": 0})
         card = attention(healthy)
         self.assertNotIn("System checks", card)
-        self.assertIn("data-stat='attentionTotal'>3</strong>", card)
         # An unavailable Health snapshot adds no row.
         self.assertNotIn("System checks", attention({"available": False}))
 
