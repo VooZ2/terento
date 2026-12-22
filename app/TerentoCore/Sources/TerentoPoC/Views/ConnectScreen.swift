@@ -633,25 +633,34 @@ struct ConnectScreen: View {
     }
 
     private func watchReconnectWaitContent(_ wait: WatchReconnectWait) -> some View {
-        TerentoInstallationProgressPageShell {
+        // Nothing is being installed while Terento waits, so the title says
+        // what is happening and Cancel sits where every page has its action.
+        TerentoInstallFooterPageShell {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Installing maps")
+                Text("Waiting for your device")
                     .font(.terento(.pageTitle))
                     .foregroundStyle(TerentoColors.graphite)
 
                 WatchReconnectWaitPanel(
                     watchWasBusy: wait.watchWasBusy,
                     conflictingApps: wait.conflictingApps,
-                    isCheckingWatch: wait.watchWasDisconnected && deviceEngine.hasConnectedDevice,
-                    onCancel: {
-                        // Cancel ends the wait with the failure dialog, as before
-                        // the wait existed, so Report issue stays available.
-                        watchReconnectFollowUp = endFollowUp(for: wait, decision: .keepWaiting)
-                        mapEngine.recordReconnectWait(WatchReconnectWaitPolicy.funnelOutcome(for: .keepWaiting))
-                        endWatchReconnectWait()
-                    }
+                    isCheckingWatch: wait.watchWasDisconnected && deviceEngine.hasConnectedDevice
                 )
                 .padding(.top, 18)
+            }
+        } footer: {
+            TerentoPageFooter {
+                EmptyView()
+            } trailing: {
+                // The only action: Escape ends the wait like Cancel, as the dialog did.
+                SecondaryButton(title: "Cancel") {
+                    // Cancel ends the wait with the failure dialog, as before
+                    // the wait existed, so Report issue stays available.
+                    watchReconnectFollowUp = endFollowUp(for: wait, decision: .keepWaiting)
+                    mapEngine.recordReconnectWait(WatchReconnectWaitPolicy.funnelOutcome(for: .keepWaiting))
+                    endWatchReconnectWait()
+                }
+                .keyboardShortcut(.cancelAction)
             }
         }
     }
@@ -2014,11 +2023,21 @@ struct ConnectScreen: View {
     @ViewBuilder
     private var availableCatalogList: some View {
         if providerMapSelectionItems.isEmpty || filteredAvailableSelectionItems.isEmpty {
-            Text(availableMapsEmptyMessage)
-                .font(.terento(.meta))
-                .foregroundStyle(TerentoColors.secondaryText)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .padding(.top, 10)
+            // Centred in the list area; a search that found nothing is left
+            // with one click, like the clear button inside the search field.
+            VStack(spacing: 12) {
+                Text(availableMapsEmptyMessage)
+                    .font(.terento(.meta))
+                    .foregroundStyle(TerentoColors.secondaryText)
+                    .multilineTextAlignment(.center)
+                if !mapSearchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    SecondaryButton(title: "Clear search") {
+                        mapSearchText = ""
+                        mapSearchFieldFocused = true
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         } else {
             ScrollViewReader { scrollProxy in
                 TerentoBoundedMapSelectionRegion {
@@ -3671,7 +3690,6 @@ private struct WatchReconnectWaitPanel: View {
     /// The known apps running when the watch was busy (nil: not checked).
     let conflictingApps: [InstallationFailureContext.ConflictingApp]?
     let isCheckingWatch: Bool
-    let onCancel: () -> Void
 
     /// One short step; the caption says that nothing was written and how
     /// long Terento waits. Terento continues on its own once the device is back.
@@ -3712,8 +3730,8 @@ private struct WatchReconnectWaitPanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // No map name here: the wait is about the watch, not one map.
+        // No map name here: the wait is about the watch, not one map.
+        HStack(alignment: .top, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: icon)
                     .font(.system(size: 15, weight: .semibold))
@@ -3735,20 +3753,21 @@ private struct WatchReconnectWaitPanel: View {
                         .padding(.top, 4)
                 }
             }
-            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-            .overlay {
-                RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                    .stroke(TerentoColors.border.opacity(0.72), lineWidth: 1)
-            }
-            .accessibilityElement(children: .combine)
 
-            // The only action: Escape ends the wait like Cancel, as the dialog did.
-            SecondaryButton(title: "Cancel", action: onCancel)
-                .keyboardShortcut(.cancelAction)
+            // Shows that Terento is waiting; the title already says it.
+            ProgressView()
+                .controlSize(.small)
+                .accessibilityHidden(true)
         }
-        .accessibilityElement(children: .contain)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
+        .overlay {
+            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
+                .stroke(TerentoColors.border.opacity(0.72), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
         .onAppear(perform: announceState)
         .onChange(of: isCheckingWatch) { _ in announceState() }
     }

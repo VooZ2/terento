@@ -157,7 +157,8 @@ failure code is unchanged. When that
 stop comes before any map or contour of the installation was written (a busy
 session after its retries, the snapshot no longer seeing a Garmin (-2/-3), or a
 confirmed unplug, at the reads before the write), the failure dialog is replaced
-by "Reconnect your device" shown on the page in place of the install progress
+by "Reconnect your device" shown on the page in place of the install progress,
+under the page title "Waiting for your device" and with a waiting indicator
 (it stays across the unplug and the sidebar is locked until it ends): unplug the watch, wait 5 seconds and plug it back in,
 with Cancel and no other action; it names no map, because it is about the
 device. Only a new connection after the unplug can
@@ -293,7 +294,9 @@ Compatible local IMG imports have no automatic provider update path.
 
 Install Maps provides geographic and provider/type filtering, local search
 (an exact name first, then names containing the text, then maps that only
-cover it), retained selections and one-provider batches. Month-only provider
+cover it), retained selections and one-provider batches. A search that finds
+nothing shows its message in the middle of the list area with a "Clear search"
+button. Month-only provider
 releases read "2026-03", like the other dates. Filtering uses a cached
 presentation index and does not rescan the device. Manage Maps exposes current
 owned-map lifecycle actions and exact valid external-map removal with
