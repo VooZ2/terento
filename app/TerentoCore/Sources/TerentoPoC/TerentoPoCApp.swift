@@ -145,7 +145,7 @@ struct TerentoPoCApp: App {
                 .background(TerentoSecondaryWindowPlacement())
         }
         .defaultSize(width: 560, height: 580)
-        .windowResizability(.automatic)
+        .windowResizability(.contentSize)
         .windowStyle(.titleBar)
         Window("Diagnostics", id: "diagnostics") {
             DiagnosticsView(
@@ -155,7 +155,7 @@ struct TerentoPoCApp: App {
             )
             .background(TerentoSecondaryWindowPlacement())
         }
-        .defaultSize(width: 500, height: 600)
+        .defaultSize(width: 560, height: 600)
         .windowResizability(.contentSize)
         .windowStyle(.titleBar)
         #if !TERENTO_APP_STORE
