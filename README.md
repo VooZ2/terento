@@ -1,70 +1,66 @@
-# Terento
-
-> Install maps on Garmin watches, simply.
-
-[![Swift CI](https://github.com/VooZ2/terento/actions/workflows/swift-ci.yml/badge.svg?branch=main)](https://github.com/VooZ2/terento/actions/workflows/swift-ci.yml)
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
-
-Get your Garmin ready for your next hike or ride. Connect your watch or Edge
-bike computer, choose a map, and let Terento handle the download, installation, and transfer checks
-from your Mac.
-
-Terento is **free and open source**, built for Apple Silicon Macs, Garmin
-smartwatches with map support and newer Garmin Edge bike computers with map
-support. Choose from
-[Freizeitkarte](https://www.freizeitkarte-osm.de/),
-[OpenTopoMap](https://garmin.opentopomap.org/),
-[MapRando](https://ravenfeld.gitlab.io/open-garmin-map/),
-[BBBike](https://garmin.bbbike.org), and
-[OSMapaPL](https://osmapa-garmin.las.org.pl/), or import your own
-compatible `.img` map.
-
-**Connect → Install → Done**
-
-**[Download for Mac](https://terento.app/download/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_top_download)**
-· [Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=readme&mt=8)
-· [Check compatibility](https://terento.app/compatibility/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_top_compatibility)
-· [Mac installation guide](https://terento.app/guides/install-garmin-maps-mac/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_top_guide)
-· [Compare map styles](https://terento.app/map-styles/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_top_map_styles)
-
-**Free and open source · macOS 13+ · Apple Silicon**
-
-On Linux? Try the [web installer](#web-installer) in Google Chrome, Microsoft Edge, Opera or Brave.
-
 <p align="center">
-  <img src="site/assets/app/masters/your-garmin.png"
-       alt="Terento showing a connected Garmin fēnix 8 47 mm AMOLED, firmware, and available storage"
-       width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/logo-white.svg">
+    <img src="brand/logo/logo-black.svg" height="72" alt="Terento logo">
+  </picture>
 </p>
 
-## Get the maps you need, with less setup
+<h1 align="center">Terento</h1>
 
-- **Find your destination.** Search countries and regions, filter by continent
-  or provider, or import a compatible map from your Mac.
-- **Install with confidence.** Terento checks available space, downloads from
-  the original provider, and verifies the transfer to your watch.
-- **Keep your maps organised.** See installed maps by provider, find available
-  updates, and remove maps you no longer need.
-- **Protect what is already there.** Original Garmin maps and unknown files
-  remain protected. Updates replace only Terento-managed maps.
+<p align="center"><strong>Free maps for your Garmin, installed from your Mac.</strong></p>
 
-Removing a recognized third-party map that Terento did not install requires
-separate confirmation.
+<p align="center">
+  Topo, hiking and cycling maps for Garmin watches and Edge bike computers.<br>
+  Pick a region, install it, and head out.
+</p>
 
-## How it works
+<p align="center">
+  <a href="https://terento.app/download/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_top_download"><strong>Download for Mac</strong></a>
+  ·
+  <a href="https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=readme&mt=8">Mac App Store</a>
+  ·
+  <a href="https://terento.app/install/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_top_web_installer">Install from your browser</a>
+</p>
 
-1. **Connect.** Plug in your watch with a USB data cable. Terento recognizes it
-   and checks whether you can continue safely.
-2. **Install.** Choose a region from the catalog or add your own compatible
-   `.img` map. Terento handles the installation and verification.
-3. **Done.** Wait for confirmation, safely disconnect your watch, and check
-   that the map is available on it.
+<p align="center">
+  Free and open source · macOS 13 or later on Apple Silicon
+</p>
+
+<p align="center">
+  <a href="https://github.com/VooZ2/terento/actions/workflows/swift-ci.yml"><img alt="Swift CI" src="https://github.com/VooZ2/terento/actions/workflows/swift-ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg"></a>
+</p>
 
 <p align="center">
   <img src="site/assets/app/masters/map-selected.png"
-       alt="Terento showing a search for Iceland, a selected OpenTopoMap map, and projected storage before installation"
+       alt="Terento on a Mac with a search for Iceland, the OpenTopoMap Iceland map selected and the storage it will use on the connected Garmin"
        width="100%">
 </p>
+
+## Why Terento
+
+- **All the free maps in one place.** Search a country or region and choose
+  from Freizeitkarte, OpenTopoMap, MapRando, BBBike, OSMapaPL, OpenFietsMap
+  and Lucky Maps. Each map downloads from its own source.
+- **No Garmin Express or BaseCamp needed.** Plug in your Garmin, pick a map,
+  install. Terento does the rest on your Mac.
+- **Safe for your Garmin.** Terento checks the space first, checks each map
+  after copying, always leaves at least 1 GB free, and never touches the maps
+  Garmin installed.
+- **Keep your maps current.** See what is on your Garmin, find newer editions
+  of the maps Terento installed, and update or remove them.
+- **Watches and Edge.** Works with Garmin smartwatches with map support and
+  newer Edge bike computers such as Edge 540, 840, 1040 and 1050.
+- **Your own maps, too.** Already have a compatible `.img` map? Import it from
+  your Mac.
+
+## How it works
+
+1. **Connect.** Plug in your Garmin with a USB data cable. Terento recognizes
+   it and shows how much space it has.
+2. **Choose.** Search for where you're going and pick a map style.
+3. **Install.** Terento downloads the map, installs it and checks it. Then
+   eject your Garmin and turn the new map on in its map settings.
 
 <p align="center">
   <img src="site/assets/app/masters/maps-done.png"
@@ -73,7 +69,13 @@ separate confirmation.
 </p>
 
 <details>
-<summary>See map management</summary>
+<summary>See your Garmin and your installed maps</summary>
+
+<p align="center">
+  <img src="site/assets/app/masters/your-garmin.png"
+       alt="Terento showing a connected Garmin fēnix 8 47 mm AMOLED, firmware, and available storage"
+       width="100%">
+</p>
 
 <p align="center">
   <img src="site/assets/app/masters/manage-maps.png"
@@ -83,16 +85,24 @@ separate confirmation.
 
 </details>
 
-## Compare map styles
+## Pick the map that fits the trip
 
-Not sure which map to choose? The
+All maps are made from [OpenStreetMap](https://www.openstreetmap.org/copyright)
+data by independent map projects.
+
+| Map | Best for | Covers |
+| --- | --- | --- |
+| [OpenTopoMap](https://garmin.opentopomap.org/) | Hikes where terrain matters, with shaded relief | Worldwide |
+| [Freizeitkarte](https://www.freizeitkarte-osm.de/) | Walks, bike rides and days out | Europe |
+| [MapRando](https://ravenfeld.gitlab.io/open-garmin-map/) | Small trails on foot | Many countries worldwide |
+| [BBBike](https://garmin.bbbike.org) | Cycling and walking, updated every week | Worldwide |
+| [OSMapaPL](https://osmapa-garmin.las.org.pl/) | Hiking and cycling in Poland | Poland |
+| [OpenFietsMap](https://www.openfietsmap.nl/) | Cycling with numbered node networks | Europe |
+| [Lucky Maps](https://luckymaps.ch/) | Walks, bike rides and driving, in high contrast | Worldwide |
+
+Not sure which one? The
 [map style comparison](https://terento.app/map-styles/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_map_styles)
-shows how the map styles draw the same place. Pick a mountain area,
-trail or city, then compare contour lines, trails, streets and labels side by
-side or with a swipe.
-
-Previews are close, not exact: your watch draws the map itself, so colours
-and detail can differ with the watch model and its map settings.
+shows how each map draws the same mountain, trail or city, side by side.
 
 <p align="center">
   <img src="site/assets/app/masters/map-styles-compare.png"
@@ -100,143 +110,51 @@ and detail can differ with the watch model and its map settings.
        width="100%">
 </p>
 
-## Web installer
+## No Mac app? Use your browser
 
-The web installer puts maps on your watch from Google Chrome, Microsoft Edge,
-Opera or Brave on a computer, without installing the app. Firefox and Safari
-can't connect to USB devices. It works on a Mac and on Linux. It does not work
-on Windows yet: with Windows' own watch driver, no browser can open the watch.
-
-**[Open the web installer](https://terento.app/install/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_web_installer)**
-
-1. Plug in your watch with a USB data cable and unlock it. Quit Garmin
-   Express and the Terento app.
-2. Choose **Connect your watch**. In the browser's list, first you may see
-   "GPS (various models)". Don't choose it. After a minute or two an entry
-   with "Garmin" in its name appears. Choose that one.
-3. Choose maps and install them.
-
-On Linux, where the web installer is still being tested, the browser may
-first need USB access to the watch; the page shows a one-time command for that.
-The web installer installs, updates and removes catalog maps; it cannot add
-your own `.img` maps. Successful web installations appear on the
-[Compatibility page](https://terento.app/compatibility/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_web_installer_compatibility)
-for each exact model.
-If you try it, please
-[tell us how it went](https://github.com/VooZ2/terento/issues), whether it
-worked or not.
-
-In the web installer, Terento's server downloads each map from its provider
-and passes it to your browser; the copy is deleted once your browser has it.
-The web installer's code is not part of this repository. See the
-[Privacy Policy](https://terento.app/privacy/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_web_installer_privacy)
-for what it records.
-
-<p align="center">
-  <img src="site/assets/app/masters/web-installer-connect.png"
-       alt="Terento web installer asking you to plug in your Garmin, with the Connect your watch button and help for finding the watch in the browser's list"
-       width="100%">
-</p>
+The [web installer](https://terento.app/install/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_web_installer)
+installs, updates and removes catalog maps from Google Chrome, Microsoft Edge,
+Opera or Brave on a Mac or a Linux computer, without installing anything.
+[How it works](#web-installer-details).
 
 ## Requirements and compatibility
 
-- macOS 13 or later on an Apple Silicon Mac; Intel Macs are not supported.
+- A Mac with Apple Silicon and macOS 13 or later. Intel Macs and Windows are
+  not supported.
 - A Garmin smartwatch with map support, or a newer Garmin Edge bike computer
   with map support (such as Edge 540, 840, 1040 or 1050).
 - A USB cable that supports data transfer.
 - An Internet connection. Before every install, including your own `.img`
-  file, Terento checks online that your Garmin model can install maps;
-  catalog maps are also downloaded from their providers.
+  file, Terento checks online that your Garmin model can install maps.
 
-Compatibility is evaluated for each exact model and variant using real
-installation evidence. The Compatibility page is a successful-installation
-directory: it shows exact Garmin models and variants with at least one
+The [Compatibility page](https://terento.app/compatibility/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_compatibility)
+is a successful-installation directory: it shows
+exact Garmin models and variants with at least one
 successful shared installation. The list grows as more successful
 installations are shared, and a model missing from the list does not mean it
 is unsupported. Terento is intended for Garmin smartwatches and newer Garmin
 Edge bike computers with map support.
 
-**[Check your Garmin's compatibility](https://terento.app/compatibility/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_compatibility)**
+Older Edge models that connect as a USB drive, handheld GPS devices and car
+navigation devices are not supported.
 
-Evidence for one model does not establish compatibility with every Garmin
-watch or Edge. Older Edge models that connect as a USB drive, handheld GPS
-devices, and automotive devices are outside the current public scope.
+## Download
 
-## Download and release status
+The latest release is **1.3.1 (build 51)**.
 
-The latest public release is **1.3.1 (build 51)**: a fix release that names
-the app that may be using a busy device, says sooner when a device stops
-responding, and has shorter dialogs. Download the notarized macOS app below; no additional software is
-required.
+- **[Download for Mac](https://terento.app/download/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_download)**:
+  the notarized app, nothing else to install. It tells you when a new version
+  is out.
+- **[Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=readme&mt=8)**:
+  updates through the App Store, so new versions can arrive later.
+  [How the two differ](#mac-app-store-version).
 
-**[Download Terento](https://terento.app/download/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_download)**
-
-Terento is also on the [Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=readme&mt=8). That version
-updates through the App Store, so a new release reaches it only after Apple's
-review and it can be behind the download. It has no update notice of its own,
-no donation link and no in-app support report, and its diagnostics stay off
-until you agree. Use one version on each Mac: the first time the App Store
-version opens, macOS moves the downloaded app's data to it, so the downloaded
-app no longer recognises the maps it installed.
-
-Temporarily unavailable maps remain visible with a reason. Install and Update
-are disabled until downloads are available again; installed maps remain usable.
-
-DMG, ZIP, release notes, and previous versions are available on
+DMG, ZIP, release notes and older versions are on
 [GitHub Releases](https://github.com/VooZ2/terento/releases).
 
-Compatibility is still evaluated model by model. Updates to newer BBBike and
-MapRando releases were confirmed on a real watch; Freizeitkarte and OpenTopoMap
-updates, the faster update checks of rc.1 and the recovery fixes of rc.3 still
-need real-device confirmation. Of the connection messages of rc.2, only the
-busy-watch message has been checked on a real watch.
-
-During an update, Terento checks the new map before removing the old version
-it installed. If there is not enough space for both, it stops and keeps the
-working map. Terento does not keep a backup of your maps on your Mac.
-Some watches may need to be reconnected if detection or map listing stalls.
-
-## Maps
-
-The current catalog includes main-map packages from
-[Freizeitkarte](https://www.freizeitkarte-osm.de/),
-[OpenTopoMap](https://garmin.opentopomap.org/),
-[MapRando](https://ravenfeld.gitlab.io/open-garmin-map/),
-[BBBike](https://garmin.bbbike.org), and
-[OSMapaPL](https://osmapa-garmin.las.org.pl/), based on OpenStreetMap data.
-BBBike offers the smaller BBBike (Ontrail) packages for hiking and cycling and
-BBBike (OpenTopoMap) packages in the OpenTopoMap look, without contour lines.
-Only one BBBike map type can be installed for the same region.
-OSMapaPL covers Poland, alone or with border areas, in the Podstawowa, Ogonki
-and Light styles plus contour lines; only one area of the same style can be on
-the watch at a time.
-In the Mac app, maps download directly from their providers.
-
-- Install several regions together by choosing maps from the same provider.
-- Some MapRando map labels are in French.
-- OpenTopoMap contour lines are an optional add-on. Choose whether to include
-  them when installing a region in Terento; the main map works without them.
-- Import compatible `.img` maps from your Mac. Terento cannot check these
-  maps for updates. A single map file must be smaller than 4 GB.
-- Maps for Russia and Crimea are not offered in Terento. Maps already on a
-  watch are not automatically removed.
-
-## Privacy
-
-No account or cloud device profile is required.
-
-In the downloaded app, compatibility reports and map-usage diagnostics are
-enabled by default. The Mac App Store version shares them only if you agree
-after your first successful installation. You can turn either off in
-`Terento → Diagnostics` without affecting installation. Custom map imports
-contribute only to compatibility diagnostics, never map-usage diagnostics.
-
-Reports exclude Garmin Unit IDs, serial numbers, accounts, local file paths,
-map files, and raw diagnostic logs. Infrastructure partners may process IP
-addresses and request metadata. Uploaded reports cannot be deleted from the app.
-
-See the [Privacy Policy](https://terento.app/privacy/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_privacy)
-for report fields, retention, and privacy-rights requests.
+New to Terento? The
+[Mac installation guide](https://terento.app/guides/install-garmin-maps-mac/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_guide)
+walks you through your first map.
 
 ## Why I built Terento
 
@@ -250,31 +168,119 @@ feel simple. I'm keeping it free and open source so it can help the community.
 
 Donations are optional and do not unlock features, maps, or provider access.
 
-## Help make Terento better
+## Get help
 
-If installation fails, Terento offers to open a GitHub issue with the
-diagnostic information needed to investigate. You can also
-[open an issue](https://github.com/VooZ2/terento/issues) directly.
+- [Troubleshooting guide](https://terento.app/guides/troubleshooting/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_help_troubleshooting)
+  for connection, storage, download or leftover-map problems.
+- If an installation fails, Terento offers to open a GitHub issue with the
+  details needed to look into it. You can also
+  [open an issue](https://github.com/VooZ2/terento/issues) yourself.
+  Include your exact Garmin model and variant, the Terento version, what you
+  tried and what happened. A note that a map installed and works is useful
+  too.
 
-Include your exact watch model and variant, Terento version, what you tried,
-and what happened. A report that a map installed and works on your watch is
-useful too.
+## Good to know
 
-For connection, storage, download or leftover-map problems, see the
-[troubleshooting guide](https://terento.app/guides/troubleshooting/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_help_troubleshooting).
-For first-time setup and map visibility, see the
-[Mac installation guide](https://terento.app/guides/install-garmin-maps-mac/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_help_guide).
+### Mac App Store version
+
+The [Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=readme&mt=8)
+version updates through the App Store, so a new release reaches it only after
+Apple's review and it can be behind the download. It has no update notice of
+its own, no donation link and no in-app support report, and its diagnostics
+stay off until you agree.
+
+Use one version on each Mac: the first time the App Store version opens, macOS
+moves the downloaded app's data to it, so the downloaded app no longer
+recognises the maps it installed.
+
+### Maps and updates
+
+- Install several regions at once by choosing maps from the same provider.
+- OpenTopoMap and Lucky Maps contour lines are an optional add-on you choose
+  when installing; the main map works without them. OSMapaPL offers contour
+  lines as a separate package.
+- BBBike offers the smaller BBBike (Ontrail) packages and BBBike (OpenTopoMap)
+  packages in the OpenTopoMap look, without contour lines. Only one BBBike map
+  type can be installed for the same region.
+- OSMapaPL covers Poland, alone or with border areas, in the Podstawowa,
+  Ogonki and Light styles; only one area of the same style can be on the
+  watch at a time.
+- Some MapRando map labels are in French.
+- Imported `.img` maps must be smaller than 4 GB, and Terento cannot check
+  them for updates.
+- Maps for Russia and Crimea are not offered. Maps already on a watch are not
+  removed automatically.
+- A map that is temporarily unavailable stays in the list with a reason.
+  Install and Update come back when downloads work again; installed maps keep
+  working.
+
+During an update, Terento checks the new map before it removes the old version
+it installed. If there is not enough space for both, it stops and keeps the
+working map. Terento does not keep a backup of your maps on your Mac. Original
+Garmin maps and unknown files stay protected, and updates replace only maps
+Terento installed. Removing a recognized third-party map that Terento did not
+install needs a separate confirmation.
+
+Map updates have been confirmed on a real watch for BBBike and MapRando, not
+yet for Freizeitkarte and OpenTopoMap. Some watches may need to be reconnected
+if detection or map listing stalls.
+
+### Web installer details
+
+1. Plug in your watch with a USB data cable and unlock it. Quit Garmin
+   Express and the Terento app.
+2. Choose **Connect your watch**. In the browser's list, first you may see
+   "GPS (various models)". Don't choose it. After a minute or two an entry
+   with "Garmin" in its name appears. Choose that one.
+3. Choose maps and install them.
+
+Firefox and Safari can't connect to USB devices. The web installer does not
+work on Windows: with Windows' own watch driver, no browser can open the
+watch. On Linux, where the web installer is still being tested, the browser
+may first need USB access to the watch; the page shows a one-time command for
+that. The web installer cannot add your own `.img` maps. Successful web
+installations appear on the Compatibility page for each exact model.
+
+In the web installer, Terento's server downloads each map from its provider
+and passes it to your browser; the copy is deleted once your browser has it.
+The web installer's code is not part of this repository. If you try it,
+please [tell us how it went](https://github.com/VooZ2/terento/issues), whether
+it worked or not.
+
+<p align="center">
+  <img src="site/assets/app/masters/web-installer-connect.png"
+       alt="Terento web installer asking you to plug in your Garmin, with the Connect your watch button and help for finding the watch in the browser's list"
+       width="100%">
+</p>
+
+### Privacy
+
+No account or cloud device profile is required.
+
+In the downloaded app, compatibility reports and map-usage diagnostics are
+enabled by default. The Mac App Store version shares them only if you agree
+after your first successful installation. You can turn either off in
+`Terento → Diagnostics` without affecting installation. Custom map imports
+contribute only to compatibility diagnostics, never map-usage diagnostics.
+
+Reports exclude Garmin Unit IDs, serial numbers, accounts, local file paths,
+map files, and raw diagnostic logs. Infrastructure partners may process IP
+addresses and request metadata. Uploaded reports cannot be deleted from the
+app. See the
+[Privacy Policy](https://terento.app/privacy/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_privacy)
+for report fields, retention, privacy-rights requests and what the web
+installer records.
 
 ## Contributing
 
 Bug reports, compatibility testing, documentation improvements, and focused
 pull requests are welcome.
 
-- [Contributing](CONTRIBUTING.md) — development setup, test suites, and safe device testing.
-- [Brand guidelines](brand/BRAND_GUIDELINES.md) — visual and user-facing rules.
-- [Security](SECURITY.md) — reporting security issues.
-- [Packaging](Packaging/README.md) — build, signing, and release details.
-- [Repository structure](PROJECT_STRUCTURE.md) — source code and component documentation.
+- [Contributing](CONTRIBUTING.md): development setup, test suites, and safe device testing.
+- [Brand guidelines](brand/BRAND_GUIDELINES.md): visual and user-facing rules.
+- [Security](SECURITY.md): reporting security issues.
+- [Packaging](Packaging/README.md): build, signing, and release details.
+- [Repository structure](PROJECT_STRUCTURE.md): source code and component documentation.
 
 ## License and attribution
 
