@@ -321,7 +321,10 @@ the row's status icon. In Install maps an installed map has a check and
 "Already installed" (or the update state with the installed release under it)
 in the right column, the other style of a selected map says why it cannot be
 added, and rows of another provider turn grey without fading. A region name
-appears once in Install maps: when several maps have exactly the same name, one
+appears once in Install maps: when several maps have the same name (compared by
+letters and digits only, so "Czech-Republic" joins "Czech Republic", and a
+provider's whole-country "Germany (DEU)" joins "Germany"; parts such as
+"Germany (North)" and different words such as "Balearics" stay apart), one
 row with a chevron shows "7 maps · from 5,7 MB" (or "· 1 selected" / "· 1 installed")
 and opens to one row per map, titled by provider or style and release with a
 line on what that provider's map is for (the lines live in the app, so a new

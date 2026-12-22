@@ -62,7 +62,7 @@ assert "0.62" not in row and ".opacity(crossProviderSelectionDisabled" not in ro
 assert "titleColor: isDimmed ? TerentoColors.secondaryText : TerentoColors.graphite" in row, "a disabled row's title is not the secondary text colour"
 assert '} else if showsInstalledStatus {\n                Image(systemName: "checkmark.circle.fill")' in row, "an installed map has no check in the status column"
 # 1.4.0: a region name appears once; its maps are variant rows under it.
-assert "ForEach(MapCatalogListRow.rows(catalogRegionGroups, expandedTitles: expandedRegionTitles))" in screen, "Install maps does not group maps by region"
+assert "ForEach(MapCatalogListRow.rows(catalogRegionGroups, expandedKeys: expandedRegionKeys))" in screen, "Install maps does not group maps by region"
 assert "title: isVariant ? item.providerVersionLabel ?? item.title : item.title" in row, "a variant row is not titled by provider and release"
 region = screen[screen.index("private struct MapRegionRow: View"):]
 region = region[:region.index("\n}\n")]

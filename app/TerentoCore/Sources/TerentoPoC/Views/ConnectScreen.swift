@@ -59,7 +59,7 @@ struct ConnectScreen: View {
     @State private var revealedSelectionID: String?
     @State private var filteredAvailableSelectionItems: [MapSelectionItem] = []
     @State private var catalogRegionGroups: [MapRegionGroup] = []
-    @State private var expandedRegionTitles: Set<String> = []
+    @State private var expandedRegionKeys: Set<String> = []
     @State private var managedInventory: MapLifecycleInventory?
     @State private var managedPresentationIndex: MapInventoryListPresentationIndex?
     @State private var filteredManagedInventory: MapLifecycleInventory?
@@ -174,7 +174,7 @@ struct ConnectScreen: View {
         catalogRegionGroups = MapRegionGroup.groups(filteredAvailableSelectionItems)
         // A search that leaves one region shows its maps at once.
         if catalogRegionGroups.count == 1, catalogRegionGroups[0].items.count > 1 {
-            expandedRegionTitles.insert(catalogRegionGroups[0].title)
+            expandedRegionKeys.insert(catalogRegionGroups[0].key)
         }
     }
 
@@ -1982,7 +1982,7 @@ struct ConnectScreen: View {
                     Text("\(hiddenItems.count) selected hidden.")
                     Button("Show selected") {
                         clearCatalogFilters()
-                        expandedRegionTitles.formUnion(selectedProviderItems.map(\.title))
+                        expandedRegionKeys.formUnion(selectedProviderItems.map(MapRegionGroup.key(for:)))
                         revealedSelectionID = selectedProviderItems.first?.id
                     }
                     .buttonStyle(.plain)
@@ -2047,7 +2047,7 @@ struct ConnectScreen: View {
             ScrollViewReader { scrollProxy in
                 TerentoBoundedMapSelectionRegion {
                     LazyVStack(spacing: 0) {
-                        ForEach(MapCatalogListRow.rows(catalogRegionGroups, expandedTitles: expandedRegionTitles)) { row in
+                        ForEach(MapCatalogListRow.rows(catalogRegionGroups, expandedKeys: expandedRegionKeys)) { row in
                             switch row {
                             case .region(let group):
                                 MapRegionRow(
@@ -2056,12 +2056,12 @@ struct ConnectScreen: View {
                                     showsRecommendation: isFirstMapSelection
                                         && group.recommendedItems.contains(where: isMapSelectionEnabled),
                                     isExpanded: Binding(
-                                        get: { expandedRegionTitles.contains(group.title) },
+                                        get: { expandedRegionKeys.contains(group.key) },
                                         set: { expanded in
                                             if expanded {
-                                                expandedRegionTitles.insert(group.title)
+                                                expandedRegionKeys.insert(group.key)
                                             } else {
-                                                expandedRegionTitles.remove(group.title)
+                                                expandedRegionKeys.remove(group.key)
                                             }
                                         }
                                     )

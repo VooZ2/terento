@@ -431,23 +431,53 @@ enum MapGeographyGroup: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Install maps list: a region name appears once. Several maps with exactly
-/// the same name are variants under one disclosure row. Presentation only;
-/// selection rules stay with the planner.
+/// Install maps list: a region name appears once. Several maps of one region
+/// are variants under one disclosure row. Presentation only; selection rules
+/// stay with the planner.
 struct MapRegionGroup: Identifiable, Equatable, Sendable {
+    let key: String
     let title: String
     let items: [MapSelectionItem]
-    var id: String { "region:" + title }
+    var id: String { "region:" + key }
+
+    /// A provider's whole-country map beside its parts is titled
+    /// "Germany (DEU)"; in the list it belongs to "Germany".
+    static func regionName(of item: MapSelectionItem) -> String {
+        let code = " (\(item.package.regionId))"
+        return item.title.uppercased().hasSuffix(code.uppercased())
+            ? String(item.title.dropLast(code.count)) : item.title
+    }
+
+    /// Owner 2026-12-22: names that differ only in punctuation, spaces or
+    /// letter case are one region ("Czech-Republic", "Czech Republic").
+    /// Different words stay apart ("Balearic Islands", "Balearics").
+    static func key(for item: MapSelectionItem) -> String {
+        regionName(of: item).lowercased().filter { $0.isLetter || $0.isNumber }
+    }
 
     /// Keeps the list order: a group sits where its first map was.
     static func groups(_ items: [MapSelectionItem]) -> [MapRegionGroup] {
         var order: [String] = []
-        var byTitle: [String: [MapSelectionItem]] = [:]
+        var byKey: [String: [MapSelectionItem]] = [:]
         for item in items {
-            if byTitle[item.title] == nil { order.append(item.title) }
-            byTitle[item.title, default: []].append(item)
+            let key = key(for: item)
+            if byKey[key] == nil { order.append(key) }
+            byKey[key, default: []].append(item)
         }
-        return order.map { MapRegionGroup(title: $0, items: byTitle[$0] ?? []) }
+        return order.map { key in
+            let items = byKey[key] ?? []
+            return MapRegionGroup(key: key, title: title(of: items), items: items)
+        }
+    }
+
+    /// The spelling with spaces: fewest hyphens, then the most common, then the first.
+    private static func title(of items: [MapSelectionItem]) -> String {
+        let names = items.map(regionName(of:))
+        return names.min { a, b in
+            let hyphensA = a.filter { $0 == "-" }.count, hyphensB = b.filter { $0 == "-" }.count
+            if hyphensA != hyphensB { return hyphensA < hyphensB }
+            return names.filter { $0 == a }.count > names.filter { $0 == b }.count
+        } ?? ""
     }
 
     /// The maps whose own row can carry the first-map recommendation badge;
@@ -483,10 +513,10 @@ enum MapCatalogListRow: Identifiable {
         }
     }
 
-    static func rows(_ groups: [MapRegionGroup], expandedTitles: Set<String>) -> [MapCatalogListRow] {
+    static func rows(_ groups: [MapRegionGroup], expandedKeys: Set<String>) -> [MapCatalogListRow] {
         groups.flatMap { group -> [MapCatalogListRow] in
             guard group.items.count > 1 else { return group.items.map { .map($0, isVariant: false) } }
-            let variants: [MapCatalogListRow] = expandedTitles.contains(group.title)
+            let variants: [MapCatalogListRow] = expandedKeys.contains(group.key)
                 ? group.items.map { .map($0, isVariant: true) } : []
             return [.region(group)] + variants
         }

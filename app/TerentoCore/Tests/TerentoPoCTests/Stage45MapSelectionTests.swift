@@ -1427,7 +1427,7 @@ struct Stage45MapSelectionTests {
         ], preflightStatuses: [:], recommendedRegionID: nil)).filtered(query: "")
         let groups = MapRegionGroup.groups(items)
         expect(groups.map(\.title) == ["Balearic Islands", "Balearics", "Germany"],
-               "A region name appears once; only exactly equal names share a row")
+               "A region name appears once; different words stay separate rows")
         expect(groups.map(\.items.count) == [2, 1, 2], "Every map stays in its region group")
         let format: (UInt64) -> String = { "\($0) B" }
         expect(groups[0].summary(selectedIDs: [], formatBytes: format) == "2 maps · from 400 B",
@@ -1436,12 +1436,24 @@ struct Stage45MapSelectionTests {
                "A selection inside a region shows on its row")
         expect(groups[2].summary(selectedIDs: [], formatBytes: format) == "2 maps · 1 installed",
                "An installed map inside a region shows on its row")
-        let collapsed = MapCatalogListRow.rows(groups, expandedTitles: [])
-        expect(collapsed.map(\.id) == ["region:Balearic Islands", "balearics", "region:Germany"],
+        let collapsed = MapCatalogListRow.rows(groups, expandedKeys: [])
+        expect(collapsed.map(\.id) == ["region:balearicislands", "balearics", "region:germany"],
                "A region with one map stays a plain map row; others collapse to one row")
-        let expanded = MapCatalogListRow.rows(groups, expandedTitles: ["Germany"])
-        expect(expanded.map(\.id) == ["region:Balearic Islands", "balearics", "region:Germany", "deu", "deu-otm"],
+        let expanded = MapCatalogListRow.rows(groups, expandedKeys: ["germany"])
+        expect(expanded.map(\.id) == ["region:balearicislands", "balearics", "region:germany", "deu", "deu-otm"],
                "An expanded region lists its maps under it with their own ids")
+        let spelled = MapRegionGroup.groups(MapCatalogPresentationIndex(items: MapSelectionPlanner().items(comparisons: [
+            makeComparison(id: "cze-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "CZE-OTM", name: "Czech-Republic", status: .notInstalled),
+            makeComparison(id: "cze", region: "CZE", name: "Czech Republic", status: .notInstalled),
+            makeComparison(id: "gcc-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "GCC-OTM", name: "Gcc-States", status: .notInstalled),
+            makeComparison(id: "gcc", providerID: "bbbike", providerName: "BBBike", region: "GCC", name: "GCC States", status: .notInstalled),
+            makeComparison(id: "fra", region: "FRA", name: "France", status: .notInstalled, identifier: "FRA"),
+            makeComparison(id: "fra-ne", region: "FRA+NORTHEAST", name: "France", status: .notInstalled, identifier: "FRA+NORTHEAST"),
+            makeComparison(id: "fra-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "FRA-OTM", name: "France", status: .notInstalled)
+        ], preflightStatuses: [:], recommendedRegionID: nil)).filtered(query: ""))
+        expect(spelled.map(\.title).sorted() == ["Czech Republic", "France", "France (Northeast)", "GCC States"]
+               && spelled.map(\.items.count).sorted() == [1, 2, 2, 2],
+               "Names that differ only in punctuation or case are one region, shown with spaces; a whole-country code joins the country, a part does not: \(spelled.map(\.title))")
         expect(MapProviderDisplay.purposeLine(providerID: "bbbike", regionID: "EUROPE-ANDORRA-ONTRAIL-LATIN1") == "Compact, with small roads and paths."
                && MapProviderDisplay.purposeLine(providerID: "unknown-provider", regionID: nil) == nil,
                "A variant row says what the provider's map is for; an unknown provider has no line")
