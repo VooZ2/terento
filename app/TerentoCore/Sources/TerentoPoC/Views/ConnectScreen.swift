@@ -1724,7 +1724,9 @@ struct ConnectScreen: View {
     }
 
     private func connectedDeviceContent(_ snapshot: DeviceSnapshot) -> some View {
-        TerentoPageShell {
+        // The watch is the page's main image (262 pt); the tighter gaps keep
+        // the whole page inside the smallest window (600 pt) without scrolling.
+        TerentoPageShell(bottomPadding: 24) {
             VStack(alignment: .leading, spacing: 0) {
             let presentation = DevicePresentation(
                 identity: identity
@@ -1750,7 +1752,7 @@ struct ConnectScreen: View {
                 authorization: DeviceAuthorizationPresentation(deviceEngine.installationAuthorization),
                 onRetryAuthorization: { deviceEngine.retryInstallationAuthorization() }
             )
-            .padding(.top, 30)
+            .padding(.top, 16)
 
             StorageCard(
                 total: formatBytes(snapshot.totalCapacity),
@@ -1761,10 +1763,6 @@ struct ConnectScreen: View {
                 fillRatio: storageFillRatio(for: snapshot)
             )
             .padding(.top, 12)
-
-            Divider()
-                .overlay(TerentoColors.border)
-                .padding(.top, 24)
 
             HStack(spacing: 12) {
                 PrimaryButton(title: "Install maps") {
@@ -1784,8 +1782,7 @@ struct ConnectScreen: View {
 
                 Spacer()
             }
-            .padding(.top, 20)
-            .padding(.bottom, 42)
+            .padding(.top, 24)
             }
         }
     }
@@ -3299,18 +3296,26 @@ struct ConnectScreen: View {
                 )
 
                 if mapEngine.installationPhase == .completed, !installedItems.isEmpty {
-                    InstallationResultCallout(
-                        items: installedItems,
-                        plannedCount: selectedInstallationPlan?.installItems.count ?? installedCount,
-                        singleMapDetail: installedCount == 1
-                            ? [
-                                installedItems[0].providerVersionLabel,
-                                installedItems[0].installSizeBytes.map(formatBytes)
-                            ].compactMap { $0 }.joined(separator: " · ")
-                            : "",
-                        contoursMissing: hasPartialInstallation
-                    )
-                        .padding(.top, TerentoPageLayout.firstSectionTopPadding)
+                    // The device the maps are on, next to the result. The
+                    // image is decoration here: the result line names the device.
+                    HStack(alignment: .center, spacing: 24) {
+                        DeviceAssetImage(asset: resolvedDeviceAsset)
+                            .frame(width: 150, height: 180)
+                            .accessibilityHidden(true)
+
+                        InstallationResultCallout(
+                            items: installedItems,
+                            plannedCount: selectedInstallationPlan?.installItems.count ?? installedCount,
+                            singleMapDetail: installedCount == 1
+                                ? [
+                                    installedItems[0].providerVersionLabel,
+                                    installedItems[0].installSizeBytes.map(formatBytes)
+                                ].compactMap { $0 }.joined(separator: " · ")
+                                : "",
+                            contoursMissing: hasPartialInstallation
+                        )
+                    }
+                    .padding(.top, TerentoPageLayout.firstSectionTopPadding)
 
                     InstallationNextStepsCard(mapCount: installedCount)
                         .padding(.top, TerentoPageLayout.sectionSpacing)
@@ -4710,9 +4715,9 @@ struct DeviceCard: View {
     var onRetryAuthorization: (() -> Void)? = nil
 
     var body: some View {
-        HStack(alignment: .center, spacing: 20) {
+        HStack(alignment: .center, spacing: 24) {
             DeviceAssetImage(asset: presentation.asset)
-                .frame(width: 178, height: 214)
+                .frame(width: 218, height: 262)
                 .accessibilityLabel("Garmin device image")
 
             VStack(alignment: .leading, spacing: 0) {
