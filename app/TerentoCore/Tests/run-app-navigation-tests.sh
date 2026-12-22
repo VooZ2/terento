@@ -133,11 +133,14 @@ assert "configuration.label" in style and ".opacity(configuration.isPressed" in 
 action = text[text.index("private struct ManageActionButton: View"):]
 action = action[:action.index("\n}\n")]
 assert ".buttonStyle(TerentoKeyIndependentButtonStyle())" in action, "Remove/Update use the key-independent style"
+quiet = text[text.index("private struct TerentoQuietButtonChrome: View"):]
+quiet = quiet[:quiet.index("\n}\n")]
+assert "configuration.label" in quiet and ".opacity(configuration.isPressed" in quiet, "quiet header style draws the label as coloured"
 refreshes = [m.start() for m in re.finditer(r'Label\("Refresh", systemImage: "arrow.clockwise"\)', text)]
 assert len(refreshes) == 2, "two Refresh buttons"
 for start in refreshes:
     block = text[start:start + 500]
-    assert ".buttonStyle(TerentoKeyIndependentButtonStyle())" in block and ".buttonStyle(.plain)" not in block, "Refresh keeps its colour when the window is not key"
+    assert ".buttonStyle(TerentoQuietButtonStyle())" in block and ".buttonStyle(.plain)" not in block, "Refresh keeps its colour when the window is not key"
 print("PASS: Remove and Refresh are drawn without inactive-window fading")
 PYKEY
 
