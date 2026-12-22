@@ -316,7 +316,7 @@ class AdminAuditTests(unittest.TestCase):
         # As many countries as fit beside the map, the rest behind Show all
         # (owner decision 2026-12-22).
         self.assertIn("topBody.innerHTML = countryCoverage().map(", script)
-        self.assertIn("shown > 5 && countryList.scrollHeight > countryList.clientHeight", script)
+        self.assertIn("shown > 3 && countryList.scrollHeight > countryList.clientHeight", script)
         self.assertIn("allCountries.hidden = shown >= rows.length;", script)
         self.assertNotIn("countryCoverage().slice(0,5)", script)
         self.assertNotIn("const byRegion", script)

@@ -430,7 +430,7 @@ Admin labels and grouping are owned by
 
 Popular maps uses only known provider-catalog packages and successful fresh
 main-map installs. Custom `.img` rows, optional components, updates, and
-downloads are excluded from this population before grouping, sorting, Top countries,
+downloads are excluded from this population before grouping, sorting,
 search, or pagination; they remain available to the common statistics and
 other views where their existing formulas require them. Top countries and Regions
 group by canonical country/region across providers. All maps groups by
@@ -539,14 +539,19 @@ exact identity. This is not a provider + region guess.
 Recent map activity remains mixed and may show provider downloads, fresh
 install outcomes, optional-component warnings, and updates. Map history keeps
 the installed map and version facts, including unknown or unmapped values.
-Fresh popularity and country coverage use only successful main-map fresh
-installs. Custom fresh results may be included in common fresh totals but do
+Fresh popularity uses only successful main-map fresh installs with a known
+package. Country coverage counts every successful main-map fresh install: the
+country comes from the package, or from the provider's own region code when
+there is no package. That code names a country, never a package or a map. An
+install without a single country stands in its own row (`Several countries`,
+`Custom .img`, `Unknown country`), so country coverage adds up to Installs
+(owner decision 2026-12-23). Custom fresh results may be included in common fresh totals but do
 not acquire a guessed provider, region, country, or map package. Unknown and
 unmapped results remain visible as unknown/unmapped rather than being silently
 discarded or assigned by provider + region heuristics. In particular a
-diagnostic-only fresh result (no matching map event) keeps an unknown package and
-geography even when exactly one catalog package currently has its region; it
-counts in fresh totals but never in popularity or country coverage.
+diagnostic-only fresh result (no matching map event) keeps an unknown package
+even when exactly one catalog package currently has its region; it counts in
+fresh totals and country coverage but never in popularity.
 
 Provider problems are three separate current-state populations: affected
 packages (unique current package IDs with at least one failed or unavailable

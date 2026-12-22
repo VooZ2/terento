@@ -5573,7 +5573,7 @@ def map_statistics_page(
         "<div class='map-statistics-coverage'>"
         "<div><div class='map-statistics-world-map' id='map-statistics-world-map' role='group' aria-label='World map showing successful installs by country'><div class='world-map-controls' role='group' aria-label='Map navigation'><button type='button' data-map-zoom='in' aria-label='Zoom in'>+</button><button type='button' data-map-zoom='out' aria-label='Zoom out' disabled>−</button><button type='button' data-map-zoom='reset'>Reset</button></div><div class='world-map-svg' id='world-map-svg' tabindex='0' aria-label='Map viewport. Use arrow keys to pan, plus and minus to zoom, or drag the map.'></div><div class='world-map-tooltip' id='world-map-tooltip' role='status' aria-live='polite' hidden></div></div>"
         "<div class='world-map-legend' aria-label='Installation coverage legend'><span>0</span><i class='world-map-legend-gradient' aria-hidden='true'></i><span id='world-map-legend-max'>Most</span></div></div>"
-        "<div class='map-statistics-countries' id='top-countries'><div class='table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Installs by country</caption><thead><tr><th scope='col'>Country</th><th scope='col' class='column-number'>Installs</th></tr></thead><tbody id='map-rows'></tbody></table></div>"
+        "<div class='map-statistics-countries' id='top-countries'><div class='table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Installs by country</caption><thead><tr><th scope='col'>Country</th><th scope='col' class='column-number'>Installs</th></tr></thead><tbody id='map-rows'></tbody><tbody id='map-rows-other'></tbody></table></div>"
         "<button type='button' class='link-button' id='all-countries' hidden>Show all</button></div></div>",
         card_id="map-statistics-coverage", css="map-statistics-coverage-card",
     )
@@ -5857,12 +5857,21 @@ def _map_statistics_script() -> str:
       // main-component operation, including custom maps without a catalog package.
       const datedMain = (row) => operations(row) > 0 && (!row.component_kind || row.component_kind === 'main');
       const installRows = rows.filter((row) => row.event_type === 'INSTALL_SUCCEEDED' && row.outcome === 'SUCCEEDED' && eligibleMain(row));
+      // Countries counts every main-map install that the Installs total counts.
+      // What has no single country stands in named rows below the countries, so
+      // the list adds up to Installs (owner request 2026-12-23).
+      const countedInstalls = rows.filter((row) => row.event_type === 'INSTALL_SUCCEEDED' && row.outcome === 'SUCCEEDED' && datedMain(row));
+      const otherPlaces = {several: 'Several countries', custom: 'Custom .img', unknown: 'Unknown country'};
+      const installPlace = (row) => {
+        if (row.provider_id === 'custom') return 'custom';
+        return countryCode(row) || row.country_scope || 'unknown';
+      };
       let coverageMap = null;
       const countryCoverage = () => {
         const byCountry = {};
-        installRows.forEach((row) => {
-          const code = countryCode(row);
-          if (!code) return;
+        countedInstalls.forEach((row) => {
+          const code = installPlace(row);
+          if (otherPlaces[code]) return;
           const providerId = row.provider_id || 'unknown';
           byCountry[code] ||= {code, name: countryNames[code], count: 0, providers: {}};
           addOperation(byCountry[code], 'count', row);
@@ -5978,8 +5987,13 @@ def _map_statistics_script() -> str:
         const provider = escapeHtml(providerName[item.provider] || item.provider);
         return `<tr><td class="row-main">${escapeHtml(item.regionName || '—')}</td><td class="row-sub">${provider}</td><td data-sort-value="${item.installs}" class="column-number numeric row-value">${item.installs}<span class="sr-only"> installs</span></td><td class="column-date row-note">${escapeHtml(formatTimestamp(item.lastInstall))}</td></tr>`;
       };
+      const otherCounts = Object.entries(otherPlaces).map(([place, label]) => ({
+        label, count: countedInstalls.filter((row) => installPlace(row) === place).reduce((sum, row) => sum + operations(row), 0),
+      })).filter((item) => item.count > 0);
+      const otherBody = document.querySelector('#map-rows-other');
+      if (otherBody) otherBody.innerHTML = '<tr id="map-rows-hidden" hidden><td class="row-main">Other countries</td><td class="column-number numeric row-value"></td></tr>' + otherCounts.map((item) => `<tr><td class="row-main">${item.label}</td><td class="column-number numeric row-value">${item.count}</td></tr>`).join('');
       const topBody = document.querySelector('#map-rows');
-      if (topBody) topBody.innerHTML = countryCoverage().map((item) => `<tr><td class="row-main"><button type="button" class="region-map-link" data-map-country="${escapeHtml(item.code)}">${escapeHtml(item.name || item.code.toUpperCase())}</button></td><td class="column-number numeric row-value">${countValue(item.count)}</td></tr>`).join('') || '<tr><td colspan="2" class="muted-value">No installs.</td></tr>';
+      if (topBody) topBody.innerHTML = countryCoverage().map((item) => `<tr><td class="row-main"><button type="button" class="region-map-link" data-map-country="${escapeHtml(item.code)}">${escapeHtml(item.name || item.code.toUpperCase())}</button></td><td class="column-number numeric row-value">${countValue(item.count)}</td></tr>`).join('') || (otherCounts.length ? '' : '<tr><td colspan="2" class="muted-value">No installs.</td></tr>');
       // Beside the map the list fills the map's height; below it the list starts
       // with 10 countries (5 on a phone). "Show all" opens the rest.
       const countryList = document.querySelector('#top-countries');
@@ -5989,19 +6003,30 @@ def _map_statistics_script() -> str:
         const rows = [...(topBody?.rows || [])];
         rows.forEach((row) => { row.hidden = false; });
         allCountries.hidden = true;
+        // The countries behind Show all stand in one row, so the visible rows
+        // still add up to Installs.
+        const hiddenRow = document.querySelector('#map-rows-hidden');
+        if (hiddenRow) hiddenRow.hidden = true;
         const beside = typeof getComputedStyle === 'function' && String(getComputedStyle(countryList).contain || '').includes('size');
         const phone = typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches;
         let shown = beside ? rows.length : Math.min(rows.length, phone ? 5 : 10);
         if (beside && countryList.scrollHeight > countryList.clientHeight) {
           allCountries.hidden = false;
-          while (shown > 5 && countryList.scrollHeight > countryList.clientHeight) { shown -= 1; rows[shown].hidden = true; }
+          if (hiddenRow) hiddenRow.hidden = false;
+          while (shown > 3 && countryList.scrollHeight > countryList.clientHeight) { shown -= 1; rows[shown].hidden = true; }
         } else rows.forEach((row, index) => { row.hidden = index >= shown; });
         allCountries.hidden = shown >= rows.length;
+        if (hiddenRow) {
+          hiddenRow.hidden = shown >= rows.length;
+          hiddenRow.cells[1].textContent = String(countryCoverage().slice(shown).reduce((sum, item) => sum + (item.count || 0), 0));
+        }
       };
       allCountries?.addEventListener('click', () => {
         countryList.dataset.all = 'true';
         [...topBody.rows].forEach((row) => { row.hidden = false; });
         allCountries.hidden = true;
+        const hiddenRow = document.querySelector('#map-rows-hidden');
+        if (hiddenRow) hiddenRow.hidden = true;
       });
       fitTopCountries();
       if (typeof ResizeObserver === 'function' && countryList) new ResizeObserver(() => fitTopCountries()).observe(countryList);

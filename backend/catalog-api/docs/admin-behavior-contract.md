@@ -1116,7 +1116,11 @@ and its country list beside it; then Providers and Top maps beside each other,
 one half each (one column at 1180 px and narrower), Top maps listing about as
 many rows as Providers; and last the collapsed Events
 disclosure (owner decision 2026-11-03, replacing trends at the bottom). The
-Maps source switch shows the source names beside the icons from 1024 px. The Countries
+Maps source switch shows the source names beside the icons from 1024 px. The
+Countries list adds up to the Installs tile: below the countries, always in view,
+stand `Other countries` (those behind Show all), `Several countries`,
+`Custom .img` and `Unknown country`, each only when it has installs (owner
+decision 2026-12-23). The Countries
 card carries no visible country/install count line; the world map's accessible
 name states when coverage is empty or partially unavailable. Russia, where maps
 are never offered, is hatched grey instead of shaded as zero installs; its
@@ -1167,9 +1171,11 @@ Unknown historical purpose is never inferred from the absence
 of an update report. The interface does not synthesize one telemetry stream
 from another.
 
-The country list, the world map, and Top maps share the eligible positive
-fresh-install population: known provider, identified catalog package, and main
-component (or historical absent component). Optional contour components do not
+Top maps ranks the eligible positive fresh-install population: known provider,
+identified catalog package, and main component (or historical absent component).
+The country list and the world map count every positive main-map fresh install,
+also one without a catalog package, by the country of its package or of its
+provider region code. Optional contour components do not
 rank; an independently selectable contours package whose component is main does.
 Unknown or zero counts cannot create ranking entries or advance their dates.
 
