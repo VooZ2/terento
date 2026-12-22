@@ -221,7 +221,7 @@ func runMapLifecyclePresentationTests() throws {
         let availability = MapAcquisitionAvailability.blocked(provider: "Freizeitkarte", reason: code)
         try require(availability.manageGroupNotice == text && availability.manageRowReason == nil,
             "\(code) is said once under the provider header")
-        try require(availability.installRowNote == nil && availability.shortStatus == "Downloads temporarily unavailable",
+        try require(availability.installRowNote == nil && availability.shortStatus == "Downloads temporarily unavailable.",
             "\(code) Install maps row keeps only the short status")
     }
     let rowCopy: [(String, String)] = [

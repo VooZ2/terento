@@ -555,9 +555,9 @@ enum MapAcquisitionAvailability: Equatable, Hashable, Sendable {
         case .available:
             return nil
         case .blocked(_, let reason) where reason == "APP_UPDATE_REQUIRED":
-            return "Update Terento to download this map"
+            return "Update Terento to download this map."
         case .blocked:
-            return "Downloads temporarily unavailable"
+            return "Downloads temporarily unavailable."
         case .withheldRussia, .withheldCrimea:
             return "Downloads are not offered for this region under Terento's current policy."
         }

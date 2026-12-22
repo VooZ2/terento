@@ -1542,7 +1542,6 @@ struct ConnectScreen: View {
                 MapStatusRow(
                     title: "Couldn't read your maps",
                     detail: "Your device is connected, but its maps couldn't be read.",
-                    status: "Error",
                     note: mapEngine.userErrorMessage,
                     isError: true,
                     onRetry: refreshMapInventory
@@ -1558,12 +1557,8 @@ struct ConnectScreen: View {
                             ? "This can take a minute."
                             : "Refresh the connected Garmin device to try again.")
                         : "Connect your Garmin device first",
-                    status: deviceEngine.hasConnectedDevice
-                        ? (mapEngine.state == .loadingCatalog || mapEngine.state == .scanning
-                            ? "Checking"
-                            : "Pending")
-                        : "Pending",
-                    note: mapEngine.userErrorMessage
+                    note: mapEngine.userErrorMessage,
+                    isReading: mapEngine.state == .loadingCatalog || mapEngine.state == .scanning
                 )
                 .padding(.top, 18)
             }
@@ -1698,8 +1693,9 @@ struct ConnectScreen: View {
                             : (deviceEngine.hasConnectedDevice
                                 ? "No installed maps were found on this Garmin."
                                 : "Connect your Garmin device first"),
-                        status: deviceEngine.hasConnectedDevice ? "Ready" : "Pending",
-                        note: nil
+                        note: nil,
+                        onInstallMaps: managedFiltersAreActive || !deviceEngine.hasConnectedDevice
+                            ? nil : { navigate(to: .installMaps) }
                     )
                     .padding(.top, 30)
                 }
@@ -2187,15 +2183,14 @@ struct ConnectScreen: View {
                         MapStatusRow(
                             title: "Reading your maps",
                             detail: "This can take a minute.",
-                            status: "Checking",
-                            note: nil
+                            note: nil,
+                            isReading: true
                         )
                         .padding(.top, 18)
                     } else if mapEngine.mapScanFailed && deviceEngine.hasConnectedDevice {
                         MapStatusRow(
                             title: "Couldn't read your maps",
                             detail: "Your device is connected, but its maps couldn't be read.",
-                            status: "Error",
                             note: mapEngine.userErrorMessage,
                             isError: true,
                             onRetry: refreshMapInventory
@@ -2205,7 +2200,6 @@ struct ConnectScreen: View {
                         MapStatusRow(
                             title: "Maps are not ready yet",
                             detail: "Connect your Garmin device first",
-                            status: "Pending",
                             note: mapEngine.userErrorMessage
                                 ?? "Available maps will appear here after the device is checked."
                         )
@@ -5588,22 +5582,34 @@ struct StorageCard: View {
 struct MapStatusRow: View {
     let title: String
     let detail: String
-    let status: String
     let note: String?
     /// An error row uses the error icon and colour together, never colour alone.
     var isError: Bool = false
+    /// A moving indicator replaces the icon while the maps are being read.
+    var isReading: Bool = false
     var onRetry: (() -> Void)? = nil
+    var onInstallMaps: (() -> Void)? = nil
+
+    /// Icon column plus its gap: note and buttons start where the title does.
+    private static let textColumnInset: CGFloat = 36
 
     private var accent: Color { isError ? TerentoColors.error : TerentoColors.lichenDark }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: isError ? "exclamationmark.triangle.fill" : "map")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(accent)
-                    .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
+                Group {
+                    if isReading {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: isError ? "exclamationmark.triangle.fill" : "map")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(accent)
+                    }
+                }
+                .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title)
@@ -5616,13 +5622,6 @@ struct MapStatusRow: View {
                 }
 
                 Spacer(minLength: 8)
-
-                Text(status)
-                    .font(.terento(.caption, weight: .semibold))
-                    .foregroundStyle(accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background((isError ? TerentoColors.error.opacity(0.12) : TerentoColors.lichen.opacity(0.22)), in: Capsule())
             }
 
             if let note, !note.isEmpty {
@@ -5630,11 +5629,18 @@ struct MapStatusRow: View {
                     .font(.terento(.meta))
                     .foregroundStyle(TerentoColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, Self.textColumnInset)
             }
 
             if let onRetry {
                 SecondaryButton(title: "Try again", action: onRetry)
                     .accessibilityHint("Reads the maps on your device again.")
+                    .padding(.leading, Self.textColumnInset)
+            }
+
+            if let onInstallMaps {
+                PrimaryButton(title: "Install maps", action: onInstallMaps)
+                    .padding(.leading, Self.textColumnInset)
             }
         }
         .padding(22)
@@ -6364,17 +6370,17 @@ struct MapSelectionRow: View {
               let preflightStatus = item.preflightStatus else { return nil }
         switch preflightStatus {
         case .blockedUnsupportedDevice:
-            return "This device has no validated Terento install profile yet"
+            return "Installing on this device is not available yet."
         case .blockedUnknownTarget:
-            return "Install target is not validated for this device"
+            return "Install target is not validated for this device."
         case .blockedAmbiguousMapIdentity:
-            return "Map identity needs to be checked before installation"
+            return "Map identity needs to be checked before installation."
         case .blockedMapTypeConflict:
             return item.preflightReason ?? BBBikeProviderAdapter.unverifiedTypeConflictMessage(for: item.package)
         case .blockedInsufficientSpace:
-            return "Not enough space for a safe installation"
+            return "Not enough space for a safe installation."
         case .error:
-            return "Could not prepare this map for installation"
+            return "Could not prepare this map for installation."
         case .blockedUnknownInstallSize, .readyNewInstall, .readyWithExistingMapConflict:
             return nil
         }
