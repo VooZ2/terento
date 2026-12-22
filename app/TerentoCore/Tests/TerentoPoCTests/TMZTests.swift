@@ -396,6 +396,10 @@ typealias Edit = (inout [String: Any], inout [String: Any]) -> Void
             && MapSelectionPresentationModel.isSelectionEnabled(items[0], selectedIDs: [items[0].id], items: items)
             && MapSelectionPresentationModel.isSelectionEnabled(items[1], selectedIDs: [], items: items),
               "the other style of a selected T-MZ map cannot be selected")
+        check(MapSelectionPresentationModel.selectionConflictReason(items[1], selectedIDs: [items[0].id], items: items) == TMZProviderAdapter.selectionConflictText
+            && MapSelectionPresentationModel.selectionConflictReason(items[0], selectedIDs: [items[0].id], items: items) == nil
+            && MapSelectionPresentationModel.selectionConflictReason(items[1], selectedIDs: [], items: items) == nil,
+              "the blocked style's row says why, with the planner's text")
 
         check(TMZProviderAdapter.conflicts(japan, filename: "terento_tmz_tmz_japan_cntr.img")
             && TMZProviderAdapter.conflicts(contours, filename: "terento_tmz_tmz_japan.img")

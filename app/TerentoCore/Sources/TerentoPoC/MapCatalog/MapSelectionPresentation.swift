@@ -67,6 +67,25 @@ enum MapSelectionPresentationModel: Sendable {
             || MapIdentity.normalizeProvider(item.package.providerId) == selectedProviderID
     }
 
+    /// The reason the app already gives when a selected map of the same
+    /// provider blocks this row; nil for every other disabled row.
+    static func selectionConflictReason(
+        _ item: MapSelectionItem,
+        selectedIDs: Set<String>,
+        items: [MapSelectionItem]
+    ) -> String? {
+        guard !selectedIDs.contains(item.id), item.package.sourceKind == .provider else { return nil }
+        let providerID = MapIdentity.normalizeProvider(item.package.providerId)
+        for other in items where other.id != item.id && selectedIDs.contains(other.id)
+            && MapIdentity.normalizeProvider(other.package.providerId) == providerID {
+            let pair = [item.package, other.package]
+            if BBBikeProviderAdapter.selectionConflicts(pair) { return BBBikeProviderAdapter.coexistenceReason }
+            if let reason = OSMapaProviderAdapter.selectionConflictReason(pair)
+                ?? TMZProviderAdapter.selectionConflictReason(pair) { return reason }
+        }
+        return nil
+    }
+
     static func validSelectionIDs(
         _ selectedIDs: Set<String>,
         items: [MapSelectionItem]

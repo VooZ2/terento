@@ -547,6 +547,11 @@ struct Stage45MapSelectionTests {
                     selectedIDs: [freizeitkarte.id],
                     items: items
                 )
+                && MapSelectionPresentationModel.selectionConflictReason(
+                    otmItem,
+                    selectedIDs: [freizeitkarte.id],
+                    items: items
+                ) == nil
                 && mixedPlan.status == .blocked
                 && mixedPlan.reason == "Select maps from one provider at a time.",
             "the current product locks the other provider and blocks mixed-provider install plans"

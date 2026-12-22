@@ -94,7 +94,9 @@ any change to their boundaries requires its own UI/UX and safety decision.
   narrower than the website scale in `brand/DESIGN_TOKENS.json` on purpose.
 - Map rows: line 1 title, line 2 metadata, line 3 only for a blocked or
   warning message (meta semibold, the row status colour). Never append a status
-  to the metadata line.
+  to the metadata line. In Install maps an installed map has a check in the
+  status column and its state in the right column; a row that cannot be
+  selected uses the secondary text colour, never opacity, and shows its reason.
 - Preserve `.preferredColorScheme(.light)`. Do not add partial dark-mode
   support, isolated system-appearance overrides, or appearance-dependent
   styling.

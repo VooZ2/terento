@@ -310,9 +310,12 @@ launch, so the app shows the same faces as the website. Text uses only the six
 `TerentoTypography` roles: page title 42, device name 28, lede 19, row title 16,
 meta 14 and caption 12 (`run-app-typography-tests.sh` fails on any other text
 size; SF Symbol sizes are icon metrics). A map row in Install and Manage maps
-has the title, one metadata line (provider style, release, "Already installed"),
-and, only when the map is blocked or has a warning, the message on its own line
-in the colour of the row's status icon. A BBBike style has one name everywhere:
+has the title, one metadata line (provider style, release), and, only when the
+map is blocked or has a warning, the message on its own line in the colour of
+the row's status icon. In Install maps an installed map has a check and
+"Already installed" (or the update state with the installed release under it)
+in the right column, the other style of a selected map says why it cannot be
+added, and rows of another provider turn grey without fading. A BBBike style has one name everywhere:
 "BBBike (OpenTopoMap)", and every Manage row starts with its provider or style
 ("Freizeitkarte · 2026-09 · 4 MB"). Install maps opens and closes the import
 panel with "Import map file" next to Refresh (selected look while open), and

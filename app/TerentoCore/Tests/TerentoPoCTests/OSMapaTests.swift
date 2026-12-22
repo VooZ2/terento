@@ -526,6 +526,8 @@ private struct PathPrefixReader: DeviceFileReader {
               "the selection planner blocks both coverages of one style before download")
         check(!MapSelectionPresentationModel.isSelectionEnabled(items[1], selectedIDs: [items[0].id], items: items),
               "the other coverage of a selected style cannot be selected")
+        check(MapSelectionPresentationModel.selectionConflictReason(items[1], selectedIDs: [items[0].id], items: items) == plan.reason,
+              "the blocked coverage's row says why, with the planner's text")
 
         let artifactFiles = ["terento_osmapa_plext_ogonki.img", "terento_osmapa_pl_ogonki_2026-10-17.img", "terento_osmapa_unknown.img"]
         check(OSMapaProviderAdapter.conflicts(plOgonki, filename: artifactFiles[0])

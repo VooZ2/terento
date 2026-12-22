@@ -2000,7 +2000,9 @@ struct ConnectScreen: View {
             let visibleIDs = Set(filteredAvailableSelectionItems.map(\.id))
             let hiddenItems = selectedProviderItems.filter { !visibleIDs.contains($0.id) }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Choose maps from one provider at a time.")
+                Label("Choose maps from one provider at a time.", systemImage: "info.circle")
+                    .font(.terento(.caption, weight: .semibold))
+                    .foregroundStyle(TerentoColors.graphite)
                 if !hiddenItems.isEmpty {
                     Text("\(hiddenItems.count) selected hidden.")
                     Button("Show selected") {
@@ -2099,7 +2101,10 @@ struct ConnectScreen: View {
                                 downloadEstimate: FirstMapGuidance.downloadEstimateText(
                                     bytes: item.package.expectedDownloadSizeBytes,
                                     recentBytesPerSecond: mapEngine.recentDownloadBytesPerSecond),
-                                updateOfferedInManage: isUpdateOfferedInManage(item)
+                                updateOfferedInManage: isUpdateOfferedInManage(item),
+                                selectionConflictReason: MapSelectionPresentationModel.selectionConflictReason(
+                                    item, selectedIDs: selectedMapIDs, items: mapSelectionItems
+                                )
                             )
                         }
                     }
@@ -5374,6 +5379,7 @@ private struct TerentoMapRow<LeadingContent: View, TrailingContent: View>: View 
     let detail: String?
     let status: TerentoMapRowStatus?
     let note: String?
+    let titleColor: Color
     let contentSpacing: CGFloat
     let rowVerticalPadding: CGFloat
     let showsDivider: Bool
@@ -5387,6 +5393,7 @@ private struct TerentoMapRow<LeadingContent: View, TrailingContent: View>: View 
         detail: String?,
         status: TerentoMapRowStatus? = nil,
         note: String? = nil,
+        titleColor: Color = TerentoColors.graphite,
         contentSpacing: CGFloat = 14,
         rowVerticalPadding: CGFloat = 13,
         showsDivider: Bool = true,
@@ -5399,6 +5406,7 @@ private struct TerentoMapRow<LeadingContent: View, TrailingContent: View>: View 
         self.detail = detail
         self.status = status
         self.note = note
+        self.titleColor = titleColor
         self.contentSpacing = contentSpacing
         self.rowVerticalPadding = rowVerticalPadding
         self.showsDivider = showsDivider
@@ -5414,7 +5422,7 @@ private struct TerentoMapRow<LeadingContent: View, TrailingContent: View>: View 
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(title)
                         .font(.terento(.rowTitle))
-                        .foregroundStyle(TerentoColors.graphite)
+                        .foregroundStyle(titleColor)
 
                     if let badge {
                         Label(badge.text, systemImage: badge.systemImage)
@@ -6048,6 +6056,8 @@ struct MapSelectionRow: View {
     let downloadEstimate: String?
     /// Already installed: Manage maps offers a safe Update for this map.
     let updateOfferedInManage: Bool
+    /// Why a selected map of the same provider blocks this row.
+    let selectionConflictReason: String?
     /// A reason the whole catalog shares is said once by the page notice.
     let catalogSource: MapCatalogSource?
 
@@ -6063,9 +6073,11 @@ struct MapSelectionRow: View {
         showsDivider: Bool = true,
         highlightsRecommendation: Bool = false,
         downloadEstimate: String? = nil,
-        updateOfferedInManage: Bool = false
+        updateOfferedInManage: Bool = false,
+        selectionConflictReason: String? = nil
     ) {
         self.updateOfferedInManage = updateOfferedInManage
+        self.selectionConflictReason = selectionConflictReason
         self.highlightsRecommendation = highlightsRecommendation
         self.downloadEstimate = downloadEstimate
         self.item = item
@@ -6087,6 +6099,7 @@ struct MapSelectionRow: View {
                 status: rowStatus.map { TerentoMapRowStatus(text: $0) },
                 // A blocked map keeps only the short status.
                 note: item.acquisitionAvailability.installRowNote,
+                titleColor: isDimmed ? TerentoColors.secondaryText : TerentoColors.graphite,
                 contentSpacing: 9,
                 rowVerticalPadding: 6,
                 showsDivider: !showsOptionalControl,
@@ -6111,6 +6124,11 @@ struct MapSelectionRow: View {
                                     .labelsHidden()
                                     .disabled(true)
                                     .help("Choose maps from one provider at a time.")
+                            } else if showsInstalledStatus {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundStyle(TerentoColors.lichenDark)
+                                    .frame(width: 18)
                             } else if item.acquisitionAvailability == .available
                                 && !isAlreadyInstalledSearchResult {
                                 Image(systemName: statusIcon)
@@ -6124,14 +6142,30 @@ struct MapSelectionRow: View {
 
                     Image(systemName: "map")
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(TerentoColors.lichenDark)
+                        .foregroundStyle(isDimmed ? TerentoColors.secondaryText : TerentoColors.lichenDark)
                         .frame(width: 24)
                 }
             } trailing: {
                 // Size and estimate stay on one line each (a wrapped estimate
                 // grew the row and cut off the last one), clear of the overlay
                 // scroller at the list's trailing edge.
-                if showsSize && item.acquisitionAvailability == .available {
+                if showsInstalledStatus {
+                    // Installed: the state takes the size column, so line 2
+                    // stays provider and release and the row keeps its height.
+                    VStack(alignment: .trailing, spacing: 3) {
+                        Text(installedStatus.title)
+                            .font(.terento(.meta, weight: .semibold))
+                            .foregroundStyle(TerentoColors.lichenDark)
+                        if let caption = installedStatus.caption {
+                            Text(caption)
+                                .font(.terento(.caption))
+                                .foregroundStyle(TerentoColors.secondaryText)
+                        }
+                    }
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.trailing, Self.scrollerTrailingInset)
+                } else if showsSize && item.acquisitionAvailability == .available {
                     VStack(alignment: .trailing, spacing: 3) {
                         Text(item.installSizeBytes.map(formatBytes) ?? "Size calculated before installation")
                             .font(.terento(.meta))
@@ -6162,8 +6196,7 @@ struct MapSelectionRow: View {
                 guard isAvailable, item.isSelectable, selectionEnabled else { return }
                 isSelected.toggle()
             }
-            .opacity(crossProviderSelectionDisabled || item.acquisitionAvailability != .available ? 0.62 : 1)
-            .help(crossProviderSelectionDisabled ? "Choose maps from one provider at a time." : "")
+                .help(crossProviderSelectionDisabled ? "Choose maps from one provider at a time." : "")
             .accessibilityElement(children: .combine)
             .accessibilityLabel(accessibilityLabel)
             .accessibilityValue(isAvailable && item.isSelectable && selectionEnabled && showsSelectionControl
@@ -6220,14 +6253,17 @@ struct MapSelectionRow: View {
         }
     }
 
-    /// Line 2: provider and release, plus "Already installed" or the size
-    /// note where it applies. Blocked and warning messages are `rowStatus`.
+    /// Line 2: provider and release, plus the size note where it applies.
+    /// An installed map's state is in the right column; blocked and warning
+    /// messages are `rowStatus`.
     private var detail: String {
         let baseDetail: String
 
         if item.package.sourceKind == .custom, item.acquisitionAvailability.shortStatus == nil {
             return "From this Mac"
         } else if rowStatus != nil || hidesCatalogWideReason {
+            baseDetail = ""
+        } else if showsInstalledStatus {
             baseDetail = ""
         } else if isAlreadyInstalledSearchResult {
             baseDetail = item.alreadyInstalledDetail(updateOffered: updateOfferedInManage)
@@ -6271,6 +6307,9 @@ struct MapSelectionRow: View {
         }
         if let status = item.acquisitionAvailability.shortStatus {
             return status
+        }
+        if let selectionConflictReason, !isAlreadyInstalledSearchResult {
+            return selectionConflictReason
         }
         guard item.package.sourceKind != .custom,
               !isAlreadyInstalledSearchResult,
@@ -6349,6 +6388,22 @@ struct MapSelectionRow: View {
         isAvailable && item.comparison.installedMap != nil
     }
 
+    /// Installed and obtainable: check in the status column, state on the right.
+    private var showsInstalledStatus: Bool {
+        isAlreadyInstalledSearchResult && item.acquisitionAvailability == .available
+    }
+
+    /// "Already installed", or the update state with the installed release under it.
+    private var installedStatus: (title: String, caption: String?) {
+        let parts = item.alreadyInstalledDetail(updateOffered: updateOfferedInManage).components(separatedBy: " · ")
+        return (parts.last ?? "", parts.count > 1 ? parts.first : nil)
+    }
+
+    /// Not selectable now: secondary text colour instead of a faded row.
+    private var isDimmed: Bool {
+        crossProviderSelectionDisabled || item.acquisitionAvailability != .available
+    }
+
     private var showsRecommendation: Bool {
         // Only rows the user can actually tick get the recommendation badge.
         highlightsRecommendation && item.isRecommended && isAvailable
@@ -6364,6 +6419,7 @@ struct MapSelectionRow: View {
             && item.package.sourceKind == .provider
             && item.acquisitionAvailability == .available
             && !isAlreadyInstalledSearchResult
+            && selectionConflictReason == nil
     }
 
     private var showsOptionalControl: Bool {
