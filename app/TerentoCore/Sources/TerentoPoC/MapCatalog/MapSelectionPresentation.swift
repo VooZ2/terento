@@ -373,7 +373,7 @@ enum InstallationFlowPresentation: Sendable {
     }
 
     /// On the "Map installed" page every sidebar item opens its own page
-    /// (Install maps opens a new selection), as Back to device does.
+    /// (Install maps opens a new selection); the page's Manage maps does the same.
     static func sidebarLeavesSuccessPage(
         onInstallMaps: Bool,
         showsSuccess: Bool,

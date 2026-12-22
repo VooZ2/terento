@@ -86,9 +86,8 @@ assert "guard selectedSection != section || leavesSuccessPage else" in nav, "Ins
 assert nav.index("if leavesSuccessPage {") < nav.index("selectedSection = section"), "the success page is not left before the new page opens"
 assert "localInstallStep = .choose" in nav[nav.index("if leavesSuccessPage {"):], "Install maps does not open a new selection"
 assert "let shouldRefreshMapInventory = leavesSuccessPage" in nav, "leaving the success page does not read the watch again"
-back = screen[screen.index("private func returnToDeviceAfterSuccess() {"):]
-back = back[:back.index("\n    }\n")]
-assert "navigate(to: .device)" in back, "Back to device and the sidebar take different paths"
+finish = screen[screen.index("private var finishContent"):screen.index("private var successfullyInstalledItems")]
+assert "navigate(to: .manageMaps)" in finish, "Manage maps on the success page and the sidebar take different paths"
 rule = presentation[presentation.index("static func sidebarLeavesSuccessPage("):presentation.index("static func isActive(")]
 assert "onInstallMaps && showsSuccess && !isActive(phase)" in rule
 print("PASS: every sidebar item leaves the Map installed page")
@@ -200,9 +199,8 @@ finish_content="$(awk '
     capture { print }
 ' "$connect_screen")"
 if [[ "$finish_content" != *'TerentoPageHeader'* \
-    || "$finish_content" != *'InstallationMapsList'* \
-    || "$finish_content" != *'InstalledMapsSectionHeader'* \
-    || "$finish_content" != *'Back to device'* \
+    || "$finish_content" != *'InstallationNextStepsCard('* \
+    || "$finish_content" != *'Eject device'* \
     || "$finish_content" != *'InstallationResultCallout('* \
     || "$finish_content" == *'Installation was verified successfully'* \
     || "$finish_content" == *'.padding(.top, 14)'* ]]; then

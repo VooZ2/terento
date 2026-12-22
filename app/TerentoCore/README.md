@@ -938,10 +938,18 @@ The Device page shows no public compatibility tier (Testing, Tested, Supported,
 Verified): the tier counts shared successful installations, which proves write
 and read-back but not that the device shows the map, and it is not a support
 badge. The tier stays in the Compatibility API, Admin and diagnostics logs.
-The Done page has no subtitle after a complete installation (the title says it)
-and gives the next step from the install guides: eject it here, then unplug it,
-turn the new map on in the device's map settings, restart the device if it is
-not listed. In App Store builds a successful installation or verified update
+The Done page has no subtitle. One result line with a green check says what is
+on the device: "<map> is on your Garmin" with the provider, release and size
+under it, "3 maps are on your Garmin" above the list of those maps, or "2 of 3
+maps are on your Garmin" above the maps that were installed when the
+installation stopped before its last map. Optional contours that were not added
+are a separate notice in the same card ("Contour lines were not added", "The
+map works without them."), never an error icon beside the installed map. A
+second card gives the next step from the install guides: eject it here, then
+unplug it, turn the new map on in the device's map settings, restart the device
+if it is not listed. The primary button is "Eject device" (the sidebar's safe
+eject, disabled while `SafeEjectPolicy` forbids it) and the secondary one is
+"Manage maps" (the sidebar's path, which reads the device again). In App Store builds a successful installation or verified update
 also shows a "Help improve Terento" callout while no choice is
 recorded (under those steps, or above the Manage maps list after an update),
 with three equal buttons, Share, Not now and Don't share; nothing is

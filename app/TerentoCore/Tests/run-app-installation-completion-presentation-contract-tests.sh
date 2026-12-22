@@ -23,22 +23,28 @@ reject_source() {
 require_finish 'title: installedCount == 1 ? "Map installed" : "Maps installed"' 'Done title is not singular for one map'
 require_finish 'installedCount == 1' 'Done copy is not driven by the successful result count'
 reject_source 'Installation complete.' 'Done repeats its title in a subtitle'
-require_finish '        : ""' 'a complete installation still shows a subtitle'
+require_finish 'subtitle: ""' 'Done still shows a subtitle under its title'
 require_source 'if !subtitle.isEmpty {' 'an empty page subtitle still takes space'
-require_finish 'The main map is ready. An optional contour component needs attention.' 'partial-success warning was lost'
-require_finish 'InstalledMapsSectionHeader(count: installedCount)' 'installed-map count header is missing'
-require_source 'Text(count == 1 ? "Installed map" : "Installed maps")' 'installed section title does not pluralize'
-require_source 'if count > 1 {' 'one installed map still shows a "1 map" count'
-require_finish 'InstallationMapsList(' 'Done does not reuse the established map row/list system'
+reject_source 'An optional contour component needs attention.' 'Done still words missing contours as a problem with the map'
+reject_source 'InstalledMapsSectionHeader' 'Done still repeats "installed" in a section header'
 require_source 'private static let visibleRowCapacity = 3' 'shared list no longer shows up to three complete rows'
 require_source '.scrollIndicators(items.count > Self.visibleRowCapacity ? .automatic : .hidden)' '4+ row scroll behavior is missing'
 require_finish 'InstallationResultCallout(' 'Done has no result callout'
-callout="$(sed -n '/private struct InstallationResultCallout/,/private struct InstalledMapsSectionHeader/p' "$screen")"
+callout="$(sed -n '/private struct InstallationResultCallout/,/private struct InstallationMapsList/p' "$screen")"
 require_callout() {
   grep -Fq "$1" <<< "$callout" || { print -u2 "FAIL: $2"; exit 1; }
 }
 require_callout 'checkmark.circle.fill' 'success result has no semantic checkmark'
-require_callout '.foregroundStyle(isPartial ? TerentoColors.error : TerentoColors.lichenDark)' 'success/partial-result icons do not use accessible semantic colors'
+require_callout '.foregroundStyle(TerentoColors.lichenDark)' 'the success check is not Lichen Dark'
+if grep -Fq 'TerentoColors.error' <<< "$callout"; then
+  print -u2 'FAIL: a map that was installed is shown with an error colour'; exit 1
+fi
+require_callout 'InstallationMapsList(items: items, accessibilityLabel: "Installed maps")' 'several maps are not listed with the shared map rows'
+require_callout 'items.count > 1 || items.count < plannedCount' 'one complete map still repeats its name in a list'
+require_callout 'of \(plannedCount) maps are on your Garmin' 'an installation that stopped early does not say how many maps made it'
+require_callout '"Contour lines were not added"' 'missing contours have no notice'
+require_callout '"The map works without them."' 'the contour notice does not say the map works'
+require_callout '.foregroundStyle(TerentoColors.warning)' 'the contour notice icon is not the warning colour'
 require_callout '.accessibilityHidden(true)' 'decorative success icon is announced redundantly'
 require_callout 'is on your Garmin' 'one-map result is missing'
 require_callout 'maps are on your Garmin' 'multi-map result is missing'
@@ -60,11 +66,16 @@ fi
 reject_source 'ready and verified' 'Done still says verified, which reads as a promise that the device shows the map'
 reject_source 'Compatibility report sent.' 'telemetry status remains visible on Done'
 reject_source 'Compatibility reports sent.' 'plural telemetry status remains visible on Done'
-require_finish 'PrimaryButton(title: "Back to device")' 'Back to device is not the primary trailing action'
-require_finish 'returnToDeviceAfterSuccess()' 'Back to device does not use the safe navigation path'
-require_source 'mapEngine.installationBatchResults.count == plan.installItems.count' 'Done can render requested maps without complete successful results'
+require_finish 'PrimaryButton(title: "Eject device", systemImage: "eject")' 'Eject device is not the primary trailing action'
+require_finish 'performSafeEject()' 'Eject device does not use the safe eject path'
+require_finish '.disabled(!canSafelyEject)' 'Eject device ignores the safe eject policy'
+require_finish 'SecondaryButton(title: "Manage maps")' 'Manage maps is not the secondary action'
+require_finish 'navigate(to: .manageMaps)' 'Manage maps does not use the sidebar path'
+reject_source 'Back to device' 'Done still leads back instead of to the next step'
+require_source 'zip(plan.installItems, mapEngine.installationBatchResults)' 'Done can render requested maps without their own successful result'
+require_source '.filter { $0.status != .failed }' 'Done can list a map whose package failed'
 require_source '.filter { $0.1.isSuccess }' 'Done list is not filtered by actual successful results'
 require_source 'return plan.selectedItems.filter' 'provider/custom map rows are not preserved from the selected item model'
-require_source 'refreshMapInventory()' 'Back to device does not refresh device state'
+require_source 'refreshMapInventory()' 'leaving Done does not refresh device state'
 
 print 'PASS: Maps installed final UX polish contract'

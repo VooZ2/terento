@@ -669,7 +669,7 @@ struct ConnectScreen: View {
 
     private func navigate(to section: TerentoSection) {
         // From "Map installed" every sidebar item, Install maps too, opens its
-        // own page; the watch is read again, as Back to device does.
+        // own page and the watch is read again; so does the page's Manage maps.
         let leavesSuccessPage = InstallationFlowPresentation.sidebarLeavesSuccessPage(
             onInstallMaps: selectedSection == .installMaps,
             showsSuccess: localInstallStep == .done,
@@ -3303,28 +3303,27 @@ struct ConnectScreen: View {
 
         return TerentoInstallFooterPageShell {
             VStack(alignment: .leading, spacing: 0) {
+                // No subtitle: the result line under the title says what happened.
                 TerentoPageHeader(
                     title: installedCount == 1 ? "Map installed" : "Maps installed",
-                    // A complete install needs no subtitle; the title says it.
-                    subtitle: hasPartialInstallation
-                        ? "The main map is ready. An optional contour component needs attention."
-                        : ""
+                    subtitle: ""
                 )
 
                 if mapEngine.installationPhase == .completed, !installedItems.isEmpty {
-                    InstalledMapsSectionHeader(count: installedCount)
+                    InstallationResultCallout(
+                        items: installedItems,
+                        plannedCount: selectedInstallationPlan?.installItems.count ?? installedCount,
+                        singleMapDetail: installedCount == 1
+                            ? [
+                                installedItems[0].providerVersionLabel,
+                                installedItems[0].installSizeBytes.map(formatBytes)
+                            ].compactMap { $0 }.joined(separator: " · ")
+                            : "",
+                        contoursMissing: hasPartialInstallation
+                    )
                         .padding(.top, TerentoPageLayout.firstSectionTopPadding)
 
-                    InstallationMapsList(
-                        items: installedItems,
-                        accessibilityLabel: "Installed maps"
-                    )
-                        .padding(.top, TerentoPageLayout.sectionContentTopPadding)
-
-                    InstallationResultCallout(
-                        mapNames: installedItems.map(\.title),
-                        isPartial: hasPartialInstallation
-                    )
+                    InstallationNextStepsCard(mapCount: installedCount)
                         .padding(.top, TerentoPageLayout.sectionSpacing)
 
                     #if TERENTO_APP_STORE
@@ -3358,18 +3357,27 @@ struct ConnectScreen: View {
             TerentoPageFooter {
                 EmptyView()
             } trailing: {
-                PrimaryButton(title: "Back to device") {
-                    returnToDeviceAfterSuccess()
+                // Eject is the next step the page names; Manage maps is for
+                // someone who is not done with the device yet. Both take the
+                // same paths as the sidebar.
+                HStack(spacing: 12) {
+                    SecondaryButton(title: "Manage maps") {
+                        navigate(to: .manageMaps)
+                    }
+                    PrimaryButton(title: "Eject device", systemImage: "eject") {
+                        performSafeEject()
+                    }
+                    .disabled(!canSafelyEject)
                 }
             }
         }
     }
 
     private var successfullyInstalledItems: [MapSelectionItem] {
+        // An installation that stopped before its last map still lists the
+        // maps it finished: each one needs its own successful result below.
         guard mapEngine.installationPhase == .completed,
-              let plan = selectedInstallationPlan,
-              mapEngine.installationBatchResults.count == plan.installItems.count,
-              mapEngine.packageInstallationOutcomes.count == plan.installItems.count else {
+              let plan = selectedInstallationPlan else {
             return []
         }
 
@@ -3391,11 +3399,6 @@ struct ConnectScreen: View {
 
     private var hasPartialInstallation: Bool {
         mapEngine.packageInstallationOutcomes.contains { $0.hasWarnings }
-    }
-
-    private func returnToDeviceAfterSuccess() {
-        // The same path as the sidebar from the success page.
-        navigate(to: .device)
     }
 
     private func storageFillRatio(for snapshot: DeviceSnapshot) -> Double {
@@ -5680,65 +5683,81 @@ private struct InstallationMapsSectionHeader: View {
 
 /// The result of a finished installation and what to do on the Garmin, in
 /// one card so the steps line up with the result.
+/// The Maps installed result: one success line, the maps when it covers
+/// several, and a separate calm notice when optional contours were not added.
 private struct InstallationResultCallout: View {
-    let mapNames: [String]
-    let isPartial: Bool
+    let items: [MapSelectionItem]
+    /// Maps the installation set out to install: more than `items` when it
+    /// stopped before the last one.
+    let plannedCount: Int
+    /// Provider, release and size of the only map; empty otherwise.
+    let singleMapDetail: String
+    let contoursMissing: Bool
 
-    private static let iconSize: CGFloat = 15
-    private static let iconTextGap: CGFloat = 8
+    private static let iconSize: CGFloat = 16
+    private static let iconTextGap: CGFloat = 10
 
     private var resultTitle: String {
-        mapNames.count == 1 ? "\(mapNames[0]) is on your Garmin" : "\(mapNames.count) maps are on your Garmin"
+        if items.count < plannedCount {
+            return "\(items.count) of \(plannedCount) maps are on your Garmin"
+        }
+        return items.count == 1 ? "\(items[0].title) is on your Garmin" : "\(items.count) maps are on your Garmin"
     }
 
-    private var steps: [String] {
-        [
-            "Eject it here, then unplug it.",
-            mapNames.count == 1 ? "Open map settings and turn the new map on." : "Open map settings and turn the new maps on.",
-            "Not in the list? Restart the device."
-        ]
+    /// One complete map is named by the title; anything else lists its maps.
+    private var showsMapList: Bool {
+        items.count > 1 || items.count < plannedCount
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: Self.iconTextGap) {
-                Image(systemName: isPartial ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: Self.iconSize, weight: .semibold))
-                    .foregroundStyle(isPartial ? TerentoColors.error : TerentoColors.lichenDark)
+                    .foregroundStyle(TerentoColors.lichenDark)
                     .frame(width: Self.iconSize)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(resultTitle)
-                        .font(.terento(.meta, weight: .semibold))
+                        .font(.terento(.rowTitle, weight: .semibold))
                         .foregroundStyle(TerentoColors.graphite)
-                    if isPartial {
-                        Text("The optional contours were not completed.")
-                            .font(.terento(.meta, weight: .regular))
-                            .foregroundStyle(TerentoColors.graphite)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !showsMapList, !singleMapDetail.isEmpty {
+                        Text(singleMapDetail)
+                            .font(.terento(.meta))
+                            .foregroundStyle(TerentoColors.secondaryText)
                     }
                 }
             }
             .accessibilityElement(children: .combine)
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("On your Garmin")
-                    .font(.terento(.meta, weight: .semibold))
-                    .foregroundStyle(TerentoColors.graphite)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("\(index + 1).")
-                            .monospacedDigit()
-                        Text(step)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .font(.terento(.meta, weight: .regular))
-                    .foregroundStyle(TerentoColors.graphite)
-                    .accessibilityElement(children: .combine)
-                }
+            if showsMapList {
+                InstallationMapsList(items: items, accessibilityLabel: "Installed maps")
+                    .padding(.top, 8)
             }
-            .padding(.leading, Self.iconSize + Self.iconTextGap)
-            .padding(.top, 14)
+
+            if contoursMissing {
+                Rectangle()
+                    .fill(TerentoColors.border)
+                    .frame(height: 1)
+                    .padding(.vertical, 12)
+                HStack(alignment: .firstTextBaseline, spacing: Self.iconTextGap) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: Self.iconSize, weight: .semibold))
+                        .foregroundStyle(TerentoColors.warning)
+                        .frame(width: Self.iconSize)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Contour lines were not added")
+                            .font(.terento(.meta, weight: .semibold))
+                            .foregroundStyle(TerentoColors.graphite)
+                        Text("The map works without them.")
+                            .font(.terento(.meta))
+                            .foregroundStyle(TerentoColors.secondaryText)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -5750,27 +5769,47 @@ private struct InstallationResultCallout: View {
     }
 }
 
-private struct InstalledMapsSectionHeader: View {
-    let count: Int
+/// What to do on the device after an installation.
+private struct InstallationNextStepsCard: View {
+    let mapCount: Int
 
-    private var countLabel: String {
-        "\(count) \(count == 1 ? "map" : "maps")"
+    private var steps: [String] {
+        [
+            "Eject it here, then unplug it.",
+            mapCount == 1 ? "Open map settings and turn the new map on." : "Open map settings and turn the new maps on.",
+            "Not in the list? Restart the device."
+        ]
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: TerentoPageLayout.sectionHeaderItemSpacing) {
-            Text(count == 1 ? "Installed map" : "Installed maps")
-                .font(.terento(.rowTitle))
+        VStack(alignment: .leading, spacing: 10) {
+            Text("On your Garmin")
+                .font(.terento(.meta, weight: .semibold))
                 .foregroundStyle(TerentoColors.graphite)
-
-            if count > 1 {
-                Text(countLabel)
-                    .font(.terento(.caption, weight: .semibold))
-                    .foregroundStyle(TerentoColors.secondaryText)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text("\(index + 1)")
+                        .font(.terento(.caption, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(TerentoColors.interactiveHover)
+                        .frame(width: 20, height: 20)
+                        .background(TerentoColors.selectedBackground, in: Circle())
+                    Text(step)
+                        .font(.terento(.meta, weight: .regular))
+                        .foregroundStyle(TerentoColors.graphite)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(count == 1 ? "Installed map" : "Installed maps, \(countLabel)")
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
+        .overlay {
+            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
+                .stroke(TerentoColors.border, lineWidth: 1)
+        }
     }
 }
 
