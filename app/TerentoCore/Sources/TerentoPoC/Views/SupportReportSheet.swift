@@ -48,6 +48,8 @@ struct SupportReportSheet: View {
             TextEditor(text: $controller.userMessage)
                 .font(.terento(.meta, weight: .regular))
                 .frame(height: 70)
+                // The editor's square white corners stay inside the border.
+                .clipShape(RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control))
                 .overlay { RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control).stroke(TerentoColors.border, lineWidth: 1) }
                 .disabled(!controller.canSend)
                 .accessibilityLabel("Description, optional")

@@ -1743,16 +1743,7 @@ struct ConnectScreen: View {
             )
 
             HStack(alignment: .top, spacing: 24) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Your Garmin")
-                        .font(.terento(.pageTitle))
-                        .foregroundStyle(TerentoColors.graphite)
-
-                    Text("Connected and ready.")
-                        .font(.terento(.lede))
-                        .foregroundStyle(TerentoColors.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                TerentoPageHeader(title: "Your Garmin", subtitle: "Connected and ready.")
 
                 Spacer(minLength: 20)
 
@@ -1770,6 +1761,9 @@ struct ConnectScreen: View {
             StorageCard(
                 total: formatBytes(snapshot.totalCapacity),
                 available: formatBytes(snapshot.freeSpace),
+                used: formatBytes(
+                    snapshot.totalCapacity >= snapshot.freeSpace
+                        ? snapshot.totalCapacity - snapshot.freeSpace : 0),
                 fillRatio: storageFillRatio(for: snapshot)
             )
             .padding(.top, 12)
@@ -3458,7 +3452,8 @@ struct TerentoSidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             TerentoBrandLockup()
-                .padding(.horizontal, 14)
+                // The 28 pt symbol is centred on the 24 pt menu icons below.
+                .padding(.horizontal, 12)
                 .padding(.top, 25)
                 .padding(.bottom, 22)
 
@@ -3541,7 +3536,7 @@ private struct TerentoBrandLockup: View {
                 .tracking(-0.66)
                 .foregroundStyle(TerentoColors.graphite)
         }
-        .frame(maxWidth: .infinity, alignment: .center)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Terento")
     }
@@ -4151,8 +4146,12 @@ private struct SidebarConnectionStatus: View {
                                 ? TerentoColors.interactive
                                 : TerentoColors.inactiveBorder
                         )
-                        .frame(width: 22, height: 28)
+                        // A 44 pt target; the negative padding keeps the
+                        // row's layout at the icon's 22 by 28.
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
+                        .padding(.horizontal, -11)
+                        .padding(.vertical, -8)
                 }
                 .buttonStyle(.plain)
                 .disabled(ejectPresentation != .enabled)
@@ -4433,7 +4432,10 @@ private struct TerentoBoundedMapSelectionRegion<Content: View>: View {
         ScrollView {
             content()
                 .frame(maxWidth: .infinity, alignment: .topLeading)
-                .padding(.vertical, 2)
+                .padding(.top, 2)
+                // As in Manage maps: scrolled to the end, the last row sits
+                // above the fade.
+                .padding(.bottom, TerentoPageLayout.listBottomFade + 8)
         }
         .scrollIndicators(.automatic)
         .frame(
@@ -4442,6 +4444,14 @@ private struct TerentoBoundedMapSelectionRegion<Content: View>: View {
             maxHeight: .infinity,
             alignment: .topLeading
         )
+        // A row passing the bottom edge fades out instead of being cut.
+        .mask {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: TerentoPageLayout.listBottomFade)
+            }
+        }
         .clipped()
         .accessibilityLabel("Available maps list")
     }
@@ -5554,6 +5564,7 @@ struct TerentoProgressBar: View {
 struct StorageCard: View {
     let total: String
     let available: String
+    let used: String
     let fillRatio: Double
 
     var body: some View {
@@ -5562,15 +5573,22 @@ struct StorageCard: View {
                 .font(.terento(.rowTitle))
                 .foregroundStyle(TerentoColors.graphite)
 
-            Text("\(available) available of \(total)")
-                .font(.terento(.meta))
-                .foregroundStyle(TerentoColors.graphite)
-
             TerentoProgressBar(value: normalizedFillRatio, fill: TerentoColors.lichen, label: "Storage")
+
+            // The bar fills with used space, so used is named at its filled
+            // end and free space at the empty end.
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text("\(used) used")
+                Spacer(minLength: 12)
+                Text("\(available) available of \(total)")
+            }
+            .font(.terento(.meta))
+            .foregroundStyle(TerentoColors.graphite)
+            .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Storage: \(available) available of \(total)")
+        .accessibilityLabel("Storage: \(used) used, \(available) available of \(total)")
         .accessibilityValue("\(Int(normalizedFillRatio * 100)) percent used")
     }
 
@@ -6293,7 +6311,10 @@ struct MapSelectionRow: View {
                         .padding(.leading, 24)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, 38)
+                // The box starts where the map title does: row inset 4,
+                // checkbox 18, gap 6, map icon 24, gap 9, less the 2 pt the
+                // box sits inside its own frame.
+                .padding(.leading, 59)
                 .padding(.bottom, 10)
                 .overlay(alignment: .bottom) {
                     if showsDivider {
@@ -6706,7 +6727,7 @@ struct MapSelectionStorageSummary: View {
         if plan.storagePlan.hasUnresolvedInstallSize {
             return "Available after size check"
         }
-        return "\(formatBytes(plan.storagePlan.projectedFreeSpace)) after installation"
+        return "\(formatBytes(plan.storagePlan.projectedFreeSpace)) available after installation"
     }
 
     private var projectedUsedFraction: CGFloat {

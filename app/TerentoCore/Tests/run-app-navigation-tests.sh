@@ -230,11 +230,10 @@ if ! grep -Fq 'detail: item.manageRowMetadata,' "$connect_screen" \
     exit 1
 fi
 
-if ! grep -Fq 'alignment: .center' "$connect_screen" \
-    || ! grep -Fq 'tracking(-0.66)' "$connect_screen" \
+if ! grep -Fq 'tracking(-0.66)' "$connect_screen" \
     || ! grep -Fq 'Terento.windowGeometry.v2' \
         "$project_root/Sources/TerentoPoC/TerentoPoCApp.swift"; then
-    print -u2 "FAIL: centered brand lockup or window geometry migration is incomplete"
+    print -u2 "FAIL: brand lockup or window geometry migration is incomplete"
     exit 1
 fi
 
@@ -249,6 +248,10 @@ brand_lockup="$(awk '
         if (depth == 0) exit
     }
 ' "$connect_screen")"
+if [[ "$brand_lockup" != *'.frame(maxWidth: .infinity, alignment: .leading)'* ]]; then
+    print -u2 "FAIL: sidebar brand lockup does not start in the menu icon column"
+    exit 1
+fi
 if [[ "$brand_lockup" != *'Text("Terento")'* \
     || "$brand_lockup" != *'.foregroundStyle(TerentoColors.graphite)'* \
     || "$brand_lockup" == *'.foregroundStyle(TerentoColors.sky)'* ]]; then
