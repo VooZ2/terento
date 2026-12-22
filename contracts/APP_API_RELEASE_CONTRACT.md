@@ -51,7 +51,7 @@ below v8 once 1.4.0 is published. Activating T-MZ is an Admin change after
 
 ## 1.4.0 server-first acceptance (app funnel measurement fields)
 
-Not deployed yet. Deploy and verify this API before any client that sends the
+Deployed on 2026-12-21 (main `d5556cf`), before any client that sends the
 fields is published; the 1.4.0 app is the first client that may. Migration 104
 adds five nullable columns to `app_funnel_event`, and `POST /app-funnel/events`
 accepts the optional fields `conflictingApps` and `holderKind` (only with

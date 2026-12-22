@@ -8,6 +8,38 @@
       "decidedBy": "owner",
       "decidedAt": "2026-10-14",
       "knownIssue": "Map Update has not yet been confirmed on a real watch for Freizeitkarte and OpenTopoMap maps."
+    },
+    {
+      "id": "read-stall-repeat-non-51b8",
+      "description": "The stop at the first USB timeout when a watch stops answering while its maps are read, repeated on a watch other than the fēnix 8 test watch.",
+      "status": "DEFERRED",
+      "decidedBy": "owner",
+      "decidedAt": "2026-12-13",
+      "knownIssue": "Stopping a stalled read of the watch's maps has not yet been confirmed on a real watch other than a fēnix 8."
+    },
+    {
+      "id": "long-download-unplug-retry-non-51b8",
+      "description": "A long download, unplugging the watch and Try again, on a watch other than the fēnix 8 test watch.",
+      "status": "DEFERRED",
+      "decidedBy": "owner",
+      "decidedAt": "2026-12-13",
+      "knownIssue": "Try again after unplugging the watch during a long download has not yet been confirmed on a real watch other than a fēnix 8."
+    },
+    {
+      "id": "busy-event-retry-listed-non-51b8",
+      "description": "The one connection check after a final busy result, on a model whose USB connection restarts when a session closes (for example Forerunner 955, Forerunner 965 or Edge 1040).",
+      "status": "DEFERRED",
+      "decidedBy": "owner",
+      "decidedAt": "2026-12-21",
+      "knownIssue": "Connecting by itself after another app quits has not yet been confirmed on a real watch whose USB connection restarts when a session closes."
+    },
+    {
+      "id": "tmz-update",
+      "description": "A real safe map Update on a watch from one T-MZ release to a newer one.",
+      "status": "DEFERRED",
+      "decidedBy": "owner",
+      "decidedAt": "2026-12-21",
+      "knownIssue": "Map Update has not yet been confirmed on a real watch for T-MZ maps."
     }
   ]
 }
