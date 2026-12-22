@@ -216,7 +216,7 @@ const readme = read("README.md");
 assert.ok(readme.includes(publicLabel), "README must identify the public beta label");
 assert.match(readme, new RegExp(`build\\s+${release.build}\\b`, "i"), "README must identify the public build");
 const compatibilitySection = readme.match(
-  /## Requirements and compatibility[\s\S]*?(?=\n## Download and release status)/,
+  /## Requirements and compatibility[\s\S]*?(?=\n## )/,
 )?.[0] || "";
 assert.match(compatibilitySection, /successful-\s*installation\s+directory/i);
 assert.match(
@@ -256,8 +256,12 @@ for (const [href] of siteLinks) {
 }
 const screenshotPaths = [...readme.matchAll(/<img\s+src="([^"]+)"/g)];
 assert.ok(screenshotPaths.length > 0, "README must show application screenshots");
+const readmeLogos = ["brand/logo/logo-black.svg", "brand/logo/logo-white.svg"];
+assert.ok(screenshotPaths.some(([, asset]) => asset.startsWith("site/assets/app/masters/")),
+  "README must show website screenshots");
 for (const [, asset] of screenshotPaths) {
-  assert.ok(asset.startsWith("site/assets/app/masters/"), "README must reuse website screenshots");
+  assert.ok(asset.startsWith("site/assets/app/masters/") || readmeLogos.includes(asset),
+    "README must reuse website screenshots or the canonical logo");
   assert.ok(fs.existsSync(path.join(root, asset)), `${asset}: missing README screenshot`);
 }
 
