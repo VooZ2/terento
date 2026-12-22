@@ -154,9 +154,9 @@ enum MTPConnectionConflictDiagnostics {
 }
 
 /// One line in a Connect help box: an SF Symbol already used on the Connect
-/// page and a short instruction.
+/// page (none in the "Still not showing up?" box) and a short instruction.
 struct ConnectStep: Equatable, Sendable {
-    let systemImage: String
+    let systemImage: String?
     let text: String
 }
 

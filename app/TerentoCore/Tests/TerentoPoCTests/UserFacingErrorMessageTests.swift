@@ -192,7 +192,7 @@ struct UserFacingErrorMessageTests {
             expect(!message.finding.isEmpty && !message.finding.hasSuffix(".") && message.finding.count <= 60,
                    "\(name) leads the box with a short finding")
             expect(!message.steps.isEmpty && message.steps.allSatisfy {
-                    connectSymbols.contains($0.systemImage) && !$0.text.hasSuffix(".") && !$0.text.isEmpty
+                    connectSymbols.contains($0.systemImage ?? "") && !$0.text.hasSuffix(".") && !$0.text.isEmpty
                 }, "\(name) lists its steps as icon bullets using Connect symbols")
             expect(message.note.hasSuffix(".") && !message.note.isEmpty, "\(name) ends the box with a note")
             for text in [message.title, message.reason, message.finding, message.note]

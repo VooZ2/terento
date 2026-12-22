@@ -71,9 +71,13 @@ assert_absent 'troubleshootingExpanded' "$connect_screen"
 # Two minutes with nothing on USB escalates the waiting page; detection keeps polling.
 assert_contains 'showsConnectChecklist && deviceEngine.hasWaitedWithoutUSB' "$connect_screen"
 assert_contains 'heading: "Still not showing up?"' "$connect_screen"
-assert_contains 'Plug it directly into the Mac, not into a USB hub' "$connect_screen"
+for line in 'Use a data cable and plug it straight into your Mac' 'If your Mac asks to allow the accessory, click Allow' \
+    'Unlock your Garmin, or restart it' 'Quit Garmin Express'; do
+  assert_contains "        \"$line\"" "$connect_screen"
+done
+assert_contains '.map { ConnectStep(systemImage: nil, text: $0) }' "$connect_screen"
+assert_absent 'Terento keeps looking while you try these.' "$connect_screen"
 assert_contains 'detectionPolicy.reportedOutcomes.contains(.timeoutNoUSB)' "$device_engine"
-assert_contains 'UserFacingErrorMessage.allowAccessoryStep' "$connect_screen"
 # After a final BUSY one new check starts on an event, never on a timer.
 assert_contains 'guard state == .failed, connectFailure?.outcome == .busy else { return }' "$device_engine"
 assert_contains 'deviceEngine.retryAfterBusyEvent("Terento became active")' "$connect_screen"

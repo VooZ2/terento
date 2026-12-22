@@ -84,9 +84,9 @@ if something is wrong. The live attention states (busy, more than one Garmin,
 not yet ready for file transfer) use the box while discovery keeps polling.
 Once a whole 2-minute window has passed with nothing on USB (the
 `timeoutNoUSB` signal), the waiting page's checklist becomes the "Still not
-showing up?" box (data cable, directly into the Mac rather than a USB hub,
-another port, allow the accessory if the Mac asks, unlock, restart, quit
-Garmin Express). A final failure is titled
+showing up?" box: four plain lines without icons (data cable straight into the
+Mac, allow the accessory if the Mac asks, unlock or restart, quit Garmin
+Express) and the guide link, without a note. A final failure is titled
 by its cause ("Your device didn't get ready", "Your device lost connection" when
 the watch left USB just before the window ended, "Your device may be in use",
 "Your device didn't connect", "Not ready for file transfer" or "Your device

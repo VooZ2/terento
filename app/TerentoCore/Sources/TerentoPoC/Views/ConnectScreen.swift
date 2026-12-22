@@ -1021,7 +1021,7 @@ struct ConnectScreen: View {
                             connectHelpBox(
                                 heading: "Still not showing up?",
                                 steps: Self.noUSBHelpSteps,
-                                note: "Terento keeps looking while you try these."
+                                note: nil
                             )
                                 .padding(.top, 14)
                                 .frame(maxWidth: 460, alignment: .center)
@@ -1150,15 +1150,13 @@ struct ConnectScreen: View {
         showsConnectChecklist && deviceEngine.hasWaitedWithoutUSB
     }
 
-    private static let noUSBHelpSteps: [ConnectStep] = [
-        ConnectStep(systemImage: "cable.connector", text: "Use a USB data cable, not a charge-only cable"),
-        ConnectStep(systemImage: "desktopcomputer", text: "Plug it directly into the Mac, not into a USB hub"),
-        ConnectStep(systemImage: "cable.connector", text: "Try another USB port"),
-        UserFacingErrorMessage.allowAccessoryStep,
-        ConnectStep(systemImage: "lock.open", text: "Unlock your device"),
-        ConnectStep(systemImage: "arrow.clockwise", text: "Restart your device"),
-        ConnectStep(systemImage: "xmark.app", text: "Quit Garmin Express")
-    ]
+    /// Plain lines without icons or a note (owner 2026-12-22).
+    private static let noUSBHelpSteps = [
+        "Use a data cable and plug it straight into your Mac",
+        "If your Mac asks to allow the accessory, click Allow",
+        "Unlock your Garmin, or restart it",
+        "Quit Garmin Express"
+    ].map { ConnectStep(systemImage: nil, text: $0) }
 
     /// The problem on screen: a live attention state or the final failure.
     private var shownConnectIssue: ConnectIssueMessage? {
@@ -1185,10 +1183,10 @@ struct ConnectScreen: View {
     }
 
     /// Every Connect problem uses this light box: what Terento found (or the
-    /// question it answers), the steps with icons, the guide link and what
-    /// Terento does meanwhile. VoiceOver reads the heading and steps as one
+    /// question it answers), the steps, the guide link and what Terento does
+    /// meanwhile. Steps without icons get a link without one. VoiceOver reads the heading and steps as one
     /// element, then the link, then the note.
-    private func connectHelpBox(heading: String, steps: [ConnectStep], note: String) -> some View {
+    private func connectHelpBox(heading: String, steps: [ConnectStep], note: String?) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             VStack(alignment: .leading, spacing: 7) {
                 Text(heading)
@@ -1204,14 +1202,17 @@ struct ConnectScreen: View {
             .accessibilityLabel(([heading] + steps.map(\.text)).joined(separator: ". "))
 
             if let topic = connectHelpTopic {
-                TerentoHelpLink(topic: topic, title: "More help in the troubleshooting guide", iconColumnWidth: 18)
+                TerentoHelpLink(topic: topic, title: "More help in the troubleshooting guide", iconColumnWidth: 18,
+                                showsIcon: steps.contains { $0.systemImage != nil })
             }
 
-            Text(note)
-                .font(.terento(.caption))
-                .foregroundStyle(TerentoColors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 2)
+            if let note {
+                Text(note)
+                    .font(.terento(.caption))
+                    .foregroundStyle(TerentoColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1293,17 +1294,19 @@ struct ConnectScreen: View {
     /// sits centred on the first line's capital height. `fillsWidth: false`
     /// keeps the row only as wide as its text, so a short list can be
     /// centred as one block while its rows stay left-aligned.
-    private func troubleshootingRow(_ text: String, icon: String, fillsWidth: Bool = true) -> some View {
+    private func troubleshootingRow(_ text: String, icon: String?, fillsWidth: Bool = true) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: icon)
-                .resizable()
-                .scaledToFit()
-                .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(TerentoColors.secondaryText)
-                .frame(width: 15, height: 15)
-                .frame(width: 18)
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-                .accessibilityHidden(true)
+            if let icon {
+                Image(systemName: icon)
+                    .resizable()
+                    .scaledToFit()
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(TerentoColors.secondaryText)
+                    .frame(width: 15, height: 15)
+                    .frame(width: 18)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+                    .accessibilityHidden(true)
+            }
 
             Text(text)
                 .font(.terento(.meta))
