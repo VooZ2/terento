@@ -2707,9 +2707,8 @@ struct ConnectScreen: View {
 
             installationStepRow(
                 title: "Preparing",
-                detail: planContainsOnlyCustomMaps
-                    ? "Checking the custom IMG and preparing the Garmin image"
-                    : "Verifying files and preparing the Garmin image",
+                // Preparing needs no explanation while it runs; done, it says so.
+                detail: installationStepState(for: .preparing) == .complete ? "Ready to install" : "",
                 state: installationStepState(for: .preparing),
                 progress: mapEngine.installationPhase == .preparing
                     && mapEngine.installationPhaseProgressIsMeasured
@@ -2722,7 +2721,7 @@ struct ConnectScreen: View {
 
             installationStepRow(
                 title: "Installing",
-                detail: "Writing the validated map to your Garmin device",
+                detail: "Copying the map to your Garmin",
                 state: installationStepState(for: .installing),
                 progress: mapEngine.installationProgress.flatMap {
                     $0.totalBytes > 0 ? $0.fractionCompleted : nil
@@ -2736,7 +2735,7 @@ struct ConnectScreen: View {
 
             installationStepRow(
                 title: "Finishing",
-                detail: "Checking the transferred map and completing final checks",
+                detail: "Checking that the map is complete",
                 state: installationStepState(for: .finishing),
                 // Finishing is several waits; only the read-back is measured. While
                 // the map is checked the bar follows the checked bytes, otherwise
@@ -2771,7 +2770,7 @@ struct ConnectScreen: View {
 
                 if !isLast {
                     Rectangle()
-                        .fill(state == .complete ? TerentoColors.lichen : TerentoColors.border)
+                        .fill(state == .complete ? TerentoColors.lichenDark : TerentoColors.border)
                         .frame(width: InstallationTimelineLayout.connectorWidth)
                         .frame(maxHeight: .infinity)
                 }
@@ -2799,29 +2798,36 @@ struct ConnectScreen: View {
                     }
                 }
 
-                Text(state == .failed ? (mapEngine.installationErrorMessage ?? detail) : detail)
-                    .font(.terento(.meta))
-                    .foregroundStyle(
-                        state == .failed
-                            ? TerentoColors.error
-                            : TerentoColors.secondaryText
-                    )
-                    .fixedSize(horizontal: false, vertical: true)
+                let stepDetail = state == .failed ? (mapEngine.installationErrorMessage ?? detail) : detail
+                if !stepDetail.isEmpty {
+                    Text(stepDetail)
+                        .font(.terento(.meta))
+                        .foregroundStyle(
+                            state == .failed
+                                ? TerentoColors.error
+                                : TerentoColors.secondaryText
+                        )
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
                 if state == .active {
+                    // 12 pt from the text above, 8 pt to the line below.
                     TerentoProgressBar(value: progress, label: title)
+                        .padding(.top, 8)
+                        .padding(.bottom, 4)
 
                     if title == "Finishing" {
                         Text(finishingProgressDetail)
                             .font(.terento(.caption))
-                            .foregroundStyle(TerentoColors.secondaryText.opacity(0.82))
+                            .foregroundStyle(TerentoColors.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
 
+                // A finished step says its result in the detail line.
                 if let bytes,
                    InstallationDownloadStepPresentation.showsByteLine(current: bytes.current, total: bytes.total),
-                   state == .active || state == .complete {
+                   state == .active {
                     HStack {
                         Text("\(formatBytes(bytes.current)) of \(formatBytes(bytes.total))")
                         Spacer()
@@ -2880,7 +2886,8 @@ struct ConnectScreen: View {
     private func installationStepMarkerFill(for state: InstallationStepState) -> Color {
         switch state {
         case .complete:
-            return TerentoColors.lichen
+            // White check on Lichen Dark, 5.53:1 (on Lichen it was 2.58:1).
+            return TerentoColors.lichenDark
         case .active:
             return TerentoColors.sky.opacity(0.20)
         case .pending:
@@ -3021,7 +3028,10 @@ struct ConnectScreen: View {
             customOnly: planContainsOnlyCustomMaps,
             stepIsComplete: installationStepState(for: .downloading) == .complete
                 || mapEngine.acquisitionState == .validated,
-            isDownloading: mapEngine.acquisitionState == .downloading
+            isDownloading: mapEngine.acquisitionState == .downloading,
+            downloadedSize: mapEngine.acquisitionProgress.flatMap {
+                $0.totalBytes > 0 ? formatBytes($0.totalBytes) : nil
+            }
         )
     }
 
@@ -5681,8 +5691,6 @@ private struct InstallationMapsSectionHeader: View {
     }
 }
 
-/// The result of a finished installation and what to do on the Garmin, in
-/// one card so the steps line up with the result.
 /// The Maps installed result: one success line, the maps when it covers
 /// several, and a separate calm notice when optional contours were not added.
 private struct InstallationResultCallout: View {

@@ -764,6 +764,8 @@ private func testQARowPresentation() throws {
     // A1: the download step text follows the step state, not the live engine phase.
     try require(InstallationDownloadStepPresentation.detail(customOnly: false, stepIsComplete: true, isDownloading: false)
         == "Download complete", "a finished download step says Download complete once validation starts")
+    try require(InstallationDownloadStepPresentation.detail(customOnly: false, stepIsComplete: true, isDownloading: false,
+        downloadedSize: "412 MB") == "412 MB downloaded", "a finished download step says how much was downloaded")
     try require(InstallationDownloadStepPresentation.detail(customOnly: false, stepIsComplete: false, isDownloading: true)
         == "Downloading the map package to this Mac", "an active download step says it is downloading")
     try require(!InstallationDownloadStepPresentation.showsByteLine(current: 0, total: 0)
