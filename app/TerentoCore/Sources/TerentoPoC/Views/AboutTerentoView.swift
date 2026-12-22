@@ -213,50 +213,17 @@ struct AboutTerentoView: View {
 private struct AboutSecondaryButton: View {
     let title: String
     let action: () -> Void
-    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.terento(.meta, weight: .semibold))
-                .foregroundStyle(isEnabled ? TerentoColors.graphite : TerentoColors.secondaryText)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .background(
-                    isEnabled ? TerentoColors.canvas : TerentoColors.border.opacity(0.55),
-                    in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control)
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control)
-                        .strokeBorder(
-                            isEnabled ? TerentoColors.border : TerentoColors.inactiveBorder,
-                            lineWidth: 1
-                        )
-                }
-        }
-        .buttonStyle(.plain)
-        .opacity(isEnabled ? 1 : 0.78)
+        Button(title, action: action).buttonStyle(TerentoButtonStyle())
     }
 }
 
 private struct AboutPrimaryButton: View {
     let title: String
     let action: () -> Void
-    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.terento(.meta, weight: .semibold))
-                .foregroundStyle(isEnabled ? .white : TerentoColors.secondaryText)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .background(
-                    isEnabled ? TerentoColors.interactive : TerentoColors.border,
-                    in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control)
-                )
-        }
-        .buttonStyle(.plain)
-        .opacity(isEnabled ? 1 : 0.78)
+        Button(title, action: action).buttonStyle(TerentoButtonStyle(kind: .primary))
     }
 }

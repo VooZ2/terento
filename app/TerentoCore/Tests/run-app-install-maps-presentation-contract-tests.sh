@@ -79,7 +79,7 @@ fi
 
 for expected in \
     'Drop a third-party map (.img) here' \
-    'Button("Choose File…")' \
+    'SecondaryButton(title: "Choose File…")' \
     'Processed locally on your Mac. Not sent to Terento servers.'; do
     if ! grep -Fq "$expected" "$connect_screen"; then
         print -u2 "FAIL: missing Install maps copy: $expected"

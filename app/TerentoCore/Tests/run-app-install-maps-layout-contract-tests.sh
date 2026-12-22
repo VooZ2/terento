@@ -93,7 +93,9 @@ assert '[title, manageMetadataLabel]' in lifecycle and 'MapProviderDisplay.title
 maps = block('private var mapsContent: some View {', 'private var selectedMapProviderLabel')
 assert maps.index('Label("Refresh", systemImage: "arrow.clockwise")') < maps.index('SecondaryButton(title: "Import map file", isSelected: customMapImportExpanded)') < maps.index('} mapRegion: {'), 'Import map file is not next to Refresh in the header'
 button = block('private struct SecondaryButton: View {', 'private struct ResourceImage')
-assert 'selected ? TerentoColors.interactive' in button and 'TerentoGeneratedTokens.Light.textMuted' in button and 'TerentoColors.interactiveHover' in button and '.isSelected' in button, 'Import map file has no selected look or 3:1 border'
+assert '.buttonStyle(TerentoButtonStyle(isSelected: isSelected))' in button and '.isSelected' in button, 'Import map file does not pass its on/off state to the shared button'
+button_style = (Path(sys.argv[1]).parent / 'DesignSystem/TerentoButtonStyle.swift').read_text()
+assert 'if selected { return TerentoColors.interactive }' in button_style and 'TerentoGeneratedTokens.Light.textMuted' in button_style and 'selected ? TerentoColors.interactiveHover' in button_style, 'Import map file has no selected look or 3:1 border'
 footer = maps.split('} footer: {', 1)[1]
 assert footer.index('MapSelectionStorageLine(') < footer.index('PrimaryButton(title: "Continue")'), 'Storage is not on the Continue row'
 line = block('struct MapSelectionStorageLine: View {', '/// One look for the Install and Manage search field')

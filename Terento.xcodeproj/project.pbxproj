@@ -96,6 +96,7 @@
 		0000000000000000000000ba /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTokens.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000bb /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTokens.generated.swift */; };
 		0000000000000000000000bc /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000bd /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoColors.swift */; };
 		0000000000000000000000be /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000bf /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTypography.swift */; };
+		0000000000000000000000ee /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000ef /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoButtonStyle.swift */; };
 		0000000000000000000000c1 /* app/TerentoCore/Sources/TerentoPoC/MapCatalog/MapArtifactPlanning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000c0 /* app/TerentoCore/Sources/TerentoPoC/MapCatalog/MapArtifactPlanning.swift */; };
 		0000000000000000000000d0 /* app/TerentoCore/Sources/TerentoPoC/Statistics/MapStatisticsEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000d1 /* app/TerentoCore/Sources/TerentoPoC/Statistics/MapStatisticsEvent.swift */; };
 		0000000000000000000000d3 /* app/TerentoCore/Sources/TerentoPoC/Views/DiagnosticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000d2 /* app/TerentoCore/Sources/TerentoPoC/Views/DiagnosticsView.swift */; };
@@ -213,6 +214,7 @@
 		0000000000000000000000bb /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTokens.generated.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTokens.generated.swift; sourceTree = SOURCE_ROOT; };
 		0000000000000000000000bd /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoColors.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoColors.swift; sourceTree = SOURCE_ROOT; };
 		0000000000000000000000bf /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTypography.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTypography.swift; sourceTree = SOURCE_ROOT; };
+		0000000000000000000000ef /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoButtonStyle.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoButtonStyle.swift; sourceTree = SOURCE_ROOT; };
 		0000000000000000000000c0 /* app/TerentoCore/Sources/TerentoPoC/MapCatalog/MapArtifactPlanning.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = app/TerentoCore/Sources/TerentoPoC/MapCatalog/MapArtifactPlanning.swift; sourceTree = SOURCE_ROOT; };
 		0000000000000000000000d1 /* app/TerentoCore/Sources/TerentoPoC/Statistics/MapStatisticsEvent.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = app/TerentoCore/Sources/TerentoPoC/Statistics/MapStatisticsEvent.swift; sourceTree = SOURCE_ROOT; };
 		0000000000000000000000d2 /* app/TerentoCore/Sources/TerentoPoC/Views/DiagnosticsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = app/TerentoCore/Sources/TerentoPoC/Views/DiagnosticsView.swift; sourceTree = SOURCE_ROOT; };
@@ -359,6 +361,7 @@
 				0000000000000000000000bb /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTokens.generated.swift */,
 				0000000000000000000000bd /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoColors.swift */,
 				0000000000000000000000bf /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTypography.swift */,
+				0000000000000000000000ef /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoButtonStyle.swift */,
 			);
 			name = Sources;
 			sourceTree = "<group>";
@@ -627,6 +630,7 @@
 				0000000000000000000000ba /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTokens.generated.swift in Sources */,
 				0000000000000000000000bc /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoColors.swift in Sources */,
 				0000000000000000000000be /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoTypography.swift in Sources */,
+				0000000000000000000000ee /* app/TerentoCore/Sources/TerentoPoC/Views/DesignSystem/TerentoButtonStyle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

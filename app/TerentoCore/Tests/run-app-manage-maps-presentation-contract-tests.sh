@@ -193,6 +193,8 @@ assert "updateBlocked: availability.updateBlocked" not in screen, "the row must 
 button = screen[screen.index("private struct ManageActionButton"):screen.index("private struct ManageOperationProgress")]
 background = button[button.index("private var backgroundColor"):button.index("private var foregroundColor")]
 assert "sky" not in background, "Remove hover and focus must not use Sky"
+assert "TerentoColors.interactiveHover" in background and "TerentoColors.interactive.opacity(" not in background, \
+    "Update must get darker on hover and focus, never lighter (white text 4.5:1)"
 assert "TerentoColors.error.opacity(0.14)" in background and "TerentoColors.error.opacity(0.08)" in background, \
     "Remove hover and focus must use a light Error Rust tint"
 assert "return TerentoGeneratedTokens.Light.textDisabled" in button, "disabled Remove keeps the disabled text token"

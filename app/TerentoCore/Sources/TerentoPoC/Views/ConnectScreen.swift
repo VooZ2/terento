@@ -2417,11 +2417,9 @@ struct ConnectScreen: View {
             Spacer(minLength: 8)
 
             if !customMapImportIsBusy {
-                Button("Choose File…") {
+                SecondaryButton(title: "Choose File…") {
                     isShowingCustomMapImporter = true
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.regular)
                 .disabled(mapEngine.isBusy)
                 .accessibilityHint("Opens a file picker for a third-party map IMG file.")
             } else {
@@ -4664,7 +4662,6 @@ struct PrimaryButton: View {
     let height: CGFloat
     let width: CGFloat?
     let action: () -> Void
-    @Environment(\.isEnabled) private var isEnabled
 
     init(
         title: String,
@@ -4689,18 +4686,9 @@ struct PrimaryButton: View {
 
                 Text(title)
             }
-            .font(.terento(.meta, weight: .semibold))
-            .foregroundStyle(isEnabled ? .white : TerentoColors.secondaryText)
-            .padding(.horizontal, 16)
-            .frame(width: width, height: height)
-            .background(
-                isEnabled ? TerentoColors.interactive : TerentoColors.border,
-                in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control)
-            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TerentoButtonStyle(kind: .primary, height: height, width: width))
         .keyboardShortcut(.defaultAction)
-        .opacity(isEnabled ? 1 : 0.78)
     }
 }
 
@@ -4745,27 +4733,9 @@ struct DeviceCard: View {
 
                 Button(action: onEject) {
                     Label("Eject device", systemImage: "eject")
-                        .font(.terento(.meta))
-                        .foregroundStyle(canEject ? TerentoColors.interactive : TerentoColors.secondaryText)
-                        .padding(.horizontal, 10)
-                        .frame(minHeight: 44) // page action: 44 like Install/Manage maps; 40 is for dialogs
-                        .background(
-                            canEject
-                                ? TerentoColors.canvas
-                                : TerentoColors.border.opacity(0.55),
-                            in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control)
-                        )
-                        .overlay {
-                            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control)
-                                .strokeBorder(
-                                    canEject
-                                        ? TerentoColors.border
-                                        : TerentoColors.inactiveBorder,
-                                    lineWidth: 1
-                                )
-                        }
                 }
-                .buttonStyle(.plain)
+                // A page action like Manage maps: the shared secondary button.
+                .buttonStyle(TerentoButtonStyle())
                 .disabled(!canEject)
                 .accessibilityLabel("Eject device")
                 .accessibilityHint(
@@ -5168,13 +5138,8 @@ private struct ManageActionButton: View {
             return Color.clear
         }
         if action == .update {
-            if isFocused {
-                return TerentoColors.interactive.opacity(0.88)
-            }
-            if isHovered {
-                return TerentoColors.interactive.opacity(0.90)
-            }
-            return TerentoColors.interactive
+            // Darker on hover and focus (white text 5.43:1), never lighter.
+            return isFocused || isHovered ? TerentoColors.interactiveHover : TerentoColors.interactive
         }
         // Remove: Error Rust text, no fill, a light Error Rust tint on
         // hover and focus.
@@ -6848,48 +6813,16 @@ private extension View {
 
 private struct SecondaryButton: View {
     let title: String
-    /// Non-nil makes it an on/off button (Import map file). Off, its border is
-    /// Text Muted, 3.45:1 against the page (WCAG 1.4.11 needs 3:1). On, it
-    /// looks like the other selected controls: selected tint, Interactive
-    /// border (4.07:1 on the tint) and Interactive Hover text (4.63:1).
+    /// Non-nil makes it an on/off button (Import map file); the shared style
+    /// draws its off and on looks.
     var isSelected: Bool? = nil
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
-    private var selected: Bool { isEnabled && isSelected == true }
-
-    private var textColor: Color {
-        guard isEnabled else { return TerentoColors.secondaryText }
-        return selected ? TerentoColors.interactiveHover : TerentoColors.graphite
-    }
-
-    private var fillColor: Color {
-        guard isEnabled else { return TerentoColors.border.opacity(0.55) }
-        return selected ? TerentoColors.selectedBackground : TerentoColors.canvas
-    }
-
-    private var borderColor: Color {
-        guard isEnabled else { return TerentoColors.inactiveBorder }
-        if selected { return TerentoColors.interactive }
-        return isSelected == nil ? TerentoColors.border : TerentoGeneratedTokens.Light.textMuted
-    }
-
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.terento(.meta, weight: .semibold))
-                .foregroundStyle(textColor)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .background(fillColor, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control))
-                .overlay {
-                    RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control)
-                        .strokeBorder(borderColor, lineWidth: 1)
-                }
-        }
-        .buttonStyle(.plain)
-        .opacity(isEnabled ? 1 : 0.78)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        Button(title, action: action)
+            .buttonStyle(TerentoButtonStyle(isSelected: isSelected))
+            .accessibilityAddTraits(isEnabled && isSelected == true ? .isSelected : [])
     }
 }
 

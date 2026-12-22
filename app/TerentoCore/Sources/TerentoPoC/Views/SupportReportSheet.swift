@@ -324,28 +324,16 @@ struct TerentoDialogButton: View {
                     .lineLimit(1)
                     .fixedSize()
             }
-            .foregroundStyle(kind == .secondary ? TerentoColors.graphite : .white)
-            .padding(.horizontal, 16)
-            .frame(minWidth: TerentoDialogMetrics.buttonMinWidth)
-            .frame(height: TerentoDialogMetrics.buttonHeight)
-            .background(background, in: RoundedRectangle(cornerRadius: TerentoDialogMetrics.buttonRadius, style: .continuous))
-            .overlay {
-                if kind == .secondary {
-                    RoundedRectangle(cornerRadius: TerentoDialogMetrics.buttonRadius, style: .continuous)
-                        .strokeBorder(TerentoColors.border, lineWidth: 1)
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: TerentoDialogMetrics.buttonRadius, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TerentoButtonStyle(kind: styleKind, height: TerentoDialogMetrics.buttonHeight, minWidth: TerentoDialogMetrics.buttonMinWidth))
         .accessibilityLabel(label)
     }
 
-    private var background: Color {
+    private var styleKind: TerentoButtonStyle.Kind {
         switch kind {
-        case .primary: return TerentoColors.interactive
-        case .destructive: return TerentoColors.error
-        case .secondary: return TerentoColors.canvas
+        case .primary: return .primary
+        case .destructive: return .destructive
+        case .secondary: return .secondary
         }
     }
 }

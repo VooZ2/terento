@@ -92,6 +92,10 @@ any change to their boundaries requires its own UI/UX and safety decision.
   the logo lockup. `run-app-typography-tests.sh` fails on any other text size;
   SF Symbol sizes are icon metrics and stay as they are. This native scale is
   narrower than the website scale in `brand/DESIGN_TOKENS.json` on purpose.
+- Text buttons draw with `TerentoButtonStyle` (primary, secondary, destructive;
+  44 pt on pages, 40 pt in dialogs), which owns the hover, pressed, focus and
+  disabled states. Hover and pressed states get darker, never lighter. Do not
+  restyle a button at the call site.
 - Map rows: line 1 title, line 2 metadata, line 3 only for a blocked or
   warning message (meta semibold, the row status colour). Never append a status
   to the metadata line. In Install maps an installed map has a check in the
