@@ -9,7 +9,6 @@ connect_source="$repo_root/app/TerentoCore/Sources/TerentoPoC/Views/ConnectScree
 
 for text in \
     'struct DiagnosticsView: View' \
-    'Text("Diagnostics")' \
     'Text("Privacy-minimized diagnostics help improve the Terento app and its services.")' \
     'title: "Send compatibility diagnostics"' \
     'title: "Send map usage diagnostics"' \
@@ -69,19 +68,35 @@ if [[ "$(grep -o 'privacy-minimized\|Privacy-minimized' "$diagnostics_source" | 
     exit 1
 fi
 
-# Window title (deviceName), section titles (rowTitle), body and buttons
-# (meta), help (caption): the app type scale, nothing else.
+# App name in About (deviceName), section titles (rowTitle), body and buttons
+# (meta), help (caption): the app type scale, nothing else. Diagnostics has no
+# inner title: the window's title bar names it.
 for source in "$diagnostics_source" "$about_source"; do
-    if grep -o '\.terento(\.[a-zA-Z]*' "$source" | grep -qv '\.terento(\.\(deviceName\|rowTitle\|meta\|caption\)$' \
-        || [[ "$(grep -c '\.terento(\.deviceName' "$source")" != 1 ]]; then
+    if grep -o '\.terento(\.[a-zA-Z]*' "$source" | grep -qv '\.terento(\.\(deviceName\|rowTitle\|meta\|caption\)$'; then
         print -u2 "FAIL: $source uses a text role outside title/section/meta/caption"
         exit 1
     fi
 done
+if [[ "$(grep -c '\.terento(\.deviceName' "$about_source")" != 1 ]] \
+    || grep -Fq '.terento(.deviceName' "$diagnostics_source" \
+    || grep -Fq 'Text("Diagnostics")' "$diagnostics_source"; then
+    print -u2 "FAIL: About needs one app name; Diagnostics must not repeat its window title"
+    exit 1
+fi
 
-if ! grep -Fq 'padding: 28,' "$repo_root/app/TerentoCore/Sources/TerentoPoC/Views/SupportReportSheet.swift" \
+# Secondary windows share the dialog padding and button height.
+for source in "$diagnostics_source" "$about_source"; do
+    if ! grep -Fq '.padding(TerentoDialogMetrics.padding)' "$source" \
+        || grep -Fq 'TerentoButtonStyle(kind: .primary)' "$source" \
+        || grep -Fq 'TerentoButtonStyle()' "$source"; then
+        print -u2 "FAIL: $source does not use the dialog padding and button height"
+        exit 1
+    fi
+done
+
+if grep -Fq 'padding: 28' "$repo_root/app/TerentoCore/Sources/TerentoPoC/Views/SupportReportSheet.swift" \
     || ! grep -Fq 'SavedSupportReport.noSavedReportLine' "$repo_root/app/TerentoCore/Sources/TerentoPoC/Views/SupportReportSheet.swift"; then
-    print -u2 "FAIL: Send report window is not aligned to 28 or does not say when there is no saved report"
+    print -u2 "FAIL: Send report window does not use the dialog padding or does not say when there is no saved report"
     exit 1
 fi
 

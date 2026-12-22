@@ -204,7 +204,6 @@ struct SupportReportWindow: View {
                                                                allowsCategoryChoice: source.allowsCategoryChoice,
                                                                connectionReport: source.connectionReport),
                            summary: source.summary,
-                           padding: 28,
                            onClose: { dismiss() })
             .id(session)
             .onAppear { session = UUID() }

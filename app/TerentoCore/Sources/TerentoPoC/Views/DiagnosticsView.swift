@@ -35,17 +35,11 @@ struct DiagnosticsView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Diagnostics")
-                            .font(.terento(.deviceName))
-                            .foregroundStyle(TerentoColors.graphite)
-
-                        Text("Privacy-minimized diagnostics help improve the Terento app and its services.")
-                            .font(.terento(.meta, weight: .regular))
-                            .foregroundStyle(TerentoColors.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.bottom, 22)
+                    // The window's title bar already says "Diagnostics".
+                    Text("Privacy-minimized diagnostics help improve the Terento app and its services.")
+                        .font(.terento(.meta, weight: .regular))
+                        .foregroundStyle(TerentoColors.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     #if DEBUG
                     if TerentoTelemetryMetadata.releaseLabel.hasSuffix("-local") {
@@ -144,7 +138,7 @@ struct DiagnosticsView: View {
                         #if TERENTO_APP_STORE
                         // App Store builds compile out sending reports to Terento.
                         Button("Report on GitHub (public)", action: reportOnGitHub)
-                            .buttonStyle(TerentoButtonStyle(kind: .secondary))
+                            .buttonStyle(TerentoButtonStyle(kind: .secondary, height: TerentoDialogMetrics.buttonHeight))
                         Text(Self.gitHubTip)
                             .font(.terento(.caption, weight: .regular))
                             .foregroundStyle(TerentoColors.secondaryText)
@@ -205,12 +199,12 @@ struct DiagnosticsView: View {
 
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(28)
+                .padding(TerentoDialogMetrics.padding)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
         }
         // The window fits its content; it scrolls only on a screen too short for it.
-        .frame(minWidth: 520, minHeight: fittedHeight, idealHeight: fittedHeight, maxHeight: fittedHeight)
+        .frame(minWidth: 500, minHeight: fittedHeight, idealHeight: fittedHeight, maxHeight: fittedHeight)
         .background(TerentoColors.canvas)
         .preferredColorScheme(.light)
     }
@@ -292,7 +286,7 @@ struct DiagnosticsView: View {
                 .foregroundStyle(TerentoColors.graphite)
             content()
         }
-        .padding(.top, 18)
+        .padding(.top, 16)
     }
 
 }
@@ -302,6 +296,7 @@ private struct DiagnosticsActionButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(title, action: action).buttonStyle(TerentoButtonStyle(kind: .primary))
+        Button(title, action: action)
+            .buttonStyle(TerentoButtonStyle(kind: .primary, height: TerentoDialogMetrics.buttonHeight))
     }
 }

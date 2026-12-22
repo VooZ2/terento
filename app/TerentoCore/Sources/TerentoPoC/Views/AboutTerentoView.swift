@@ -124,7 +124,7 @@ struct AboutTerentoView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 680, alignment: .leading)
-            .padding(28)
+            .padding(TerentoDialogMetrics.padding)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         // One point off the title bar: the text is cut there, not shown through it.
@@ -217,7 +217,7 @@ private struct AboutSecondaryButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(title, action: action).buttonStyle(TerentoButtonStyle())
+        Button(title, action: action).buttonStyle(TerentoButtonStyle(height: TerentoDialogMetrics.buttonHeight))
     }
 }
 
@@ -226,6 +226,7 @@ private struct AboutPrimaryButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(title, action: action).buttonStyle(TerentoButtonStyle(kind: .primary))
+        Button(title, action: action)
+            .buttonStyle(TerentoButtonStyle(kind: .primary, height: TerentoDialogMetrics.buttonHeight))
     }
 }

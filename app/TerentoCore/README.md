@@ -304,7 +304,8 @@ separate confirmation. About is opened through `Terento → About Terento`;
 it offers a secondary "Check for updates" and a primary "Update" only once an
 update is found; under "Map sources and licenses" a provider's licence text
 stands alone when it repeats the attribution, otherwise both lines show.
-Diagnostics contains sharing settings, with the same checkboxes as Install maps. The sidebar remains Your Garmin
+Diagnostics contains sharing settings, with the same checkboxes as Install maps; its title is the window's
+title bar only, and Diagnostics, About and Send Report share the dialog padding (24) and button height (40). The sidebar remains Your Garmin
 (the page title of the connected watch), Install maps, Manage maps. UI layout and exact copy are reviewed visually; tests should
 protect actions, state transitions, accessibility and data contracts.
 
