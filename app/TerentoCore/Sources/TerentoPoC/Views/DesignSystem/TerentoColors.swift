@@ -16,7 +16,6 @@ enum TerentoColors {
     static let graphite = TerentoGeneratedTokens.Brand.graphite
     static let secondaryText = TerentoGeneratedTokens.Functional.secondaryText
     static let border = TerentoGeneratedTokens.Light.borderSubtle
-    static let sidebarBorder = TerentoGeneratedTokens.Light.borderSubtle.opacity(0.72)
     static let selectedBackground = TerentoGeneratedTokens.Light.selectedBackground
     // Component-only disabled border. No canonical brand token represents it;
     // keep the existing value unchanged for visual parity.

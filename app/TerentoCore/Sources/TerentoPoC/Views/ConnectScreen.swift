@@ -267,10 +267,6 @@ struct ConnectScreen: View {
                 onEject: performSafeEject
             )
 
-            Rectangle()
-                .fill(TerentoColors.sidebarBorder)
-                .frame(width: 1)
-
             mainContent
         }
         .background(TerentoColors.canvas)
@@ -3454,9 +3450,6 @@ struct TerentoSidebar: View {
                 .padding(.top, 25)
                 .padding(.bottom, 22)
 
-            Divider()
-                .overlay(TerentoColors.sidebarBorder)
-
             VStack(alignment: .leading, spacing: 9) {
                 ForEach([
                     TerentoSection.device,
@@ -3484,7 +3477,7 @@ struct TerentoSidebar: View {
                     )
                 }
             }
-            .padding(.top, 28)
+            .padding(.top, 10)
 
             Spacer(minLength: 28)
 

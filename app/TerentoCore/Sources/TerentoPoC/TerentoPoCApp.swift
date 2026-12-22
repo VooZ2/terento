@@ -261,6 +261,10 @@ private struct TerentoWindowConfigurator: NSViewRepresentable {
         DispatchQueue.main.async {
             guard let window = view.window else { return }
 
+            // The sidebar already shows the name; the Window menu and
+            // VoiceOver still read the title.
+            window.titleVisibility = .hidden
+
             let visibleFrame = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? window.frame
             let minimumFrame = window.frameRect(forContentRect: NSRect(
                 origin: .zero,
