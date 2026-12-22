@@ -85,11 +85,8 @@ struct AboutTerentoView: View {
                                 } else {
                                     Text(provider.name)
                                 }
-                                if let attribution = provider.attribution {
-                                    Text(attribution).font(.terento(.caption, weight: .regular))
-                                }
-                                if let information = provider.licenseInformation {
-                                    Text(information).font(.terento(.caption, weight: .regular))
+                                ForEach(provider.creditLines, id: \.self) { line in
+                                    Text(line).font(.terento(.caption, weight: .regular))
                                 }
                                 if let license, website != nil, license != website {
                                     supportLink("License ↗", destination: license)

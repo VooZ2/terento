@@ -238,8 +238,7 @@ struct DiagnosticsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .toggleStyle(.checkbox)
-        .tint(TerentoColors.interactive)
+        .toggleStyle(TerentoCheckboxToggleStyle(alignment: .top))
     }
 
     private var compatibilitySharingBinding: Binding<Bool> {

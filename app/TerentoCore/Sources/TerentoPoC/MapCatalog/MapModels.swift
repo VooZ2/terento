@@ -446,6 +446,19 @@ struct MapProvider: Codable, Equatable, Identifiable, Sendable {
         lifecycleStatus == .active && downloadBlockReason == nil
     }
 
+    /// Credit lines for About. The licence text stands alone when it opens
+    /// with the attribution's credit and is at least as long, so the same
+    /// credit is not shown twice; otherwise both lines stay.
+    var creditLines: [String] {
+        guard let attribution, let licenseInformation else {
+            return [attribution, licenseInformation].compactMap { $0 }
+        }
+        let credit = attribution.prefix { $0 != ";" && $0 != "(" }.trimmingCharacters(in: .whitespaces)
+        let repeated = !credit.isEmpty && licenseInformation.hasPrefix(credit)
+            && licenseInformation.count >= attribution.count
+        return repeated ? [licenseInformation] : [attribution, licenseInformation]
+    }
+
     var temporaryUnavailableReason: String? {
         if let downloadBlockReason {
             return MapAcquisitionAvailability.blocked(provider: name, reason: downloadBlockReason).detailedExplanation

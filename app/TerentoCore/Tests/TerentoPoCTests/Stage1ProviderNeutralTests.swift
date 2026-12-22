@@ -557,6 +557,21 @@ struct Stage1ProviderNeutralTests {
         } catch {
             expect(false, "provider-native release, region, tags, and artifact metadata decode neutrally")
         }
+
+        func credits(_ attribution: String?, _ license: String?) -> [String] {
+            MapProvider(id: "p", name: "P", website: nil, attribution: attribution, licenseURL: nil, licenseInformation: license).creditLines
+        }
+        let osm = "Map data © OpenStreetMap contributors"
+        expect(
+            credits("\(osm); produced map © FZK project", "\(osm) (ODbL); produced map © FZK project. Contours vary.")
+                == ["\(osm) (ODbL); produced map © FZK project. Contours vary."]
+                && credits("\(osm); produced map © OpenTopoMap", "CC BY-NC-SA 4.0; not for resale.")
+                == ["\(osm); produced map © OpenTopoMap", "CC BY-NC-SA 4.0; not for resale."]
+                && credits("\(osm); a long credit that the licence text does not repeat", "\(osm) (ODbL)").count == 2
+                && credits("T-MZ", nil) == ["T-MZ"]
+                && credits(nil, nil).isEmpty,
+            "About shows one credit line when the licence text repeats the attribution, and both otherwise"
+        )
     }
 
     private static func testCatalogAcceptsFractionalProviderTimestamps() {

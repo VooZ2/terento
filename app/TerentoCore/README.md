@@ -302,8 +302,9 @@ presentation index and does not rescan the device. Manage Maps exposes current
 owned-map lifecycle actions and exact valid external-map removal with
 separate confirmation. About is opened through `Terento → About Terento`;
 it offers a secondary "Check for updates" and a primary "Update" only once an
-update is found;
-Diagnostics contains sharing settings. The sidebar remains Your Garmin
+update is found; under "Map sources and licenses" a provider's licence text
+stands alone when it repeats the attribution, otherwise both lines show.
+Diagnostics contains sharing settings, with the same checkboxes as Install maps. The sidebar remains Your Garmin
 (the page title of the connected watch), Install maps, Manage maps. UI layout and exact copy are reviewed visually; tests should
 protect actions, state transitions, accessibility and data contracts.
 

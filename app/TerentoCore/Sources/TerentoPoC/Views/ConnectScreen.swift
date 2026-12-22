@@ -6007,14 +6007,17 @@ struct TerentoCheckboxToggleStyle: ToggleStyle {
     /// The native checkbox's frame, so labels and the map icon do not move.
     static let frameSize: CGFloat = 18
     static let border = TerentoGeneratedTokens.Light.textMuted
+    /// `.top` for a label of more than one line.
+    var alignment: VerticalAlignment = .center
 
     func makeBody(configuration: Configuration) -> some View {
-        TerentoCheckbox(configuration: configuration)
+        TerentoCheckbox(configuration: configuration, alignment: alignment)
     }
 }
 
 private struct TerentoCheckbox: View {
     let configuration: ToggleStyleConfiguration
+    let alignment: VerticalAlignment
     @Environment(\.isEnabled) private var isEnabled
     @FocusState private var isFocused: Bool
 
@@ -6022,7 +6025,7 @@ private struct TerentoCheckbox: View {
         Button {
             configuration.isOn.toggle()
         } label: {
-            HStack(spacing: 6) {
+            HStack(alignment: alignment, spacing: 6) {
                 box
                 configuration.label
             }
