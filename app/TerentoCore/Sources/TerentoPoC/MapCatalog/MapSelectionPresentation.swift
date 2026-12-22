@@ -431,6 +431,68 @@ enum MapGeographyGroup: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Install maps list: a region name appears once. Several maps with exactly
+/// the same name are variants under one disclosure row. Presentation only;
+/// selection rules stay with the planner.
+struct MapRegionGroup: Identifiable, Equatable, Sendable {
+    let title: String
+    let items: [MapSelectionItem]
+    var id: String { "region:" + title }
+
+    /// Keeps the list order: a group sits where its first map was.
+    static func groups(_ items: [MapSelectionItem]) -> [MapRegionGroup] {
+        var order: [String] = []
+        var byTitle: [String: [MapSelectionItem]] = [:]
+        for item in items {
+            if byTitle[item.title] == nil { order.append(item.title) }
+            byTitle[item.title, default: []].append(item)
+        }
+        return order.map { MapRegionGroup(title: $0, items: byTitle[$0] ?? []) }
+    }
+
+    /// The maps whose own row can carry the first-map recommendation badge;
+    /// the region row carries it while they are folded under it.
+    var recommendedItems: [MapSelectionItem] {
+        items.filter {
+            $0.isRecommended && $0.isSelectable && $0.comparison.installedMap == nil
+                && $0.acquisitionAvailability == .available
+        }
+    }
+
+    /// "7 maps · 1 selected", else "7 maps · 1 installed", else "7 maps · from 5,7 MB".
+    func summary(selectedIDs: Set<String>, formatBytes: (UInt64) -> String) -> String {
+        let count = "\(items.count) maps"
+        let selected = items.filter { selectedIDs.contains($0.id) }.count
+        if selected > 0 { return "\(count) · \(selected) selected" }
+        let installed = items.filter { $0.comparison.installedMap != nil }.count
+        if installed > 0 { return "\(count) · \(installed) installed" }
+        guard let smallest = items.compactMap(\.installSizeBytes).min() else { return count }
+        return "\(count) · from \(formatBytes(smallest))"
+    }
+}
+
+/// One flat row list, so a map row keeps its own id for scrolling to it.
+enum MapCatalogListRow: Identifiable {
+    case region(MapRegionGroup)
+    case map(MapSelectionItem, isVariant: Bool)
+
+    var id: String {
+        switch self {
+        case .region(let group): return group.id
+        case .map(let item, _): return item.id
+        }
+    }
+
+    static func rows(_ groups: [MapRegionGroup], expandedTitles: Set<String>) -> [MapCatalogListRow] {
+        groups.flatMap { group -> [MapCatalogListRow] in
+            guard group.items.count > 1 else { return group.items.map { .map($0, isVariant: false) } }
+            let variants: [MapCatalogListRow] = expandedTitles.contains(group.title)
+                ? group.items.map { .map($0, isVariant: true) } : []
+            return [.region(group)] + variants
+        }
+    }
+}
+
 /// Build once per authoritative selection snapshot. Filtering never calls preflight.
 struct MapCatalogPresentationIndex: Sendable {
     private struct Row: Sendable {

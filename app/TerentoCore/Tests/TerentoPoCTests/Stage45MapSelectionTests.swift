@@ -51,7 +51,8 @@ struct Stage45MapSelectionTests {
         testCatalogGeographyIndex()
         testCatalogFilterPerformance()
         testBundledCatalogGeography()
-        print("PASS: 40 Stage 4.5 map selection tests")
+        testRegionGroups()
+        print("PASS: 41 Stage 4.5 map selection tests")
     }
 
     private static func testCatalogRegionsProduceOneCanonicalList() {
@@ -1414,6 +1415,36 @@ struct Stage45MapSelectionTests {
         expect(!MapCatalogPresentationIndex(items: []).geographyOptions.contains(.other), "Other is hidden without unknown packages")
         let reversed = MapCatalogPresentationIndex(items: items.reversed())
         expect(index.filtered(query: "").map(\.id) == reversed.filtered(query: "").map(\.id), "Ordering is independent of input order")
+    }
+
+    private static func testRegionGroups() {
+        let items = MapCatalogPresentationIndex(items: MapSelectionPlanner().items(comparisons: [
+            makeComparison(id: "bal-ofm", providerID: "openfietsmap", providerName: "OpenFietsMap", region: "BAL", name: "Balearic Islands", status: .notInstalled, installSize: 900),
+            makeComparison(id: "bal-fzk", region: "BAL", name: "Balearic Islands", status: .notInstalled, installSize: 400),
+            makeComparison(id: "balearics", providerID: "opentopomap", providerName: "OpenTopoMap", region: "BALEARICS", name: "Balearics", status: .notInstalled),
+            makeComparison(id: "deu", region: "DEU", name: "Germany", installedMap: makeInstalledMap(region: "DEU"), status: .upToDate),
+            makeComparison(id: "deu-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "DEU", name: "Germany", status: .notInstalled)
+        ], preflightStatuses: [:], recommendedRegionID: nil)).filtered(query: "")
+        let groups = MapRegionGroup.groups(items)
+        expect(groups.map(\.title) == ["Balearic Islands", "Balearics", "Germany"],
+               "A region name appears once; only exactly equal names share a row")
+        expect(groups.map(\.items.count) == [2, 1, 2], "Every map stays in its region group")
+        let format: (UInt64) -> String = { "\($0) B" }
+        expect(groups[0].summary(selectedIDs: [], formatBytes: format) == "2 maps · from 400 B",
+               "A region row names its map count and smallest map")
+        expect(groups[0].summary(selectedIDs: ["bal-ofm"], formatBytes: format) == "2 maps · 1 selected",
+               "A selection inside a region shows on its row")
+        expect(groups[2].summary(selectedIDs: [], formatBytes: format) == "2 maps · 1 installed",
+               "An installed map inside a region shows on its row")
+        let collapsed = MapCatalogListRow.rows(groups, expandedTitles: [])
+        expect(collapsed.map(\.id) == ["region:Balearic Islands", "balearics", "region:Germany"],
+               "A region with one map stays a plain map row; others collapse to one row")
+        let expanded = MapCatalogListRow.rows(groups, expandedTitles: ["Germany"])
+        expect(expanded.map(\.id) == ["region:Balearic Islands", "balearics", "region:Germany", "deu", "deu-otm"],
+               "An expanded region lists its maps under it with their own ids")
+        expect(MapProviderDisplay.purposeLine(providerID: "bbbike", regionID: "EUROPE-ANDORRA-ONTRAIL-LATIN1") == "Compact, with small roads and paths."
+               && MapProviderDisplay.purposeLine(providerID: "unknown-provider", regionID: nil) == nil,
+               "A variant row says what the provider's map is for; an unknown provider has no line")
     }
 
     private static func testBundledCatalogGeography() {

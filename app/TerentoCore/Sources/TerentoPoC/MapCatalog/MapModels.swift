@@ -1362,6 +1362,24 @@ enum MapProviderDisplay {
         guard MapIdentity.normalizeProvider(providerID) == "bbbike" else { return fallback }
         return BBBikeMapType(regionToken: regionID ?? "")?.title ?? "BBBike"
     }
+    /// Install maps, a region's variant rows: what this provider's map is
+    /// for. A provider without a line shows only its name.
+    static func purposeLine(providerID: String, regionID: String?) -> String? {
+        let provider = MapIdentity.normalizeProvider(providerID)
+        switch provider == "bbbike" ? filterID(providerID: providerID, regionID: regionID) : provider {
+        case "freizeitkarte": return "For walks, bike rides, and days out."
+        case "opentopomap": return "For hikes where terrain matters."
+        case "maprando": return "For exploring smaller trails on foot."
+        case "luckymaps": return "A clear, high-contrast map for walks, bike rides and driving."
+        case "osmapa": return "For trips across Poland, on foot or by bike."
+        case "openfietsmap": return "For cycling in the Netherlands, Belgium and across Europe."
+        case "bbbike": return "Weekly-updated maps for cycling and walking."
+        case "bbbikeontrail": return "Compact, with small roads and paths."
+        case "bbbikeopentopo": return "With trails and land cover."
+        case "tmz": return "For Japan, based on OpenStreetMap."
+        default: return nil
+        }
+    }
 }
 
 struct BBBikeProviderAdapter: MapProviderAdapter, Sendable {

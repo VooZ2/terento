@@ -60,7 +60,13 @@ print("PASS: Install maps checkbox border is at least 3:1 on every row backgroun
 # conflict has the planner's reason on line 3, and no row is faded.
 assert "0.62" not in row and ".opacity(crossProviderSelectionDisabled" not in row, "a row is still faded instead of using the secondary text colour"
 assert "titleColor: isDimmed ? TerentoColors.secondaryText : TerentoColors.graphite" in row, "a disabled row's title is not the secondary text colour"
-assert '} else if showsInstalledStatus {\n                                Image(systemName: "checkmark.circle.fill")' in row, "an installed map has no check in the status column"
+assert '} else if showsInstalledStatus {\n                Image(systemName: "checkmark.circle.fill")' in row, "an installed map has no check in the status column"
+# 1.4.0: a region name appears once; its maps are variant rows under it.
+assert "ForEach(MapCatalogListRow.rows(catalogRegionGroups, expandedTitles: expandedRegionTitles))" in screen, "Install maps does not group maps by region"
+assert "title: isVariant ? item.providerVersionLabel ?? item.title : item.title" in row, "a variant row is not titled by provider and release"
+region = screen[screen.index("private struct MapRegionRow: View"):]
+region = region[:region.index("\n}\n")]
+assert '.accessibilityValue(isExpanded ? "Expanded" : "Collapsed")' in region and "Button {" in region, "a region row is not a button that says whether it is open"
 trailing = row.split("} trailing: {", 1)[1]
 assert trailing.index("Text(installedStatus.title)") < trailing.index("showsSize && item.acquisitionAvailability == .available"), "the installed state is not in the right column"
 assert "} else if showsInstalledStatus {\n            baseDetail = \"\"" in row, "the installed state is still appended to the metadata line"

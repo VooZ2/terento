@@ -171,7 +171,7 @@ assert "!notices.contains(notice)" in helper, "each provider-wide reason is said
 status = screen[screen.index("private var manageStatus: TerentoMapRowStatus?"):]
 status = status[:status.index("\n    }\n")]
 assert "availability.groupNotice == nil" in status, "rows must not repeat a provider-wide reason"
-install_row = screen[screen.index("TerentoMapRow(\n                title: item.title,"):]
+install_row = screen[screen.index("TerentoMapRow(\n                title: isVariant ? item.providerVersionLabel ?? item.title : item.title,"):]
 install_row = install_row[:install_row.index("contentSpacing: 9")]
 assert "note: item.acquisitionAvailability.installRowNote," in install_row, \
     "Install maps rows must keep only the short status for a blocked map"

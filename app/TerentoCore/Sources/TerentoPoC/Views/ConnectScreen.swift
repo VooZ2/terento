@@ -58,6 +58,8 @@ struct ConnectScreen: View {
     @State private var selectedGeography: MapGeographyGroup = .all
     @State private var revealedSelectionID: String?
     @State private var filteredAvailableSelectionItems: [MapSelectionItem] = []
+    @State private var catalogRegionGroups: [MapRegionGroup] = []
+    @State private var expandedRegionTitles: Set<String> = []
     @State private var managedInventory: MapLifecycleInventory?
     @State private var managedPresentationIndex: MapInventoryListPresentationIndex?
     @State private var filteredManagedInventory: MapLifecycleInventory?
@@ -169,6 +171,11 @@ struct ConnectScreen: View {
             providerID: selectedMapProviderID,
             geography: selectedGeography
         )
+        catalogRegionGroups = MapRegionGroup.groups(filteredAvailableSelectionItems)
+        // A search that leaves one region shows its maps at once.
+        if catalogRegionGroups.count == 1, catalogRegionGroups[0].items.count > 1 {
+            expandedRegionTitles.insert(catalogRegionGroups[0].title)
+        }
     }
 
     private func refreshDisplayedInstallationPlan() {
@@ -1975,6 +1982,7 @@ struct ConnectScreen: View {
                     Text("\(hiddenItems.count) selected hidden.")
                     Button("Show selected") {
                         clearCatalogFilters()
+                        expandedRegionTitles.formUnion(selectedProviderItems.map(\.title))
                         revealedSelectionID = selectedProviderItems.first?.id
                     }
                     .buttonStyle(.plain)
@@ -2039,51 +2047,28 @@ struct ConnectScreen: View {
             ScrollViewReader { scrollProxy in
                 TerentoBoundedMapSelectionRegion {
                     LazyVStack(spacing: 0) {
-                        ForEach(filteredAvailableSelectionItems) { item in
-                            MapSelectionRow(
-                                item: item,
-                                catalogSource: mapEngine.catalogSource,
-                                isSelected: Binding(
-                                    get: { selectedMapIDs.contains(item.id) },
-                                    set: { selected in
-                                        guard MapSelectionPresentationModel.isSelectionEnabled(
-                                            item,
-                                            selectedIDs: selectedMapIDs,
-                                            items: mapSelectionItems
-                                        ) else { return }
-                                        if selected {
-                                            selectedMapIDs.insert(item.id)
-                                        } else {
-                                            selectedMapIDs.remove(item.id)
-                                            selectedOptionalArtifactIDs.removeValue(forKey: item.id)
+                        ForEach(MapCatalogListRow.rows(catalogRegionGroups, expandedTitles: expandedRegionTitles)) { row in
+                            switch row {
+                            case .region(let group):
+                                MapRegionRow(
+                                    title: group.title,
+                                    summary: group.summary(selectedIDs: selectedMapIDs, formatBytes: formatBytes),
+                                    showsRecommendation: isFirstMapSelection
+                                        && group.recommendedItems.contains(where: isMapSelectionEnabled),
+                                    isExpanded: Binding(
+                                        get: { expandedRegionTitles.contains(group.title) },
+                                        set: { expanded in
+                                            if expanded {
+                                                expandedRegionTitles.insert(group.title)
+                                            } else {
+                                                expandedRegionTitles.remove(group.title)
+                                            }
                                         }
-                                    }
-                                ),
-                                selectedOptionalArtifactIDs: Binding(
-                                    get: {
-                                        selectedOptionalArtifactIDs[item.id] ?? []
-                                    },
-                                    set: { value in
-                                        if value.isEmpty {
-                                            selectedOptionalArtifactIDs.removeValue(forKey: item.id)
-                                        } else {
-                                            selectedOptionalArtifactIDs[item.id] = value
-                                        }
-                                    }
-                                ),
-                                isAvailable: true,
-                                selectionEnabled: isMapSelectionEnabled(item),
-                                highlightsRecommendation: isFirstMapSelection,
-                                // Every install selection shows its download
-                                // size and time; the highlight stays first-map only.
-                                downloadEstimate: FirstMapGuidance.downloadEstimateText(
-                                    bytes: item.package.expectedDownloadSizeBytes,
-                                    recentBytesPerSecond: mapEngine.recentDownloadBytesPerSecond),
-                                updateOfferedInManage: isUpdateOfferedInManage(item),
-                                selectionConflictReason: MapSelectionPresentationModel.selectionConflictReason(
-                                    item, selectedIDs: selectedMapIDs, items: mapSelectionItems
+                                    )
                                 )
-                            )
+                            case .map(let item, let isVariant):
+                                catalogMapRow(item, isVariant: isVariant)
+                            }
                         }
                     }
                 }
@@ -2095,6 +2080,54 @@ struct ConnectScreen: View {
                 }
             }
         }
+    }
+
+    private func catalogMapRow(_ item: MapSelectionItem, isVariant: Bool) -> some View {
+        MapSelectionRow(
+            item: item,
+            catalogSource: mapEngine.catalogSource,
+            isSelected: Binding(
+                get: { selectedMapIDs.contains(item.id) },
+                set: { selected in
+                    guard MapSelectionPresentationModel.isSelectionEnabled(
+                        item,
+                        selectedIDs: selectedMapIDs,
+                        items: mapSelectionItems
+                    ) else { return }
+                    if selected {
+                        selectedMapIDs.insert(item.id)
+                    } else {
+                        selectedMapIDs.remove(item.id)
+                        selectedOptionalArtifactIDs.removeValue(forKey: item.id)
+                    }
+                }
+            ),
+            selectedOptionalArtifactIDs: Binding(
+                get: {
+                    selectedOptionalArtifactIDs[item.id] ?? []
+                },
+                set: { value in
+                    if value.isEmpty {
+                        selectedOptionalArtifactIDs.removeValue(forKey: item.id)
+                    } else {
+                        selectedOptionalArtifactIDs[item.id] = value
+                    }
+                }
+            ),
+            isAvailable: true,
+            selectionEnabled: isMapSelectionEnabled(item),
+            highlightsRecommendation: isFirstMapSelection,
+            // Every install selection shows its download
+            // size and time; the highlight stays first-map only.
+            downloadEstimate: FirstMapGuidance.downloadEstimateText(
+                bytes: item.package.expectedDownloadSizeBytes,
+                recentBytesPerSecond: mapEngine.recentDownloadBytesPerSecond),
+            updateOfferedInManage: isUpdateOfferedInManage(item),
+            selectionConflictReason: MapSelectionPresentationModel.selectionConflictReason(
+                item, selectedIDs: selectedMapIDs, items: mapSelectionItems
+            ),
+            isVariant: isVariant
+        )
     }
 
     private var mapsContent: some View {
@@ -6135,6 +6168,9 @@ struct MapSelectionRow: View {
     let selectionConflictReason: String?
     /// A reason the whole catalog shares is said once by the page notice.
     let catalogSource: MapCatalogSource?
+    /// Under a region row: titled by provider and release, with the checkbox
+    /// in the map-icon column.
+    let isVariant: Bool
 
     init(
         item: MapSelectionItem,
@@ -6149,8 +6185,10 @@ struct MapSelectionRow: View {
         highlightsRecommendation: Bool = false,
         downloadEstimate: String? = nil,
         updateOfferedInManage: Bool = false,
-        selectionConflictReason: String? = nil
+        selectionConflictReason: String? = nil,
+        isVariant: Bool = false
     ) {
+        self.isVariant = isVariant
         self.updateOfferedInManage = updateOfferedInManage
         self.selectionConflictReason = selectionConflictReason
         self.highlightsRecommendation = highlightsRecommendation
@@ -6169,7 +6207,7 @@ struct MapSelectionRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             TerentoMapRow(
-                title: item.title,
+                title: isVariant ? item.providerVersionLabel ?? item.title : item.title,
                 detail: detail,
                 status: rowStatus.map { TerentoMapRowStatus(text: $0) },
                 // A blocked map keeps only the short status.
@@ -6182,43 +6220,25 @@ struct MapSelectionRow: View {
                     ? (FirstMapGuidance.recommendedLabel, "star.fill") : nil
             ) {
                 HStack(spacing: 6) {
-                    if showsSelectionControl {
-                        ZStack {
-                            // Keep the map icon and title in the same column when
-                            // an installed or unavailable row has no checkbox.
-                            Color.clear
-                                .accessibilityHidden(true)
-
-                            if isAvailable && item.isSelectable && selectionEnabled {
-                                Toggle("", isOn: $isSelected)
-                                    .toggleStyle(TerentoCheckboxToggleStyle())
-                                    .labelsHidden()
-                            } else if crossProviderSelectionDisabled {
-                                Toggle("", isOn: .constant(false))
-                                    .toggleStyle(TerentoCheckboxToggleStyle())
-                                    .labelsHidden()
-                                    .disabled(true)
-                                    .help("Choose maps from one provider at a time.")
-                            } else if showsInstalledStatus {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 17, weight: .semibold))
-                                    .foregroundStyle(TerentoColors.lichenDark)
-                                    .frame(width: 18)
-                            } else if item.acquisitionAvailability == .available
-                                && !isAlreadyInstalledSearchResult {
-                                Image(systemName: statusIcon)
-                                    .font(.system(size: 17, weight: .semibold))
-                                    .foregroundStyle(statusColor)
-                                    .frame(width: 18)
-                            }
+                    if isVariant {
+                        // The region row above has the chevron and the map
+                        // icon; its maps tick in the map-icon column.
+                        Color.clear
+                            .frame(width: 18, height: 18)
+                            .accessibilityHidden(true)
+                        selectionControl
+                            .frame(width: 24, height: 18)
+                    } else {
+                        if showsSelectionControl {
+                            selectionControl
+                                .frame(width: 18, height: 18)
                         }
-                        .frame(width: 18, height: 18)
-                    }
 
-                    Image(systemName: "map")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(isDimmed ? TerentoColors.secondaryText : TerentoColors.lichenDark)
-                        .frame(width: 24)
+                        Image(systemName: "map")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(isDimmed ? TerentoColors.secondaryText : TerentoColors.lichenDark)
+                            .frame(width: 24)
+                    }
                 }
             } trailing: {
                 // Size and estimate stay on one line each (a wrapped estimate
@@ -6331,9 +6351,42 @@ struct MapSelectionRow: View {
         }
     }
 
+    private var selectionControl: some View {
+        ZStack {
+            // Keep the map icon and title in the same column when
+            // an installed or unavailable row has no checkbox.
+            Color.clear
+                .accessibilityHidden(true)
+
+            if isAvailable && item.isSelectable && selectionEnabled {
+                Toggle("", isOn: $isSelected)
+                    .toggleStyle(TerentoCheckboxToggleStyle())
+                    .labelsHidden()
+            } else if crossProviderSelectionDisabled {
+                Toggle("", isOn: .constant(false))
+                    .toggleStyle(TerentoCheckboxToggleStyle())
+                    .labelsHidden()
+                    .disabled(true)
+                    .help("Choose maps from one provider at a time.")
+            } else if showsInstalledStatus {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(TerentoColors.lichenDark)
+                    .frame(width: 18)
+            } else if item.acquisitionAvailability == .available
+                && !isAlreadyInstalledSearchResult {
+                Image(systemName: statusIcon)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(statusColor)
+                    .frame(width: 18)
+            }
+        }
+    }
+
     /// Line 2: provider and release, plus the size note where it applies.
-    /// An installed map's state is in the right column; blocked and warning
-    /// messages are `rowStatus`.
+    /// A variant row has them in its title, so line 2 says what the
+    /// provider's map is for. An installed map's state is in the right
+    /// column; blocked and warning messages are `rowStatus`.
     private var detail: String {
         let baseDetail: String
 
@@ -6366,7 +6419,9 @@ struct MapSelectionRow: View {
             return baseDetail
         }
 
-        let providerVersion = item.providerVersionLabel
+        let providerVersion = isVariant
+            ? MapProviderDisplay.purposeLine(providerID: item.package.providerId, regionID: item.package.canonicalRegionId)
+            : item.providerVersionLabel
         let values = [providerVersion, baseDetail.isEmpty ? nil : baseDetail]
             .compactMap { $0 }
         return values.joined(separator: " · ")
@@ -6538,6 +6593,48 @@ private struct TerentoDisclosureIndicator: View {
                 alignment: .center
             )
             .accessibilityHidden(true)
+    }
+}
+
+/// Install maps: the one row of a region that has several maps. Its maps
+/// are the variant rows under it.
+private struct MapRegionRow: View {
+    let title: String
+    let summary: String
+    let showsRecommendation: Bool
+    @Binding var isExpanded: Bool
+
+    var body: some View {
+        Button {
+            isExpanded.toggle()
+        } label: {
+            TerentoMapRow(
+                title: title,
+                detail: summary,
+                contentSpacing: 9,
+                rowVerticalPadding: 6,
+                badge: showsRecommendation
+                    ? (FirstMapGuidance.recommendedLabel, "star.fill") : nil
+            ) {
+                HStack(spacing: 6) {
+                    TerentoDisclosureIndicator(isExpanded: isExpanded)
+                        .frame(width: 18, height: 18)
+
+                    Image(systemName: "map")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(TerentoColors.lichenDark)
+                        .frame(width: 24)
+                }
+            } trailing: {
+                EmptyView()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(showsRecommendation
+            ? "\(title), \(summary), \(FirstMapGuidance.recommendedLabel)" : "\(title), \(summary)")
+        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+        .accessibilityHint("Shows or hides the maps for \(title).")
     }
 }
 
