@@ -75,6 +75,7 @@ struct TerentoPoCApp: App {
                 mapStatisticsController: mapStatisticsController
             )
             .background(TerentoWindowConfigurator())
+            .modifier(TerentoPlainTitleBar())
             .task {
                 #if !TERENTO_APP_STORE
                 appUpdateController.startAutomaticCheck()
@@ -249,6 +250,20 @@ final class TerentoAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { DeviceOperationActivityMonitor.shared.applicationWillTerminate() }
+    }
+}
+
+/// Recent macOS draws a lighter strip across the top of the window. Hiding it
+/// makes SwiftUI show the title again, so the title is removed here as well.
+private struct TerentoPlainTitleBar: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                .toolbar(removing: .title)
+        } else {
+            content
+        }
     }
 }
 
