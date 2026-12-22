@@ -231,7 +231,7 @@ Remove reads the watch's file list before deleting in the bounded worker with
 the bound of the last map read (60 s plus 30 ms per object), so a watch that
 stopped answering ends Remove with the reconnect message instead of a silent
 wait; the read and the deletion safety checks are unchanged. After a complete
-installation, from the third successful map operation (a complete
+installation, from the first successful map operation (a complete
 installation or a verified update; an update only counts) and once per app
 version (counted locally, `DonationPromptPolicy`), the GitHub (DMG) build shows
 one line on Maps installed: "Terento is free and open source. If it saved you time, you can

@@ -3331,7 +3331,7 @@ struct ConnectScreen: View {
 
                     #if !TERENTO_APP_STORE
                     // One quiet line after a complete installation, from the
-                    // third one and once per version (DonationPromptPolicy).
+                    // first one and once per version (DonationPromptPolicy).
                     // The donation unlocks nothing; App Store builds carry no
                     // external payment link (guideline 3.1.1).
                     if showsDonationLine, !hasPartialInstallation {

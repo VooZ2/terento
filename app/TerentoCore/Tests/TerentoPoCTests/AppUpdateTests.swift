@@ -57,7 +57,7 @@ struct AppUpdateTests {
         try await testPromptWaitsForSafeIdle()
         try testTrustedURLsAreRestricted()
         testFeedbackMailCarriesOnlyVersionAndBuild()
-        testDonationLineFromThirdInstallOncePerVersion()
+        testDonationLineFromFirstInstallOncePerVersion()
         testDonationLineCountsUpdatesWithoutShowingAfterThem()
         testAppStoreFirstSuccessAsksAboutSharing()
         testAppStoreSecondSuccessAfterNotNowAsksAgainNotReview()
@@ -539,24 +539,23 @@ struct AppUpdateTests {
         return (defaults, suite)
     }
 
-    private static func testDonationLineFromThirdInstallOncePerVersion() {
+    private static func testDonationLineFromFirstInstallOncePerVersion() {
         let (defaults, suite) = testDefaults("donation")
         defer { defaults.removePersistentDomain(forName: suite) }
         let shown = (1...5).map { _ in
             DonationPromptPolicy.recordSuccessfulOperation(version: "1.2.0", defaults: defaults)
         }
-        expect(shown == [false, false, true, false, false],
-               "the Donate line shows from the third installation, once per version")
+        expect(shown == [true, false, false, false, false],
+               "the Donate line shows from the first installation, once per version")
         expect(DonationPromptPolicy.recordSuccessfulOperation(version: "1.2.1", defaults: defaults),
                "a new app version may show the Donate line once more")
-        print("PASS: Donate line from the third installation, once per version")
+        print("PASS: Donate line from the first installation, once per version")
     }
 
     private static func testDonationLineCountsUpdatesWithoutShowingAfterThem() {
         let (defaults, suite) = testDefaults("donation-update")
         defer { defaults.removePersistentDomain(forName: suite) }
-        // Two updates, then an installation: the installation is the third
-        // successful operation and shows the line.
+        // Updates only count; the next complete installation shows the line.
         expect(!DonationPromptPolicy.recordSuccessfulOperation(version: "1.2.3", mayShow: false, defaults: defaults)
             && !DonationPromptPolicy.recordSuccessfulOperation(version: "1.2.3", mayShow: false, defaults: defaults)
             && !DonationPromptPolicy.recordSuccessfulOperation(version: "1.2.3", mayShow: false, defaults: defaults),
