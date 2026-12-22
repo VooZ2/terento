@@ -108,8 +108,10 @@ done
 # It keeps its full width and the spacer gives way; Eject is 22 pt wide and the
 # row has no trailing inset (127 pt for text, 99 pt next to Eject; widest
 # label "Safe to disconnect" is 124 pt in Inter 14 and never shows Eject).
+# 1.4.0: the Eject target is 44 pt; negative padding keeps the 22 by 28 layout.
 for needle in '.fixedSize(horizontal: true, vertical: false)' '.layoutPriority(1)' \
-    'Spacer(minLength: 6)' '.frame(width: 22, height: 28)'; do
+    'Spacer(minLength: 6)' '.frame(width: 44, height: 44)' '.padding(.horizontal, -11)' \
+    '.padding(.vertical, -8)'; do
     if [[ "$sidebar_status" != *"$needle"* ]]; then
         print -u2 "FAIL: sidebar status text can be truncated: $needle"
         exit 1
