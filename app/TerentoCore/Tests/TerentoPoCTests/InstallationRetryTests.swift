@@ -21,6 +21,7 @@ struct InstallationRetryTests {
         await testDownloadStopStatistics()
         await testMapReadSurvivesCustomMapClose()
         try testBoundedCheckBeforeRemoval()
+        try testKeptDownloadsSurviveQuit()
         testRetryClassification()
         testWatchReconnectQualification()
         testWatchReconnectDecision()
@@ -81,9 +82,65 @@ struct InstallationRetryTests {
         engine.retainArtifactsForTesting(["freizeitkarte-fra": [kept.artifactID: kept]])
         engine.purgeRetainedArtifacts()
         check(engine.retainedWorkspaceRoots.isEmpty && !FileManager.default.fileExists(atPath: kept.workspaceRootURL!.path),
-              "quitting removes retained workspaces")
-        check(MapEngine.retainedArtifactLifetime == 6 * 60 * 60,
-              "retained artifacts last 6 hours, so a person who comes back later does not download a large map again")
+              "without a kept-download store, quitting removes retained workspaces")
+        check(MapEngine.retainedArtifactLifetime == 7 * 24 * 60 * 60,
+              "retained artifacts last 7 days, so a person who comes back later does not download a large map again")
+    }
+
+    /// 1.4.0 (ADR 0035): validated downloads survive quitting the app, and
+    /// Delete removes them.
+    @MainActor static func testKeptDownloadsSurviveQuit() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("terento-kept-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        func makeEngine() -> MapEngine {
+            MapEngine(operationGate: MTPOperationGate(),
+                installationAuthorizationClient: InstallationAuthorizationClient(dataLoader: { _ in throw URLError(.cancelled) }))
+        }
+        func makeStore() -> KeptDownloadStore {
+            KeptDownloadStore(directory: root.appendingPathComponent("KeptDownloads"), workspacesRoot: root)
+        }
+        let first = makeEngine()
+        first.restoreKeptDownloads(from: makeStore(), records: [])
+        check(first.keptDownloadBytes == 0, "nothing kept means no Delete row")
+        let artifact = try makeArtifact(root: root)
+        first.retainArtifactsForTesting(["freizeitkarte-fra": [artifact.artifactID: artifact]])
+        check(first.keptDownloadBytes >= 4096, "the Delete row shows the disk space of kept downloads")
+        first.keepDownloadsForNextLaunch()
+        check(FileManager.default.fileExists(atPath: artifact.localIMGURL.path), "quitting keeps a validated download")
+
+        let store = makeStore()
+        let records = store.load()
+        check(records.count == 1 && records[0].validated != nil, "the next launch finds the record of the kept download")
+        let second = makeEngine()
+        second.restoreKeptDownloads(from: store, records: records)
+        check(second.keptDownloadBytes == first.keptDownloadBytes, "the next launch shows the same kept size")
+        second.beginPreparationForTesting()
+        check(!second.canDeleteKeptDownloads, "Delete is not available while a download or installation runs")
+        second.deleteKeptDownloads()
+        check(FileManager.default.fileExists(atPath: artifact.localIMGURL.path), "Delete does nothing while an operation runs")
+        second.cancelInstallationPreparation()
+
+        let reused = second.takeRetainedArtifactForTesting(packageID: "freizeitkarte-fra", artifactID: artifact.artifactID,
+                                                            version: artifact.version)
+        check(reused?.localIMGURL.path == artifact.localIMGURL.path
+              && reused?.workspaceRootURL?.path == artifact.workspaceRootURL?.path
+              && reused?.sha256 == artifact.sha256 && reused?.installSizeBytes == artifact.installSizeBytes
+              && reused?.targetFilename == artifact.targetFilename && reused?.version == artifact.version
+              && reused?.sourcePackageURL == artifact.sourcePackageURL && reused?.sourceKind == .provider
+              && reused?.catalogPackageID == artifact.catalogPackageID && reused?.packageFormat == artifact.packageFormat,
+              "after a relaunch the kept download is the same artifact, with the SHA-256 that is checked again before any write")
+        check(store.records().count == 1, "the record stays on disk while the operation that took the download runs")
+        second.retainArtifactsForTesting([:])
+        check(store.records().isEmpty && second.keptDownloadBytes == 0,
+              "once the operation ends without keeping the download, its record is gone")
+
+        if let reused { second.retainArtifactsForTesting(["freizeitkarte-fra": [reused.artifactID: reused]]) }
+        check(second.canDeleteKeptDownloads && second.keptDownloadBytes >= 4096, "a download kept again can be deleted")
+        second.deleteKeptDownloads()
+        check(second.keptDownloadBytes == 0 && second.retainedWorkspaceRoots.isEmpty && store.records().isEmpty
+              && !FileManager.default.fileExists(atPath: artifact.workspaceRootURL!.path),
+              "Delete removes every kept download with its files")
+        check(makeStore().load().isEmpty, "after Delete the next launch finds nothing")
     }
 
     @MainActor static func testCancelBeforeWrite() async {

@@ -144,6 +144,7 @@ POPUP_ALLOWLIST = {
     'MapLifecycleConfirmationSheet',      # confirmation: Remove / Update
     'CustomMapImportConfirmationSheet',   # confirmation: import an unrecognized file
     'Map file not recognized',            # error (shared dialog, by title)
+    'Delete kept downloads?',             # confirmation: delete downloads kept on this Mac
 }
 popups = []
 for view in presented:

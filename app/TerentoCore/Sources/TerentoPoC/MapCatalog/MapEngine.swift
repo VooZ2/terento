@@ -1465,16 +1465,93 @@ final class MapEngine: ObservableObject {
     /// Validated provider artifacts kept after a failure in which nothing was
     /// written, or after the device disappeared before any write, so Try
     /// again does not download them again. Large maps take one to two hours to
-    /// download, and people come back to them hours later, so they are kept
-    /// for 6 hours of this app session (quitting removes them). They are keyed
-    /// by package and artifact, carry their SHA-256, and are revalidated
+    /// download, and people come back to them days later, so they are kept
+    /// for 7 days or until installed, also across a quit (ADR 0035). They are
+    /// keyed by package and artifact, carry their SHA-256, and are revalidated
     /// (identity, version, size, hash) before any write.
-    nonisolated static let retainedArtifactLifetime: TimeInterval = 6 * 60 * 60
+    nonisolated static let retainedArtifactLifetime: TimeInterval = KeptDownloadStore.lifetime
     private struct RetainedArtifactKey: Hashable {
         let packageID: String
         let artifactID: String
     }
     private var retainedArtifacts: [RetainedArtifactKey: (artifact: ValidatedMapArtifact, expiresAt: Date)] = [:]
+
+    /// Where kept downloads survive a quit (ADR 0035). Nil until the app
+    /// hands over the launch check's records, so tests stay in memory.
+    private var keptDownloadStore: KeptDownloadStore?
+    /// Disk space that kept downloads use, for the Delete row.
+    @Published private(set) var keptDownloadBytes: UInt64 = 0
+
+    /// Takes over the validated downloads that the launch check accepted.
+    /// They are input to the unchanged installation path and nothing more.
+    func restoreKeptDownloads(from store: KeptDownloadStore, records: [KeptDownloadRecord]) {
+        keptDownloadStore = store
+        for record in records {
+            let key = RetainedArtifactKey(packageID: record.packageID, artifactID: record.artifactID)
+            guard let kept = record.validated, let sourceURL = URL(string: record.sourceURL),
+                  retainedArtifacts[key] == nil else { continue }
+            let artifact = ValidatedMapArtifact(
+                artifactID: record.artifactID, artifactKind: kept.artifactKind, provider: kept.provider,
+                region: kept.region, canonicalRegion: kept.canonicalRegion, rawRelease: kept.rawRelease,
+                version: kept.version, localIMGURL: store.imgURL(kept),
+                workspaceRootURL: store.workspaceURL(kept.workspace), installSizeBytes: kept.installSizeBytes,
+                sha256: kept.sha256, sourcePackageURL: sourceURL, catalogPackageID: record.packageID,
+                targetFilename: kept.targetFilename, downloadSizeBytes: kept.downloadSizeBytes,
+                catalogDownloadSizeBytes: kept.catalogDownloadSizeBytes,
+                downloadSizeMatchesCatalog: kept.downloadSizeMatchesCatalog, packageFormat: kept.packageFormat)
+            retainedArtifacts[key] = (artifact, record.keptAt.addingTimeInterval(Self.retainedArtifactLifetime))
+        }
+        persistRetainedArtifacts()
+    }
+
+    /// Makes the records on disk match the retained artifacts, applies the
+    /// size limit and refreshes the size that the Delete row shows.
+    fileprivate func persistRetainedArtifacts() {
+        guard let store = keptDownloadStore else { return }
+        dropRetainedArtifactsWithoutFiles()
+        store.replaceValidated(with: retainedArtifacts.values.compactMap {
+            KeptDownloadRecord(artifact: $0.artifact,
+                               keptAt: $0.expiresAt.addingTimeInterval(-Self.retainedArtifactLifetime))
+        })
+        store.enforceLimit()
+        dropRetainedArtifactsWithoutFiles()
+        let bytes = store.totalBytes()
+        if bytes != keptDownloadBytes { keptDownloadBytes = bytes }
+    }
+
+    private func dropRetainedArtifactsWithoutFiles() {
+        for (key, entry) in retainedArtifacts
+        where !FileManager.default.fileExists(atPath: entry.artifact.localIMGURL.path) {
+            retainedArtifacts[key] = nil
+        }
+    }
+
+    /// Quitting keeps downloads for the next launch (ADR 0035): the bytes of
+    /// a running download are confirmed on disk, and validated downloads
+    /// that were not written yet are recorded. A custom import is never kept.
+    func keepDownloadsForNextLaunch() {
+        guard keptDownloadStore != nil else { return purgeRetainedArtifacts() }
+        releaseHeldCustomMapImport()
+        MapDownloadResumeStore.shared.checkpointActiveDownloads()
+        retainDownloadsBeforeDisconnectCleanup()
+        persistRetainedArtifacts()
+    }
+
+    /// Not while a download or installation runs or waits for confirmation:
+    /// its files may be kept downloads.
+    var canDeleteKeptDownloads: Bool {
+        !isBusy && installationPhase != .awaitingConfirmation
+    }
+
+    /// Delete on the Install maps page: every kept download with its files.
+    /// It touches nothing on the watch.
+    func deleteKeptDownloads() {
+        guard canDeleteKeptDownloads else { return }
+        purgeExpiredRetainedArtifacts(now: .distantFuture)
+        MapDownloadResumeStore.shared.purgeAll()
+        keptDownloadStore?.removeAll()
+        persistRetainedArtifacts()
+    }
 
     var retainedWorkspaceRoots: Set<URL> {
         var roots = Set(retainedArtifacts.values.compactMap(\.artifact.workspaceRootURL))
@@ -1571,6 +1648,7 @@ final class MapEngine: ObservableObject {
             }
             retainedArtifacts[key] = (artifact, expiresAt)
         }
+        persistRetainedArtifacts()
     }
 
     /// Downloads validated so far by the running download task, so a device
@@ -1607,6 +1685,15 @@ final class MapEngine: ObservableObject {
         retainArtifactsForRetry(sets)
     }
 
+    /// Frees kept downloads, validated and partial, that the next operation
+    /// does not use, when the Mac has too little space for it. Returns
+    /// whether any were removed.
+    fileprivate func freeKeptDownloads(notIn packageIDs: Set<String>) -> Bool {
+        let artifacts = releaseRetainedArtifacts(notIn: packageIDs)
+        let partials = MapDownloadResumeStore.shared.discardAll(notIn: packageIDs)
+        return artifacts || partials
+    }
+
     /// Frees retained downloads that the next operation does not use, when
     /// the Mac has too little space for it. Returns whether any were removed.
     fileprivate func releaseRetainedArtifacts(notIn packageIDs: Set<String>) -> Bool {
@@ -1617,6 +1704,7 @@ final class MapEngine: ObservableObject {
         for root in Set(unused.values.compactMap(\.artifact.workspaceRootURL)) where !stillRetained.contains(root) {
             try? MapAcquisitionWorkspace.cleanup(rootURL: root)
         }
+        persistRetainedArtifacts()
         return true
     }
 
@@ -1639,8 +1727,11 @@ final class MapEngine: ObservableObject {
             if let root = entry.artifact.workspaceRootURL, !retainedWorkspaceRoots.contains(root) {
                 try? MapAcquisitionWorkspace.cleanup(rootURL: root)
             }
+            persistRetainedArtifacts()
             return nil
         }
+        // The record on disk stays until the operation ends, so a crash in
+        // between does not lose the download.
         return entry.artifact
     }
 
@@ -1652,6 +1743,7 @@ final class MapEngine: ObservableObject {
         for root in Set(expired.values.compactMap(\.artifact.workspaceRootURL)) where !stillRetained.contains(root) {
             try? MapAcquisitionWorkspace.cleanup(rootURL: root)
         }
+        persistRetainedArtifacts()
     }
 
     /// Reports the "Reconnect your device" wait to the funnel. Telemetry only:
@@ -1660,7 +1752,7 @@ final class MapEngine: ObservableObject {
         funnel?.recordReconnectWait(outcome)
     }
 
-    /// Removes every retained artifact, for example when the app quits.
+    /// Removes every retained artifact and partial download.
     func purgeRetainedArtifacts() {
         releaseHeldCustomMapImport()
         purgeExpiredRetainedArtifacts(now: .distantFuture)
@@ -2038,6 +2130,7 @@ final class MapEngine: ObservableObject {
         let inFlightOwner = UUID()
         validatedArtifactSetsInFlight = [:]
         validatedArtifactSetsInFlightOwner = inFlightOwner
+        keptDownloadStore?.protect(packageIDs: installPackageIDs)
         activeTask = Task { [weak self] in
             var artifactSets: [String: [String: ValidatedMapArtifact]] = [:]
             var handedOff = false
@@ -2053,6 +2146,7 @@ final class MapEngine: ObservableObject {
                     let retained = self?.retainedWorkspaceRoots ?? []
                     Self.cleanupAcquisitionWorkspaces(at: roots.subtracting(retained))
                     self?.releaseAcquisitionWorkspaces(at: roots)
+                    self?.persistRetainedArtifacts()
                 }
             }
             var activePackageIndex = 0
@@ -2063,7 +2157,7 @@ final class MapEngine: ObservableObject {
                         locations: Self.acquisitionStorageLocations
                     )
                 } catch MapAcquisitionError.insufficientMacStorage(_)
-                    where self?.releaseRetainedArtifacts(notIn: installPackageIDs) == true {
+                    where self?.freeKeptDownloads(notIn: installPackageIDs) == true {
                     // Kept downloads of other maps make room before the
                     // person is told to free space.
                     try MacStorageCheck.preflight(
@@ -2281,6 +2375,7 @@ final class MapEngine: ObservableObject {
                     let retained = self?.retainedWorkspaceRoots ?? []
                     Self.cleanupAcquisitionWorkspaces(at: roots.subtracting(retained))
                     self?.releaseAcquisitionWorkspaces(at: roots)
+                    self?.persistRetainedArtifacts()
                 }
             }
             do {
@@ -2485,6 +2580,7 @@ final class MapEngine: ObservableObject {
                 let retained = self?.retainedWorkspaceRoots ?? []
                 Self.cleanupAcquisitionWorkspaces(at: roots.subtracting(retained))
                 self?.releaseAcquisitionWorkspaces(at: roots)
+                self?.persistRetainedArtifacts()
             }
             do {
                 guard let catalog else {

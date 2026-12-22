@@ -114,9 +114,18 @@ runs, the install page offers Cancel; it uses the existing task cancellation
 and workspace cleanup, and nothing has been written to the watch. Once the
 install step owns the device it is not cancellable, and every such step
 (Preparing, Installing, Finishing) follows one rule: Cancel is not shown. After a failure in which
-nothing was written, validated provider artifacts are kept for 6 hours of the
-app session (quitting removes them), keyed by package and artifact with their
-SHA-256. A device that disappears before any write (while the download runs,
+nothing was written, validated provider artifacts are kept for 7 days or until
+the map is installed, keyed by package and artifact with their SHA-256. They
+survive quitting the app: each kept download has a `record.json` under
+`Caches/Terento/KeptDownloads/`, the launch check drops a record that is
+expired, damaged or whose file is missing or of the wrong size (it contacts no
+provider), and kept downloads over 16 GiB are removed oldest first, never those
+of the running operation. A kept file is only input to the unchanged
+installation path: availability, authorization, SHA-256 and source validation
+run again before any write. While anything is kept, the Install maps page shows
+"Kept downloads" with its size and Delete, which asks for confirmation and
+removes every kept download from the Mac; it is unavailable while a download or
+installation runs or waits for confirmation. A custom import is never kept. A device that disappears before any write (while the download runs,
 while Install waits for confirmation, or during the pre-write check) keeps the
 downloads validated so far the same way; a disconnect during or after a write
 keeps only what that operation kept. When the Mac lacks space for a new
@@ -774,13 +783,16 @@ a download start without a received outcome is not proof of a failed download.
   "Bavaria") and multi-country maps ("Alps") are never recommended. It uses
   only the locale region; no location access, and nothing is sent.
 - **Resumed downloads.** A provider download that fails or is cancelled after at
-  least 1 MiB is kept for 6 hours (the retained-artifact lifetime) when the server advertised byte ranges with
+  least 1 MiB is kept for 7 days (the retained-artifact lifetime) when the server advertised byte ranges with
   a strong validator (non-weak ETag or Last-Modified), sent no content encoding
   and did not redirect to another host. Try again sends `Range` and `If-Range`;
   a 200, changed validator, size or host, 416 or malformed range restarts from
   zero. BBBike source-proof downloads are not resumed. Final size, identity,
-  version and SHA-256 validation is unchanged; quitting removes partial files and
-  the launch scavenger removes stale ones. A dropped, stalled or offline
+  version and SHA-256 validation is unchanged. A partial file survives quitting
+  the app: its bytes are confirmed on disk when the download stops, on quit and
+  every 64 MiB, and the next launch continues from the confirmed bytes (a force
+  quit loses at most the bytes since the last confirmation). The launch
+  scavenger removes stale files that have no record. A dropped, stalled or offline
   connection (timeout, connection lost, no internet, host unreachable) is retried
   automatically after 2, 5 and 15 seconds, resuming the same way, before the
   error is shown; HTTP answers, validation failures, a full Mac and cancellation

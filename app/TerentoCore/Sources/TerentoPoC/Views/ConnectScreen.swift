@@ -78,6 +78,7 @@ struct ConnectScreen: View {
     @State private var mapSearchText = ""
     @State private var selectedMapProviderID = ""
     @State private var isShowingCustomMapImporter = false
+    @State private var isConfirmingKeptDownloadsDelete = false
     @State private var customMapDropTargeted = false
     @FocusState private var mapSearchFieldFocused: Bool
     @State private var resolvedDeviceAsset = ResolvedDeviceAsset.fallback
@@ -2162,6 +2163,21 @@ struct ConnectScreen: View {
                             .padding(.top, 10)
                     }
 
+                    // Downloads kept on this Mac for a later install (ADR 0035).
+                    if mapEngine.keptDownloadBytes > 0 {
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text("Kept downloads: \(formatBytes(mapEngine.keptDownloadBytes))")
+                                .font(.terento(.meta))
+                                .foregroundStyle(TerentoColors.secondaryText)
+                            SecondaryButton(title: "Delete") {
+                                isConfirmingKeptDownloadsDelete = true
+                            }
+                            .disabled(!mapEngine.canDeleteKeptDownloads || lifecycleViewModel.isBusy)
+                            .accessibilityLabel("Delete kept downloads")
+                        }
+                        .padding(.top, 10)
+                    }
+
                     if mapEngine.state == .loadingCatalog || mapEngine.state == .scanning {
                         MapStatusRow(
                             title: "Reading your maps",
@@ -2236,6 +2252,21 @@ struct ConnectScreen: View {
                 return
             }
             mapEngine.importCustomMap(fileURL: url)
+        }
+        .sheet(isPresented: $isConfirmingKeptDownloadsDelete) {
+            TerentoConfirmationDialog(
+                icon: "trash",
+                role: .error,
+                title: "Delete kept downloads?",
+                message: "Maps you haven't installed yet will be downloaded again.",
+                primaryLabel: "Delete",
+                isDestructive: true,
+                onCancel: { isConfirmingKeptDownloadsDelete = false },
+                onConfirm: {
+                    isConfirmingKeptDownloadsDelete = false
+                    mapEngine.deleteKeptDownloads()
+                }
+            )
         }
         .sheet(
             item: Binding(

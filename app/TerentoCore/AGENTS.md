@@ -112,8 +112,8 @@ any change to their boundaries requires its own UI/UX and safety decision.
 - Allowed today: `InstallationFailureDialog` and the Send report sheet it
   opens (errors), "Map file not recognized" (error),
   `MapLifecycleConfirmationSheet` (Remove / Update confirmation),
-  `CustomMapImportConfirmationSheet` (import confirmation), and the
-  quit-while-writing `NSAlert`.
+  `CustomMapImportConfirmationSheet` (import confirmation), "Delete kept
+  downloads?" (confirmation), and the quit-while-writing `NSAlert`.
 - `app/TerentoCore/Tests/run-app-dialog-standard-contract-tests.sh` holds the
   same allowlist and fails on any other popup. A new error or confirmation
   popup is added to both on purpose; anything else goes on the page.

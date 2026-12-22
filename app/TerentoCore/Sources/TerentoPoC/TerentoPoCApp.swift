@@ -11,10 +11,6 @@ struct TerentoEntryPoint {
         LocalTerentoFailedInstallRecoveryStore.onSetAside = { url in
             Task { @MainActor in TerentoDiagnosticLog.recordRecoveryQuarantine(url) }
         }
-        Task.detached(priority: .utility) {
-            MapAcquisitionWorkspace.scavengeStale()
-            MapAcquisitionWorkspace.scavengeStaleTemporaryDownloads()
-        }
         TerentoPoCApp.main()
     }
 }
@@ -53,6 +49,17 @@ struct TerentoPoCApp: App {
         _mapEngine = StateObject(wrappedValue: maps)
         _lifecycleViewModel = StateObject(wrappedValue: lifecycle)
         DeviceOperationActivityMonitor.shared.observe(mapEngine: maps, lifecycle: lifecycle)
+        // Launch check of kept downloads (ADR 0035): local files only, no
+        // provider contact. The workspace cleanup runs after it so a kept
+        // download's workspace is not removed as stale.
+        Task.detached(priority: .utility) {
+            let kept = KeptDownloadStore.live()
+            let records = kept.load()
+            MapAcquisitionWorkspace.scavengeStale(keeping: Set(records.compactMap(\.validated?.workspace)))
+            MapAcquisitionWorkspace.scavengeStaleTemporaryDownloads()
+            MapDownloadResumeStore.shared.enableDisk(kept, restoring: records)
+            await maps.restoreKeptDownloads(from: kept, records: records)
+        }
     }
 
     var body: some Scene {
@@ -194,7 +201,7 @@ final class DeviceOperationActivityMonitor {
     }
 
     func applicationWillTerminate() {
-        mapEngine?.purgeRetainedArtifacts()
+        mapEngine?.keepDownloadsForNextLaunch()
         if let activity {
             ProcessInfo.processInfo.endActivity(activity)
             self.activity = nil
