@@ -31,6 +31,9 @@ struct AboutTerentoView: View {
                         .interpolation(.high)
                         .aspectRatio(contentMode: .fit)
                         .frame(width: 64, height: 64)
+                        // The macOS icon image has a transparent margin; this puts
+                        // the visible edge on the text's left edge.
+                        .padding(.leading, -6)
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 5) {
@@ -124,6 +127,8 @@ struct AboutTerentoView: View {
             .padding(28)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // One point off the title bar: the text is cut there, not shown through it.
+        .padding(.top, 1)
         .frame(minWidth: 520, idealWidth: 560, minHeight: 440, idealHeight: 580)
         .background(TerentoColors.canvas)
         .preferredColorScheme(.light)
