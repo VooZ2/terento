@@ -741,7 +741,8 @@ a download start without a received outcome is not proof of a failed download.
   GitHub report (unknown values omitted, never "Unavailable"; no serial, Unit ID,
   account, local path, raw log or file content; the Diagnostic ID and
   `Transport: MTP` line are not sent) plus an optional description of at most
-  2000 characters. One plain line above the JSON says what failed and when
+  2000 characters. The JSON sits under "Show technical details", open from the
+  start when no plain line stands in for it. One plain line above the JSON says what failed and when
   ("Last saved report: removing Andalucía failed · 2026-11-19 20:35", local
   time), or "No saved report."; it comes from the map name and failure time kept
   in `failure-report.json` (older reports without a name say "a map"; without a

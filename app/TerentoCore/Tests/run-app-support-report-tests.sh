@@ -127,6 +127,9 @@ if grep -Eq 'size: [0-9]+, weight' "$sheet"; then
 fi
 require "$app_source" 'Button("Report an Issue")' 'Help menu lost the GitHub option'
 require "$sheet" 'Text(controller.payload.previewText)' 'the sheet does not show exactly what will be sent'
+# 1.4.0: the exact content sits under a disclosure, open from the start when no plain summary stands in.
+require "$sheet" 'DisclosureGroup("Show technical details", isExpanded: $showsTechnicalDetails)' 'the exact report content is not one click away'
+require "$sheet" '_showsTechnicalDetails = State(initialValue: summary == nil)' 'the exact content starts closed without a plain summary'
 require "$sheet" 'Text("Don'"'"'t include personal information.")' 'the description has no personal-information hint'
 require "$sheet" 'Label("Report \(reference) sent", systemImage: "checkmark.circle.fill")' 'the sent reference is not shown with text and icon'
 require "$sheet" 'controller.isFailed ? "Try again" : "Send"' 'a failed send offers no Try again'

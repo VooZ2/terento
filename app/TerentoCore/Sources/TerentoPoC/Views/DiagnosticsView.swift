@@ -143,7 +143,8 @@ struct DiagnosticsView: View {
 
                         #if TERENTO_APP_STORE
                         // App Store builds compile out sending reports to Terento.
-                        DiagnosticsActionButton(title: "Report on GitHub (public)", action: reportOnGitHub)
+                        Button("Report on GitHub (public)", action: reportOnGitHub)
+                            .buttonStyle(TerentoButtonStyle(kind: .secondary))
                         Text(Self.gitHubTip)
                             .font(.terento(.caption, weight: .regular))
                             .foregroundStyle(TerentoColors.secondaryText)

@@ -10,11 +10,15 @@ struct SupportReportSheet: View {
     /// The Send report window aligns with About and Diagnostics (28).
     let padding: CGFloat
     let onClose: () -> Void
+    /// The exact content is one click away; it starts open when no plain
+    /// summary stands in for it.
+    @State private var showsTechnicalDetails: Bool
 
     init(controller: @autoclosure @escaping () -> SupportReportController, summary: String? = nil,
          padding: CGFloat = TerentoDialogMetrics.padding, onClose: @escaping () -> Void) {
         _controller = StateObject(wrappedValue: controller())
         self.summary = summary
+        _showsTechnicalDetails = State(initialValue: summary == nil)
         self.padding = padding
         self.onClose = onClose
     }
@@ -77,18 +81,23 @@ struct SupportReportSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
             }
-            ScrollView {
-                Text(controller.payload.previewText)
-                    .font(Self.diagnosticFont)
-                    .foregroundStyle(TerentoColors.graphite)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
+            DisclosureGroup("Show technical details", isExpanded: $showsTechnicalDetails) {
+                ScrollView {
+                    Text(controller.payload.previewText)
+                        .font(Self.diagnosticFont)
+                        .foregroundStyle(TerentoColors.graphite)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10)
+                }
+                .frame(height: 200)
+                .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control))
+                .overlay { RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control).stroke(TerentoColors.border, lineWidth: 1) }
+                .accessibilityLabel("Report content that will be sent")
+                .padding(.top, 6)
             }
-            .frame(height: 200)
-            .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control))
-            .overlay { RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control).stroke(TerentoColors.border, lineWidth: 1) }
-            .accessibilityLabel("Report content that will be sent")
+            .font(.terento(.meta, weight: .regular))
+            .foregroundStyle(TerentoColors.graphite)
             .padding(.top, 6)
 
             statusView
