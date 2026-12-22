@@ -59,19 +59,23 @@ require_callout '.terentoCard()' 'result callout does not use the shared card'
 reject_source 'Image(systemName: "switch.2")' 'Done still uses a settings toggle icon for a next step'
 reject_source 'InstallSharingDialog' 'the sharing question is still a dialog'
 require_finish 'InstallSharingCallout(onDecide: decideSharing)' 'the sharing question is not on the Done page'
-donate="$(sed -n '/if showsDonationLine, !hasPartialInstallation {/,/#endif/p' "$screen")"
-grep -Fq 'Link("Donate ↗", destination: TerentoAppLinks.donate)' <<< "$donate" || { print -u2 'FAIL: Donate line is missing'; exit 1; }
-if grep -Fq 'size:' <<< "$donate" || [[ "$(grep -c '\.terento(\.meta)' <<< "$donate")" != 2 ]]; then
-  print -u2 'FAIL: the Donate line is not meta text (14)'; exit 1
-fi
+require_finish 'Link("Donate ↗", destination: TerentoAppLinks.donate)' 'Donate button is missing'
+reject_source 'If it saved you time, you can support it' 'the Donate line is still on the page beside the Donate button'
+python3 - "$screen" <<'PYDONATE'
+import sys
+finish = open(sys.argv[1], encoding="utf-8").read()
+finish = finish[finish.index("private var finishContent"):finish.index("private var successfullyInstalledItems")]
+gate = finish[finish.index("#if !TERENTO_APP_STORE"):]
+gate = gate[:gate.index("#endif")]
+assert "if !hasPartialInstallation {" in gate and "TerentoAppLinks.donate" in gate, "Donate shows in App Store builds or after a partial installation"
+assert ".buttonStyle(TerentoButtonStyle())" in gate, "Donate is not the secondary button style"
+PYDONATE
 reject_source 'ready and verified' 'Done still says verified, which reads as a promise that the device shows the map'
 reject_source 'Compatibility report sent.' 'telemetry status remains visible on Done'
 reject_source 'Compatibility reports sent.' 'plural telemetry status remains visible on Done'
 require_finish 'PrimaryButton(title: "Eject device", systemImage: "eject")' 'Eject device is not the primary trailing action'
 require_finish 'performSafeEject()' 'Eject device does not use the safe eject path'
 require_finish '.disabled(!canSafelyEject)' 'Eject device ignores the safe eject policy'
-require_finish 'SecondaryButton(title: "Manage maps")' 'Manage maps is not the secondary action'
-require_finish 'navigate(to: .manageMaps)' 'Manage maps does not use the sidebar path'
 reject_source 'Back to device' 'Done still leads back instead of to the next step'
 require_source 'zip(plan.installItems, mapEngine.installationBatchResults)' 'Done can render requested maps without their own successful result'
 require_source '.filter { $0.status != .failed }' 'Done can list a map whose package failed'

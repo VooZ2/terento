@@ -37,9 +37,6 @@ struct ConnectScreen: View {
     @ObservedObject var mapStatisticsController: MapStatisticsEventController
     @ObservedObject var appUpdateController: AppUpdateController
     @State private var selectedSection: TerentoSection = .device
-    #if !TERENTO_APP_STORE
-    @State private var showsDonationLine = false
-    #endif
     @State private var localInstallStep: LocalInstallStep = .choose
     @State private var selectedMapIDs: Set<String> = []
     @State private var selectedOptionalArtifactIDs: [String: Set<String>] = [:]
@@ -456,23 +453,14 @@ struct ConnectScreen: View {
                 } else {
                     handleSuccessfulOperation(operationID: evidenceOperationID, isUpdate: false)
                 }
-                #else
-                showsDonationLine = !hasPartialInstallation
-                    && DonationPromptPolicy.recordSuccessfulOperation(version: TerentoTelemetryMetadata.version)
                 #endif
             }
         }
+        #if TERENTO_APP_STORE
         // A verified map update counts like a completed installation.
         .onChange(of: lifecycleViewModel.lastSuccessfulUpdate) { update in
-            #if TERENTO_APP_STORE
             if let update { handleSuccessfulOperation(operationID: update.operationID, isUpdate: true) }
-            #else
-            if update != nil {
-                DonationPromptPolicy.recordSuccessfulOperation(version: TerentoTelemetryMetadata.version, mayShow: false)
-            }
-            #endif
         }
-        #if TERENTO_APP_STORE
         // The rating request runs outside any view update, once the page of
         // the operation (Map installed, or Manage maps after an update) has
         // been on screen for a moment. Navigation state is not touched here.
@@ -3367,38 +3355,24 @@ struct ConnectScreen: View {
                             .padding(.top, TerentoPageLayout.sectionSpacing)
                     }
                     #endif
-
-                    #if !TERENTO_APP_STORE
-                    // One quiet line after a complete installation, from the
-                    // first one and once per version (DonationPromptPolicy).
-                    // The donation unlocks nothing; App Store builds carry no
-                    // external payment link (guideline 3.1.1).
-                    if showsDonationLine, !hasPartialInstallation {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text("Terento is free and open source. If it saved you time, you can support it.")
-                                .font(.terento(.meta))
-                                .foregroundStyle(TerentoColors.secondaryText)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Link("Donate ↗", destination: TerentoAppLinks.donate)
-                                .font(.terento(.meta))
-                                .foregroundStyle(TerentoColors.interactive)
-                        }
-                        .padding(.top, TerentoPageLayout.sectionSpacing)
-                    }
-                    #endif
                 }
             }
         } footer: {
             TerentoPageFooter {
                 EmptyView()
             } trailing: {
-                // Eject is the next step the page names; Manage maps is for
-                // someone who is not done with the device yet. Both take the
-                // same paths as the sidebar.
+                // Eject is the next step the page names; Manage maps is in
+                // the sidebar.
                 HStack(spacing: 12) {
-                    SecondaryButton(title: "Manage maps") {
-                        navigate(to: .manageMaps)
+                    #if !TERENTO_APP_STORE
+                    // After a complete installation only. The donation unlocks
+                    // nothing; App Store builds carry no external payment
+                    // link (guideline 3.1.1).
+                    if !hasPartialInstallation {
+                        Link("Donate ↗", destination: TerentoAppLinks.donate)
+                            .buttonStyle(TerentoButtonStyle())
                     }
+                    #endif
                     PrimaryButton(title: "Eject device", systemImage: "eject") {
                         performSafeEject()
                     }

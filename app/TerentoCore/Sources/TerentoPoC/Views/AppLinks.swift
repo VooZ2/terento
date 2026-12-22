@@ -97,33 +97,6 @@ enum AppStoreReviewPolicy {
     }
 }
 
-#if !TERENTO_APP_STORE
-/// When the GitHub build shows the Donate line on Maps installed: from the
-/// first successful map operation (installation or update), once per app
-/// version. Many people use the app once, so the line does not wait. Counted locally only; nothing is sent and the donation unlocks
-/// nothing.
-enum DonationPromptPolicy {
-    static let successfulInstallCountKey = "DonationSuccessfulInstallCount"
-    static let shownVersionKey = "DonationPromptShownVersion"
-    static let firstShowAfterInstalls = 1
-
-    /// Counts one complete installation or update. Returns true from the
-    /// first one, at most once per app version. An update has no Done page,
-    /// so it passes `mayShow: false`: it only counts, and the line waits for
-    /// the next complete installation.
-    @discardableResult
-    static func recordSuccessfulOperation(version: String, mayShow: Bool = true,
-                                          defaults: UserDefaults = .standard) -> Bool {
-        let count = defaults.integer(forKey: successfulInstallCountKey) + 1
-        defaults.set(count, forKey: successfulInstallCountKey)
-        guard mayShow, count >= firstShowAfterInstalls,
-              defaults.string(forKey: shownVersionKey) != version else { return false }
-        defaults.set(version, forKey: shownVersionKey)
-        return true
-    }
-}
-#endif
-
 enum TerentoUpdateChannel: String, Codable, Equatable, Sendable {
     case beta
     case stable

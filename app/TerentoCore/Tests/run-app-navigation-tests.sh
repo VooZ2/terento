@@ -86,8 +86,6 @@ assert "guard selectedSection != section || leavesSuccessPage else" in nav, "Ins
 assert nav.index("if leavesSuccessPage {") < nav.index("selectedSection = section"), "the success page is not left before the new page opens"
 assert "localInstallStep = .choose" in nav[nav.index("if leavesSuccessPage {"):], "Install maps does not open a new selection"
 assert "let shouldRefreshMapInventory = leavesSuccessPage" in nav, "leaving the success page does not read the watch again"
-finish = screen[screen.index("private var finishContent"):screen.index("private var successfullyInstalledItems")]
-assert "navigate(to: .manageMaps)" in finish, "Manage maps on the success page and the sidebar take different paths"
 rule = presentation[presentation.index("static func sidebarLeavesSuccessPage("):presentation.index("static func isActive(")]
 assert "onInstallMaps && showsSuccess && !isActive(phase)" in rule
 print("PASS: every sidebar item leaves the Map installed page")

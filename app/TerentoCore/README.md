@@ -232,12 +232,9 @@ Remove reads the watch's file list before deleting in the bounded worker with
 the bound of the last map read (60 s plus 30 ms per object), so a watch that
 stopped answering ends Remove with the reconnect message instead of a silent
 wait; the read and the deletion safety checks are unchanged. After a complete
-installation, from the first successful map operation (a complete
-installation or a verified update; an update only counts) and once per app
-version (counted locally, `DonationPromptPolicy`), the GitHub (DMG) build shows
-one line on Maps installed: "Terento is free and open source. If it saved you time, you can
-support it. Donate ↗", the same link as About; nothing is sent, the donation
-unlocks nothing and App Store builds compile it out. A declined
+installation the GitHub (DMG) build shows a secondary "Donate ↗" button beside
+Eject device on Maps installed, the same link as About; nothing is counted or
+sent, the donation unlocks nothing and App Store builds compile it out. A declined
 cleanup is not a cleanup failure: the result, the installation report and the
 Admin record keep the original failure code and context with
 `cleanupAttempted=false` (clients through 1.0.0 reported `INSTALL_FAILED_CLEANUP`
@@ -968,8 +965,8 @@ map works without them."), never an error icon beside the installed map. A
 second card gives the next step from the install guides: eject it here, then
 unplug it, turn the new map on in the device's map settings, restart the device
 if it is not listed. The primary button is "Eject device" (the sidebar's safe
-eject, disabled while `SafeEjectPolicy` forbids it) and the secondary one is
-"Manage maps" (the sidebar's path, which reads the device again). In App Store builds a successful installation or verified update
+eject, disabled while `SafeEjectPolicy` forbids it); Manage maps is in the
+sidebar. In App Store builds a successful installation or verified update
 also shows a "Help improve Terento" callout while no choice is
 recorded (under those steps, or above the Manage maps list after an update),
 with three equal buttons, Share, Not now and Don't share; nothing is
