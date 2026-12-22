@@ -54,6 +54,11 @@ imported custom map through the reconnect wait for the same watch. The
 AppStore configuration carries the same 1.3.1 / 51 identity; the App Store
 build is prepared separately from the same tag.
 
+The staged candidate is **1.4.0 / build 52** on the `stable` channel
+(`Packaging/release-candidate.json`), not published yet. It is the first client
+that reads `catalog-v8.json` (T-MZ reaches only 1.4.0 and later) and that keeps
+map downloads on the Mac after the app quits.
+
 The current published build is identified by `site/updates/macos-arm64.json`
 and `RELEASE_NOTES.md`. Packaging a new artifact does not publish it. Public
 labels never use `-local`; local device-test candidates do. The Xcode build

@@ -34,6 +34,13 @@
       "knownIssue": "Connecting by itself after another app quits has not yet been confirmed on a real watch whose USB connection restarts when a session closes."
     },
     {
+      "id": "tmz-install",
+      "description": "A real T-MZ map install, confirmed visible on a fēnix 8.",
+      "status": "PASS",
+      "decidedBy": "owner",
+      "decidedAt": "2026-12-22"
+    },
+    {
       "id": "tmz-update",
       "description": "A real safe map Update on a watch from one T-MZ release to a newer one.",
       "status": "DEFERRED",
