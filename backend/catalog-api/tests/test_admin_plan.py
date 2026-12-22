@@ -119,7 +119,7 @@ class AdminPlanTests(unittest.TestCase):
             provider_detail_page({'id':'test','name':'Long Authentic Provider Name'},[],[],user,'csrf'),
             system_health_page({},user,'csrf'), map_statistics_page({'rows':[]},[],user,'csrf'),devices_page([],None,user,'csrf')]
         pages += [admin.account_page(user,'csrf',error='Keep this warning'),
-            admin.campaign_links_page(user,'csrf'), admin.device_detail_page({},user,'csrf'),
+            admin.device_detail_page({},user,'csrf'),
             admin.device_identification_page([],user,'csrf'),
             admin.diagnostics_page([],user,'csrf',identity='Unknown'),
             admin.github_issue_queue_page([],[],user,'csrf'),
@@ -140,7 +140,7 @@ class AdminPlanTests(unittest.TestCase):
             text = page.decode().split('</style>',1)[-1]
             headings = Headings(); headings.feed(text)
             for title in headings.titles:
-                if title in {'Long Authentic Provider Name', 'No map activity for this scope'}: continue
+                if title.startswith('Long Authentic Provider Name') or title in { 'No map activity for this scope'}: continue
                 self.assertLessEqual(len([word for word in title.split() if word not in {'by', 'and'}]), 3, title)
             for klass in ('eyebrow','section-kicker','detail-kicker'):
                 self.assertNotRegex(text, r'class=[\'\"][^\'\"]*\b'+klass+r'\b')

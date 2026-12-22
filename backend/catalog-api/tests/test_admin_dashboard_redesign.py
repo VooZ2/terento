@@ -13,7 +13,7 @@ from api_test_fixtures import FakeProviderDatabase
 from datetime import datetime, timedelta, timezone
 
 from terento_catalog.admin import (
-    ADMIN_STYLES, _map_statistics_summary, _sparkline, _overview_period_script, _provider_problem_state,
+    ADMIN_STYLES, _map_statistics_summary, _overview_period_script, _provider_problem_state,
     _chart_axis_labels, _funnel_display, _nice_tick_step, _overview_downloads_chart, _overview_trend_chart,
     first_run_page, map_statistics_page, overview_page,
 )
@@ -104,6 +104,12 @@ class DashboardPresentationTests(unittest.TestCase):
         payload.update(overview)
         return overview_page(payload, {"username": "operator", "admin_review_summary": review}, "csrf").decode()
 
+    def tile(self, body, label, source="app"):
+        """One headline tile; Map downloads and Installs have one per source."""
+        strip = body.split("aria-label='Headline numbers'>", 1)[1].split("<div class='admin-columns'>", 1)[0]
+        cells = [cell for cell in strip.split("<div class='admin-metric'") if f"admin-metric-label'>{label}</span>" in cell]
+        return cells[0] if len(cells) == 1 else cells[("all", "app", "appstore", "web").index(source)]
+
     def test_all_time_dashboard_passes_the_map_start_to_app_downloads(self):
         months = ["2026-08-01T00:00:00Z", "2026-09-01T00:00:00Z"]
         page = self.render(
@@ -127,12 +133,10 @@ class DashboardPresentationTests(unittest.TestCase):
         # tiles (successful, rate, failed in the danger tone); the chart card
         # header holds only its title.
         self.assertNotIn("data-stat=", head)
-        strip = body.split("class='admin-card overview-kpi-strip'", 1)[1].split("</section>", 1)[0]
-        installs_cell = next(cell for cell in strip.split("<div class='overview-kpi-cell'>") if "<span>Installs</span>" in cell)
-        installs_tile = installs_cell.split("data-source-panel='app'", 1)[1].split("data-source-panel='appstore'", 1)[0]
-        for fragment in ("<span>Installs</span>", "<strong data-stat='installSuccessRate'>85.7%</strong>",
+        installs_tile = self.tile(body, "Installs")
+        for fragment in ("<span data-stat='installSuccessRate'>85.7%</span> successful",
                          "data-stat='completedInstallCount'>12</strong>",
-                         "<span class='overview-kpi-sub is-danger'><strong data-stat='failedInstallCount'>2</strong> failed"):
+                         "<span class='admin-metric-failed' data-count='1'><span data-stat='failedInstallCount'>2</span> failed</span>"):
             self.assertIn(fragment, installs_tile)
         self.assertNotIn("admin-icon", head)
         # One All/App/App Store/Web icon switch beside the period picker swaps
@@ -162,14 +166,6 @@ class DashboardPresentationTests(unittest.TestCase):
             rest = card.split("</ul>", 1)[1].replace("</div>", "").strip()
             self.assertTrue(rest.startswith("<div data-source-panel='appstore' hidden>"), rest[:80])
 
-    def test_sparkline_scales_to_its_own_peak_and_skips_single_points(self):
-        self.assertEqual(_sparkline([]), "")
-        self.assertEqual(_sparkline([5]), "")
-        line = _sparkline([0, 10, 5])
-        # x spans 0..100; the peak touches y=2, zero sits on y=28.
-        self.assertIn("points='0.0,28.0 50.0,2.0 100.0,15.0'", line)
-        self.assertIn("aria-hidden='true'", line)
-
     def test_needs_attention_lists_only_nonzero_rows_and_a_total(self):
         body = self.render(supportReports={"openCount": 2}, mapsUnknown={"modelCount": 4})
         attention = body.split("id='overview-attention-title'", 1)[1].split("</section>", 1)[0]
@@ -192,41 +188,49 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertIn("aria-label='Support reports: 2'", attention)
         self.assertIn("href='/admin/support-reports'", attention)
         head = attention.split("</header>", 1)[0]
-        # The header total is exactly the sum of the rendered category rows.
-        # The total is the Needs attention headline tile (owner 2026-11-03).
-        self.assertNotIn("attentionTotal", head)
-        self.assertIn(f"data-stat='attentionTotal'>{sum(rows)}</strong>", body)
+        # Each row has its number; no total repeats them (owner 2026-12-22).
+        self.assertNotIn("attentionTotal", body)
 
-    def test_needs_attention_with_nothing_open_says_so_in_the_middle(self):
-        # Owner 2026-10-10: cards in a Dashboard row share one height, so an
-        # empty Needs attention keeps its row height and centres its state.
+    def test_failed_updates_and_provider_problems_are_attention_rows(self):
+        # Owner 2026-12-22: Update reports left the Tools menu, so an open
+        # failed update and an active provider with a problem show here.
+        def attention(**overview):
+            body = self.render(**overview)
+            return body.split("id='overview-attention-title'", 1)[1].split("</section>", 1)[0]
+        rows = attention(failedUpdates={"openCount": 3},
+                         providers=[{"id": "p", "status": "ACTIVE", "health": "DOWN"},
+                                    {"id": "q", "status": "PAUSED", "health": "DOWN"}])
+        self.assertIn("href='/admin/update-diagnostics?outcome=failed&amp;lifecycle=ACTIVE' aria-label='Failed updates: 3'", rows)
+        self.assertIn("href='/admin/providers' aria-label='Providers: 1'", rows)
+        none = attention(failedUpdates={"openCount": 0})
+        self.assertNotIn("Failed updates", none)
+        self.assertNotIn(">Providers<", none)
+        # A failed count is unavailable, never zero.
+        self.assertIn("Failed updates", attention(failedUpdates={"available": False}))
+
+    def test_needs_attention_with_nothing_open_says_so(self):
         zero_review = {"available": True, "installationIssues": 0, "githubIssuesInProgress": 0,
                        "identityPending": 0, "readyToPublish": 0, "missingDiagnostics": 0}
         body = self.render(review=zero_review, supportReports={"openCount": 0})
         attention = body.split("id='overview-attention-title'", 1)[1].split("</section>", 1)[0]
         self.assertNotIn("overview-attention-row", attention)
-        self.assertIn("data-stat='attentionTotal'>0</strong>", body)
         self.assertTrue(attention.endswith(
-            "</header><p class='admin-empty overview-empty-state' data-state='empty'><span>Nothing to review.</span></p>"))
-        self.assertIn("overview-panel overview-attention-panel overview-attention-empty", body)
-        self.assertIn(".overview-attention-empty>.overview-empty-state{flex:1;display:flex;align-items:center;"
-                      "justify-content:center;", ADMIN_STYLES)
-        self.assertNotIn(".overview-attention-empty{align-self:start}", ADMIN_STYLES)
+            "</header><p class='admin-empty' data-state='empty'><span>Nothing to review.</span></p>"))
 
-    def test_dashboard_rows_pair_cards_of_similar_height(self):
-        # Owner 2026-11-03: Needs attention beside First run, then the charts,
-        # then Activity beside App downloads; cards in a row stretch to one height.
+    def test_dashboard_rows_leave_no_empty_column(self):
+        # Owner 2026-12-22: Needs attention and Activity are stacked beside App
+        # downloads, then the two chart cards; First run is only its own page.
         body = self.render(funnel=_funnel(**self.FIRST_RUN), downloads={
             "hasData": True, "dmgTotal": 3, "zipTotal": 1, "bucket": "day", "trend": [
                 {"bucket": "2026-10-01T00:00:00Z", "observed_at": "2026-10-01T00:00:00Z",
                  "state": "observed_increase", "dmg_count": 1, "zip_count": 0}]})
-        grid = body.split("<div class='overview-composition-grid overview-review-grid'>", 1)[1].split("</main>", 1)[0]
-        order = [grid.index(f"id='{card}-title'") for card in
-                 ("overview-attention", "overview-funnel", "overview-download-trend", "overview-trend",
-                  "overview-activity", "overview-downloads")]
+        main = body.split("<main", 1)[1].split("</main>", 1)[0]
+        order = [main.index(f"id='{card}-title'") for card in
+                 ("overview-attention", "overview-activity", "overview-downloads", "overview-download-trend", "overview-trend")]
         self.assertEqual(order, sorted(order))
-        self.assertIn(".overview-composition-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));"
-                      "align-items:stretch;", ADMIN_STYLES)
+        self.assertEqual(main.count("<div class='admin-columns'>"), 2)
+        self.assertIn("<div class='admin-columns'><div class='admin-stack'><section", main)
+        self.assertNotIn("First run", main)
 
     def test_period_totals_are_not_repeated_outside_the_tiles(self):
         # Owner 2026-11-03: totals appear once, in the tiles. The App downloads
@@ -240,36 +244,50 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertIn("<span>.dmg</span></li>", legend)
         self.assertNotIn("<strong>", legend)
         self.assertNotIn("overview-card-totals", body)
-        tile = next(cell for cell in body.split("<div class='overview-kpi-cell'>") if "<span>App downloads</span>" in cell)
-        self.assertIn("<span class='overview-kpi-aside'></span>", tile)
-        self.assertIn("<span class='overview-kpi-sub'>.dmg 5 · .zip 2</span>", tile)
+        tile = self.tile(body, "App downloads")
+        self.assertIn("data-stat='appDownloadCount'>7</strong>", tile)
+        self.assertIn(">.dmg 5 · .zip 2</span>", tile)
         row = {"provider_id": "p", "event_type": "INSTALL_SUCCEEDED", "outcome": "SUCCEEDED", "operation_count": 3}
         maps = map_statistics_page({"rows": [row], "summary": _map_statistics_summary([row])},
                                    [{"id": "p", "name": "Provider"}], {"username": "operator"}, "csrf").decode()
         self.assertIn("data-stat='completedInstalls'>3</strong>", maps)
-        trends = maps.split("class='overview-primary-grid map-statistics-trends'", 1)[1].split("</section>\n", 1)[0]
+        trends = maps.split("map-statistics-trends'", 1)[1].split("</section>", 1)[0]
         self.assertNotIn("data-stat=", trends)
 
-    def test_headline_tiles_follow_their_number_and_say_when_unavailable(self):
-        body = self.render(data={
+    def test_headline_tiles_show_a_zero_rate_the_change_and_unavailable(self):
+        data = {
             "hasData": True, "completedInstallCount": 0, "failedInstallCount": 2, "installSuccessRate": 0.0,
             "completedDownloadCount": 4, "failedDownloadCount": 0, "downloadSuccessRate": 100.0,
             "recentActivity": [], "bucket": "day", "trend": [
                 {"bucket": "2026-10-01T00:00:00Z", "success_count": 0, "failed_count": 2,
-                 "download_success_count": 4, "download_failed_count": 0},
-                {"bucket": "2026-10-02T00:00:00Z", "success_count": 0, "failed_count": 0,
-                 "download_success_count": 1, "download_failed_count": 9}],
-        }, funnel={"available": False})
-        strip = body.split("class='admin-card overview-kpi-strip'", 1)[1].split("</section>", 1)[0]
-        cell = lambda label: next(c for c in strip.split("<div class='overview-kpi-cell'>") if f"<span>{label}</span>" in c)
-        # 0 successful of 2 still shows its 0% rate.
-        self.assertIn("<strong data-stat='installSuccessRate'>0%</strong>", cell("Installs"))
-        # The sparkline follows the successful number, not failures (4 then 1).
-        downloads = cell("Map downloads").split("data-source-panel='app'", 1)[1].split("data-source-panel=", 1)[0]
-        self.assertIn(_sparkline([4, 1]), downloads)
-        self.assertIn("<strong class='overview-kpi-value'>—</strong><span class='overview-kpi-sub'>Unavailable</span>",
-                      cell("First run"))
-        self.assertIn('@media(max-width:900px){.overview-kpi-head{flex-direction:column;gap:2px}', ADMIN_STYLES)
+                 "download_success_count": 4, "download_failed_count": 0}],
+        }
+        body = self.render(data=data, all=data, app=data, web={"available": False},
+                           previous={"app": {"completedInstallCount": 3, "completedDownloadCount": 1}})
+        # 0 successful of 2 still shows its 0% rate, and each source its own change.
+        installs = self.tile(body, "Installs")
+        self.assertIn("<span data-stat='installSuccessRate'>0%</span> successful", installs)
+        self.assertIn("▼</span> -3 vs previous 7 days", installs)
+        self.assertIn("▲</span> +3 vs previous 7 days", self.tile(body, "Map downloads"))
+        # A source without a previous period has no change, never a zero.
+        self.assertNotIn("previous", self.tile(body, "Installs", "all"))
+        self.assertIn("data-state='unavailable'", self.tile(body, "Installs", "web"))
+
+    def test_app_downloads_add_the_app_store_and_compare_the_same_sources(self):
+        # Owner 2026-12-22: the value is .dmg + .zip + App Store, as the chart.
+        downloads = {"hasData": True, "dmgTotal": 30, "zipTotal": 10, "bucket": "day", "trend": [
+            {"bucket": "2026-10-01T00:00:00Z", "observed_at": "2026-10-01T00:00:00Z",
+             "state": "observed_increase", "dmg_count": 5, "zip_count": 2}]}
+        store = {"total": 40, "firstDay": "2026-10-01", "reportedThrough": "2026-10-01",
+                 "days": {"2026-10-01": 3}, "previousTotal": 4}
+        tile = self.tile(self.render(downloads=downloads, appStoreDownloads=store, previous={"github": 4}), "App downloads")
+        self.assertIn("data-stat='appDownloadCount'>10</strong>", tile)
+        self.assertIn("+2 vs previous 7 days", tile)
+        self.assertIn(".dmg 5 · .zip 2 · App Store 3", tile)
+        # Without the App Store part of the earlier period there is no comparison.
+        partial = self.tile(self.render(downloads=downloads, appStoreDownloads={**store, "previousTotal": None},
+                                        previous={"github": 4}), "App downloads")
+        self.assertNotIn("previous", partial)
 
     FIRST_RUN = dict(
         sessions=5, connected=4, never_connected=1, no_usb=1, approved=3, pending=1, remote=4,
@@ -281,55 +299,13 @@ class DashboardPresentationTests(unittest.TestCase):
         previous={"sessionCount": 3, "connectedSessionCount": 4, "approvedSessionCount": 3},
     )
 
-    def test_dashboard_first_run_shows_totals_and_what_was_lost(self):
-        # Owner 2026-10-10 (second pass): the card says whether First run is
-        # worth opening: journey totals in the header, one Needs attention
-        # style row per loss with its most common reason, each linking to its
-        # card on First run, and the previous period in one muted line.
-        body = self.render(funnel=_funnel(**self.FIRST_RUN))
-        card = body.split("id='overview-funnel-title'", 1)[1].split("</section>", 1)[0]
-        head = card.split("</header>", 1)[0]
-        self.assertIn("<a class='admin-card-action section-link' href='/admin/first-run?period=7d'>View all", head)
-        # The journey totals moved to the First run headline tile (owner 2026-11-03).
-        strip = body.split("class='admin-card overview-kpi-strip'", 1)[1].split("</section>", 1)[0]
-        for fragment in ("<span>First run</span>", "60% allowed", ">5</strong>", "4 connected"):
-            self.assertIn(fragment, strip)
-        self.assertIn("<a href='/admin/first-run?period=7d#first-run-not-connected' "
-                      "aria-label='Never connected: 1. Mostly: No watch plugged in (1)'>", card)
-        self.assertIn("<span class='overview-attention-label'>Never connected"
-                      "<small class='funnel-hint'>Mostly: No watch plugged in (1)</small></span><strong>1</strong>", card)
-        self.assertIn("<span class='overview-attention-label'>Connected but not allowed"
-                      "<small class='funnel-hint'>Mostly: Pending (1)</small></span><strong>1</strong>", card)
-        self.assertIn("href='/admin/first-run?period=7d#first-run-models'", card)
-        self.assertIn("<span class='overview-attention-label'>Waiting models"
-                      "<small class='funnel-hint'>fenix 8</small></span><strong>1</strong>", card)
-        self.assertIn("<p class='admin-card-note muted-value'>Previous 7 days: 3 opened · 4 connected · 3 allowed</p>", card)
-        for detail in ("Sessions over time", "Connection problems", "admin-metric", "<table"):
-            self.assertNotIn(detail, card)
-        self.assertIn('<a href="/admin/first-run">First run</a>', body)
-
-    def test_dashboard_first_run_names_at_most_three_waiting_models(self):
-        models = [{"baseModel": f"model {index}", "outcome": "PENDING", "sessionCount": index}
-                  for index in range(1, 6)]
-        body = self.render(funnel=_funnel(**{**self.FIRST_RUN, "models": models}))
-        card = body.split("id='overview-funnel-title'", 1)[1].split("</section>", 1)[0]
-        self.assertIn("Waiting models<small class='funnel-hint'>model 5, model 4, model 3 +2 more</small></span>"
-                      "<strong>5</strong>", card)
-
-    def test_dashboard_first_run_without_losses_says_so(self):
-        body = self.render(funnel=_funnel(sessions=3, connected=3, never_connected=0, approved=3,
-                                          journey_approved=3, remote=3))
-        card = body.split("id='overview-funnel-title'", 1)[1].split("</section>", 1)[0]
-        self.assertIn("Every session connected and was allowed to install.", card)
-        self.assertNotIn("overview-attention-row", card)
-        self.assertNotIn("Previous", card)  # no previous window reported
-
     def test_first_run_page_has_the_period_picker_and_active_nav(self):
         body = first_run_page(_funnel(**self.FIRST_RUN), {"username": "operator"}, "csrf", period="nope").decode()
         self.assertIn("<h1>First run</h1>", body)
         self.assertIn("id='overview-period-form' method='get' action='/admin/first-run'", body)
         self.assertIn("<option value='24h' selected>", body)  # unknown period falls back to 24 h
-        self.assertIn('<a class=\'active\' href="/admin/first-run">First run</a>', body)
+        # Only in Tools (owner decision 2026-12-22).
+        self.assertIn('First run</a>', body.split('<details class="admin-tools-menu"', 1)[1].split("</details>", 1)[0])
         self.assertIn("getAttribute('action') || '/admin'", body)
         self.assertIn("data-admin-revisions=", body)
         unavailable = first_run_page({"available": False}, {"username": "operator"}, "csrf", period="7d").decode()
@@ -343,11 +319,11 @@ class DashboardPresentationTests(unittest.TestCase):
     def test_first_run_page_follows_the_admin_page_structure(self):
         # Owner 2026-10-10: the page reads like the other Admin pages: journey
         # tiles, Sessions over time, then the cards (Admin tables) in journey
-        # order in one two-column grid; card titles are the only headings.
+        # order in two stacks of similar length; card titles are the only headings.
         body = first_run_page(_funnel(**self.FIRST_RUN), {"username": "operator"}, "csrf", period="7d").decode()
         main = body.split("<main", 1)[1].split("</main>", 1)[0]
-        tiles = main.split("<div class='admin-metric-row' role='group' aria-label='First run journey'>", 1)[1].split(
-            "<div class='web-installer-grid'>", 1)[0]
+        tiles = main.split("role='group' aria-label='First run journey'>", 1)[1].split(
+            "<div class='admin-columns'>", 1)[0]
         self.assertEqual(tiles.count("class='admin-metric'"), 5)
         for label in ("Opened app", "Watch connected", "Install allowed", "Never connected", "Not allowed"):
             self.assertIn(f"<span class='admin-metric-label'>{label}</span>", tiles)
@@ -356,19 +332,26 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertIn("<span aria-hidden='true'>▲</span> +2 vs previous 7 days</span>", tiles)
         self.assertIn("<span aria-hidden='true'>=</span> Same as previous 7 days</span>", tiles)
         self.assertIn("data-tone='danger'", tiles)  # measured losses above zero
-        cards = ["Why not connected", "Connection problems", "Permission check", "Waiting models",
+        cards = ["Connection problems", "Permission check", "Waiting models",
                  "Map list", "Install blocked", "Reconnect wait"]
-        card_positions = [main.index(f"-title'>{title}</h2>") for title in cards]
-        self.assertEqual(card_positions, sorted(card_positions))
+        stacks = main.split("<div class='admin-columns'>", 1)[1].split("<div class='admin-stack'>")[1:]
+        self.assertEqual(len(stacks), 2)
+        for stack in stacks:
+            positions = [stack.index(f"-title'>{title}</h2>") for title in cards if f"-title'>{title}</h2>" in stack]
+            self.assertEqual(positions, sorted(positions))
+        rows = [stack.count("<tr") + 3 * stack.count("<section") for stack in stacks]
+        self.assertLessEqual(abs(rows[0] - rows[1]), 2)
         self.assertNotIn("web-installer-part", main)
         for heading in ("Connecting the watch", "Install permission", ">Maps<"):
             self.assertNotIn(heading, main)
-        grid = main.split("<div class='web-installer-grid'>", 1)[1]
-        self.assertEqual(main.count("<div class='web-installer-grid'>"), 1)
-        self.assertEqual(grid.count("<section class='admin-card"), 7)
+        grid = main.split("<div class='admin-columns'>", 1)[1]
+        self.assertEqual(grid.count("<section class='admin-card"), 6)
         # Number columns share one width so side-by-side cards line up.
         self.assertIn(".first-run-table{table-layout:fixed}.first-run-table th.column-number{width:112px}", ADMIN_STYLES)
         self.assertNotIn("<h3>", main)
+        # Two thirds for the chart, one third for the short reasons table.
+        wide = main.split("<div class='admin-columns admin-columns-wide'>", 1)[1].split("<div class='admin-columns'>", 1)[0]
+        self.assertIn("-title'>Why not connected</h2>", wide)
 
         def card(card_id):
             return main.split(f"id='{card_id}'", 1)[1].split("</section>", 1)[0]
@@ -418,32 +401,17 @@ class DashboardPresentationTests(unittest.TestCase):
                       card)
         self.assertNotIn("funnel-trend", page)
         self.assertNotIn("funnel-trend", ADMIN_STYLES)
-        # Owner 2026-10-11: the full-width card draws a wide variant on wide
-        # screens so the chart fills the card; half-width Dashboard cards don't.
-        self.assertIn("<svg class='overview-trend-chart overview-trend-wide' viewBox='0 0 1200 260'", card)
+        # The two-thirds card draws a wide variant on wide screens so the chart
+        # fills the card; half-width Dashboard cards don't.
+        self.assertIn("<svg class='overview-trend-chart overview-trend-wide' viewBox='0 0 880 220'", card)
         self.assertNotIn("overview-trend-wide", self.render())
         self.assertIn(".overview-chart-wrap>.overview-trend-wide{display:block;max-width:none;height:auto;"
-                      "aspect-ratio:1200/260}", ADMIN_STYLES)
+                      "aspect-ratio:auto}", ADMIN_STYLES)
 
-    def test_one_card_kpi_rows_fit_two_rows_on_phones(self):
-        # Owner 2026-10-07: at <=760 px a one-card KPI row uses three columns
-        # for five or three tiles and two for four or two; labels and values
-        # share subgrid rows so numbers keep one baseline; long values wrap.
-        self.assertIn("@media(max-width:760px){\n  :is(.installation-kpis,.admin-kpi-panel)>.admin-metric-row{", ADMIN_STYLES)
-        row = ":is(.installation-kpis,.admin-kpi-panel)>.admin-metric-row"
-        for declaration in (
-            row + "{grid-template-columns:repeat(3,minmax(min-content,1fr));row-gap:0}",
-            row + ":has(>:nth-child(2):last-child,>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(min-content,1fr))}",
-            row + ">.admin-metric{display:grid;grid-row:span 3;grid-template-rows:subgrid;",
-            row + " .admin-metric-label{align-self:start}",
-            row + " .admin-metric-value{flex-wrap:wrap;",
-        ):
-            self.assertIn(declaration, ADMIN_STYLES)
-        # The provider detail card no longer has its own 2 + 2 + 1 phone layout.
-        self.assertNotIn(".provider-kpis>.admin-metric-row>:last-child:nth-child(odd){grid-column:1/-1}", ADMIN_STYLES)
-        self.assertNotIn(".provider-kpis>.admin-metric-row{grid-template-columns:repeat(2,minmax(0,1fr))}", ADMIN_STYLES)
-        # Quick-filter groups wrap on phones instead of scrolling sideways.
-        self.assertIn(".quick-filter-group{min-width:0;max-width:100%;display:flex;flex-wrap:wrap;overflow-x:visible;flex-basis:100%}", ADMIN_STYLES)
+    def test_metric_rows_and_quick_filters_wrap_on_phones(self):
+        phone = ADMIN_STYLES[ADMIN_STYLES.rindex("@media(max-width:760px){"):]
+        self.assertIn(".admin-metric-row", phone)
+        self.assertIn(".quick-filter-group{max-width:100%;flex-basis:100%}", phone)
         self.assertNotIn("flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain", ADMIN_STYLES)
 
     def test_never_connected_is_the_session_count_not_the_sum_of_problems(self):
@@ -489,8 +457,8 @@ class DashboardPresentationTests(unittest.TestCase):
             version("1.3.0", 1220, 1013, 900, 207, NOT_MTP_MODE=100, BUSY=7),
         ]), {"username": "operator"}, "csrf", period="7d").decode()
         main = page.split("<main", 1)[1].split("</main>", 1)[0]
-        grid = main.split("<div class='web-installer-grid'>", 1)[1]
-        self.assertEqual(grid.count("<section class='admin-card"), 8)
+        grid = main.split("<div class='admin-columns'>", 1)[1]
+        self.assertEqual(grid.count("<section class='admin-card"), 7)
         self.assertLess(main.index("-title'>Reconnect wait</h2>"), main.index("-title'>App versions</h2>"))
         card = main.split("id='first-run-versions'", 1)[1].split("</section>", 1)[0]
         # One column per version in the order of the read model (newest first).
@@ -541,10 +509,11 @@ class DashboardPresentationTests(unittest.TestCase):
             measured("somethingElse", 5, [("a", 5)]),
         ]), {"username": "operator"}, "csrf", period="7d").decode()
         main = page.split("<main", 1)[1].split("</main>", 1)[0]
-        grid = main.split("<div class='web-installer-grid'>", 1)[1]
-        # The seven outcome cards plus one card per field that a session reported.
-        self.assertEqual(grid.count("<section class='admin-card"), 10)
-        titles = ["Connection problems", "Apps running", "USB product", "USB interface", "Permission check"]
+        grid = main.split("<div class='admin-columns'>", 1)[1]
+        # Six outcome cards (the seventh is beside the chart) plus one card per
+        # field that a session reported.
+        self.assertEqual(grid.count("<section class='admin-card"), 9)
+        titles = ["Connection problems", "Apps running", "USB product", "USB interface"]
         positions = [main.index(f"-title'>{title}</h2>") for title in titles]
         self.assertEqual(positions, sorted(positions))  # right after the card of their outcome
         for gone in ("Watch holder", "Built-in reason", "first-run-holder", "first-run-fallback", "somethingElse",
@@ -573,7 +542,7 @@ class DashboardPresentationTests(unittest.TestCase):
         # A read model without the fields, or with none reported, shows the page as before.
         for older in (_funnel(**self.FIRST_RUN), _funnel(**self.FIRST_RUN, measurements=[measured("holderKind", 0, [])])):
             body = first_run_page(older, {"username": "operator"}, "csrf", period="7d").decode()
-            self.assertEqual(body.split("<div class='web-installer-grid'>", 1)[1].count("<section class='admin-card"), 7)
+            self.assertEqual(body.split("<div class='admin-columns'>", 1)[1].count("<section class='admin-card"), 6)
 
     def test_unavailable_map_snapshot_keeps_the_page_and_marks_sections(self):
         body = self.render(data={"available": False})
@@ -625,10 +594,6 @@ class ChartQaTests(unittest.TestCase):
         self.assertIn(f"<rect class='overview-chart-download-dmg' data-stack-index='0' data-stack-total='1' "
                       f"x='{42 + 2.5 * slot - min(slot * 0.72, 86) / 2:.1f}'", hourly)
         self.assertNotIn("(in progress) · Total: 2", chart)
-        spark = _sparkline([2, 1], partial_last=True)
-        self.assertIn("<polyline points='0.0,2.0'/><polyline class='is-partial' points='0.0,2.0 100.0,15.0'/>", spark)
-        self.assertNotIn("is-partial", _sparkline([2, 1]))
-        self.assertIn(".overview-kpi-spark polyline.is-partial{stroke-dasharray:3 2}", ADMIN_STYLES)
 
     def test_app_downloads_share_the_bucket_grid_and_pale_palette(self):
         import xml.etree.ElementTree as ET
@@ -811,7 +776,6 @@ class DashboardHttpTests(unittest.TestCase):
         self.assertIn("<h1>Dashboard</h1>", body)
         self.assertIn("Could not load this section.", body)
         self.assertIn(">App downloads</h2>", body)
-        self.assertIn(">First run</h2>", body)
 
     def test_missing_reports_list_and_dismiss_return_to_the_list(self):
         response, body = self.request("GET", "/admin/review/missing-reports?offset=0")

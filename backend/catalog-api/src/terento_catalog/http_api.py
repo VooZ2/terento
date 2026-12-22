@@ -33,7 +33,6 @@ from .admin import (
     WORLD_MAP_SCRIPT_PATH,
     AdminValidationError,
     account_page,
-    campaign_links_page,
     dashboard_page,
     device_detail_page,
     device_identification_page,
@@ -72,7 +71,8 @@ from .asset_attribution import generic_fallback_image, public_asset_source
 from .catalog import build_catalog, catalog_etag, serialize_catalog
 from .config import DEFAULT_TRUSTED_PROXIES
 from .db import (
-    APP_DISTRIBUTIONS, Database, IdentityResolutionError, _fill_overview_trend_buckets, _next_overview_bucket, _overview_bucket_floor,
+    APP_DISTRIBUTIONS, Database, IdentityResolutionError, _canonical_map_statistics_summary, _fill_overview_trend_buckets,
+    _next_overview_bucket, _overview_bucket_floor,
     combine_trend_rows, web_installer_identity,
 )
 from .device_catalog import (
@@ -138,7 +138,7 @@ from .provider_catalog import (
     OpenTopoMapProviderAdapter,
 )
 from .provider_health import check_provider as run_provider_health_check
-from .statistics_periods import ADMIN_PERIODS, PERIOD_BUCKETS, all_time_bucket, local_day_start, period_start
+from .statistics_periods import ADMIN_PERIODS, PERIOD_BUCKETS, all_time_bucket, period_start, previous_period
 
 LOGGER = logging.getLogger(__name__)
 
@@ -168,6 +168,7 @@ ATTENTION_PAGE_REDIRECTS = 3
 # The agent's writes (POST /internal/attention): Resolve one installation or
 # update diagnostic, or Reopen one the agent itself resolved. Owner decisions
 # 2026-11-20 (installation Resolve) and 2026-11-26 (update Resolve, own Reopen).
+# 2026-12-22: it also approves or rejects one Model sources link.
 ATTENTION_ACTION_RATE_LIMIT = 10
 ATTENTION_INSTALLATION_DIAGNOSTIC = r"result:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:(0|[1-9][0-9]{0,3})"
 ATTENTION_UPDATE_DIAGNOSTIC = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
@@ -178,6 +179,8 @@ ATTENTION_ACTIONS = {
     "resolve_update_diagnostic": (ATTENTION_UPDATE_DIAGNOSTIC, frozenset({"action", "diagnosticId", "reason", "note"})),
     "reopen_update_diagnostic": (ATTENTION_UPDATE_DIAGNOSTIC, frozenset({"action", "diagnosticId", "note"})),
 }
+ATTENTION_MODEL_SOURCE_ACTION = "review_model_source"
+ATTENTION_MODEL_SOURCE_FIELDS = frozenset({"action", "mappingId", "status", "note"})
 ATTENTION_ACTION_REASONS = frozenset({"NOT_TERENTO_ISSUE", "DUPLICATE", "HISTORICAL_SUPERSEDED", "FIXED"})
 ATTENTION_ACTION_NOTE_PREFIX = "Claude agent: "
 ATTENTION_ACTION_NOTE_MAX = 500 - len(ATTENTION_ACTION_NOTE_PREFIX)
@@ -201,6 +204,8 @@ def _always_listed_preview_styles() -> frozenset[str]:
 
 
 _ALWAYS_LISTED_PREVIEW_STYLES = _always_listed_preview_styles()
+# Dashboard tile values that are compared with the previous period.
+_OVERVIEW_COMPARED = ("completedDownloadCount", "completedInstallCount")
 
 
 def _never_activated(row: dict[str, Any]) -> bool:
@@ -844,7 +849,7 @@ class CatalogService:
             "endDate": None if snapshot is None else snapshot.get("endDate"),
             "previousStartDate": None if snapshot is None else snapshot.get("previousStartDate"),
             "blocks": blocks,
-            "html": search_console_blocks(snapshot, console_url=stats.console_url if stats else None, period=period),
+            "html": search_console_blocks(snapshot, console_url=stats.console_url if stats else None),
         }
 
     def app_store(self, period: str = asc_stats.DEFAULT_PERIOD) -> dict[str, Any]:
@@ -888,13 +893,54 @@ class CatalogService:
         ) if summary["trend"] else []
         return {**summary, "bucket": bucket}
 
-    def _overview_app_store(self, since: datetime, time_zone: str) -> dict[str, Any]:
+    def _overview_app_store(self, since: datetime, period: str, time_zone: str) -> dict[str, Any]:
+        """App Store downloads per reported day. ``days`` holds only days that
+        lie wholly in the period; ``previousTotal`` counts the same number of
+        reported days one period earlier (7d and 30d only)."""
         zone = ZoneInfo(time_zone)
         today = datetime.now(timezone.utc).astimezone(zone).date()
-        first = since.astimezone(zone).date() if since.year > 1970 else date(2024, 1, 1)
+        first = date(2024, 1, 1)
+        if since.year > 1970:
+            local = since.astimezone(zone)
+            first = local.date() if local.time() == datetime.min.time() else local.date() + timedelta(days=1)
         summary = asc_stats.dashboard_downloads(self.database, first, today)
+        previous_total = None
+        length = {"7d": 7, "30d": 30}.get(period)
+        reported = summary.get("reportedThrough")
+        if length and reported and summary.get("firstDay"):
+            last = min(today, date.fromisoformat(reported))
+            start = max(first, date.fromisoformat(summary["firstDay"]))
+            if start <= last and date.fromisoformat(summary["firstDay"]) <= start - timedelta(days=length):
+                previous_total = sum(self.database.app_store_download_days(
+                    start - timedelta(days=length), last - timedelta(days=length)).values())
         updated = summary.get("updatedAt")
-        return {**summary, "updatedAt": updated.isoformat() if isinstance(updated, datetime) else updated}
+        return {
+            **summary, "periodFirstDay": first.isoformat(), "previousTotal": previous_total,
+            "updatedAt": updated.isoformat() if isinstance(updated, datetime) else updated,
+        }
+
+    def _overview_previous(self, since: datetime | None, period: str, time_zone: str) -> dict[str, Any]:
+        """The Dashboard tiles' values one period earlier, from the same read
+        models as the tiles. All time has no earlier period."""
+        window = previous_period(period, since=since, until=datetime.now(timezone.utc), time_zone=time_zone)
+        if window is None:
+            return {}
+        start, end = window
+        last = end - timedelta(microseconds=1)  # dateTo is inclusive
+        counts: dict[str, Any] = {}
+        for key, distribution in (("app", "app"), ("appStore", "appstore")):
+            summary = _canonical_map_statistics_summary(self.database.map_statistics(
+                {"dateFrom": start, "dateTo": last, "distribution": distribution}))
+            counts[key] = {name: int(summary.get(name) or 0) for name in _OVERVIEW_COMPARED}
+        web = web_installer_chart_summary(self.database.web_installer_trend(
+            start, end, bucket=PERIOD_BUCKETS[period], time_zone=time_zone))
+        counts["web"] = {name: int(web.get(name) or 0) for name in _OVERVIEW_COMPARED}
+        counts["all"] = {name: sum(counts[key][name] for key in ("app", "appStore", "web")) for name in _OVERVIEW_COMPARED}
+        github = self.database.github_downloads_snapshot(now=end, period=period, time_zone=time_zone)
+        known = [int(item[key]) for item in github.get("trend") or [] for key in ("dmg_count", "zip_count")
+                 if item.get(key) is not None]
+        counts["github"] = sum(known) if known else None
+        return counts
 
     def _overview_all(self, data: dict[str, Any], since: datetime, period: str, time_zone: str) -> dict[str, Any]:
         """Dashboard All view: app and web counts in the app chart grid, and
@@ -949,19 +995,9 @@ class CatalogService:
         counts = {(row["stage"], row["outcome"]): row["sessionCount"] for row in summary["stages"]}
         connected = counts.get(("DEVICE_CONNECT", "CONNECTED"), 0)
         previous = None
-        if since is not None:
-            # Today compares with yesterday from local midnight up to the same
-            # local time (a DST day is not 24 h long); rolling periods with the
-            # equally long window just before them. A local time that does not
-            # exist yesterday keeps its offset (same time since midnight); a
-            # repeated one is its first occurrence.
-            if period == "today":
-                local_until = until.astimezone(ZoneInfo(time_zone))
-                previous_until = (local_until.replace(tzinfo=None) - timedelta(days=1)).replace(
-                    tzinfo=local_until.tzinfo).astimezone(timezone.utc)
-                previous_since = local_day_start(previous_until, time_zone)
-            else:
-                previous_since, previous_until = since - (until - since), since
+        window = previous_period(period, since=since, until=until, time_zone=time_zone)
+        if window is not None:
+            previous_since, previous_until = window
             previous_summary = self.database.app_funnel_summary(previous_since, previous_until)
             previous_counts = {
                 (row["stage"], row["outcome"]): row["sessionCount"] for row in previous_summary["stages"]
@@ -1255,10 +1291,9 @@ class CatalogService:
             ), dict(unavailable)),
             "providers": providers,
             "system": section("system", system_health, dict(unavailable)),
-            "funnel": section("funnel", lambda: self.app_funnel({"period": period, "timeZone": time_zone}), dict(unavailable)),
-            # Apple's App Store downloads beside the GitHub counters (owner
-            # 2026-11-20): reported days only, never added to them.
-            **({"appStoreDownloads": section("appStoreDownloads", lambda: self._overview_app_store(since, time_zone),
+            # Apple's App Store downloads, reported days only. App downloads
+            # adds them to the GitHub counters (owner decision 2026-12-22).
+            **({"appStoreDownloads": section("appStoreDownloads", lambda: self._overview_app_store(since, period, time_zone),
                                              dict(unavailable))} if self.app_store_configured else {}),
             # "data" stays app only and "web" web only; "all" sums both for the
             # default All view and the Activity list (owner decision 2026-10-11).
@@ -1269,6 +1304,13 @@ class CatalogService:
             ), dict(unavailable)) for key, distribution in (("app", "app"), ("appStore", "appstore"))},
             "web": section("web", lambda: self.web_installer_chart(since, period, time_zone), dict(unavailable)),
             "all": section("all", lambda: self._overview_all(data, since, period, time_zone), dict(unavailable)),
+            "previous": section("previous", lambda: self._overview_previous(
+                None if period == "all" else since, period, time_zone), {}),
+            "failedUpdates": section(
+                "failedUpdates",
+                lambda: {"openCount": self.database.open_failed_update_count()},
+                dict(unavailable),
+            ),
             "supportReports": section(
                 "supportReports",
                 lambda: {"openCount": self.database.support_report_open_count()},
@@ -1874,6 +1916,8 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
             if document is None:
                 return
             action = document.get("action")
+            if action == ATTENTION_MODEL_SOURCE_ACTION:
+                return self._handle_model_source_action(document, reply)
             spec = ATTENTION_ACTIONS.get(action) if isinstance(action, str) else None
             diagnostic_id = document.get("diagnosticId")
             note = document.get("note")
@@ -1922,6 +1966,40 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                 return reply(HTTPStatus.NOT_FOUND, {"error": "diagnostic_not_found"})
             LOGGER.info("attention action served action=%s", action)
             reply(HTTPStatus.OK, {"status": "resolved" if resolve else "reopened", "diagnosticId": diagnostic_id})
+
+        def _handle_model_source_action(self, document: dict[str, Any], reply: Any) -> None:
+            """Approve or reject one Garmin code link for the operator agent.
+
+            Same change as Admin Model sources: one audit row, no installation,
+            permission or public compatibility change. A decision made by the
+            owner or the catalog import is never overwritten.
+            """
+            mapping_id, status, note = document.get("mappingId"), document.get("status"), document.get("note")
+            if (
+                set(document) != ATTENTION_MODEL_SOURCE_FIELDS
+                or type(mapping_id) is not int
+                or not 1 <= mapping_id < 2**63
+                or status not in ("APPROVED", "REJECTED")
+                or not isinstance(note, str)
+                or not 1 <= len(note.strip()) <= ATTENTION_ACTION_NOTE_MAX
+            ):
+                return reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_action"})
+            try:
+                changed = service.database.review_identity_mapping(
+                    mapping_id, status, ATTENTION_ACTION_NOTE_PREFIX + note.strip(), None,
+                    only_note_prefix=ATTENTION_ACTION_NOTE_PREFIX,
+                )
+            except PermissionError:
+                return reply(HTTPStatus.CONFLICT, {"error": "not_agent_decision"})
+            except IdentityResolutionError as exc:
+                return reply(HTTPStatus.CONFLICT, {"error": exc.code})
+            except Exception:
+                LOGGER.exception("attention action failed")
+                return reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "action_unavailable"})
+            if not changed:
+                return reply(HTTPStatus.NOT_FOUND, {"error": "mapping_not_found"})
+            LOGGER.info("attention action served action=%s", ATTENTION_MODEL_SOURCE_ACTION)
+            reply(HTTPStatus.OK, {"status": status.lower(), "mappingId": mapping_id})
 
         def _handle_attention_page(self, raw_page: str, *, send_body: bool) -> None:
             """One Admin GET page, rendered for the read-only agent and returned as text."""
@@ -2255,9 +2333,13 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                 return
             if request_path in {"/admin/web-visits", "/admin/web-visits/"}:
                 query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
-                period = self._admin_period(query, "7d")
+                view = query.get("view", ["website"])[-1]
+                # Google Search and App Store have their own periods, never the
+                # shared Admin period cookie.
+                period = (query.get("period", [""])[-1] if view in {"google", "app-store"}
+                          else self._admin_period(query, "7d"))
                 time_zone = query.get("timeZone", [self._cookie_value("terento_admin_tz") or "UTC"])[-1]
-                self._send_admin_html(website_stats_page(session, csrf_token, period=period,
+                self._send_admin_html(website_stats_page(session, csrf_token, period=period, view=view,
                                                          time_zone=_admin_time_zone(time_zone)), send_body=send_body)
                 return
             map_assets = {"leaflet-1.9.4.js": "text/javascript", "leaflet-1.9.4.css": "text/css", "coverage-map-v1.js": "text/javascript", "coverage-map-v1.css": "text/css"}
@@ -2916,9 +2998,6 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                 # old bookmarks land on the Dashboard behind the normal gate.
                 self._redirect("/admin", send_body=send_body)
                 return
-            if request_path in {"/admin/campaign-links", "/admin/campaign-links/"}:
-                self._send_admin_html(campaign_links_page(session, csrf_token), send_body=send_body)
-                return
             if request_path == "/admin/account":
                 self._send_admin_html(account_page(session, csrf_token), send_body=send_body)
                 return
@@ -3118,13 +3197,13 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                 self._redirect("/admin/login", send_body=True, clear_cookie=True)
                 return
             if request_path == "/admin/test-data/purge":
-                if form.get("confirmation", "") != "DELETE_LOCAL_TEST_DATA":
+                if form.get("confirmation", "") != "DELETE":
                     try:
                         body = local_test_data_page(
                             service.local_test_data(),
                             session,
                             self._csrf_cookie() or "",
-                            error="Type DELETE_LOCAL_TEST_DATA exactly to confirm the purge.",
+                            error="Type DELETE to confirm.",
                         )
                         self._send_admin_html(body, send_body=True, status=HTTPStatus.BAD_REQUEST)
                     except Exception:

@@ -244,7 +244,9 @@ from every number below.
   (median `writeS` and median `verifyS` of counted successes) use counted
   results; **Recent results on watches** lists every
   map result and removal.
-- **Connected visits**: distinct sessions with `CONNECT=CONNECTED`.
+- **Visits**: distinct sessions with a `GATE` event (page loads that reached the
+  browser check, not people); under it `N connected`, the distinct sessions with
+  `CONNECT=CONNECTED`.
 - **Watch models**: per model text and system (`osFamily osMajor`): firmware
   seen, connected sessions, counted installs, updates and failures, last seen.
 - **Systems and browsers**: `GATE` events per system and browser, and how many

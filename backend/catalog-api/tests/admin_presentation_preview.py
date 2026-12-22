@@ -11,7 +11,6 @@ from terento_catalog.admin import (
     _admin_device_payload,
     account_page,
     admin_error_page,
-    campaign_links_page,
     first_run_page,
     github_issue_queue_page,
     local_test_data_page,
@@ -711,7 +710,6 @@ def create(root: Path) -> None:
     (root / "setup.html").write_bytes(setup_page())
     (root / "account.html").write_bytes(account_page(user, "fixture"))
     (root / "error.html").write_bytes(admin_error_page(503, "The Dashboard could not be loaded.", user, "fixture"))
-    (root / "campaign-links.html").write_bytes(campaign_links_page(user, "fixture"))
     (root / "first-run.html").write_bytes(first_run_page(_first_run_funnel(), user, "fixture", period="7d"))
     (root / "github-issues.html").write_bytes(github_issue_queue_page([], [], user, "fixture"))
     (root / "local-test-data.html").write_bytes(local_test_data_page({"activity": [{

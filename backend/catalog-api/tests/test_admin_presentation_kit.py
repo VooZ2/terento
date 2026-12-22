@@ -380,9 +380,6 @@ class AdminMapsMobileTests(unittest.TestCase):
                       "aria-expanded='true' aria-controls='maps-by-provider' hidden>Hide<span class='sr-only'> Top maps</span></button></header>", card)
         self.assertNotIn("data-mobile-collapse", _section_card("Top maps", "", card_id="plain"))
         self.assertIn("[data-mobile-collapse][data-mobile-collapsed]>:not(.admin-card-head){display:none}", ADMIN_STYLES)
-        self.assertIn(".map-statistics-metrics>.admin-metric-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}", ADMIN_STYLES)
-        mobile = ADMIN_STYLES.split("@media(max-width:600px){\n  .map-statistics-metrics>.admin-metric-row", 1)[1].split("\n}", 1)[0]
-        self.assertIn("[data-mobile-collapse][data-mobile-collapsed]", mobile)
 
     def test_maps_page_marks_its_long_lower_cards_collapsible(self):
         from terento_catalog.admin import _admin_mobile_collapse_script, map_statistics_page
@@ -392,7 +389,7 @@ class AdminMapsMobileTests(unittest.TestCase):
         body = map_statistics_page({"rows": rows}, [{"id": "opentopomap", "name": "OpenTopoMap"}],
                                    {"username": "operator"}, "csrf").decode()
         collapsible = re.findall(r"<section class='admin-card[^']*' id='([^']+)'[^>]* data-mobile-collapse>", body)
-        self.assertEqual(collapsible, ["top-countries", "map-statistics-provider-table", "maps-by-provider"])
+        self.assertEqual(collapsible, ["map-statistics-provider-table", "maps-by-provider"])
         self.assertNotIn("id='map-statistics-world-map-card' aria-labelledby='map-statistics-world-map-card-title' data-mobile-collapse", body)
         script = _admin_mobile_collapse_script()
         self.assertIn("matchMedia('(max-width: 600px)')", script)

@@ -250,9 +250,6 @@ runtime dependencies.
 - `GET https://api.terento.app/admin/system-health` combines the existing
   provider/catalog state with scheduler, GitHub quality-gate, deployment,
   commit, release, and build observations. Missing evidence is `Unknown`.
-- `GET https://api.terento.app/admin/campaign-links` serves the authenticated,
-  client-side campaign link builder. It shares the `/admin` session gate and
-  stores no campaign links or history.
 - `GET /compatibility/public/top-models.json` is a prepared, default-disabled
   aggregate API. It returns only individually reviewed and approved models
   after `PUBLIC_COMPATIBILITY_STATS_ENABLED=true`, with the canonical
@@ -497,16 +494,16 @@ format. The observation contract rejects keys, key locations, authorization
 values, raw payloads/responses, exception text, and private paths.
 
 At narrow widths, Admin navigation collapses into one Menu column. Dashboard
-stacks Map downloads, Map installs, Needs attention, Activity, then App
-downloads. Existing tables reuse the labelled-record layout where needed;
-search remains visible and secondary device/installation filters and sorting
+stacks Needs attention, Activity, App downloads, Map downloads, then Installs.
+Tables become two-line lists; search remains visible and secondary
+device/installation filters and sorting
 stay under their existing disclosures. Primary controls remain touch sized,
 charts remain visible, and diagnostic dialogs keep their close header visible
 during content scrolling. These presentation changes reuse existing endpoints
 and permissions.
 
 Desktop admin tables fit their cards and wrap long values. Provider source
-details show complete URLs; campaign output wraps. Installation history uses
+details show complete URLs. Installation history uses
 page scrolling and diagnostic dialogs keep their close header visible.
 
 ### Admin installation counting

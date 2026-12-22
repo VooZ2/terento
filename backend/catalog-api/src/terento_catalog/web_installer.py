@@ -365,6 +365,7 @@ def summarize(events: list[dict[str, Any]], jobs: list[dict[str, Any]]) -> dict[
     connect_failures = [row for row in events if row["stage"] == "CONNECT" and row["outcome"] != "CONNECTED"]
     return {
         "watch": {
+            "visits": len({row["session_id"] for row in events if row["stage"] == "GATE"}),
             "connectedSessions": len(connected),
             "installed": sum(row.get("operation") != "update" for row in successes),
             "updated": sum(row.get("operation") == "update" for row in successes),

@@ -67,18 +67,18 @@ global.window={terentoAdminProviders:[{id:'freizeitkarte',name:'Freizeitkarte'}]
 eval(process.argv[1]);
 window.terentoRenderProviderStream('installs');
 const provider=nodes['#provider-statistic-rows'].innerHTML;
-assert.match(provider,/custom[\s\S]*Last install[^>]*>2026-10-02 10:00/,'custom maps without a catalog package still have a Last install');
-assert.match(provider,/Last install[^>]*>2026-10-01 10:00/);
+assert.match(provider,/Custom \.img[\s\S]*2026-10-02 10:00/,'custom maps without a catalog package still have a Last install');
+assert.match(provider,/Freizeitkarte[\s\S]*2026-10-01 10:00/);
 assert.doesNotMatch(provider,/2026-10-05|2026-10-06/);
 window.terentoRenderProviderStream('updates');
-assert.match(nodes['#provider-statistic-rows'].innerHTML,/Last update[^>]*>2026-10-03 10:00/);
+assert.match(nodes['#provider-statistic-rows'].innerHTML,/2026-10-03 10:00/);
 const countries=nodes['#map-rows'].innerHTML;
 assert.match(countries,/data-map-country="lt"/);
 assert.doesNotMatch(countries,/data-map-country="(fr|de|es)"/);
 assert.doesNotMatch(nodes['#all-map-rows'].innerHTML,/2026-10-05/);
-// Top maps names are plain text with the provider/date line; Top countries keeps its buttons.
+// Top maps names are plain text; Countries keeps its buttons.
 const topMaps=nodes['#all-map-rows'].innerHTML;
-assert.match(topMaps,/<span class="popular-map-name">[^<]+<\/span><small class="popular-map-detail">Freizeitkarte · 2026-10-01 10:00/);
+assert.match(topMaps,/<td class="row-main">[^<]+<\/td><td class="row-sub">Freizeitkarte<\/td>/);
 assert.doesNotMatch(topMaps,/<button|region-map-link|data-map-country/);
 """
         result = subprocess.run(['node', '-e', harness, _map_statistics_script(), json.dumps(rows)], capture_output=True, text=True)

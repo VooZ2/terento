@@ -34,7 +34,7 @@ def verify_response(path, status, headers, body, required):
 if __name__ == '__main__':
     required = os.environ.get('TERENTO_ADMIN_ACCESS_REQUIRED', 'false') == 'true'
     opener = urllib.request.build_opener(NoRedirect)
-    for path in ('/admin/login', '/admin/campaign-links', '/admin/api/app-store'):
+    for path in ('/admin/login', '/admin/devices', '/admin/api/app-store'):
         for attempt in range(3):
             try:
                 response = opener.open(urllib.request.Request('https://api.terento.app' + path, headers={'User-Agent': 'Terento-Deployment-Check/1.0'}), timeout=10)

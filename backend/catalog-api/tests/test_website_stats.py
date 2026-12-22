@@ -127,8 +127,6 @@ class SnapshotTests(unittest.TestCase):
             (f"{base}/metrics", {"startAt": start, "endAt": end, "type": "event", "limit": 50}),
             (f"{base}/metrics", {"startAt": 2 * start - end, "endAt": start, "type": "event", "limit": 50}),
             (f"{base}/events/series", {"startAt": start, "endAt": end, "unit": "day", "timezone": "UTC"}),
-            *((f"{base}/events/stats", {"startAt": start, "endAt": end, "event": event})
-              for event in ("web-installer-cta-click", "web-installer-gate", "web-installer-connected", "web-installer-done")),
             # The Map styles page: every language's path, map-compare and its change and area values.
             (f"{base}/stats", {"startAt": start, "endAt": end, "path": "c./map-styles/"}),
             (f"{base}/events/stats", {"startAt": start, "endAt": end, "event": "map-compare"}),
@@ -159,11 +157,9 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual([issue["count"] for issue in blocks["errors"]["data"]["top"]], [7, 4, 2])
         self.assertEqual(blocks["events"]["data"][0], {"name": "map-style-switch", "count": 219})
         self.assertEqual(len(blocks["events"]["data"]), len(fx.EVENTS))
-        # Only the three Key events, per local day; an ISO time counts as its day.
+        # Only the two Key events, per local day; an ISO time counts as its day.
         self.assertEqual(blocks["eventSeries"]["data"], {"unit": "day", "series": {
-            "download-click": {"2026-11-12": 10, "2026-11-14": 20}, "web-installer-done": {"2026-11-13": 4},
-            "map-compare": {"2026-11-12": 33}}})
-        self.assertEqual(blocks["funnelConnected"]["data"]["current"]["visitors"], 2)
+            "download-click": {"2026-11-12": 10, "2026-11-14": 20}, "web-installer-done": {"2026-11-13": 4}}})
         self.assertEqual(blocks["mapPage"]["data"]["current"]["visitors"], 40)
         self.assertEqual(blocks["mapCompare"]["data"]["current"], {"events": 33, "visitors": 9})
         self.assertEqual(blocks["mapCountries"]["data"], [{"name": "FR", "visitors": 12}, {"name": "US", "visitors": 8}])
@@ -531,42 +527,43 @@ class MarkupTests(unittest.TestCase):
     def test_blocks_in_order_with_values_and_changes(self):
         body, _ = self.render()
         order = [body.index(f"id='web-visits-{name}'") for name in (
-            "visitors", "downloads", "referrers", "entries", "countries", "events", "eventSeries", "funnel", "vitals", "errors")]
+            "visitors", "downloads", "eventSeries", "entries", "countries", "referrers", "events", "mapPage", "mapCountries", "mapAreas",
+            "errors", "vitals")]
         self.assertEqual(order, sorted(order))
+        # A chart, map or long table takes two thirds; its short list takes one.
+        rows = body.split("<div class='admin-columns admin-columns-wide'>")[1:]
+        self.assertEqual([re.findall(r"id='web-visits-(\w+)'", row)[:2] for row in rows],
+                         [["eventSeries", "entries"], ["countries", "referrers"], ["errors", "vitals"]])
         self.assertEqual(metric_value(body, "Visitors"), "120")
         self.assertEqual(metric_value(body, "Views"), "410")
         self.assertEqual(metric_value(body, "Bounce rate"), "40%")
         self.assertEqual(metric_value(body, "Visit duration"), "1 min 30 s")
         self.assertIn("+20 vs previous 7 days", body)
         self.assertIn("−10 pp vs previous 7 days", visible_text(body))  # bounce 50% → 40%
-        self.assertEqual(metric_value(body, "Downloads"), "30")
-        self.assertEqual(metric_value(body, "Conversion"), "15%")  # 18 of 120 visitors
-        self.assertIn("−5 pp vs previous 7 days", visible_text(body))  # 20 of 100 before
+        # The two download buttons and their sum; one conversion, not two.
+        self.assertEqual([metric_value(body, label) for label in ("Download clicks", "DMG", "App Store")], ["32", "30", "2"])
+        self.assertNotIn(">Conversion<", body)
         self.assertIn("google.com", body)
         self.assertIn("/download/", body)
         # More is better for visits and downloads; a lower bounce rate is better.
         self.assertIn("data-trend='better'><span aria-hidden='true'>▲</span> +20 vs previous 7 days", body)
         self.assertIn("data-trend='better'><span aria-hidden='true'>▼</span> −10 pp vs previous 7 days", body)
-        self.assertIn("data-trend='worse'><span aria-hidden='true'>▼</span> −2 vs previous 7 days", body)
-        self.assertIn("data-trend='worse'><span aria-hidden='true'>▼</span> −5 pp vs previous 7 days", body)
         self.assertIn(f"href='https://stats.example.test/websites/{fx.WEBSITE_ID}'", body)
         self.assertNotIn(fx.SECRET_KEY, body)
 
-    def test_visitors_and_downloads_are_one_untitled_headline(self):
+    def test_visitors_and_downloads_are_two_untitled_rows(self):
         body, _ = self.render()
-        headline = body.split("<div class='web-installer-grid web-visits-headline'>", 1)[1].split("</div></section></div>", 1)[0]
-        self.assertIn("id='web-visits-visitors' aria-label='Visitors'", headline)
-        self.assertIn("id='web-visits-downloads' aria-label='Downloads'", headline)
-        self.assertNotIn("web-visits-visitors-title", body)
-        self.assertNotIn("<h2", headline)
+        for name, label in (("visitors", "Visitors"), ("downloads", "Download clicks")):
+            self.assertIn(f"<div id='web-visits-{name}'><div class='admin-metric-row admin-metrics-5' role='group' aria-label='{label}'>", body)
+            self.assertNotIn(f"web-visits-{name}-title", body)
 
     def test_downloads_show_mac_visitors_and_their_conversion(self):
         body, _ = self.render()
-        text = visible_text(body.split("id='web-visits-downloads'", 1)[1].split("</section>", 1)[0])
+        text = visible_text(body.split("id='web-visits-downloads'", 1)[1].split("<section", 1)[0])
         # 12 of 48 Mac visitors clicked a download (8 of 40 before): 25% vs 20%.
         self.assertIn("Mac visitors48", text)
         self.assertIn("+8 vs previous 7 days", text)
-        self.assertIn("Mac conversion25%", text)
+        self.assertIn("Mac conversion, DMG25%", text)
         self.assertIn("+5 pp vs previous 7 days", text)
 
     def test_downloads_without_mac_blocks_keep_their_own_tiles(self):
@@ -574,18 +571,19 @@ class MarkupTests(unittest.TestCase):
         for name in ("macVisitors", "macDownloads"):
             snapshot["blocks"][name] = {"state": "unavailable", "fetchedAt": None, "data": None}
         body = website_stats_blocks(snapshot, dashboard_url=None)
-        text = visible_text(body.split("id='web-visits-downloads'", 1)[1].split("</section>", 1)[0])
-        self.assertIn("Downloads30", text)
-        self.assertIn("Mac conversion—", text)
+        text = visible_text(body.split("id='web-visits-downloads'", 1)[1].split("<section", 1)[0])
+        self.assertIn("DMG30", text)
+        self.assertIn("Mac conversion, DMG—", text)
 
     def test_web_vitals_ratings_limits_and_the_sample_size(self):
         body, _ = self.render()
         text = visible_text(body.split("id='web-visits-vitals'", 1)[1].split("id='web-visits-errors'", 1)[0])
-        self.assertIn("LCP · p752.30 sGoodGood ≤ 2.5 s", text)
-        self.assertIn("INP · p75260 msNeeds improvementGood ≤ 200 ms", text)
-        self.assertIn("CLS · p750.31PoorGood ≤ 0.1", text)
-        self.assertIn("FCP · p751.20 sGoodGood ≤ 1.8 s", text)
-        self.assertIn("TTFB · p75210 msGoodGood ≤ 800 ms", text)
+        # A good value is plain text; only a value over the limit has a pill.
+        self.assertIn("LCP · p752.30 sGood ≤ 2.5 s", text)
+        self.assertIn("INP · p75260 msNeeds improvementgood ≤ 200 ms", text)
+        self.assertIn("CLS · p750.31Poorgood ≤ 0.1", text)
+        self.assertIn("FCP · p751.20 sGood ≤ 1.8 s", text)
+        self.assertIn("TTFB · p75210 msGood ≤ 800 ms", text)
         self.assertIn("Samples64", text)
 
     def test_few_web_vitals_samples_keep_the_value_without_a_rating(self):
@@ -597,14 +595,14 @@ class MarkupTests(unittest.TestCase):
             fx.PERFORMANCE.clear()
             fx.PERFORMANCE.update(original)
         vitals = body.split("id='web-visits-vitals'", 1)[1].split("id='web-visits-errors'", 1)[0]
-        self.assertEqual(vitals.count("Few samples (16)"), 5)
-        self.assertIn("LCP · p75236 msFew samples (16)", visible_text(vitals))
-        self.assertNotIn(">Good<", vitals)
+        self.assertIn("LCP · p75236 ms", visible_text(vitals))
+        self.assertIn("Samples16too few for a rating", visible_text(vitals))
+        self.assertNotIn("Good", vitals)
         self.assertNotIn("Poor", vitals)
 
     def test_referrers_have_logos_direct_visitors_and_no_outside_requests(self):
         body, _ = self.render()
-        referrers = body.split("id='web-visits-referrers'", 1)[1].split("id='web-visits-entries'", 1)[0]
+        referrers = body.split("id='web-visits-referrers'", 1)[1].split("id='web-visits-events'", 1)[0]
         self.assertEqual(referrers.count("<svg"), 6 + 1)  # one per platform row and Direct / none
         self.assertIn("admin-icon-source-web", referrers)  # example.org: the neutral globe
         self.assertIn("Direct / none", visible_text(referrers))
@@ -616,7 +614,7 @@ class MarkupTests(unittest.TestCase):
 
     def test_countries_have_a_flag_a_code_for_the_browser_and_unknown(self):
         body, _ = self.render()
-        countries = body.split("id='web-visits-countries'", 1)[1].split("id='web-visits-vitals'", 1)[0]
+        countries = body.split("id='web-visits-countries'", 1)[1].split("id='web-visits-events'", 1)[0]
         self.assertIn("<span class='web-visits-flag' aria-hidden='true'>🇱🇹</span><span data-region-name='LT'>LT</span>", countries)
         self.assertIn("<td>Unknown</td>", countries)
 
@@ -685,9 +683,8 @@ class MarkupTests(unittest.TestCase):
         self.assertIn("No errors in this period.", body)
         self.assertIn("No events in this period.", body)
         self.assertIn("No key events in this period.", body)
-        self.assertIn("No web installer visits in this period.", body)
         self.assertIn("No Map styles visits in this period.", body)
-        self.assertIn("No map changes in this period.", body)
+        self.assertEqual(body.count("in this period.") , len(re.findall(r">No [^<]*in this period\.<", body)))
         self.assertIn("No visits in this period.", body)
         self.assertNotIn("data-visits-map", body)
         self.assertIn("Same as previous period", body)
@@ -704,14 +701,14 @@ class MarkupTests(unittest.TestCase):
             {"name": "faq-link-click", "count": 1}, {"name": "web-installer-done", "count": 4},
             {"name": "outbound-link-click", "count": 6}]
         body = website_stats_blocks(snapshot, dashboard_url=None)
-        events = self.section(body, "events", "eventSeries")
+        events = self.section(body, "events", "mapPage")
         text = visible_text(events)
         groups = [text.index(group) for group in ("Download", "Web installer", "Maps", "Navigation &amp; links", "Other")]
         self.assertEqual(groups, sorted(groups))
         # Friendly names; more is better outside Navigation & links and Other.
         self.assertIn("<td>Download button</td><td class='column-number'>41</td><td class='column-number'>"
                       "<span class='funnel-delta' data-trend='better'><span aria-hidden='true'>▲</span> +10", events)
-        self.assertIn("<td>Download started</td><td class='column-number'>30</td><td class='column-number'>"
+        self.assertIn("<td>DMG download</td><td class='column-number'>30</td><td class='column-number'>"
                       "<span class='funnel-delta' data-trend='worse'><span aria-hidden='true'>▼</span> −5", events)
         self.assertIn("<td>Install finished</td><td class='column-number'>4</td><td class='column-number'>"
                       "<span class='funnel-delta' data-trend='same'>", events)
@@ -721,76 +718,57 @@ class MarkupTests(unittest.TestCase):
         self.assertIn("<td>newsletter-link-click</td>", events)
         self.assertIn("<td>Outbound link</td><td class='column-number'>0</td>", events)
         # Unknown events keep their own name in Other, as text.
-        other = events.split("<span>Other</span>", 1)[1]
+        other = events.split("<th scope='col'>Other</th>", 1)[1]
         self.assertIn("<td>brand-new-event</td>", other)
         self.assertIn("<td>&lt;b&gt;odd&lt;/b&gt;</td>", other)
         self.assertNotIn("<b>odd", body)
 
-    def test_events_groups_show_three_rows_and_navigation_starts_closed(self):
+    def test_every_events_group_shows_four_rows_and_the_rest_behind_one_button(self):
         body, _ = self.render()
-        events = self.section(body, "events", "eventSeries")
-        bodies = {re.search(r"<span>([^<]+)</span>", part).group(1).replace("&amp;", "&"): part
-                  for part in events.split("<tbody ")[1:]}
-        installer = bodies["Web installer"]
-        self.assertEqual(installer.count("<tr data-events-row>"), 3)
-        self.assertEqual(installer.count("<tr data-events-row hidden>"), 4)
+        events = self.section(body, "events", "mapPage")
+        groups = {re.search(r"<caption class='sr-only'>([^<]+)</caption>", part).group(1).replace("&amp;", "&"): part
+                  for part in events.split("<div class='web-visits-events-group'>")[1:]}
+        installer = groups["Web installer"].split("<tbody", 1)[1]
+        self.assertEqual((installer.count("<tr>"), installer.count("<tr hidden>")), (4, 3))
         self.assertIn("aria-expanded='false'", installer)
         self.assertIn(">Show all 7<span class='sr-only'> Web installer</span></button>", installer)
-        navigation = bodies["Navigation & links"]
-        self.assertEqual(navigation.count("<tr data-events-row>"), 0)
-        self.assertIn(">Show 4<span class='sr-only'> Navigation &amp; links</span></button>", navigation)
-        self.assertNotIn("data-events-toggle", bodies["Download"])  # two rows: nothing to show
+        for name in ("Download", "Maps", "Navigation & links", "Other"):  # up to four rows: nothing to show
+            self.assertNotIn("<tr hidden>", groups[name])
+            self.assertNotIn("data-rows-toggle", groups[name])
 
     def test_all_time_events_have_no_change_column(self):
         body, _ = self.render(period="all")
-        events = self.section(body, "events", "eventSeries")
-        self.assertIn("data-columns='2'", events)
+        events = self.section(body, "events", "mapPage")
         self.assertNotIn(">Change</th>", events)
 
-    def test_key_events_chart_three_series_with_zero_days(self):
+    def test_key_events_chart_two_series_with_zero_days(self):
         body, _ = self.render()
-        chart = self.section(body, "eventSeries", "funnel")
-        legend = visible_text(chart.split("overview-chart-legend", 1)[1])
-        self.assertIn("Downloadstarted30", legend.replace(" ", ""))
-        self.assertIn("Installfinished4", legend.replace(" ", ""))
-        self.assertIn("Mapcompare33", legend.replace(" ", ""))
-        self.assertNotIn("Guide", chart)
+        chart = self.section(body, "eventSeries", "countries")
+        legend = visible_text(chart.split("overview-chart-legend", 1)[1]).replace(" ", "")
+        self.assertIn("DMGdownload30", legend)
+        self.assertIn("Installfinished4", legend)
+        for gone in ("Guide", "Map compare"):
+            self.assertNotIn(gone, chart)
         # 7 days from 2026-11-07 12:30 to 2026-11-14 12:30 UTC: 8 local days, each focusable.
         desktop = chart.split("overview-trend-desktop", 1)[1].split("</svg>", 1)[0]
         self.assertEqual(desktop.count("tabindex='0'"), 8)
-        self.assertIn("aria-label='13 Nov · Download started 0 · Install finished 4 · Map compare 0'", desktop)
-        self.assertEqual(desktop.count("<polyline"), 3)
-
-    def test_funnel_has_shares_and_a_tracking_gap_never_a_negative_drop(self):
-        body, _ = self.render()
-        funnel = visible_text(self.section(body, "funnel", "vitals"))
-        self.assertIn("Installer button20100%", funnel)
-        self.assertIn("Browser check840%", funnel)
-        self.assertIn("Garmin connected210%", funnel)
-        # 3 finished after 2 connected: no percentage, a grey Tracking gap mark.
-        self.assertIn("Install finished3Tracking gap", funnel)
-        self.assertIn("admin-pill-neutral", self.section(body, "funnel", "vitals"))
-        self.assertNotIn("−", funnel)
+        self.assertIn("aria-label='13 Nov · DMG download 0 · Install finished 4'", desktop)
+        self.assertEqual(desktop.count("<polyline"), 2)
 
     def test_map_styles_page_visitors_countries_changes_and_places(self):
         body, _ = self.render()
-        order = [body.index(f"id='web-visits-{name}'") for name in (
-            "funnel", "mapPage", "mapCountries", "mapChanges", "mapAreas", "vitals")]
-        self.assertEqual(order, sorted(order))
-        text = visible_text(self.section(body, "mapPage", "mapCountries"))
-        self.assertIn("Page visitors40100%", text)
-        self.assertIn("Changed the map922%", text)  # 9 of 40 visitors (22.5)
-        countries = self.section(body, "mapCountries", "mapChanges")
-        self.assertIn("data-region-name='FR'", countries)
-        self.assertNotIn("data-visits-map", countries)  # a list only, no second world map
-        changes = self.section(body, "mapChanges", "mapAreas")
-        text = visible_text(changes)
+        page = self.section(body, "mapPage", "mapCountries")
+        self.assertEqual((metric_value(page, "Visitors"), metric_value(page, "Changed the map")), ("40", "9"))
+        self.assertIn("22% of visitors", page)  # 9 of 40 visitors (22.5)
         # Ties keep the change order; an unknown value is text; events without a change are Not recorded (33 - 28).
+        text = visible_text(page)
         self.assertLess(text.index("Place12"), text.index("Style12"))
         self.assertIn("Swap3", text)
-        self.assertIn("&lt;i&gt;new&lt;/i&gt;", changes)
-        self.assertIn("<tr class='web-visits-direct'><td>Not recorded</td><td class='column-number'>5</td></tr>", changes)
-        self.assertIn("<th scope='col' class='column-number'>Events</th>", changes)
+        self.assertIn("&lt;i&gt;new&lt;/i&gt;", page)
+        self.assertIn("<tr class='web-visits-direct'><td>Not recorded</td><td class='column-number'>5</td></tr>", page)
+        countries = self.section(body, "mapCountries", "mapAreas")
+        self.assertIn("data-region-name='FR'", countries)
+        self.assertNotIn("data-visits-map", countries)  # a list only, no second world map
         text = visible_text(self.section(body, "mapAreas", "vitals"))
         self.assertIn("Cinque Terre20", text)
         self.assertIn("Zermatt9", text)
@@ -800,14 +778,15 @@ class MarkupTests(unittest.TestCase):
         fake = FakeUmami()
         fake.fail["/event-data/values"] = UmamiRequestError("HTTP 404", 404)
         body, _ = self.render(fake)
-        self.assertNotIn("web-visits-mapChanges", body)
+        self.assertNotIn(">Map changes</caption>", body)
         self.assertNotIn("web-visits-mapAreas", body)
         self.assertIn("Changed the map", body)
+        self.assertNotIn("Not recorded", body)  # no answer is not an unrecorded change
         fake = FakeUmami()
         fake.fail["/event-data/values"] = UmamiRequestError("HTTP 503", 503)
         with self.assertLogs(umami_stats.LOGGER, level="WARNING"):
             body, _ = self.render(fake)
-        self.assertIn("Statistics unavailable.", self.section(body, "mapChanges", "mapAreas"))
+        self.assertIn("Statistics unavailable.", self.section(body, "mapPage", "mapCountries"))
         self.assertIn("Statistics unavailable.", self.section(body, "mapAreas", "vitals"))
 
     def test_countries_map_has_every_country_log_classes_and_is_decorative(self):
@@ -818,13 +797,13 @@ class MarkupTests(unittest.TestCase):
             body, _ = self.render()
         finally:
             fx.COUNTRIES[:] = original
-        countries = self.section(body, "countries", "events")
+        countries = self.section(body, "countries", "referrers")
         self.assertIn("class='web-visits-map' aria-hidden='true'", countries)
         payload = json.loads(re.search(r"data-visits-map='([^']+)'", countries).group(1).replace("&quot;", '"'))
-        self.assertEqual(len(payload), 12)  # every country, not only the 10 listed
+        self.assertEqual(len(payload), 12)  # every country, not only the 8 listed
         self.assertEqual(payload["FR"], [32, 5, "68.1%"])  # 32 of 47 visitors (Unknown included), the darkest step
         self.assertEqual(payload["DK"], [1, 1, "2.1%"])  # one visitor stays visible, not washed out
-        self.assertEqual(countries.count("<tr>"), 1 + 10)  # header and the 10 listed
+        self.assertEqual(countries.count("<tr>"), 1 + 8)  # header and the 8 listed
         legend = visible_text(countries.split("web-visits-map-legend", 1)[1])
         self.assertIn("1–23–45–89–1617–32No visits", legend)
         self.assertIn("data-visits-map-src='/admin/map-assets/visits-map.", countries)
@@ -909,8 +888,7 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertIn("<h1>Web visits</h1>", body)
         self.assertIn("<option value='24h' selected>", body)
-        self.assertEqual(body.count("Loading…"), 14 + 4 + 4)  # Umami blocks, Google Search, then App Store
-        self.assertEqual(body.count("web-visits-skeleton"), 14 + 4 + 4)
+        self.assertEqual(body.count("Loading…"), 12)  # only the open source's blocks
         self.assertIn("/admin/api/umami", body)
         self.assertNotIn(fx.SECRET_KEY, body)
         self.assertEqual(self.fake.calls, [])  # the page itself never waits for Umami
@@ -956,9 +934,10 @@ class RouteTests(unittest.TestCase):
         _, body = self.get("/admin/web-visits")
         nav = body.split("aria-label=\"Primary\">", 1)[1].split("</div>", 1)[0]
         self.assertEqual(re.findall(r">([^<]+)</a>", nav), [
-            "Dashboard", "Web visits", "Installations", "Web installer", "Devices", "Maps", "Providers", "First run"])
+            "Dashboard", "Web visits", "Installations", "Web installer", "Devices", "Maps", "Providers"])
         tools = body.split("aria-label=\"Admin tools\">", 1)[1].split("</div>", 1)[0]
-        self.assertEqual(re.findall(r">([^<]+)</a>", tools)[0], "Health")
+        tools = re.findall(r">([^<]+)</a>", tools)
+        self.assertEqual((tools[0], tools[-1]), ("Health", "First run"))
 
     def test_without_settings_the_api_says_unavailable(self):
         self.service.umami_stats = None
@@ -969,6 +948,22 @@ class RouteTests(unittest.TestCase):
 
 
 class PageTests(unittest.TestCase):
+    def test_one_source_at_a_time_each_with_its_own_period(self):
+        for view, source, periods in (("website", "/admin/api/umami", ["today", "24h", "7d", "30d", "all"]),
+                                      ("google", "/admin/api/gsc", ["7d", "30d", "all"]),
+                                      ("app-store", "/admin/api/app-store", ["7d", "30d", "all"])):
+            with self.subTest(view=view):
+                body = website_stats_page({"username": "owner"}, "csrf", period="nope", view=view).decode()
+                main = body.split("<main", 1)[1].split("</main>", 1)[0]
+                self.assertIn(f"data-source='{source}'", main)
+                picker = main.split("id='overview-period'", 1)[1].split("</select>", 1)[0]
+                self.assertEqual(re.findall(r"value='([^']+)'", picker), periods)
+                # Only Website shares the period of the other Admin pages.
+                self.assertEqual("data-own-period" in main, view != "website")
+                self.assertEqual(main.count("aria-current=page"), 1)
+        unknown = website_stats_page({"username": "owner"}, "csrf", period="7d", view="nope").decode()
+        self.assertIn("data-source='/admin/api/umami'", unknown)
+
     def test_page_shell_uses_the_shared_period_picker(self):
         body = website_stats_page({"username": "owner"}, "csrf", period="nope").decode()
         self.assertIn("id='overview-period-form' method='get' action='/admin/web-visits'", body)

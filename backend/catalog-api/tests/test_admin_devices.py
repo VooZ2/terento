@@ -85,15 +85,15 @@ class DeviceInformationLayoutTests(unittest.TestCase):
             self.assertIn(value, technical)
         self.assertNotIn("action='/admin/devices/identity-mapping'", body)
         tool = device_identification_page([device], {'username': 'operator'}, 'csrf', device_id=device['id']).decode()
-        for value in ('006-B1234-00', "action='/admin/devices/identity-mapping'", "name='mapping_id' value='42'", 'required', '/admin/device-identification?device='):
+        for value in ('006-B1234-00', "action='/admin/devices/identity-mapping'", "<select name='mapping_id'><option value='42'>", 'required', '/admin/device-identification?device='):
             self.assertIn(value, tool)
         listing = device_identification_page([device], {'username': 'operator'}, 'csrf').decode()
         self.assertIn('<h1>Model sources</h1>', listing)
         self.assertIn("data-source-filter='pending'", listing)
-        self.assertIn("data-source-filter='pending' aria-pressed='true'>Needs review</button>", listing)
+        self.assertIn("data-source-filter='all' aria-pressed='true'>All</button>", listing)
         self.assertNotIn("name='mapping_id'", listing)
         empty = device_identification_page([device], {'username': 'operator'}, 'csrf', query='<missing>').decode()
-        self.assertIn('No matching models.', empty)
+        self.assertIn('No models for this filter.', empty)
         self.assertIn('&lt;missing&gt;', empty)
 
 
@@ -546,33 +546,26 @@ class AdminDevicesTests(unittest.TestCase):
             "Maps: Unknown", "Approved", "Blocked", "Pending", "Last success",
             "admin-timezone",
             "Automatic (browser)", "data-admin-timestamp", "TerentoAdminTime",
-            "data-device-sort=\"model\"", "data-device-sort=\"variant\"", "data-device-sort=\"maps\"",
-            "data-device-sort=\"authorization\"", "data-device-sort=\"status\"",
-            "data-device-sort=\"attempts\"", "data-device-sort=\"success\"", "data-device-sort=\"evidence\"",
-            "aria-sort=\"ascending\"", "/admin/devices/garmin-fenix-8-47-amoled?from=devices",
+            "data-device-sort='model'", "data-device-sort='variant'", "data-device-sort='authorization'",
+            "data-device-sort='status'", "data-device-sort='evidence'",
+            "/admin/devices/garmin-fenix-8-47-amoled?from=devices",
             'id="device-map"><option value="yes" selected', "results",
             # Same filter bar and tiles as Installations (owner decision 2026-10-06).
             "data-device-map-filter='yes' aria-pressed='true'>Maps: Yes", "data-device-map-filter='all'",
-            "admin-card installation-kpis device-summary-strip",
-            # The rate is a separate, half-size part on the count's line on phones,
-            # where Covered spans two columns (owner 2026-10-07).
-            "data-stat='covered'>1/1 <span class='admin-metric-rate'>(100%)</span>",
+            "aria-label='Device catalog summary'", "data-stat='covered'>1/1 <span class='admin-metric-rate'>(100%)</span></strong>",
             "class='page-meta device-summary-sync'><strong>Last sync</strong>",
         ):
             self.assertIn(value, body)
         for value in (
             "position:sticky",
-            "--admin-control-height", "--admin-focus-ring", "--admin-placeholder",
+            "--admin-control-height", "--admin-focus-ring",
             "table-layout:fixed", "overflow-y:visible",
-            ".device-summary-strip>.admin-metric-row>.admin-metric:has([data-stat='covered']){grid-column:span 2}",
-            ".device-summary-strip [data-stat='covered'] .admin-metric-rate{font-size:.5em}",
         ):
             self.assertIn(value, ADMIN_STYLES)
         table_header = body[body.index("<thead>"):body.index("</thead>")]
         header_positions = [table_header.index(value) for value in (
-            "data-device-sort=\"model\"", "data-device-sort=\"variant\"", "data-device-sort=\"maps\"",
-            "data-device-sort=\"authorization\"", "data-device-sort=\"status\"",
-            "data-device-sort=\"attempts\"", "data-device-sort=\"success\"", "data-device-sort=\"evidence\"",
+            "data-device-sort='model'", "data-device-sort='variant'", "data-device-sort='authorization'",
+            "data-device-sort='status'", "data-device-sort='evidence'",
         )]
         self.assertEqual(header_positions, sorted(header_positions))
         self.assertNotIn("Garmin devices", body)
@@ -584,14 +577,14 @@ class AdminDevicesTests(unittest.TestCase):
         self.assertIn("Evidence", body)
         self.assertIn('<span class="sr-only">Filter by family</span>', body)
         self.assertNotIn(".filter-bar label>.sr-only{position:static", ADMIN_STYLES)
-        self.assertIn("title=\"Install policy\"", body)
+        self.assertIn("aria-label='Install policy'", body)
         self.assertNotIn("Support decision", body)
         self.assertNotIn("Evidence status", body)
         self.assertNotIn("id=\"device-sort\"", body)
         self.assertIn("statusOrder = {unavailable: 0, TESTING: 1, TESTED: 2, SUPPORTED: 3, VERIFIED: 4}", body)
         self.assertIn('class="filter-bar admin-filter-bar device-filter-bar"', body)
         self.assertIn('id="device-more-filters"', body)
-        self.assertIn('class="admin-table"', body)
+        self.assertIn('<table class="admin-table compact-rows" data-own-mobile-layout>', body)
         self.assertIn("formatToParts", body)
         self.assertIn("${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}", body)
         self.assertNotIn("timeZoneName: 'short'", body)
@@ -600,35 +593,16 @@ class AdminDevicesTests(unittest.TestCase):
         self.assertIn("let sortKey = 'model'", body)
         self.assertIn("let sortDirection = 'ascending'", body)
         self.assertIn("sortDirection === 'ascending' ? 'descending' : 'ascending'", body)
-        self.assertIn("attempts: Number(device.installationStats.attempts || 0)", body)
-        self.assertIn("success: Number(device.installationStats.successful || 0)", body)
         self.assertIn("Date.parse(device.installationStats.lastSuccessfulAt)", body)
         self.assertNotIn("Date.parse(device.installationStats.lastEvidenceAt)", body)
-        self.assertIn("mapOrder = {unknown: 0, no: 1, yes: 2}", body)
         self.assertIn("authorizationOrder = {PENDING: 0, BLOCKED: 1, APPROVED: 2}", body)
         self.assertIn("if (aValue === null || aValue === undefined || aValue === '')", body)
-        self.assertIn('th[aria-sort="ascending"] .device-sort-button', ADMIN_STYLES)
-        self.assertIn('th[aria-sort="descending"] .device-sort-button', ADMIN_STYLES)
-        self.assertIn('class="device-sticky-header"', body)
-        self.assertIn("stickyHeaderTable.style.transform = `translateX(${-tableScroll.scrollLeft}px)`", body)
-        self.assertIn("tableScroll?.addEventListener('scroll', syncStickyHeader", body)
-        self.assertIn(".device-table-wrap thead{display:none}", ADMIN_STYLES)
-        columns = (
-            '<colgroup class="device-table-columns">'
-            '<col class="device-column-model"><col class="device-column-variant">'
-            '<col class="device-column-maps"><col class="device-column-authorization">'
-            '<col class="device-column-status"><col class="device-column-attempts">'
-            '<col class="device-column-successful"><col class="device-column-last-success">'
-            '</colgroup>'
-        )
-        self.assertEqual(body.count(columns), 2)
-        for column, width in (
-            ("model", 20), ("variant", 16), ("maps", 9), ("authorization", 14),
-            ("status", 11), ("attempts", 9), ("successful", 10), ("last-success", 11),
-        ):
-            self.assertIn(f".device-column-{column}{{width:{width}%}}", ADMIN_STYLES)
-        self.assertIn("white-space:nowrap;text-transform:uppercase", ADMIN_STYLES)
-        self.assertIn("opacity:.2", ADMIN_STYLES)
+        self.assertIn(".table-wrap th[aria-sort]:not([aria-sort=none]) button{color:var(--graphite)", ADMIN_STYLES)
+        # One real header; what is supported here, how installs went on Installations.
+        self.assertNotIn("device-sticky-header", body)
+        self.assertEqual(body.count("<th scope='col'"), 5)
+        for gone in ("data-device-sort='attempts'", "data-device-sort='success'"):
+            self.assertNotIn(gone, body)
         self.assertNotIn("<dialog id='device-dialog'", body)
         self.assertIn("parameters.has(key) ? parameters.get(key) : saved[key]", body)
         # A plain visit opens at Maps: Yes; only an explicit ?maps= link (or the
@@ -708,30 +682,6 @@ class AdminDevicesTests(unittest.TestCase):
         self.assertIn("id='diagnostic-history-pagination'", multiple_pages)
         self.assertIn("Showing 1–25 of 26 · page 1 of 2", multiple_pages)
         self.assertIn("data-history-page='next'>Next", multiple_pages)
-
-    def test_narrow_sticky_header_and_body_share_canonical_column_geometry(self):
-        body = devices_page(
-            [device_row(model="A long Garmin model name", first_seen_collection_run_id=8,
-                        last_seen_collection_run_id=8)],
-            {"id": 8}, {"username": "operator"}, "csrf",
-        ).decode()
-        columns = (
-            '<colgroup class="device-table-columns">'
-            '<col class="device-column-model"><col class="device-column-variant">'
-            '<col class="device-column-maps"><col class="device-column-authorization">'
-            '<col class="device-column-status"><col class="device-column-attempts">'
-            '<col class="device-column-successful"><col class="device-column-last-success">'
-            '</colgroup>'
-        )
-        self.assertEqual(body.count(columns), 2)
-        self.assertIn("table-layout:fixed", ADMIN_STYLES)
-        self.assertIn(
-            "@media(max-width:760px){.filter-bar .device-mobile-sort{display:block}",
-            ADMIN_STYLES,
-        )
-        self.assertIn("stickyHeaderTable.style.transform = `translateX(${-tableScroll.scrollLeft}px)`", body)
-        self.assertIn("tableScroll?.addEventListener('scroll', syncStickyHeader", body)
-        self.assertIn("white-space:nowrap;text-transform:uppercase", ADMIN_STYLES)
 
     def test_device_variant_display_normalizes_case_size_without_mutating_input(self):
         row = device_row(variant="51mm, AMOLED", case_size_mm=51)

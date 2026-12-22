@@ -30,7 +30,7 @@ class CatalogAPITests(unittest.TestCase):
                     server, "GET", "/admin/device-identification?q=missing", headers={"Cookie": cookie}
                 )
                 self.assertEqual(identification.status, 200)
-                self.assertIn(b"No matching models.", identification_body)
+                self.assertIn(b"No models in the catalog.", identification_body)
                 self.assertEqual(identification.headers["Cache-Control"], "no-store")
                 self.assertEqual(identification.headers["X-Robots-Tag"], "noindex, nofollow")
             handler = make_handler(service)
@@ -41,7 +41,7 @@ class CatalogAPITests(unittest.TestCase):
                 server, "GET", "/admin/test-data", headers={"Cookie": cookie}
             )
             self.assertEqual(test_data.status, 200)
-            self.assertIn(b"1.0.0-beta.10-local", test_data_body)
+            self.assertIn(b"<h1 id=\"test-data-title\">Test data</h1>", test_data_body)
             invalid_purge, _ = self._request(
                 server,
                 "POST",
@@ -54,7 +54,7 @@ class CatalogAPITests(unittest.TestCase):
                 server,
                 "POST",
                 "/admin/test-data/purge",
-                b"csrf_token=csrf&confirmation=DELETE_LOCAL_TEST_DATA",
+                b"csrf_token=csrf&confirmation=DELETE",
                 {"Content-Type": "application/x-www-form-urlencoded", "Cookie": cookie, "X-Request-Id": "local-test-1"},
             )
             self.assertEqual(purge.status, 303)

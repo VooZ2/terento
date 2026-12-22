@@ -21,22 +21,20 @@ requires one exact operation/provider/region match with the same outcome. Region
 casing is normalized to lowercase in both streams; names and aliases are not
 guessed. Missing,
 ambiguous or conflicting evidence is shown explicitly. The list is titled
-`Update reports`, is reached from Tools → Update reports (the Tools menu and
-that item are marked active on it; Maps carries no Update reports link) and has
-no link to itself. It follows the Installations layout (owner decision
-2026-10-06): one summary card with plain Reports, Successful, Failed, Not started
-and Open numbers and no scope chips (the heading carries `All time` as page
-meta), counted as raw update report rows of the diagnostic stream and
-independent of the outcome filter and pagination, so it is never presented as
-the Maps update total. Failed and Open are red only when positive; a positive
-Open links to the open failed reports. Below the card, with no wrapping card or
-title, the quick-filter bar (All, Failed, Not started, Successful; server-side links
-styled exactly like the Installations quick filters, `aria-current` on the
-active one, Clear only while a filter is active) sits directly above the table
-at the shared filter-to-table gap. The table (Date, Map, Result, GitHub issue,
-App version, Action) sorts through the shared sorter, shows the GitHub issue
-column only when a listed report has a linked issue, uses the device Update
-history's compact secondary `Inspect` action, has no `N records` line, and pages
+`Update reports` and belongs to Maps (owner decision 2026-12-22): it is opened
+from the `Update reports` link in the Maps heading and from the Dashboard
+`Failed updates` row, starts with a `← Maps` back link, marks Maps as the
+active navigation item and has no Tools item. It holds one row of plain
+Reports, Successful, Failed, Not started and Open numbers, counted as raw
+update report rows of the diagnostic stream and independent of the outcome
+filter and pagination, so it is never presented as the Maps update total.
+Failed and Open are red only when positive; a positive Open links to the open
+failed reports. Below it the quick filters (All, Failed, Not started,
+Successful; server-side links, `aria-current` on the active one, Clear only
+while a filter is active) sit directly above the table at the shared
+filter-to-table gap. The table (Date, Map, Result, GitHub issue, App version,
+Inspect) sorts through the shared sorter, shows the GitHub issue column only
+when a listed report has a linked issue, has no `N records` line, and pages
 50 reports with Previous/Next links in the shared pagination row (same height as
 its buttons, never underlined). A report detail (`?diagnosticId=`/`?eventId=`,
 including the event-only and not-found states) starts with a `← Update reports`
@@ -63,20 +61,45 @@ and legends must preserve these distinctions at supported widths.
 
 ### Shared component kit
 
-Every Admin page renders numbers, statuses, cards, tables, empty states and
-legends through one kit: a metric tile (label of one or two words, value,
-visible scope chip, at most one secondary line, measured/unknown/unavailable/
-partial states, danger tone only for a positive failure count; the label and
-secondary text carry the meaning, so a tile value never carries an icon), a
-section card
-(one- or two-word title, optional scope chip, at most one action link, no
-explanatory paragraph), a status pill (icon plus sentence-case text; colour
-supports but never replaces the text), table conventions (identity first,
-numbers and dates trailing, `—` for unknown; every data table sorts by any
-labelled column through its header button with a Lucide sort icon and
-`aria-sort`, `—` always last; server-paginated tables sort the loaded page and
-ranking lists with a visually hidden header keep their ranking order), empty states (empty, filtered,
-unavailable with Retry) and chart legends. Labels and card titles carry no
+Admin has one design (owner decision 2026-12-22): every page is built from the
+same parts and styled by one final section of `static/admin/admin.css`. The one
+exception is the model page, which keeps its earlier layout and look.
+
+- **Number row**: one white card split by hairlines, one tile per number: a
+  label of one or two words, the value, and at most one secondary line (change,
+  failures, share or parts). A value that is a state or a time uses the smaller
+  text size. The row names itself for assistive technology (`role="group"`,
+  `aria-label`) and has no visible title of its own unless it sits in a titled
+  card, where it runs to the card's edges. Measured, unknown (`—`), unavailable
+  and partial states stay distinct; the danger tone marks only a positive
+  failure count. A tile never carries an icon, a period or an `All time` chip.
+- **Section card**: a one- or two-word title, at most one action link on the
+  right, no explanatory paragraph. Cards beside each other start and end at the
+  same height, hold the same number of rows where they are lists, and leave no
+  empty grid cell.
+- **Card widths** (owner decision 2026-12-22): a chart, a map or a table with
+  text columns beside one short list or a few numbers takes two thirds and the
+  short card one third (`admin-columns-wide`); two cards of the same kind take
+  one half each (`admin-columns`); a table with five or more columns, a number
+  row and a card without a partner take the full width. When one card of a
+  two-thirds pair is empty both take the full width, and at 900 px and narrower
+  every card does. The Dashboard keeps half-width cards.
+- **State**: an icon plus sentence-case text. A healthy, informative or neutral
+  state is plain (no fill, no border); a filled pill marks only a warning or a
+  failure, so exceptions stand out. Text always carries the meaning.
+- **Table**: identity first, numbers right-aligned with their headers, dates
+  and states left-aligned, `—` for unknown, the row action last. Every data
+  table sorts by any labelled column through its header button and `aria-sort`,
+  `—` always last; the sort icon shows on the sorted column and on hover or
+  focus. Server-paginated tables sort the loaded page. At 760 px and narrower a
+  table becomes a two-line list: name and detail on the left, value or state
+  and date on the right, the whole row opening the item; no field that has no
+  other place is dropped.
+- **Disclosure**: a card or a part of a card with a chevron on the text edge,
+  closed by default when it holds technical detail.
+- **Empty state**: one short line (empty, filtered, or unavailable with Retry).
+
+Labels and card titles carry no
 inline `?` help links, and Admin has no separate term-definition page (owner
 decision 2026-10-06); term definitions are owned by
 `contracts/STATISTICS_CONTRACT.md`, `contracts/APP_FUNNEL_CONTRACT.md` and this
@@ -94,16 +117,16 @@ Awesome Free brands SVGs. Both sources are pinned in `THIRD_PARTY_NOTICES.md`.
 Admin never uses hand-drawn SVG, CSS-drawn shapes or text glyphs as icons.
 
 Filter bar (owner decision 2026-10-06): every Admin filter bar uses the
-Installations design — one muted rounded bar holding, in order, a quick-filter
-group, the search field, More filters or other selects, the result count and
-Clear; Clear appears only when a filter differs from its default. A
+Installations design — one row without a tray holding, in order, a quick-filter
+group (white active segment on a grey track), the search field, More filters or
+other selects, the result count and Clear; Clear appears only when a filter differs from its default. A
 single-choice filter is a quick-filter group, not a dropdown: Devices Maps
 capability, Health status, the Maps time range, provider package and source
-status, support report status, and the device, diagnostics and update history
+status, and the device, diagnostics and update history
 filters. Such a group drives a hidden native select that stays the source of
 truth for page scripts and GET forms. The bar sits 12px above its table. The
-Dashboard period stays a dropdown because the Dashboard replaces its content in
-place; its lone-dropdown bar keeps equal padding on every side of the field.
+Dashboard, Web visits, Web installer and First run period stays a dropdown in
+the page heading.
 At 760 px and narrower, where Installations and Devices move their sort and
 remaining selects behind a `Filters and sorting` button, More filters and
 `Filters and sorting` share one row at equal widths with the normal 8px gap;
@@ -288,16 +311,19 @@ while a measured zero is 0.
 ## Page and navigation behavior
 
 The primary sequence is `Dashboard`, `Web visits`, `Installations`, `Web installer`,
-`Devices`, `Maps`, `Providers` and `First run`, followed by Tools (`Health` first,
-then Model sources, Update reports, Test data and Campaign links) and account
-controls (owner request 2026-11-14). Dashboard
-Needs attention is the entry point for actionable review work; there is no
-duplicate Review navigation item.
+`Devices`, `Maps` and `Providers`, followed by Tools (`Health` first, then Model
+sources, Test data and First run) and, on the right, one user menu with
+Account, the time zone and Sign out (owner decisions 2026-11-14 and
+2026-12-22). A page opened from another page (Update reports, a report, a
+review queue, a model or provider) starts with a back link and marks its
+parent as active. Dashboard Needs attention is the entry point for actionable
+review work; there is no duplicate Review navigation item. The former Campaign
+links page and its address no longer exist (owner decision 2026-12-22).
 
 ### Dashboard and Needs attention
 
-Admin look (owner decision 2026-11-03, dashboard-design skill): Inter for UI
-and numbers (tight, tabular), white cards with a hairline and a soft shadow on
+Admin look (owner decisions 2026-11-03 and 2026-12-22): Instrument Sans for the
+page title, Inter for everything else (numbers tight and tabular), white cards with a hairline and a soft shadow on
 the Off-White canvas, segmented controls on a grey track with the active
 segment as a white tile, no tray behind filter rows, sentence-case table
 headers, scope and card totals as quiet text rather than pills, and pale
@@ -305,21 +331,29 @@ healthy chart series so failures carry the strongest tone.
 
 Dashboard must answer whether anything is wrong, what happened in the selected
 period, whether activity is changing, and what to inspect next. It opens with
-one headline card of tiles divided by hairlines (owner decision 2026-11-03,
-dashboard-design skill, replacing "no summary tile row"): Map downloads and
-Installs (successful as the value, success rate top right whenever it is
-known, including 0%, `N failed` below in the danger tone only when positive, a
-sparkline of the period's successful results per bucket; one tile per source,
-swapped by the source switch), App downloads (the period's .dmg plus .zip
-increase, with `.dmg N · .zip N` on one line under the value, and ` · App
-Store N` (`—` before Apple reports a day of the period) when App Store
-statistics are set up; the value stays GitHub only), First run (opened sessions, % allowed, connected; `—`
-and `Unavailable` when the funnel cannot be read) and Needs attention (the
-`Now` total, `—` when any row is unavailable). Below 900 px the tiles form two
-columns and each tile puts its top-right fact under the label, so the values
-in a row line up. These tiles are the only place the period totals appear. Then
-Needs attention and First run share a row, then the Map downloads and Installs
-chart cards. Each chart card holds a header with its title only, the chart,
+one row of three numbers (owner decision 2026-12-22, replacing the five tiles
+with sparklines of 2026-11-03):
+
+- **Map downloads** and **Installs**: successful results as the value; under it
+  the change against the previous period of the same length (`▲ +6 vs previous
+  7 days`; none for All time or when the previous period is unknown), `N
+  failed` (danger tone only when positive) and the success rate. The source
+  switch swaps both.
+- **App downloads**: the period's .dmg, .zip and App Store downloads together,
+  with the change and the parts (`.dmg 45 · .zip 15 · App Store 17`) under it.
+  The App Store part is `—` while Apple has reported no day of the period, and
+  is left out when App Store statistics are not set up; the change compares
+  only when both periods have the same parts. This sum adds two separate
+  populations for reading only (statistics contract).
+
+These numbers are the only place the period totals appear. Then Needs
+attention above Activity share a row with App downloads, and the Map downloads
+and Installs charts share the last row. Activity fills the height that Needs
+attention leaves beside App downloads and shows only whole rows; `View all`
+opens the rest in the card. The narrow order is Needs attention, Activity, App
+downloads, Map downloads, Installs. First run has no tile or card here (owner
+decision 2026-12-22). Each
+chart card holds a header with its title only, the chart,
 and a legend naming each series by colour without counts (Installs counts fresh
 installs only, so update segments are hatched: stone for succeeded, danger for
 failed). Successful bars use the quiet
@@ -328,7 +362,7 @@ included, puts its bars on one even bucket grid (a missing bucket stays an
 empty slot, never a drawn zero), uses a four-step axis with round steps (3,
 20, 40, never 19 or 37), and marks the bucket still in progress with one
 dashed outline around the whole bar (its segments keep their full tone and no
-separator) and a dashed last sparkline segment (owner QA 2026-11-03). App
+separator; owner QA 2026-11-03). App
 downloads uses the map charts' plot area and, for All time, their bucket grid
 starting at the default map charts' first bucket (months before the first
 GitHub snapshot stay empty labelled slots, so bars line up), draws no clip around its bars, and reserves room above the plot only on the
@@ -341,7 +375,7 @@ so dashes mean only a bucket in progress; one release shows its version
 titles (owner QA 2026-11-04). Marker text shows only on the wide chart and only
 where it does not collide; on phones the marker lines keep their names in
 titles. One `All`/`App`/`App Store`/`Web` switch beside the
-period picker, in the picker's height, swaps both chart cards at once (owner
+period picker, in the picker's height, swaps both map chart cards at once (owner
 decisions 2026-10-10 and 2026-10-11; All is the default and the choice
 survives a period change) and the matching headline tiles. The switch shows
 icons (Lucide layers All, laptop App and globe Web, the app-store-ios brand
@@ -364,21 +398,14 @@ it is not counted for any model). No All time line, purpose breakdown or other
 explanatory text is shown in these cards; all-time totals live on Maps. Headline tiles and charts use the same period
 population, so they agree. A legend elsewhere shows a count only where it adds
 information no total shows (the Maps Custom .img install split); the App
-downloads legend names `.dmg` and `.zip` only, because the headline tile
-carries their period increases. Below the charts,
-Activity and App downloads share the last row (owner decision 2026-11-03);
-cards in a row stretch to one height, the First run previous-period
-line closes its card at the bottom, and
-when one card is omitted the last one spans the row, so no Dashboard row leaves
-an empty grid cell at ≥1024 px. The narrow order is Needs attention, First run,
-Map downloads, Installs, Activity, then App downloads; in one column Activity
-shows its five newest rows without an inner scroll, and View all opens the rest.
+downloads legend names its series only, because the number row carries their
+period increases.
 
-Every number shows its scope as visible text (`Today`, `Last 24 hours`,
-`Last 7 days`, `Last 30 days`, `All time` or `Now`); hover-only scope is not
-used. On the Dashboard the period picker names the selected period once and
-cards carry a scope chip only when it differs (`Now`, `All time`; owner
-decision 2026-11-03). Every Admin period picker (the Dashboard period dropdown and the Maps time
+The period picker names the selected period once in the page heading and no
+card or number repeats it (owner decision 2026-12-22); a page without a picker
+names its scope in the heading meta (`All time · Model evidence`), and a number
+with another scope says so in its own line. Hover-only scope is not used.
+Every Admin period picker (the Dashboard period dropdown and the Maps time
 range) offers, in this order, Today, Last 24 hours, Last 7 days, Last 30 days and
 All time (owner request 2026-10-07); Today covers the current day from midnight
 in the selected Admin time zone up to now. The Dashboard and First run use the
@@ -404,41 +431,25 @@ buckets or on days not reported yet). Its legend entry is `App Store (daily,
 1–2 days late)`, `App Store (daily only)` in hour buckets (Today and Last 24
 hours, which never draw it), or `App Store: no data for this period` when a
 day or week period has no App Store segment; the bar's Observed increase stays GitHub only and the
-App Store count is named separately. The `All time` line adds the App Store
+App Store count is named separately in the bar's values. The `All time` line adds the App Store
 total and `Last update` its last read. Without the settings the card is
 unchanged (owner 2026-11-20).
-The Dashboard First run card is a short review that says whether the First run
-page is worth opening (owner decisions 2026-10-10). Its journey totals
-(`Opened`, the period's distinct sessions; `Connected`; `Allowed`, `—` when the
-read model does not report it) are the First run headline tile. In the card,
-in the Needs attention row style, one row per loss above zero: `Never
-connected` (`neverConnectedSessionCount`, with `Mostly: <reason> (N)` from Why
-not connected), `Connected but not allowed` (connected minus allowed, with the
-most common Permission check outcome other than Approved) and `Waiting models`
-(the number of models waiting, with at most three names, most sessions first,
-then `+N more`). Each row links to its card on `/admin/first-run` for the same
-period. With no losses the card says `Every session connected and was allowed
-to install.` When the read model reports the previous window, one muted line
-gives its three totals (`Previous 7 days: 19 opened · 14 connected · 12
-allowed`). A `View all` action opens `/admin/first-run` for the same period.
-The card shows no chart, tiles or tables.
-
-The Web installer page (`/admin/web-installer`, primary navigation after First
-run; owner decision 2026-10-10, replacing the lab admin page from an empty
-start) has the Dashboard period picker (default Last 7 days) with a `Web` mark
-(globe icon; hidden at ≤760 px, no All/App/Web switch) and shows only the web
+The Web installer page (`/admin/web-installer`, primary navigation; owner
+decision 2026-10-10) has the shared period picker (default Last 7 days) and a
+`Download CSV` button in its heading and shows only the web
 installer population. It has no explanatory lead text, hints or tooltips: its
 `main` carries `data-admin-no-titles`, so the shared time script gives its dates
-and the time zone picker no hover title (other pages keep it). Its
+no hover title (other pages keep it). Its
 order answers, in turn, whether maps install, where people get stuck, which
 watches, systems and browsers are used, and how the server does (owner layout
 A, 2026-10-12):
 
-1. One `admin-kpi-panel` card without per-tile period chips: Maps installed,
-   Maps updated, Failed after write start (the counted-result failures; danger
-   tone only above zero), Connected visits (distinct connected sessions, not
-   people or watches), Writing · median and Checking · median (unknown stays
-   `—`, never 0). No success rate.
+1. One number row: Visits (distinct page sessions that reached the browser
+   check, with `N connected` under it: distinct sessions that connected a
+   watch; neither is people or watches; owner decision 2026-12-22), Maps
+   installed, Maps updated, Failed after write start (the counted-result
+   failures; danger tone only above zero), Writing · median and Checking ·
+   median (unknown stays `—`, never 0). No success rate.
 2. `Problems`: step buttons with each step's problem-record count — Connection
    (connection-problem attempts, not visits), Preparing, Downloading, Writing,
    Checking, Removal, and Other only when a record has no known step. A removal
@@ -489,48 +500,48 @@ requests, Recent results on watches) become records at ≤760 px whose result
 shows at once and whose other fields open below; no field is dropped.
 
 The Web visits page (`/admin/web-visits`, primary navigation after Dashboard;
-named Website stats until 2026-11-14, whose address redirects here) shows
-Umami's read-only numbers for terento.app: its own population (statistics
-contract, Populations), never mixed with app or web installer results. It has
-the shared Admin period picker (above) with an `Umami` mark,
-`data-admin-no-titles`, no explanatory text, and every block follows the
-period; All time starts on 2026-08-20, when Umami began measuring
-terento.app. Changes compare with the previous period of the same length as
-`▲ +20 vs previous 7 days` (rates in percentage points); All time has none. A
-change is coloured by meaning, never by direction alone: green
-(`--success-text`) better, red (`--error-text`) worse, grey (`--secondary`) the
-same, without a previous value or uncomparable; the arrow and sign always stay.
-Fewer is better for Bounce rate, Errors and Issues; more is better for every
-other change. Blocks 1 and 2 are the page's headline, like the Dashboard and
-Web installer: untitled KPI cards (named only for screen readers), Visitors
-above Downloads at every width (owner 2026-11-23: side by side, the page's
-1440 px gave each of the eight tiles too little room and labels and changes
-wrapped); a stale or unavailable headline block keeps its title for its marks
-(owner request 2026-11-14). Blocks, in order:
+named Website stats until 2026-11-14, whose address redirects here) shows one
+source at a time through three tabs (owner decision 2026-12-22, replacing one
+long page): **Website** (Umami's read-only numbers for terento.app), **Google
+Search** (`?view=google`) and **App Store** (`?view=app-store`). Each is its own
+population (statistics contract, Populations), never mixed with another tab or
+with app or web installer results. The heading holds one period picker, the
+open tab's own: Website follows the shared Admin period (above; All time starts
+on 2026-08-20, when Umami began measuring terento.app); Google Search and App
+Store offer Last 7 days, Last 30 days (default) and All time and never read or
+change the Admin period (owner 2026-11-14). The page has
+`data-admin-no-titles` and no explanatory text. Changes compare with the
+previous period of the same length as `▲ +20 vs previous 7 days` (rates in
+percentage points); All time has none. A change is coloured by meaning, never
+by direction alone: green (`--success-text`) better, red (`--error-text`)
+worse, grey (`--secondary`) the same, without a previous value or uncomparable;
+the arrow and sign always stay. Fewer is better for Bounce rate, Errors and
+Issues; more is better for every other change. Lists show their first rows and
+open the rest with `Show all N`; lists side by side show the same number of
+rows.
 
-1. `Visitors`: Visitors, Visits, Views, Bounce rate, Visit duration (average
-   per visit, the same type size as the other values), each with its change.
-   While the compared span starts before 2026-11-13 07:45 UTC (old Maps hash
-   page views inflate Views until then), the Views change is grey, without a
-   note (owner request 2026-11-14).
-2. `Downloads`: Downloads (`download-click` events), Visitors who downloaded,
-   Conversion (those visitors of all visitors), Mac visitors (Umami system
-   `Mac OS`) and Mac conversion (Mac visitors with a `download-click` of all Mac
-   visitors; owner request 2026-12-12: the app runs only on a Mac), each with
-   its change. Mac conversion shows no value while either Mac read fails.
-3. `Referrers` (top 10) and `Entry pages` (top 5), two columns, one from 900
-   px down, visitors each, then `Countries` across the page (top 10 beside a
-   world map, the map above the list from 900 px down).
-   Referrers merge one platform's hosts (google.<country> → google.com, the
-   Reddit app and subdomains → reddit.com, m.youtube.com and youtu.be →
-   youtube.com, t.co and twitter.com → x.com, a leading `www.`/`m.`), show the
-   platform's logo (Font Awesome Free brands, Simple Icons where Font Awesome
-   has none) or a neutral globe, as plain text, never a favicon or another
-   site's image, and end with a grey `Direct / none` row: visitors minus the
-   visitors of every referrer. Countries show the flag and the English name
-   the browser gives the ISO code; no code is `Unknown` without a flag. The
-   map (owner request 2026-11-15) colours every country with visitors, not
-   only the 10 listed: OpenStreetMap shapes from the Maps world map in the
+**Website**, in order:
+
+1. Visitors, Visits, Views, Bounce rate and Visit duration (average per visit),
+   each with its change. While the compared span starts before 2026-11-13 07:45
+   UTC (old Maps hash page views inflate Views until then), the Views change is
+   grey, without a note (owner request 2026-11-14).
+2. Download clicks (`download-click` plus `app-store-click` events, so the
+   number is the sum of the next two), DMG, App Store, Mac visitors (Umami
+   system `Mac OS`) and `Mac conversion, DMG` (Mac visitors with a
+   `download-click` of all Mac visitors; the app runs only on a Mac). No value
+   while a needed read fails. Rows 1 and 2 have no visible title; a stale or
+   unavailable row keeps its title for its marks.
+3. `Key events over time` (two thirds) beside `Entry pages` (one third, five
+   rows): one line chart of only `download-click` (DMG download) and
+   `web-installer-done` (Install finished), with a legend naming each period
+   total; every day, or hour for Today and Last 24 hours, focusable with its
+   values, empty buckets 0.
+4. `Countries` (two thirds: the world map and the top 8 beside it, below it
+   from 900 px down) beside `Referrers` (one third, 8 rows). Countries show the
+   flag and the English name the browser gives the ISO code; no code is
+   `Unknown` without a flag. The map (owner request 2026-11-15) colours every country with visitors, not
+   only the 8 listed: OpenStreetMap shapes from the Maps world map in the
    Equal Earth projection, without Antarctica, read as one content-versioned
    SVG (`/admin/map-assets/visits-map.<hash>.svg`, under 120 KB) only when the
    card comes into view; five Interactive Primary steps on a logarithmic scale
@@ -539,98 +550,73 @@ wrapped); a stale or unavailable headline block keeps its title for its marks
    legend with each step's range and `No visits`. Hovering a country, or a
    row of the list, shows its name, visitors and share of all visitors. The
    map repeats the list's numbers, so it is `aria-hidden` and not focusable.
-4. `Events` (Umami custom event counts, owner request 2026-11-15) in groups,
-   each event under one name from one table in code: Download
-   (`download-cta-click` Download button, `download-click` Download started),
-   Web installer (`web-installer-cta-click` Installer button,
-   `web-installer-link-click` Installer link, `web-installer-gate` Browser
-   check, `web-installer-connected` Garmin connected, `web-installer-done`
-   Install finished, `installer-result`, `install-link-copy`), Maps
-   (`map-style-switch`, `map-compare`, `maps-link-click`), Navigation & links
-   (`language-switch-click` and every other `*-link-click`) and Other (any
-   other event under its own name, so a new event never disappears). Each
-   group lists its 3 most frequent events with `Show all N` / `Show fewer`;
-   Navigation & links starts closed (`Show N` / `Hide`). Each row has its
-   count and change (`▲ +10`, the compared period for screen readers only):
-   more is better except Navigation & links and Other, which stay grey; an
-   event of the previous period only shows 0. Beside it (stacked to 1200 px):
-   `Key events over time`, one line chart of only `download-click`,
-   `web-installer-done` and `map-compare` (Interactive Primary, Lichen dark,
-   Stone dark; legend with each period total; every day, or hour for Today and
-   Last 24 hours, focusable with its values, empty buckets 0), and `Web
-   installer funnel`: visitors of `web-installer-cta-click`,
-   `web-installer-gate`, `web-installer-connected` and `web-installer-done` as
-   bars with the share of the first step. A step with more visitors than the
-   step before has no share and a grey `Tracking gap` pill instead, never a
-   negative drop-off.
-   Then four cards, two side by side (one from 900 px down, owner request
-   2026-11-16): `Map styles page`: visitors of every page whose path contains
-   `/map-styles/` (all six languages) and `Changed the map` (`map-compare`
-   visitors) as the funnel's bars with the share of the first step; `Map
-   styles countries`: that page's top 10 countries (flag and name as in
-   Countries, without a map); `Map changes`: `map-compare` events per
-   `change` (Place `area`, Style `style`, Compared style `compare`, Swap
-   `swap`, View `mode`; any other value under its own name), most first, with
-   a grey `Not recorded` row for events without a change (sent before
-   2026-11-17); `Map places`: the top 10 places (`area`) by events under their
-   English preview area name, an id no longer listed as itself. Each counts
-   events or visitors as Umami stores them; a hidden or failed request hides
-   or empties only its own card.
-5. `Web Vitals`: LCP, INP, CLS, FCP and TTFB p75, each with a Good / Needs
-   improvement / Poor pill (Google's limits: LCP ≤2.5 s / ≤4 s, INP ≤200 ms /
+   Referrers merge one platform's hosts (google.<country> → google.com, the
+   Reddit app and subdomains → reddit.com, m.youtube.com and youtu.be →
+   youtube.com, t.co and twitter.com → x.com, a leading `www.`/`m.`), show the
+   platform's logo (Font Awesome Free brands, Simple Icons where Font Awesome
+   has none) or a neutral globe, as plain text, never a favicon or another
+   site's image, and start with a grey `Direct / none` row: visitors minus the
+   visitors of every referrer.
+5. `Events` (Umami custom event counts, owner request 2026-11-15): one card
+   with a column per group, each event under one name from one table in code:
+   Download, Web installer, Maps, Navigation & links (every `*-link-click` not
+   named elsewhere) and Other (any other event under its own name, so a new
+   event never disappears). Each group lists its four most frequent events and
+   `Show all N`. Each row has its count and change (`▲ +10`, the compared
+   period for screen readers only): more is better except Navigation & links
+   and Other, which stay grey; an event of the previous period only shows 0.
+   There is no Web installer funnel here: the Web installer page owns that
+   question from its own records (owner decision 2026-12-22).
+6. Three cards about `/map-styles/` (all six languages): `Map styles` (Visitors
+   of those pages, `Changed the map`, the `map-compare` visitors with their
+   share of the first number, and what they changed: Place `area`, Style
+   `style`, Compared style `compare`, Swap `swap`, View `mode`, any other value
+   under its own name, and a grey `Not recorded` row for events without a
+   change, sent before 2026-11-17), `Map styles countries` and `Map styles
+   places` (the places changed to, by their English preview area name). When
+   Umami does not answer the change request the card says so and never shows
+   `Not recorded` for it.
+7. `Errors` (two thirds): Errors (occurrences) and Issues in the period with
+   their change, issues ignored in Umami left out, and the 3 most frequent as
+   plain text with their counts.
+8. `Web Vitals` (one third, beside Errors): LCP, INP, CLS, FCP and TTFB p75 with
+   a plain `Good ≤ …` line when the value is good (Google's limits: LCP ≤2.5 s / ≤4 s, INP ≤200 ms /
    ≤500 ms, CLS ≤0.1 / ≤0.25, FCP ≤1.8 s / ≤3 s, TTFB ≤800 ms / ≤1.8 s) and a
-   `Good ≤ …` line under it, then Samples. Under 20 samples the values stay and
-   a grey `Few samples (N)` pill replaces the rating.
-6. `Errors`: Errors (occurrences) and Issues in the period with their change
-   against the previous period, issues ignored in Umami left out, and the 3
-   most frequent as plain text with their counts.
-7. A last line with the update time and `Open Umami` (new tab).
-8. `Google Search` (Google Search Console, `/admin/api/gsc`; its own
-   population, statistics contract), with its own period picker in its
-   heading (Last 7 days, Last 30 days, All time; Last 30 days on every page
-   load): the shared Admin period never changes it, and a new Admin period
-   puts the block back as it was without reading Search Console again (owner
-   2026-11-14). KPI cards Clicks, Impressions, CTR (change in percentage
-   points) and Avg position (lower is better: a fall is `▼` green; change to
-   one decimal) count only final days, the days before Search Console's first
-   incomplete day, each against as many days just before the period (`vs
-   previous N days`, N the final days counted; owner 2026-11-14); two stacked
-   line charts on one date axis with a wide gap between them, Clicks
-   (Interactive Primary) over Impressions (Stone dark), each named in its own
-   colour beside a line swatch (owner 2026-11-14), days from Search Console's first incomplete day dotted after a
-   `Preliminary` mark, every day focusable with its date and values; under them
-   one grey line `Google Search Console · dates in Pacific Time · data delayed
-   2–3 days`; `Top queries` (10 by clicks, then impressions: query, clicks,
-   impressions, CTR, position; an info `Near top` pill, title `Position 4–10
-   with many impressions: closest to page-one top`, on positions 4–10 with at
-   least 20 % of the top query's impressions; `Rare queries are hidden by
-   Google` when the listed queries' clicks are fewer than all clicks) and `Top
-   pages` (5: path, clicks, impressions, position), both from final days only;
-   a last line with the update time and `Open Search Console` (new tab).
-   Preliminary days appear only in the chart, dotted. All time is weekly in
-   the chart.
-9. `App Store` (Apple's App Store Connect Analytics Reports,
-   `/admin/api/app-store`; its own population, statistics contract), after
-   Google Search, with its own period picker in its heading (Last 7 days,
-   Last 30 days, All time; Last 30 days on every page load; the shared Admin
-   period never changes it). The period is the last reported days (Apple is
-   about 1–2 days late). KPI cards Impressions (as App Store Connect shows
-   them: the report's impressions plus product page views), Product page
-   views, First-time downloads and Conversion (first-time downloads ÷ product
-   page views, change in percentage points), each against as many days just
-   before the period (`vs previous N days`), and under them one grey line
-   `Redownloads N · Updates N` for the period (owner 2026-11-23); one line chart on Apple's report dates
-   with Product page views (Interactive Primary) and First-time downloads
-   (Lichen dark), each named in its colour, every day focusable with its date
-   and values (weekly for All time); under it one grey line `App Store Connect
-   · data updated daily, about 1–2 days late`; `Sources` (Apple's source
-   types: page views, first-time downloads, conversion; most downloads first)
-   and `Campaigns` side by side (stacked below 1200 px): campaign tokens
-   grouped Facebook (`fb-*`), Reddit (`rd-*`), Site (`site-*`) and Other, each
-   group row with its total, groups and tokens most first-time downloads
-   first, only tokens with rows, then one grey line `Apple shows a campaign
-   only after a day and at least 5 downloads; small sources may be hidden.`;
-   a last line with the update time and `Open App Store Connect` (new tab).
+   pill only for Needs improvement or Poor, then Samples. Under 20 samples the
+   values stay without a rating and Samples says `too few for a rating`.
+9. A last line with the update time and `Open Umami` (new tab).
+
+**Google Search** (Google Search Console, `/admin/api/gsc`): Clicks,
+Impressions, CTR (change in percentage points) and Avg position (lower is
+better: a fall is `▼` green; change to one decimal) count only final days, the
+days before Search Console's first incomplete day, each against as many days
+just before the period (`vs previous N days`, N the final days counted; owner
+2026-11-14); then the `Trend` card: two line charts on one date axis, Clicks
+(Interactive Primary) over Impressions (Stone dark), each named in its own
+colour beside a line swatch, days from the first incomplete day dotted after a
+`Preliminary` mark, every day focusable with its date and values, weekly for
+All time, and under them `Google Search Console · dates in Pacific Time · data
+delayed 2–3 days`; then `Top queries` (10 by clicks, then impressions: query,
+clicks, impressions, CTR, position; an info `Near top` mark on positions 4–10
+with at least 20 % of the top query's impressions; `Rare queries are hidden by
+Google` when the listed queries' clicks are fewer than all clicks) and `Top
+pages`, both from final days only; a last line with the update time and `Open
+Search Console` (new tab).
+
+**App Store** (Apple's App Store Connect Analytics Reports,
+`/admin/api/app-store`): the period is the last reported days (Apple is about
+1–2 days late). Impressions (as App Store Connect shows them: the report's
+impressions plus product page views), Product page views, First-time downloads,
+Redownloads, Updates and Conversion (first-time downloads ÷ product page views,
+change in percentage points), each against as many days just before the period
+(`vs previous N days`); then the `Trend` card: one line chart on Apple's report
+dates with Product page views (Interactive Primary) and First-time downloads
+(Lichen dark), every day focusable with its date and values (weekly for All
+time), and under it `App Store Connect · data updated daily, about 1–2 days
+late`; then `Sources` (Apple's source types: page views, first-time downloads,
+conversion; most downloads first); a last line with the update time and `Open
+App Store Connect` (new tab). Campaign rows are not shown (owner decision
+2026-12-22); the JSON still carries them.
 
 The page renders at once with every block as a grey skeleton (its bars pulse;
 still under reduced motion) and fills them from `/admin/api/umami`; the Umami
@@ -643,22 +629,24 @@ not answer shows `Statistics unavailable.`, or its last result with a
 `Statistics unavailable` pill and `Last result <time>`; a block Umami answers
 with 400 or 404 is left out; the other blocks stay. Without Umami settings the
 page shows one unavailable card.
-Google Search loads separately from `/admin/api/gsc` (the Search Console key
+Each tab reads only its own source. Google Search loads from `/admin/api/gsc` (the Search Console key
 and token stay on the server): when Search Console fails it shows `Search
 Console unavailable.`, or its last result with a `Search Console unavailable`
-pill and `Last result <time>`; the Umami blocks and the rest of Admin keep
+pill and `Last result <time>`; the other tabs and the rest of Admin keep
 working.
-App Store loads separately from `/admin/api/app-store`, which reads only
+App Store loads from `/admin/api/app-store`, which reads only
 Terento's own copy of Apple's daily reports (the key stays in the
 scheduler): without settings it shows `App Store statistics are not set
 up.`; set up without reported days `No App Store data yet.`; when the last
 read of Apple failed, the last result with an `App Store unavailable` pill and
 `Last result <time>`, or `App Store unavailable.` with nothing stored.
 
-The First run page (`/admin/first-run`, primary navigation after
-Installations) has the Dashboard period picker (default Last 24 hours; an
-unknown period falls back to it) and shows the separate app first-run funnel
-population for the period. It follows the structure of the other Admin pages
+The First run page (`/admin/first-run`, the last Tools item; owner decision
+2026-12-22 moved it out of the primary navigation and off the Dashboard, its
+data collection is unchanged) has the shared period picker (default Last 24
+hours; an unknown period falls back to it) and shows the separate app
+first-run funnel population for the period. It follows the structure of the
+other Admin pages
 (owner decision 2026-10-10, replacing the single First run card): metric
 tiles, then cards with one- or two-word titles grouped under topic headings,
 with Admin tables and the shared Admin type scale. The tiles are `Opened app`
@@ -673,15 +661,15 @@ the three journey tiles add the change as text with an arrow (`▲ +4 vs
 previous 24 h`, `▼ -2 vs yesterday`, `= Same as previous 7 days`); colour is
 never the only signal. The `Sessions over time` card uses the Dashboard
 Downloads and Installs chart, with its styling, axis, focusable buckets,
-values strip and legend (owner decision 2026-10-10); in this full-width card it
-fills the card width from 1240 px instead of sitting narrow in the middle
-(owner decision 2026-10-11): one stacked bar per hour
+values strip and legend (owner decision 2026-10-10). It takes two thirds beside
+`Why not connected` and fills its card: one stacked bar per hour
 (Today, Last 24 hours), day (Last 7 days), week (Last 30 days) or month (All
 time), `Connected` in the success colour and `Never connected` in the failed
-colour. Then eight cards (and the measurement cards below) in one grid, two side by side above 900 px, in journey
-order: `Why not connected`, `Connection problems`, `Permission check`,
-`Waiting models`, `Map list`, `Install blocked`, `Reconnect wait`, then
-`App versions`; card titles are the only
+colour. Then the other outcome cards (and the measurement cards below) in two
+columns of similar length above 900 px, each column closing its own gaps and
+keeping the journey order: `Connection problems`, `Permission check`, `Waiting
+models`, `Map list`, `Install blocked` and `Reconnect wait`, then `App
+versions` across the page; card titles are the only
 headings (owner decision 2026-10-10). Every outcome card is a table with
 Result, Sessions and Share, largest first; zero rows are omitted and an empty
 card says so. The page has no explanatory text: no lead, card notes or
@@ -717,7 +705,7 @@ version's opened sessions), `Install allowed` (of its connected sessions),
 reason that any version has, most sessions first, each with the share of that
 version's never-connected sessions. A cell shows the sessions and the share; a
 version without a reason shows `0`. An App Store build counts with its version.
-Many versions scroll sideways inside the card. The card is left out when the
+Many versions scroll sideways inside the card, with the first column in place. The card is left out when the
 read model does not report `versions`. Five measurement cards (the
 `measurements` of the read model, apps newer than 1.3.1) each follow the card
 of their outcome and are left out while no session of the period reported the
@@ -736,7 +724,7 @@ Each is a table with Result, Sessions and Share like the outcome cards,
 largest first, and the share is of the sessions that reported the field, not
 of all sessions with that outcome; a session that ran two apps is in both
 rows. The
-Dashboard and First run page freshness revisions for First run cover exactly
+First run page freshness revisions cover exactly
 these displayed values, without zero trend buckets that only move with the
 rolling window. It never mixes into install counts. A failed sub-query renders that card as `Unavailable` with a Retry link
 inside the admin chrome instead of failing the page.
@@ -780,25 +768,32 @@ always including the most recent bucket and never overlapping; when an
 edge-anchored label would collide, the step widens instead of dropping one
 label, so the labelled gaps stay even.
 
-Needs attention covers unresolved work across all dates in six review queues
-(owner decision 2026-10-06), in this order, each row with an icon, label, count
-and arrow: Open problems, GitHub issues, Identity review, Publication review,
-Missing reports and Support reports, followed by one System checks row (owner
-decision 2026-10-06). Row counts and the header total are neutral; System
-checks is the one urgent row, with its icon and count in the danger tone
-(owner decision 2026-11-03). System checks appears only when Health has Failed or
-Degraded checks; its count is those checks (the same states Health lists under
-Issues) excluding the Catalogs check, because provider problems stay on
-Providers. It links to `/admin/system-health?status=FAILED`, or
-`?status=WARNING` when no counted check failed, which preselects that Health
-quick filter, and it is counted in the header total. A Health list filtered this
-way can also show a failed or degraded Catalogs row that the Dashboard count
-leaves out. An unavailable Health snapshot adds no row. Maps unknown models and
-provider problems are not Needs attention rows; they stay on Devices
-(`/admin/devices?maps=unknown&active=1`) and Providers. Only rows with a positive or unavailable
+Needs attention covers unresolved work across all dates, in this order, each
+row with an icon, label, count and arrow: Open problems, GitHub issues,
+Identity review, Publication review, Missing reports, Failed updates and
+Support reports, followed by System checks and Providers (owner decisions
+2026-10-06 and 2026-12-22). Row counts are neutral; System checks and Providers
+are the urgent rows, with icon and count in the danger tone. The card shows no
+total; its freshness revision still covers every count.
+
+- **Failed updates** counts active failed update reports from public builds
+  without a linked GitHub issue (a linked one is counted in GitHub issues) and
+  links to the open failed Update reports.
+- **System checks** appears only when Health has Failed or Degraded checks; its
+  count is those checks (the same states Health lists under Issues) without the
+  Catalogs check, because provider problems have their own row. It links to
+  `/admin/system-health?status=FAILED`, or `?status=WARNING` when no counted
+  check failed, which preselects that Health quick filter. A Health list
+  filtered this way can also show a failed or degraded Catalogs row that the
+  Dashboard count leaves out. An unavailable Health snapshot adds no row.
+- **Providers** appears only when an active provider has a problem (definition
+  below), counts those providers and links to Providers. A paused or retired
+  provider is never counted.
+
+Maps unknown models are not a Needs attention row; they stay on Devices
+(`/admin/devices?maps=unknown&active=1`). Only rows with a positive or unavailable
 count are listed (owner decision 2026-10-06); a measured zero renders no row,
-and when every count is zero the card shows `0 Total` and `Nothing to review.`
-centred in the card, which keeps its row height (owner decision 2026-10-10).
+and when every count is zero the card shows `Nothing to review.`.
 Review
 counts come only from the canonical review read model and the support-report
 count, and System checks only from the Health check states; there is no
@@ -822,7 +817,7 @@ not increase the total. Identity review is a separate task (app operations plus
 counted web installs with no catalog model) and publication review
 is counted per exact model. The GitHub queue and its badge also include each active,
 nonlocal linked update diagnostic by exact report UUID. Unlinked update failures
-remain in update diagnostics and do not enter installation issues. Resolved work
+are the Failed updates row and never enter installation issues. Resolved work
 is excluded.
 
 A map install failure without matching device diagnostic evidence is a per-map
@@ -839,14 +834,16 @@ unchanged. A received device failure instead opens its actionable diagnostic
 context and is not redirected to aggregate Maps as a substitute.
 
 Support reports counts open reports from public (non-local) builds, read from
-its own query; a failed query shows that row as `Unavailable` (`—`) and the
-Needs attention header total as `—`, never `0`. `/admin/support-reports` shows Open
-(`Now`), Handled and Reports (`All time`, i.e. the 12-month retention window)
-tiles, Open/Handled filter chips with their counts, and a table (Reference,
-Category, Report, Model, App version, Received, Status pill) with 50 rows per
-page, newest receipt first. The detail (`/admin/support-reports/TR-XXXXXX`)
+its own query; a failed query shows that row as `Unavailable` (`—`), never `0`.
+`/admin/support-reports` (back link Dashboard) shows an `Open · N` / `Handled ·
+N` filter, which replaces summary tiles, and a table (Report with its reference
+under it, Category, Model, App version, Received; every code in words) with 50
+rows per
+page, newest receipt first. The detail (`/admin/support-reports/TR-XXXXXX`,
+titled with the reference and its state)
 shows Summary, Problem, Description and a collapsed Technical details section
-(IDs, verification, failure context, lifecycle facts, finishing diagnostics),
+(IDs, raw codes, verification, failure context, lifecycle facts, finishing
+diagnostics),
 with Actions (Mark handled / Reopen with an optional note, GitHub issue link),
 Diagnostics (links to the public installation report model view and update
 report with the same operation ID, or an explicit "not received" state) and
@@ -879,8 +876,9 @@ web rows carry no Open problems or Identity review.
 Its summary tiles, in order, are Attempts, Successful, Failed,
 Success rate (all time) and Open problems (now), shown without scope chips under
 the numbers (owner decision 2026-10-06; the page is the all-time evidence view). A positive
-Failed value uses the danger color; a measured zero stays neutral. The status
-column is named Evidence.
+Failed value uses the danger color; a measured zero stays neutral. The table
+columns are Model, Variant, Evidence, Successful, Failed, Open problems, Last
+success and Last failure (owner decision 2026-12-22), the newest activity first.
 Open problems, the per-identity Open problems column and model detail Open
 problems use the operation-level Needs attention installation predicate, so
 Dashboard `Installation problems` equals Installations `Open problems`. Each
@@ -1021,16 +1019,18 @@ Maps fact and verified successes; a model-name classifier never sets it.
 The Devices list uses the Installations layout: the last sync line sits in the
 page heading meta, and the tiles (Models, Maps: Yes, Verified, Covered, Pending
 policy) carry no scope chips. Covered reads `covered/eligible (rate)`, for
-example `12/40 (30.0%)`. Pending policy counts active Pending models and uses the
+example `12/40 (30.0%)`, with a whole share as `100%`. The table holds the
+catalog facts only (Model, Variant, Install policy, Evidence, Last success);
+installation counts live on Installations (owner decision 2026-12-22). Pending policy counts active Pending models and uses the
 danger tone when the count is above zero, like other failure tiles; zero stays
 neutral (owner decision 2026-10-06). The filter bar matches Installations: a Maps quick
 filter group (All, Maps: Yes, Maps: No, Maps: Unknown; Maps: Yes by default),
 search, More filters and the result count, separated from the table by the
-filter-to-table gap and still sticky above it; Clear appears only when a filter
-or sort differs from the default. The narrow-width sticky column header is a
-visual copy hidden from assistive technology; the table's own header keeps the
-caption and sortable controls.
+filter-to-table gap; Clear appears only when a filter
+or sort differs from the default.
 
+The model page keeps its earlier layout and look (owner decision 2026-12-22):
+the rules of the shared component kit above do not restyle it.
 Empty installation history omits unusable filters, table, and pagination. Above
 900px, the Installs card (Attempts, Successful, Failed, Open problems, Last
 report), Updates, Administration, Device information, and Technical
@@ -1111,45 +1111,38 @@ Maps reads top to bottom: the filter bar; Downloads, Installs and Updates tiles
 for the selected period (each with failed count and rate); then the Downloads
 and Installs trend cards, laid out like the Dashboard charts (a header with the
 title only, because the tiles above hold the totals, a legend without
-numbers, nothing under the legend); then Countries (world map) and Top
-countries; then Providers; then Top maps; and last the collapsed Events
+numbers, nothing under the legend); then Countries, one card with the world map
+and its country list beside it; then Providers and Top maps beside each other,
+one half each (one column at 1180 px and narrower), Top maps listing about as
+many rows as Providers; and last the collapsed Events
 disclosure (owner decision 2026-11-03, replacing trends at the bottom). The
 Maps source switch shows the source names beside the icons from 1024 px. The Countries
 card carries no visible country/install count line; the world map's accessible
 name states when coverage is empty or partially unavailable. Russia, where maps
 are never offered, is hatched grey instead of shaded as zero installs; its
-tooltip shows only the country name, with no explanatory text. The map opens at
+tooltip shows only the country name, with no explanatory text. The map fills its
+box at every width and opens at
 the whole world; zoom in works with +, double-click or pinch (the mouse wheel scrolls the page; owner decision 2026-11-03), zoom out stops at the whole world and its
-button is off there. The controls are only +, − and Reset map, with no zoom
-percentage (owner decisions 2026-10-10). Top maps names are
-plain text with the provider and last-install date below, not links; Top
-countries names stay buttons that highlight their country on the world map.
+button is off there. The controls are only +, − and Reset, with no zoom
+percentage (owner decisions 2026-10-10). Top maps names are plain text, not
+links; country names stay buttons that highlight their country on the map.
 The filter bar names the selected period, so Maps cards carry no scope chips and
 no separate All time line (owner decision 2026-10-06). The Providers stream
 control and the Top maps search sit in the shared filter bar inside their
 cards. These analytics are not placed in disclosures on wider
-screens. At ≤600 px the three tiles form one compact three-column row, and Top
-countries, Providers and Top maps start collapsed behind a Show/Hide button
-(`aria-expanded`, card title in its accessible name) so the page stays short;
-a link to an element inside a collapsed card opens it, and without script or
-above 600 px every card stays open. Top countries and Top maps are compact
-ranking lists at every width and never turn into labelled mobile record cards
-(`data-own-mobile-layout`): each row puts the name on the left (Top maps adds
-its provider · date line below) and the install count on the right on the
-name's baseline, with no per-row field labels. At 760 px and narrower Top maps
-hides its column header and its counts name their unit for screen readers;
-wider screens keep the sortable Map and Installs header. The world map remains visible and Top
-countries shows at least 10 rows from the existing country ranking; beside the
-Countries card it adds further rows while they fit its height (up to 30). A period without rows shows measured zero tiles and an empty-scope note;
+screens. At ≤600 px Providers and Top maps start collapsed behind a Show/Hide
+button (`aria-expanded`, card title in its accessible name) so the page stays
+short; a link to an element inside a collapsed card opens it, and without
+script or above 600 px every card stays open. The country list shows as many
+rows as fit beside the map (at least 10 on a wide screen, 5 with `Show all` on a
+phone) from the existing country ranking. A period without rows shows measured zero tiles and an empty-scope note;
 it never shows populated all-time numbers as if they were the period. Diagnostic
 linkage coverage may remain in the private API contract but is not shown as an
 Admin block. Events uses human labels (event type, provider, map name) with the
 raw code in the title, and shows Results (counted) and Events (raw records)
-separately. Its summary (`N event groups · N event records`) counts every
-matching group across all pages, not only the visible page. The Maps page carries the selected time zone in its form so chart
+separately; each row names its number of records. The Maps page carries the selected time zone in its form so chart
 buckets and period boundaries use it; changing the zone reloads them. The Maps
-heading carries no Update reports link; the update report list is reached from
-Tools → Update reports.
+heading carries the `Update reports` link (owner decision 2026-12-22).
 
 Maps trends use hourly buckets for Today (from local 00:00 to the current hour)
 and 24 hours, daily buckets for seven days,
@@ -1174,7 +1167,7 @@ Unknown historical purpose is never inferred from the absence
 of an update report. The interface does not synthesize one telemetry stream
 from another.
 
-Top countries, the world map, and Top maps share the eligible positive
+The country list, the world map, and Top maps share the eligible positive
 fresh-install population: known provider, identified catalog package, and main
 component (or historical absent component). Optional contour components do not
 rank; an independently selectable contours package whose component is main does.
@@ -1249,8 +1242,8 @@ decisions never alter installation outcomes, device files, telemetry,
 statistics, or publication.
 
 The reported-identity page (`/admin/diagnostics?identity=…` for an identity
-without a catalog model) follows the device page: an Installs card with the
-same classes and tiles (Attempts, Successful, Failed, Open problems and
+without a catalog model) follows the device page: a back link to Installations,
+one number row (Attempts, Successful, Failed, Open problems and
 Evidence as a normal status pill) without scope chips, an Installation history
 with a quick-filter bar (All, Failed, Open problems, Identity review, Resolved,
 With issue, Successful; no select and no `N records` line) above the shared
@@ -1354,28 +1347,31 @@ The broad Devices listing keeps its existing compact columns.
 ### Model sources
 
 `/admin/device-identification` is visibly named `Model sources` (Tools menu).
-It is a rarely used tool kept aligned with the rest of Admin (owner decision
-2026-10-06). The list opens with one summary card of plain Needs review,
-Approved, Rejected and No source numbers (no scope chips, no icons; Needs review
-stays neutral because a source decision changes no installation, permission or
-public compatibility). Below it the Installations filter bar holds the state
-quick filters (All, Needs review, Approved, Rejected, No source; Needs review is
-preselected when any listed model needs review), the server-side model or code
-search (`?q=`), the result count and Clear, which shows only when the state
-differs from its default or a search is active and then returns to the
-unfiltered list. The table (Model, Garmin code, Source, State) sorts through the
-shared sorter, State in queue order; the model name opens its review. It has no
-records line and uses the shared 25-row pagination. The detail keeps the human
-workflow `Source says` ⇄ `Catalog model` (side by side) → `Same code` →
-`Confirm` → `Technical details`: a `Model sources` back link with `Next in
-queue` (the next model that needs review) sits above the heading, each source is
-one Admin card, Technical details is its own collapsed card, and the cards are
-spaced by `--admin-card-gap`. Approve match is the only Interactive Primary
-control; Same code states and the current decision are status pills (text plus
-icon). Raw codes, mapping/catalog IDs, source revision, policy internals,
-missing-source inventory, and decision history remain secondary in Technical
-details. Mapping review does not reassign historical installations
-automatically.
+It answers one question: which Garmin code (part number or USB code) belongs to
+which catalog model, and has that link been reviewed. Claude reviews these
+links (owner decision 2026-12-22): the operator agent approves or rejects them
+on its own through `review_model_source`
+([API](api.md#resolve-or-reopen-one-diagnostic-post-internalattention)), each
+decision with a written reason, audited and reversible. The page is the plain
+list where the owner can see and change them.
+
+The list has one row of Needs review, Approved, Rejected and No source numbers
+(Needs review stays neutral because a source decision changes no installation,
+permission or public compatibility), quick filters with the same names (All by
+default), a search by model or code, and the table Model, Garmin code, State
+with the shared sorter (State in queue order) and 25-row pagination. The model
+name opens its page: a `← Model sources` back link, the model as the heading
+and one table with Garmin code, Source says (with every other model the same
+code may name), Source, State and Decision (who, when and why). A closed
+`Change a decision` card holds the owner's Approve and Reject with a reason,
+and a closed Technical details card the mapping and catalog IDs, source
+revision and decision history. Mapping review does not reassign historical
+installations automatically.
+
+The agent decides only links still waiting for review or links it decided
+itself; a decision made by the owner or the catalog import answers 409 `not_agent_decision` and stays.
+Every other rule of a review (complete source, no contradicting real report,
+Garmin code protection) applies to both.
 
 ### Providers and collection history
 
@@ -1386,13 +1382,12 @@ Technical source/review controls remain available behind disclosure.
 
 The Providers list says "Issues", not "Problems", in its visible copy and
 accessible labels. Its heading meta shows `Last sync` with the latest catalog
-sync on the right, like Devices; Last sync is not a tile. One summary card
-(the Installations `installation-kpis` card with one metric row and no scope
-chips) holds Active and Healthy (each with `of N`), Package issues and Provider
+sync on the right, like Devices; Last sync is not a tile. One number row holds
+Active, Healthy (`N of M` active providers), Package issues and Provider
 issues, using the shared provider-problem definition. The Issues column counts
 affected packages with problematic sources in the same line ("2 packages · 2
-sources", with "with issues" as screen-reader text). It is a plain right-aligned
-number like the other numeric cells, rendered with the shared error counter:
+sources", with "with issues" as screen-reader text), rendered with the shared
+error counter:
 danger text for a positive count, plain text for `0`, never a pill or icon. Its
 numeric `data-sort-value` is the affected-package count. An unknown count shows
 `—` with `Unknown` accessible text, never `0`, and sorts last. Retired or
@@ -1410,11 +1405,10 @@ like Installations): Health, Catalog, Package issues, Downloads and Previews
 (On/Off plus only the layer states that occur, for example `6 published · 3
 failed`). On this page the word is **Issues**: the Issues card groups package
 issues by recorded reason; other pages keep Open problems and Package problems.
-Each group shows its package count, one Recheck (a single-package group
-rechecks that package; a larger group's `Recheck affected` and the card's
-`Recheck affected packages`, a secondary button so `Check provider health`
-stays the page's one primary action, recheck every affected package) and at most five
-rows with Recheck, Open source and Copy details, plus `Show all N in Packages`.
+Each group shows its package count, the reason, one line with the next step, and
+at most five rows with Recheck, Open source and Copy details, plus `Show all N
+in Packages`; the card's one `Recheck all issues` button is secondary, so `Check
+provider health` stays the page's one primary action.
 Packages is the one package list: search, Issues/Available filter (Issues is
 preselected when issues exist), pagination, and a per-row `⋯` menu with
 Recheck, Disable or Enable downloads, Open source and artifact details. An open
@@ -1519,48 +1513,6 @@ pipeline names (SMTP2GO, IndexNow, manifest) stay in Details. Search indexing
 reports IndexNow submission state as one independent check and does not imply
 that a submitted URL was indexed.
 
-### Campaign links
-
-Tools → Campaign links (owner decision 2026-10-06) is one local, client-side
-builder card: no persistence, no API and no analytics storage. Its vocabulary is
-owned by `src/terento_catalog/campaign_links.py`; the page renders and the
-script embeds those constants, so the browser cannot drift from the tested
-contract. A short `When to use campaign links` note opens the card (use one for
-every terento.app link posted outside the site; pick the channel where it is
-posted; reuse one campaign name per effort). Every control has one muted help
-line saying when to use it; there are no information popovers.
-
-Choices are quick-filter groups in the filter-bar design (buttons with
-`aria-pressed` driving a hidden select), never dropdowns:
-
-| Where will you share this link? | `utm_source` | `utm_medium` |
-|---|---|---|
-| Reddit post (default) | `reddit` | `community` |
-| Garmin forum | `garmin_forum` | `community` |
-| GitHub | `github` | `referral` |
-| Discord | `discord` | `community` |
-| Facebook group | `facebook` | `social` |
-| X post | `x` | `social` |
-| Email | `email` | `email` |
-| Other | typed source | Social, Community, Email, Referral (default), Paid social or a typed medium |
-
-The free-text source and medium fields appear only for Other. Destination is
-Home (default), Download, Compatibility or `Other page…`, which reveals a
-terento.app-only path or URL field. Campaign is one of `early_beta` (default),
-`launch`, `compatibility`, `community` or `Custom…`, whose name is normalized
-live (shown as `Used as …`) and stored canonically when the field loses focus.
-`Where exactly (optional)` fills `utm_content` with a channel-specific example
-hint; `utm_term` sits behind a `More options` disclosure. Every value is
-normalized with `normalize_value` and limited to 80 characters, the longest
-value the public site forwards to Umami (`site/privacy-consent.js`).
-
-The result is always visible: a read-only, wrapping JetBrains Mono link field,
-a `Copy link` Interactive Primary button (Clipboard API, falling back to
-selecting the field), and one inline line `Umami will show: source … · medium …
-· campaign …` (plus content and term when set). Incomplete input disables Copy
-and shows a status line with an icon and text naming the missing value; copy
-success and failure are status lines with their own icons.
-
 ### Resilience
 
 A failing sub-query renders only its card as `Unavailable` with a Retry link
@@ -1578,12 +1530,13 @@ rendered by the same route code as for the owner, so every count, period,
 population and deduplication rule in this contract applies unchanged; only the
 transport differs (sanitised plain text or JSON instead of HTML). A change to a
 page changes its agent text with it, without a second implementation. The view
-never offers a write. The token's only writes are a separate JSON call that
-resolves one exact installation or update diagnostic with a closed reason and
-a note marked `Claude agent:`, or reopens one that the agent itself resolved
-(owner decisions 2026-11-20 and 2026-11-26,
+never offers a write. The token's only writes are a separate JSON call with
+closed actions: it resolves one exact installation or update diagnostic with a
+closed reason and a note marked `Claude agent:`, reopens one that the agent
+itself resolved, or approves or rejects one Garmin code link of Model sources
+with a written reason (owner decisions 2026-11-20, 2026-11-26 and 2026-12-22,
 [API](api.md#resolve-or-reopen-one-diagnostic-post-internalattention)). Each is
-the same lifecycle change and audit as Admin Resolve or Reopen and changes no
+the same change and audit as the Admin action and changes no
 installation or update result or statistic. Admin shows an agent resolution as
 `by Claude agent` (installation; no Admin user, note marked `Claude agent:`)
 or with its `Claude agent:` resolution note (update). The agent cannot reopen
@@ -1640,27 +1593,20 @@ one chart height, the shorter card's spare space sits below its content and an
 readable labels, and existing `aria-sort` semantics.
 
 Separate cards, tables and sections stacked anywhere in Admin keep one clear
-gap from the spacing scale: 24 px, and 16 px at 700 px and narrower. Grid rows
+gap from the spacing scale: 24 px, and 16 px at 760 px and narrower. Grid rows
 and columns of cards use the same gap, so consecutive cards in one column (for
-example Installs, Updates and Administration on a device page) are equally
+example Installs, Updates and Administration on a model page) are equally
 spaced. The only tighter case is a filter bar directly above its own table,
 which keeps 12 px (a filter bar drawn as the table's attached header keeps no
 gap). Rows inside one table or list are not separate cards; labelled mobile
 record rows keep their 12 px row gap. The spacing belongs to the containing
 layout (`--admin-card-gap`), never to both the layout and the card.
 
-One-card KPI rows (owner decision 2026-10-07): a summary card holding one
-metric row (`installation-kpis` on Installations, Devices, Providers, provider
-detail, Health, Model sources and Update reports, and the `admin-kpi-panel`
-Installs and Updates cards on device and diagnostics pages) fits two rows at
-760 px and narrower: five or three tiles use three columns (3 + 2, or one row),
-four or two tiles use two (2 + 2, or one row). Columns share the width equally
-and widen only as far as a pill or number needs. Within each row of tiles the
-labels share one top line and the values one line below the tallest label, so
-a wrapped label never moves a number off the shared baseline. A long value
-wraps instead of overflowing. On Devices, Covered spans two columns so Pending
-policy sits under Verified, and its rate is a separate half-size part on the
-count's line (owner decision 2026-10-07). Desktop layouts are unchanged.
+Number rows (owner decision 2026-12-22): every tile has the same width. Up to
+six tiles share one line; at 900 px and narrower five or six tiles use three
+columns, and at 760 px and narrower every row uses two, the last odd tile
+spanning both. Labels share one top line and values one line. A long value or
+second line wraps instead of overflowing.
 
 ## Mandatory change and release gate
 
@@ -1705,5 +1651,4 @@ Provider recovery respects HTTP 429 Retry-After cooldown across package rechecks
 
 Activity keeps the failure status as plain text and provides `View failure` as
 an inline text link without a button border or padding. The Maps Updates failed
-count uses the shared failure counter without a link; the update report list is
-reached from Tools → Update reports.
+count uses the shared failure counter without a link.

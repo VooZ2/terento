@@ -3450,13 +3450,20 @@ class Database:
         findings.sort(key=lambda item: str(item.get("occurredAt") or ""), reverse=True)
         return findings
 
-    def review_identity_mapping(self, mapping_id: int, status: str, reason: str, admin_user_id: int) -> bool:
+    def review_identity_mapping(self, mapping_id: int, status: str, reason: str, admin_user_id: int | None,
+                                *, only_note_prefix: str | None = None) -> bool:
+        """Approve or reject one code link. With `only_note_prefix` (the operator
+        agent) a decision someone else made is refused, never overwritten."""
         if status not in {"APPROVED", "REJECTED"} or not reason.strip() or len(reason) > 1000:
             raise ValueError("a mapping review requires status and evidence reason")
         with self.connection() as connection:
             row = connection.execute("SELECT * FROM device_identity_mapping WHERE id=%s FOR UPDATE", (mapping_id,)).fetchone()
             if row is None:
                 return False
+            if only_note_prefix is not None and row["status"] != "PENDING" and (
+                row["reviewed_by"] is not None or not str(row["review_reason"] or "").startswith(only_note_prefix)
+            ):
+                raise PermissionError("not_agent_decision")
             if status == "APPROVED" and row["status"] != "APPROVED":
                 self._refuse_mapping_against_reports(connection, row)
             connection.execute("INSERT INTO device_identity_mapping_audit (mapping_id,previous_status,new_status,reason,reviewed_by) VALUES (%s,%s,%s,%s,%s)",
@@ -5177,6 +5184,19 @@ class Database:
             }
             for row in rows
         ]
+
+    def open_failed_update_count(self) -> int:
+        """Needs attention: open failed update reports from public builds. A
+        report with a linked GitHub issue is counted as that issue instead."""
+        with self.connection() as connection:
+            row = connection.execute(
+                """
+                SELECT count(*) AS n FROM map_update_diagnostic
+                WHERE outcome = 'FAILED' AND diagnostic_status = 'ACTIVE'
+                  AND is_local_test IS FALSE AND linked_github_issue IS NULL
+                """
+            ).fetchone() or {}
+        return int(row.get("n") or 0)
 
     def support_report_open_count(self) -> int:
         """Needs attention: open reports from public (non-local) builds."""

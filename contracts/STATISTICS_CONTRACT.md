@@ -57,26 +57,25 @@ the Identity review count, which adds counted web installs with no model) or
 write authority. Web visits
 (Umami on terento.app, Admin page `Web visits`) are a separate,
 read-only population owned by Umami: visitors, visits, views, `download-click`
-events, referrers, entry pages, countries, Web Vitals and browser errors as
+and `app-store-click` events, referrers, entry pages, countries, Web Vitals and browser errors as
 Umami counts them. `Direct / none` is Umami visitors minus the visitors of all
 referrers (a visitor reached by two referrers is counted twice there, so it is
 a floor at 0, not an exact count). Views before 2026-11-13 07:45 UTC include
 old Maps hash page views. They are never added to, reconciled with or used to explain app or web
 installer Installs, Updates or Downloads (a `download-click` is a click on a
-download link, not a downloaded or installed app). Download conversion is
+download link, not a downloaded or installed app). Download clicks are
+`download-click` (DMG) plus `app-store-click` events. Mac conversion, DMG is
 Umami visitors with a `download-click` divided by Umami visitors in the same
-period; Mac conversion is the same for visitors whose system Umami records as
+period, both only for visitors whose system Umami records as
 `Mac OS` (an iPad asking for the desktop site is one of them). Umami events are counts of each custom event as Umami stores it
 (one `web-installer-done` per map result, failed and cancelled included; a
-`web-installer-cta-click` for every installer button), not people or installs;
-the Web installer funnel counts Umami visitors with each step's event, and a
-step above the one before is a tracking gap, not a negative drop-off. The
-Map styles page counts Umami visitors of paths containing `/map-styles/`,
+`web-installer-cta-click` for every installer button), not people or installs.
+The Map styles blocks count Umami visitors of paths containing `/map-styles/`,
 `map-compare` visitors among them, and `map-compare` events per `change` and
 `area` value (events, not people; one event per settled view change). The
 Countries map uses Umami visitors per country, its share of the sum of all
 countries (Unknown included). Google Search (Google Search Console for `sc-domain:terento.app`, the
-same Admin page) is another separate, read-only population owned by Google:
+same Admin page, own tab) is another separate, read-only population owned by Google:
 web search clicks, impressions, CTR and average position by Pacific Time day,
 with recent days preliminary and rare queries hidden by Google. It has its own
 period (Last 7 days, Last 30 days by default, All time), never the shared Admin
@@ -84,7 +83,7 @@ period; its totals, changes, queries and pages count final days only, and
 preliminary days appear only in its trend chart. It is never
 added to or reconciled with Umami visitors or any app or web installer count.
 App Store Connect (Apple's Analytics Reports for app `6828556832`, Admin Web
-visits block `App Store` and the Dashboard App downloads App Store series;
+visits tab `App Store` and the Dashboard App downloads App Store series;
 owner request 2026-11-20) is another separate, read-only population owned by
 Apple: App Store impressions, product page views, first-time downloads,
 redownloads and updates per Apple report date, source type, campaign token,
@@ -101,9 +100,14 @@ added to or reconciled with the app population's App Store part (results of
 `+appstore` builds), the GitHub download counters, Umami visitors or any app
 or web installer count: an App Store download is not an install, a first run
 or a GitHub download. On the Dashboard App downloads card it is a third,
-separately named series on reported days only (day and week buckets); the
-tile value and each bar's Observed increase stay GitHub `.dmg` plus `.zip`
-only, and `· App Store N` is shown beside them. User-sent support
+separately named series on reported days only (day and week buckets), and each
+bar's Observed increase stays GitHub `.dmg` plus `.zip` only. The Dashboard App
+downloads number (owner decision 2026-12-22) is the one place that adds the two
+for reading: the period's GitHub increase plus App Store first-time downloads and
+redownloads of the period's reported days, always with its parts named under it.
+It is a count of downloads, not of people or installs, is `—` for a part that
+is unknown, and compares with the previous period only when both have the same
+parts. User-sent support
 reports ([`SUPPORT_REPORT_CONTRACT.md`](SUPPORT_REPORT_CONTRACT.md)) are not a
 statistical population at all: they are review work only and never change any
 count, rate or chart. Optional installation-report `inventoryMetrics`
@@ -432,8 +436,8 @@ other views where their existing formulas require them. Top countries and Region
 group by canonical country/region across providers. All maps groups by
 canonical country/region plus provider. A popularity timestamp is the last
 successful fresh install eligible for that grouped row, not arbitrary activity
-or an update. The Admin presentation labels the summary view `Top countries`
-and shows up to 10 ranked countries. Top countries, Regions, and All maps rows
+or an update. The Admin presentation shows the ranked countries beside the
+world map. Top countries, Regions, and All maps rows
 use compact primary/secondary geometry, so an absent optional date does not
 reserve an empty line. These are presentation rules only and do not change the
 popularity population, grouping, ordering, or pagination.
@@ -586,8 +590,9 @@ Installations `Open problems`, its per-identity column and model detail use this
 same predicate and unit; each operation is attributed to exactly one identity so
 the rows sum to the total, and Dashboard `Installation problems` equals
 Installations `Open problems` for the same population. Linked update review adds one entry per active,
-nonlocal diagnostic UUID; the GitHub badge includes those same entries. Unlinked
-update reports do not enter installation issue counts. Both scopes exclude
+nonlocal diagnostic UUID; the GitHub badge includes those same entries. Active failed
+nonlocal update reports without a linked issue are the separate `Failed updates`
+row (unit: one update report) and do not enter installation issue counts. Both scopes exclude
 resolved work and are not labelled as a count of unique GitHub issues. A failed queue query is
 `unavailable`, never an empty zero queue.
 Needs attention actions use the operation-level diagnostic scope when a batch contains
