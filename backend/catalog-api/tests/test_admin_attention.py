@@ -59,7 +59,11 @@ class FakeService:
         self.database = FakeDatabase()
 
     def admin_devices(self):
-        return {"devices": [{"id": "garmin-fenix-7x-pro", "model": "fēnix 7X Pro", "variant": None}]}
+        return {"devices": [{"id": "garmin-fenix-7x-pro", "model": "fēnix 7X Pro", "variant": None, "identityMappings": [
+            {"id": 41, "kind": "USB", "value": "091e:4f42", "status": "PENDING", "source_names": ["fenix 7X Pro"],
+             "source_url": "https://github.com/libmtp/libmtp/blob/2d3a1f7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f/src/music-players.h"},
+            {"id": 42, "kind": "XML_PART_NUMBER", "value": "006-B4376-00", "status": "APPROVED", "source_names": [], "source_url": "https://example.org"},
+        ]}]}
 
     def operational_health(self):
         return {
@@ -119,6 +123,16 @@ class AttentionReportTests(unittest.TestCase):
         for forbidden in ("SERIAL-123", "SERIAL-789", "UNIT-456", "UNIT-999", "owner@example.com",
                           "ci@example.com", "SECRET-KEY", "SECRET-TOKEN", "/Users/alice"):
             self.assertNotIn(forbidden, serialized)
+
+    def test_model_sources_lists_only_undecided_links(self):
+        sources = self.report()["modelSources"]
+        self.assertEqual(sources["total"], 1)
+        self.assertEqual(sources["items"], [{
+            "mappingId": 41, "kind": "USB", "code": "091e:4f42", "sourceNames": ["fenix 7X Pro"],
+            "sourceUrl": "https://github.com/libmtp/libmtp/blob/2d3a1f7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f/src/music-players.h",
+            "model": "fēnix 7X Pro", "canonicalDeviceModelId": "garmin-fenix-7x-pro",
+            "adminUrl": "https://api.terento.app/admin/device-identification?device=garmin-fenix-7x-pro",
+        }])
 
     def test_a_failing_section_is_unavailable_not_empty(self):
         service = FakeService()

@@ -65,6 +65,9 @@ class FakeProviderDatabase:
             "total": 0,
         }
 
+    def open_failed_update_count(self):
+        return 0
+
     def support_report_open_count(self):
         return 0
 

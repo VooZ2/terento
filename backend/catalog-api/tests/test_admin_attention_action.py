@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from api_test_fixtures import FakeProviderDatabase
 from terento_catalog import http_api
-from terento_catalog.db import Database
+from terento_catalog.db import Database, IdentityResolutionError
 from test_update_review import EVENT as UPDATE_EVENT, ReviewDatabase
 from terento_catalog.http_api import ATTENTION_ACTION_NOTE_MAX, ATTENTION_ACTION_RATE_LIMIT, CatalogService, make_handler
 
@@ -31,7 +31,7 @@ UPDATE_RESOLVE = {**VALID, "action": "resolve_update_diagnostic", "diagnosticId"
 UPDATE_REOPEN = {**REOPEN, "action": "reopen_update_diagnostic", "diagnosticId": UPDATE_DIAGNOSTIC}
 
 
-class AttentionActionTests(unittest.TestCase):
+class ActionServer:
     def setUp(self):
         self.service = CatalogService(FakeProviderDatabase(), admin_read_token_sha256=hashlib.sha256(TOKEN.encode()).hexdigest())
         self.calls = []
@@ -69,6 +69,8 @@ class AttentionActionTests(unittest.TestCase):
         connection.close()
         return response, json.loads(payload) if payload else None
 
+
+class AttentionActionTests(ActionServer, unittest.TestCase):
     def test_resolves_exactly_one_result_with_a_marked_note_and_no_admin_user(self):
         response, body = self.post(VALID)
         self.assertEqual(response.status, 200)
@@ -178,6 +180,66 @@ class AttentionActionTests(unittest.TestCase):
         response, body = self.post(VALID)
         self.assertEqual((response.status, body), (429, {"error": "rate_limited"}))
         self.assertEqual(self.calls, [])
+
+
+class ModelSourceActionTests(ActionServer, unittest.TestCase):
+    """review_model_source: the owner's standing permission for Garmin code links only."""
+
+    VALID = {"action": "review_model_source", "mappingId": 41, "status": "APPROVED", "note": "Garmin names this exact model."}
+
+    def setUp(self):
+        super().setUp()
+        self.reviews = []
+
+        def review(*args, **kwargs):
+            self.reviews.append((args, kwargs))
+            return True
+
+        self.service.database.review_identity_mapping = review
+
+    def test_approves_or_rejects_one_link_with_a_marked_note_and_no_admin_user(self):
+        for status in ("APPROVED", "REJECTED"):
+            response, body = self.post({**self.VALID, "status": status})
+            self.assertEqual((response.status, body), (200, {"status": status.lower(), "mappingId": 41}))
+            self.assertEqual(self.reviews.pop(), (
+                (41, status, "Claude agent: Garmin names this exact model.", None), {"only_note_prefix": "Claude agent: "}))
+        self.assertEqual(self.calls, [])  # no diagnostic changes
+
+    def test_only_the_closed_shape_is_accepted(self):
+        for document in (
+            {**self.VALID, "mappingId": "41"}, {**self.VALID, "mappingId": True}, {**self.VALID, "mappingId": 0},
+            {**self.VALID, "mappingId": 2**63}, {**self.VALID, "status": "PENDING"}, {**self.VALID, "status": []},
+            {**self.VALID, "note": " "}, {**self.VALID, "note": "x" * (ATTENTION_ACTION_NOTE_MAX + 1)}, {**self.VALID, "note": None},
+            {**self.VALID, "reason": "FIXED"}, {key: value for key, value in self.VALID.items() if key != "note"},
+        ):
+            with self.subTest(document=str(document)[:80]), patch.object(http_api, "ATTENTION_ACTION_RATE_LIMIT", 1000):
+                response, body = self.post(document)
+                self.assertEqual((response.status, body), (400, {"error": "invalid_action"}))
+        with patch.object(http_api, "ATTENTION_ACTION_RATE_LIMIT", 1000):
+            response, _ = self.post(self.VALID, token=None)
+        self.assertEqual(response.status, 401)
+        self.assertEqual(self.reviews, [])
+
+    def test_refused_missing_and_failed_reviews(self):
+        def answer(error):
+            def review(*args, **kwargs):
+                if error is None:
+                    return False
+                raise error
+            return review
+
+        for error, expected in (
+            (PermissionError("not_agent_decision"), (409, {"error": "not_agent_decision"})),
+            (IdentityResolutionError("identity_mapping_report_conflict", "x"), (409, {"error": "identity_mapping_report_conflict"})),
+            (None, (404, {"error": "mapping_not_found"})),
+        ):
+            self.service.database.review_identity_mapping = answer(error)
+            response, body = self.post(self.VALID)
+            self.assertEqual((response.status, body), expected)
+        self.service.database.review_identity_mapping = answer(RuntimeError("db down"))
+        with self.assertLogs("terento_catalog.http_api", "ERROR"):
+            response, body = self.post(self.VALID)
+        self.assertEqual((response.status, body), (503, {"error": "action_unavailable"}))
 
 
 class LifecycleRows(Database):

@@ -131,7 +131,7 @@ class AdminAuditTests(unittest.TestCase):
                 body = map_statistics_page({"rows": rows}, [], {"username": "audit"}, "csrf").decode()
                 ids = Counter(attrs["id"] for _, attrs in Tags(body).tags if "id" in attrs)
                 self.assertEqual({key: count for key, count in ids.items() if count > 1}, {})
-                targets = ("map-statistics-metrics", "map-statistics-coverage",
+                targets = ("map-statistics-coverage",
                            "provider-statistic-rows", "world-map-svg", "map-rows")
                 for target in targets:
                     self.assertEqual(ids[target], 1 if rows else 0, target)
@@ -246,12 +246,9 @@ class AdminAuditTests(unittest.TestCase):
 
     def test_local_dashboard_shows_flag_and_latest_result_without_raw_logs(self):
         body=local_test_data_page({'activity':[{'stream':'Map usage','release_label':'1.0.0-beta.10-local','outcome':'FAILED','event_count':2,'last_occurred_at':'2026-09-07T16:43:00Z'}]}, {'username':'audit'},'csrf').decode()
-        for text in ('is_local_test=true','is_local_test=false','FAILED','Distinct operations','Latest local activity'):
+        for text in ('>Map usage</td>','>1.0.0-beta.10-local</td>','>Failed</td>','2026-09-07T16:43:00'):
             self.assertIn(text,body)
-
-    def test_local_activity_caption_keeps_a_readable_mobile_width(self):
-        body=local_test_data_page({'activity':[]}, {'username':'audit'},'csrf').decode()
-        self.assertIn('<caption class="test-data-activity-caption">Latest local activity',body)
+        self.assertNotIn('is_local_test',body)
 
     def test_build_guard_separates_debug_and_public_release(self):
         guard=Path(__file__).resolve().parents[3]/'Packaging'/'verify-release-label.sh'
@@ -316,10 +313,11 @@ class AdminAuditTests(unittest.TestCase):
 
     def test_top_countries_uses_country_coverage_instead_of_region_identity(self):
         script = _map_statistics_script()
-        # At least 10 rows, more while they fit beside the Countries card (owner decision 2026-10-06).
-        self.assertIn("countryCoverage().slice(0,30)", script)
-        self.assertIn("index >= 10 && card.scrollHeight > card.clientHeight", script)
-        self.assertIn("rows.forEach((row, index) => { row.hidden = index >= 10; });", script)
+        # As many countries as fit beside the map, the rest behind Show all
+        # (owner decision 2026-12-22).
+        self.assertIn("topBody.innerHTML = countryCoverage().map(", script)
+        self.assertIn("shown > 5 && countryList.scrollHeight > countryList.clientHeight", script)
+        self.assertIn("allCountries.hidden = shown >= rows.length;", script)
         self.assertNotIn("countryCoverage().slice(0,5)", script)
         self.assertNotIn("const byRegion", script)
 

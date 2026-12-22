@@ -100,5 +100,29 @@ class OperationalHealthTests(unittest.TestCase):
             self.assertEqual(Settings.from_env().operations_ingest_secret, "x" * 48)
 
 
+class CheckReasonTests(unittest.TestCase):
+    def test_check_codes_are_words_and_text_stays(self):
+        from terento_catalog.operational_health import plain_check_reason
+        for value, text in (
+            ("website_unreachable", "The website did not answer"),
+            ("package_http_404,package_http_404", "A download returned HTTP 404"),
+            ("download_mime,img_missing", "A download has the wrong file type; A download has no map file"),
+            ("package_check:osmapa", "One package failed its check"),
+            ("some_new_code", "Check failed"),
+            ("The provider returned no releases.", "The provider returned no releases."),
+            (None, ""),
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(plain_check_reason(value), text)
+
+    def test_issue_sync_without_linked_issues_has_nothing_to_check(self):
+        from terento_catalog.admin import _system_health_cards
+        def card(sync):
+            return next(card for card in _system_health_cards({"githubSync": sync})[0] if card["title"] == "Issue sync")
+        old = {"checked_at": "2026-11-01T00:00:00+00:00", "overdue": False, "errors": 0}
+        self.assertEqual((card({**old, "active": 0})["status"], card({**old, "active": 0})["checkedText"]), ("HEALTHY", "Nothing to check"))
+        self.assertFalse(card({**old, "active": 2})["checkedText"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -147,7 +147,7 @@ class AdminHttpResilienceTests(unittest.TestCase):
         self.assertIn("<h1 id='admin-error-title'>Invalid link</h1>", body)
 
     def test_response_nonce_replaces_only_the_template_placeholder(self):
-        response, body = self.request("/admin/campaign-links")
+        response, body = self.request("/admin/providers")
         self.assertEqual(response.status, 200)
         self.assertEqual(len(response.headers.get_all("Content-Security-Policy")), 1)
         nonce = re.search(r"script-src 'nonce-([^']+)'", response.headers["Content-Security-Policy"]).group(1)

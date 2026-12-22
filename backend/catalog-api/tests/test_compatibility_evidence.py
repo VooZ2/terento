@@ -627,7 +627,7 @@ class CompatibilityEvidenceTests(unittest.TestCase):
         body = dashboard_page([row], {"username": "gediminas"}, "csrf", public_stats_enabled=True).decode()
         self.assertIn("Installations", body)
         self.assertIn(">Attempts<", body)
-        self.assertIn('class="admin-card installation-kpis"', body)
+        self.assertIn("role='group' aria-label='Installation summary'>", body)
         self.assertEqual(metric_value(body, "Attempts"), "1")
         self.assertIn('class="filter-bar admin-filter-bar"', body)
         self.assertIn(">51 mm<", body)
@@ -865,9 +865,9 @@ class CompatibilityEvidenceTests(unittest.TestCase):
         initial, _ = self.request("GET", "/admin")
         self.assertEqual(initial.status, 303)
         self.assertEqual(initial.headers["Location"], "/admin/setup")
-        initial_campaign, _ = self.request("GET", "/admin/campaign-links")
-        self.assertEqual(initial_campaign.status, 303)
-        self.assertEqual(initial_campaign.headers["Location"], "/admin/setup")
+        initial_devices, _ = self.request("GET", "/admin/devices")
+        self.assertEqual(initial_devices.status, 303)
+        self.assertEqual(initial_devices.headers["Location"], "/admin/setup")
 
         setup_body = urlencode({
             "username": "operator", "password": "long-test-password",
@@ -903,7 +903,7 @@ class CompatibilityEvidenceTests(unittest.TestCase):
         self.assertIn(b">Devices<", devices_body)
         self.assertNotIn(b"admin-review-link", devices_body)
         self.assertNotIn(b"needs-review-popover", devices_body)
-        self.assertIn(b'data-device-sort="maps"', devices_body)
+        self.assertIn(b"data-device-sort='authorization'", devices_body)
         self.assertIn(
             "img-src https://terento.app https://api.terento.app https://res.garmin.com data:",
             devices.headers["Content-Security-Policy"],
@@ -957,16 +957,14 @@ class CompatibilityEvidenceTests(unittest.TestCase):
             "note": "Exact identity reviewed for public listing",
         })
 
-        unauthenticated_campaign, _ = self.request("GET", "/admin/campaign-links")
-        self.assertEqual(unauthenticated_campaign.status, 303)
-        self.assertEqual(unauthenticated_campaign.headers["Location"], "/admin/login")
-
-        campaign_links, campaign_body = self.request("GET", "/admin/campaign-links", headers={"Cookie": cookie_header})
-        self.assertEqual(campaign_links.status, 200)
-        self.assertIn("script-src 'nonce-", campaign_links.headers["Content-Security-Policy"])
-        self.assertRegex(campaign_body, rb'<script nonce="[A-Za-z0-9_-]+">')
-        self.assertIn(b"Campaign link builder", campaign_body)
-        self.assertIn(b"Where will you share this link?", campaign_body)
+        unauthenticated, _ = self.request("GET", "/admin/devices")
+        self.assertEqual(unauthenticated.status, 303)
+        self.assertEqual(unauthenticated.headers["Location"], "/admin/login")
+        self.assertIn("script-src 'nonce-", devices.headers["Content-Security-Policy"])
+        self.assertRegex(devices_body, rb'<script nonce="[A-Za-z0-9_-]+">')
+        # The campaign link builder is gone (owner decision 2026-12-22).
+        campaign_links, _ = self.request("GET", "/admin/campaign-links", headers={"Cookie": cookie_header})
+        self.assertEqual(campaign_links.status, 404)
 
         update_body = urlencode({
             "csrf_token": csrf_token, "username": "owner",

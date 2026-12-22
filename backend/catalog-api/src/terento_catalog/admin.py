@@ -17,17 +17,6 @@ from urllib.parse import quote, urlencode, urlsplit
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .campaign_links import (
-    CAMPAIGN_SUGGESTIONS,
-    CHANNELS,
-    DESTINATION_OPTIONS,
-    DESTINATIONS,
-    MAX_VALUE_LENGTH,
-    MEDIUM_OPTIONS,
-    OTHER_CHANNEL_DEFAULT_MEDIUM,
-    SOURCE_OPTIONS,
-    build_campaign_url,
-)
 from .asset_attribution import generic_fallback_image
 from .admin_brand_tokens_generated import ADMIN_BRAND_TOKENS_CSS
 from .db import _next_overview_bucket
@@ -51,7 +40,7 @@ from .maprando_geography import (
     REGION_DISPLAY_NAMES as MAPRANDO_REGION_DISPLAY_NAMES,
     REGION_GEOGRAPHY,
 )
-from .operational_health import provider_catalog_health
+from .operational_health import plain_check_reason, provider_catalog_health
 from .statistics_periods import ADMIN_PERIOD_LABELS, ADMIN_PERIODS
 from .telemetry import is_app_store_release_label
 
@@ -520,22 +509,38 @@ def _quick_select_filter(
 
 
 def _metric_row(tiles: list[str], *, label: str, css: str = "") -> str:
+    # One strip everywhere: the column count comes from the tile count.
     return (
-        f"<div class='admin-metric-row{(' ' + css) if css else ''}' role='group' "
+        f"<div class='admin-metric-row admin-metrics-{len(tiles)}{(' ' + css) if css else ''}' role='group' "
         f"aria-label='{html.escape(label, quote=True)}'>{''.join(tiles)}</div>"
     )
+
+
+def _result_meta(failed: int | None, rate: Any, *, failed_stat: str = "", rate_stat: str = "") -> str:
+    """The line under a results tile: "3 failed · 92.0% successful"."""
+    text = f"{failed:,}" if failed is not None else "—"
+    parts = [
+        f"<span class='admin-metric-failed' data-count='{1 if failed else 0}'>"
+        f"<span{f' data-stat={chr(39)}{failed_stat}{chr(39)}' if failed_stat else ''}>{text}</span> failed</span>"
+    ]
+    if rate is not None:
+        parts.append(f"<span><span{f' data-stat={chr(39)}{rate_stat}{chr(39)}' if rate_stat else ''}>"
+                     f"{html.escape(_format_rate(rate))}</span> successful</span>")
+    return " · ".join(parts)
 
 
 def _section_card(
     title: str, body: str, *, card_id: str, action: tuple[str, str] | None = None,
     scope: str | None = None, css: str = "", totals: str = "",
     heading_tag: str = "h2", extra_attributes: str = "", mobile_collapse: bool = False,
+    hide_title: bool = False,
 ) -> str:
     """A card with a 1–2 word title, an optional scope chip and one action link.
 
     ``mobile_collapse`` lets a long card start collapsed at ≤600 px behind a
     Show/Hide button (the shared mobile-collapse script); without script or on
-    wider screens it stays fully open.
+    wider screens it stays fully open. ``hide_title`` keeps the title for
+    screen readers only, for the one card of a page whose heading says the same.
     """
     if mobile_collapse:
         extra_attributes += " data-mobile-collapse"
@@ -556,6 +561,8 @@ def _section_card(
         + (_scope_chip(scope) if scope else "")
         + totals + action_markup + toggle_markup + "</header>"
     )
+    if hide_title:
+        head = f"<{heading_tag} class='sr-only' id='{html.escape(card_id, quote=True)}-title'>{html.escape(title)}</{heading_tag}>"
     return (
         f"<section class='admin-card{(' ' + css) if css else ''}' id='{html.escape(card_id, quote=True)}' "
         f"aria-labelledby='{html.escape(card_id, quote=True)}-title'{extra_attributes}>{head}{body}</section>"
@@ -1037,11 +1044,10 @@ def _diagnostic_technical_details(result: dict[str, Any], result_number: int) ->
     )
 
 
-def _admin_brand(*, show_badge: bool = True) -> str:
-    badge = '<span class="admin-badge">Admin</span>' if show_badge else ""
-    return f"""<a class="admin-brand" href="/admin" aria-label="Terento admin home">
+def _admin_brand() -> str:
+    return """<a class="admin-brand" href="/admin" aria-label="Terento admin home">
       <img src="https://terento.app/assets/logo-sky.svg" alt="" width="25" height="29">
-      <span>Terento</span>{badge}
+      <span>Terento</span><span class="admin-brand-area">Admin</span>
     </a>"""
 
 
@@ -1049,35 +1055,32 @@ def _admin_header(user: dict[str, Any], csrf_token: str, *, active: str = "evide
     username = html.escape(str(user.get("username") or ""))
     overview_class = " class='active'" if active == "overview" else ""
     evidence_class = " class='active'" if active in {"evidence", "installations"} else ""
-    campaign_class = " class='active'" if active == "campaigns" else ""
     devices_class = " class='active'" if active == "devices" else ""
     first_run_class = " class='active'" if active == "first-run" else ""
     web_installer_class = " class='active'" if active == "web-installer" else ""
     web_visits_class = " class='active'" if active == "web-visits" else ""
     providers_class = " class='active'" if active == "providers" else ""
-    map_statistics_class = " class='active'" if active == "map-statistics" else ""
+    map_statistics_class = " class='active'" if active in {"map-statistics", "update-diagnostics"} else ""
     system_health_class = " class='active'" if active == "system-health" else ""
     test_data_class = " class='active'" if active == "test-data" else ""
-    tools_class = " class='active'" if active in {"system-health", "test-data", "campaigns", "device-identification", "update-diagnostics"} else ""
+    tools_class = " class='active'" if active in {"system-health", "test-data", "device-identification", "first-run"} else ""
     sources_class = " class='active'" if active == "device-identification" else ""
-    update_reports_class = " class='active'" if active == "update-diagnostics" else ""
-    account_class = " active" if active == "account" else ""
+    account_class = " class='active'" if active == "account" else ""
+    account_link_class = account_class
     tools_menu = f"""<details class="admin-tools-menu">
         <summary{tools_class}>Tools</summary>
         <div class="admin-tools-popover" role="group" aria-label="Admin tools">
           <a{system_health_class} href="/admin/system-health">Health</a>
           <a{sources_class} href="/admin/device-identification">Model sources</a>
-          <a{update_reports_class} href="/admin/update-diagnostics">Update reports</a>
           <a{test_data_class} href="/admin/test-data">Test data</a>
-          <a{campaign_class} href="/admin/campaign-links">Campaign links</a>
+          <a{first_run_class} href="/admin/first-run">First run</a>
         </div>
       </details>"""
     return f"""<a class="admin-skip-link" href="#main-content">Skip to content</a><header class="admin-topbar"><div class="admin-topbar-inner">
-      <div class="admin-header-zone admin-header-left">{_admin_brand(show_badge=False)}<span class="admin-badge">Admin area</span><a class="admin-website-link" href="https://terento.app/" target="_blank" rel="noopener noreferrer" aria-label="Open Terento website in a new tab">Website {_admin_icon('external')}</a></div>
+      <div class="admin-header-zone admin-header-left">{_admin_brand()}</div>
       <button id="admin-menu-toggle" class="secondary-button" type="button" aria-controls="admin-menu-panel" aria-expanded="false" hidden>Menu</button>
-      <div id="admin-menu-panel"><nav class="admin-section-nav" aria-label="Admin sections"><div class="admin-nav-group" role="group" aria-label="Primary"><a{overview_class} href="/admin">Dashboard</a><a{web_visits_class} href="/admin/web-visits">Web visits</a><a{evidence_class} href="/admin/installations">Installations</a><a{web_installer_class} href="/admin/web-installer">Web installer</a><a{devices_class} href="/admin/devices">Devices</a><a{map_statistics_class} href="/admin/map-statistics">Maps</a><a{providers_class} href="/admin/providers">Providers</a><a{first_run_class} href="/admin/first-run">First run</a></div>{tools_menu}</nav>
-      <nav class="admin-nav" aria-label="Admin navigation"><label class="timezone-control"><span class="sr-only">Time zone</span><select id="admin-timezone" aria-label="Time zone" title="Time zone"><option value="browser">Automatic (browser)</option><option value="UTC">UTC</option><option value="Europe/Vilnius">Europe/Vilnius</option><option value="Europe/London">Europe/London</option><option value="Europe/Berlin">Europe/Berlin</option><option value="America/New_York">America/New_York</option><option value="America/Los_Angeles">America/Los_Angeles</option><option value="Asia/Tokyo">Asia/Tokyo</select></label><a class="admin-user{account_class}" href="/admin/account" aria-label="Account settings for {username}">{username}</a>
-      <a class="admin-mobile-website" href="https://terento.app/" target="_blank" rel="noopener noreferrer">Website {_admin_icon('external')}</a><form method="post" action="/admin/logout"><input type="hidden" name="csrf_token" value="{html.escape(csrf_token)}"><button class="link-button" type="submit">Sign out</button></form></nav></div>
+      <div id="admin-menu-panel"><nav class="admin-section-nav" aria-label="Admin sections"><div class="admin-nav-group" role="group" aria-label="Primary"><a{overview_class} href="/admin">Dashboard</a><a{web_visits_class} href="/admin/web-visits">Web visits</a><a{evidence_class} href="/admin/installations">Installations</a><a{web_installer_class} href="/admin/web-installer">Web installer</a><a{devices_class} href="/admin/devices">Devices</a><a{map_statistics_class} href="/admin/map-statistics">Maps</a><a{providers_class} href="/admin/providers">Providers</a></div>{tools_menu}</nav>
+      <details class="admin-account-menu"><summary{account_class} aria-label="Account menu for {username}">{username}</summary><nav class="admin-nav" aria-label="Account"><label class="timezone-control"><span>Time zone</span><select id="admin-timezone" aria-label="Time zone" title="Time zone"><option value="browser">Automatic (browser)</option><option value="UTC">UTC</option><option value="Europe/Vilnius">Europe/Vilnius</option><option value="Europe/London">Europe/London</option><option value="Europe/Berlin">Europe/Berlin</option><option value="America/New_York">America/New_York</option><option value="America/Los_Angeles">America/Los_Angeles</option><option value="Asia/Tokyo">Asia/Tokyo</select></label><a{account_link_class} href="/admin/account">Account</a><a href="https://terento.app/" target="_blank" rel="noopener noreferrer">Website {_admin_icon('external')}</a><form method="post" action="/admin/logout"><input type="hidden" name="csrf_token" value="{html.escape(csrf_token)}"><button class="link-button" type="submit">Sign out</button></form></nav></details></div>
     </div></header>"""
 
 
@@ -1089,18 +1092,23 @@ def local_test_data_page(
     diagnostic_event_count = int(summary.get("diagnosticEventCount") or 0)
     map_event_count = int(summary.get("mapEventCount") or 0)
     operation_count = int(summary.get("operationCount") or 0)
-    labels = ", ".join(
-        html.escape(str(label)) for label in summary.get("releaseLabels", [])
-    ) or "None"
     activity_rows = ''.join(
-        f"<tr><td>{html.escape(str(row.get('stream') or '—'))}</td>"
-        f"<td><code>{html.escape(str(row.get('release_label') or '—'))}</code></td>"
-        f"<td class='column-status'>{html.escape(str(row.get('outcome') or '—'))}</td>"
+        f"<tr><td class='row-main'>{html.escape(str(row.get('stream') or '—'))}</td>"
+        f"<td class='row-sub'>{html.escape(str(row.get('release_label') or '—'))}</td>"
+        f"<td class='column-status row-value'>{html.escape(str(row.get('outcome') or '—').replace('_', ' ').capitalize())}</td>"
         f"<td class='column-number'>{int(row.get('event_count') or 0)}</td>"
-        f"<td class='column-date'>{_timestamp_markup(row.get('last_occurred_at'))}</td></tr>"
+        f"<td class='column-date row-note'>{_timestamp_markup(row.get('last_occurred_at'))}</td></tr>"
         for row in summary.get('activity', [])
-    ) or "<tr><td colspan='5'>No local test events recorded.</td></tr>"
+    )
+    activity = (
+        "<div class='table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Latest test events, up to 50 groups</caption>"
+        "<thead><tr><th scope='col'>Type</th><th scope='col'>Version</th><th scope='col' class='column-status'>Result</th>"
+        "<th scope='col' class='column-number'>Events</th><th scope='col' class='column-date'>Last activity</th></tr></thead>"
+        f"<tbody>{activity_rows}</tbody></table></div>"
+        if activity_rows else _empty_state("empty", "No test events.")
+    )
     support_section = ""
+    report_count: int | None = None
     if "supportReports" in summary:
         # Local support reports appear only here (SUPPORT_REPORT_CONTRACT.md).
         from .support_report_admin import support_report_table
@@ -1110,55 +1118,36 @@ def local_test_data_page(
         else:
             rows = list(local_reports.get("rows") or [])
             total = _optional_nonnegative_int(local_reports.get("totalCount")) or 0
+            report_count = total
             support_section = _section_card(
-                "Support reports",
-                _metric_row([_metric_tile("Local reports", total, scope="now")],
-                            label="Local support reports")
-                + (support_report_table(rows, caption="Local test support reports, newest first, up to 50")
-                   if rows else _empty_state("empty", "No local test support reports.")),
-                card_id="test-data-support-reports", css="test-data-card",
+                "Test support reports",
+                support_report_table(rows, caption="Test support reports, newest first, up to 50", show_status=True)
+                if rows else _empty_state("empty", "No test support reports."),
+                card_id="test-data-support-reports",
             )
+    tiles = _metric_row([
+        _metric_tile("Installation events", diagnostic_event_count),
+        _metric_tile("Map events", map_event_count),
+        _metric_tile("Operations", operation_count),
+        *([_metric_tile("Support reports", report_count)] if report_count is not None else []),
+    ], label="Test data")
+    delete_section = _section_card(
+        "Delete test data",
+        "<p class='table-help'>Deletes test events and test support reports only.</p>"
+        "<form method='post' action='/admin/test-data/purge' class='admin-danger-form'>"
+        f"<input type='hidden' name='csrf_token' value='{html.escape(csrf_token, quote=True)}'>"
+        "<label for='test-data-confirmation'>Type DELETE to confirm</label>"
+        "<div><input id='test-data-confirmation' name='confirmation' required autocomplete='off' pattern='DELETE' placeholder='DELETE' spellcheck='false'>"
+        "<button type='submit' class='danger-button'>Delete test data</button></div></form>",
+        card_id="test-data-delete",
+    )
     content = f"""
       {_admin_header(user, csrf_token, active='test-data')}
       <main id="main-content" class="dashboard test-data-page" aria-labelledby="test-data-title">
-        <div class="heading-row">
-          <div>
-
-            <h1 id="test-data-title">Test data</h1>
-
-          </div>
-        </div>
+        <div class="heading-row"><div><h1 id="test-data-title">Test data</h1></div></div>
         {_success(success)}{_error(error)}
-        <section class="provider-card test-data-card" aria-labelledby="local-telemetry-title">
-          <div class="section-heading">
-            <div>
-
-              <h2 id="local-telemetry-title">Purgeable local telemetry</h2>
-            </div>
-          </div>
-          <section class="admin-kpi-grid test-data-metrics" aria-label="Local test telemetry summary">
-            <article><span>Diagnostic events</span><strong>{diagnostic_event_count}</strong></article>
-            <article><span>Map events</span><strong>{map_event_count}</strong></article>
-            <article><span>Distinct operations</span><strong>{operation_count}</strong></article>
-          </section>
-          <p class="test-data-release-labels">Release labels <code>{labels}</code></p>
-          <p class="table-help">Local builds end in <code>-local</code> and are stored with <code>is_local_test=true</code>. Public beta and release-candidate builds use a public release label and <code>is_local_test=false</code>. These test events never contribute to user dashboards or public compatibility counts.</p>
-          <div class="table-wrap"><table class="admin-table"><caption class="test-data-activity-caption">Latest local activity · up to 50 release/outcome groups</caption><thead><tr><th scope="col">Stream</th><th scope="col">Release</th><th scope="col" class="column-status">Result</th><th scope="col" class="column-number">Events</th><th scope="col" class="column-date">Last activity</th></tr></thead><tbody>{activity_rows}</tbody></table></div>
-          <div class="test-data-danger-zone">
-            <div>
-
-              <h3>Delete test data</h3>
-              <p class="table-help">This removes only server-classified local test telemetry and local test support reports.</p>
-            </div>
-            <form method="post" action="/admin/test-data/purge" class="admin-danger-form">
-              <input type="hidden" name="csrf_token" value="{html.escape(csrf_token, quote=True)}">
-              <label>Type <code>DELETE_LOCAL_TEST_DATA</code> to confirm
-                <input name="confirmation" required autocomplete="off" pattern="DELETE_LOCAL_TEST_DATA" placeholder="DELETE_LOCAL_TEST_DATA" spellcheck="false">
-              </label>
-              <button type="submit" class="danger-button">Delete local test data</button>
-            </form>
-          </div>
-        </section>
+        {tiles}
+        <div class='admin-columns admin-columns-wide'>{_section_card("Test events", activity, card_id="test-data-events")}{delete_section}</div>
         {support_section}
       </main>
     """
@@ -1254,10 +1243,7 @@ def _overview_missing_diagnostic_item(
         )
     return (
         "<li class='overview-attention-item overview-attention-failed'>"
-        f"{_status_pill('danger', 'Install failed')}"
-        f"<div><strong>{context}</strong>"
-        "<small>No device report · not counted in Failed · "
-        f"{_timestamp_markup(event.get('occurred_at'))}</small></div>"
+        f"<div><strong>{context}</strong><small>{_timestamp_markup(event.get('occurred_at'))}</small></div>"
         f"<div class='overview-attention-actions'><a class='overview-detail-link' href='{href}'>Inspect&nbsp;{_admin_icon('arrow-right')}</a>{dismiss}</div></li>"
     )
 
@@ -1294,14 +1280,6 @@ _DOWNLOAD_FAILURE_REASON_LABELS = {
     "MAC_STORAGE": "Mac storage full",
     "OTHER": "Other error",
 }
-
-
-def _admin_event_outcome_label(value: Any) -> str:
-    """Keep a non-terminal UNKNOWN outcome neutral in admin presentation."""
-    normalized = str(value or "").strip().upper()
-    if normalized == "UNKNOWN":
-        return "—"
-    return "Successful" if normalized == "SUCCEEDED" else normalized.title() if normalized else "—"
 
 
 _ADMIN_REGION_DISPLAY_NAMES = {
@@ -1912,7 +1890,7 @@ def _overview_trend_chart(
     chart_id: str = "", counted: frozenset[str] = _LEGEND_COUNTED_SERIES, wide: bool = False,
     _compact: bool = False, _wide: bool = False,
 ) -> str:
-    """Stacked bars per bucket. ``wide`` adds a variant drawn for a full-width
+    """Stacked bars per bucket. ``wide`` adds a variant drawn for a two-thirds
     card, shown on wide screens so the chart fills the card instead of sitting
     narrow in its middle."""
     if not trend:
@@ -1937,7 +1915,7 @@ def _overview_trend_chart(
     maximum = max((sum(counts) for counts in values), default=1) or 1
     tick_step = _nice_tick_step(maximum)
     scale_maximum = tick_step * 4
-    chart_width, chart_height = (360, 220) if _compact else (1200, 260) if _wide else (720, 260)
+    chart_width, chart_height = (360, 220) if _compact else (880, 220) if _wide else (720, 260)
     left, right, top, bottom = 42, 12, 20, 38
     plot_height = chart_height - top - bottom
     plot_width = chart_width - left - right
@@ -2127,34 +2105,6 @@ def _app_download_counts(trend: list[dict[str, Any]]) -> list[tuple[int | None, 
     return values
 
 
-def _sparkline(points: list[int], *, partial_last: bool = False) -> str:
-    """Glance-size trend: no axes, 1.5 px line, faint fill (dashboard-design).
-    ``partial_last`` dashes the segment into a bucket that has not ended."""
-    if len(points) < 2:
-        return ""
-    top = max(points) or 1
-    step = 100 / (len(points) - 1)
-    coords = [f"{index * step:.1f},{28 - 26 * value / top:.1f}" for index, value in enumerate(points)]
-    line = " ".join(coords)
-    solid = " ".join(coords[:-1]) if partial_last else line
-    tail = f"<polyline class='is-partial' points='{' '.join(coords[-2:])}'/>" if partial_last else ""
-    return ("<svg class='overview-kpi-spark' viewBox='0 0 100 30' preserveAspectRatio='none' aria-hidden='true'>"
-            f"<polygon points='0,30 {line} 100,30'/><polyline points='{solid}'/>{tail}</svg>")
-
-
-def _overview_kpi(label: str, value: str, *, aside: str = "", sub: str = "", danger: bool = False,
-                  spark: str = "", href: str = "", stat: str = "", sub_html: str = "", aside_html: str = "") -> str:
-    """One Dashboard headline tile: label and a short fact, the value, one
-    short line and an optional sparkline."""
-    tag, attributes = ("a", f" href='{html.escape(href, quote=True)}'") if href else ("div", "")
-    return (
-        f"<{tag} class='overview-kpi'{attributes}><span class='overview-kpi-head'><span>{html.escape(label)}</span>"
-        f"<span class='overview-kpi-aside'>{aside_html or html.escape(aside)}</span></span>"
-        f"<strong class='overview-kpi-value'{f' data-stat={chr(39)}{stat}{chr(39)}' if stat else ''}>{html.escape(value)}</strong>"
-        f"<span class='overview-kpi-sub{' is-danger' if danger else ''}'>{sub_html or html.escape(sub)}</span>{spark}</{tag}>"
-    )
-
-
 APP_STORE_LEGEND = "App Store (daily, 1–2 days late)"
 APP_STORE_NO_DATA = "App Store: no data for this period"
 # Apple reports App Store downloads per day, so hour buckets never draw them.
@@ -2201,22 +2151,29 @@ def _app_store_bucket_counts(
     return counts
 
 
-def _app_store_period_total(app_store: dict[str, Any] | None, since: Any, time_zone: str) -> int | None:
-    """App Store downloads of the reported days that lie wholly in the
-    period; None when Apple has reported none of them (hourly periods)."""
+def _app_store_in_period(app_store: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The App Store payload limited to reported days that lie wholly in the
+    period, so the tile, its split and the chart count the same days."""
     span = _app_store_day_range(app_store)
-    if span is None:
+    if span is None or app_store is None:
+        return app_store
+    try:
+        first = max(span[0], date.fromisoformat(str(app_store.get("periodFirstDay") or span[0])))
+    except ValueError:
+        first = span[0]
+    days = app_store.get("days") or {}
+    return {
+        **app_store, "firstDay": first.isoformat(),
+        "days": {day: count for day, count in days.items() if first.isoformat() <= day <= span[1].isoformat()},
+    }
+
+
+def _app_store_period_total(app_store: dict[str, Any] | None) -> int | None:
+    """App Store downloads of the period; None when Apple has reported none of
+    its days (always so in the hourly periods)."""
+    if _app_store_day_range(app_store) is None:
         return None
-    zone = ZoneInfo(time_zone)
-    start = _parse_timestamp(since)
-    first = span[0]
-    if start is not None and start.year > 1970:
-        local = start.astimezone(zone)
-        first = max(first, local.date() if local.time() == datetime.min.time() else local.date() + timedelta(days=1))
-    if first > span[1]:
-        return None
-    days = (app_store or {}).get("days") or {}
-    return sum(int(count or 0) for day, count in days.items() if first.isoformat() <= day <= span[1].isoformat())
+    return sum(int(count or 0) for count in ((app_store or {}).get("days") or {}).values())
 
 
 def _overview_downloads_chart(
@@ -2449,7 +2406,7 @@ def _overview_period_script() -> str:
         const select = document.querySelector('#overview-period');
         if (!form || !select || select.dataset.bound === 'true') return;
         select.dataset.bound = 'true';
-        rememberPeriod(select.value);
+        if (!('ownPeriod' in form.dataset)) rememberPeriod(select.value);
         form.addEventListener('submit', (event) => {
           event.preventDefault();
           load(select.value, true, activeTimeZone());
@@ -2476,7 +2433,7 @@ def _overview_period_script() -> str:
           const mainNext = documentNext.querySelector('#main-content');
           if (!mainNext) throw new Error('Overview content is unavailable.');
           current?.replaceWith(mainNext);
-          rememberPeriod(period);
+          if (!('ownPeriod' in (document.querySelector('#overview-period-form')?.dataset || {}))) rememberPeriod(period);
           window.dispatchEvent(new Event('terento-admin-content-changed'));
           if (push) window.history.pushState({period, timeZone}, '', url);
           else window.history.replaceState({period, timeZone}, '', url);
@@ -2505,6 +2462,27 @@ def _overview_period_script() -> str:
       window.addEventListener('terento-admin-timezone-ready', synchronizeTimeZone);
       window.addEventListener('terento-admin-timezone-change', synchronizeTimeZone);
       bind();
+    })();"""
+
+
+def _fit_rows_script() -> str:
+    """A list beside a taller card shows only the rows that fit whole; the
+    card's View all link leads to the rest."""
+    return r"""(() => {
+      const fit = () => document.querySelectorAll('[data-fit-rows]').forEach((list) => {
+        const rows = [...list.children];
+        rows.forEach((row) => { row.hidden = false; });
+        const card = list.closest('.admin-card');
+        if (!card || !window.matchMedia('(min-width:901px)').matches) return;
+        const bottom = card.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBottom);
+        rows.forEach((row, index) => { row.hidden = index > 0 && row.getBoundingClientRect().bottom > bottom + 1; });
+      });
+      let frame = 0;
+      const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
+      window.addEventListener('resize', schedule);
+      window.addEventListener('terento-admin-content-changed', schedule);
+      document.fonts?.ready.then(schedule);
+      schedule();
     })();"""
 
 
@@ -2676,7 +2654,7 @@ _FUNNEL_MODEL_STATUS = {
     "APPROVED_NOW": "Approved now",
     "UNAVAILABLE": "Catalog status unavailable",
 }
-_FUNNEL_PREVIOUS_LABELS = {
+_PREVIOUS_PERIOD_LABELS = {
     "today": "yesterday", "24h": "previous 24 h", "7d": "previous 7 days", "30d": "previous 30 days",
 }
 
@@ -2818,11 +2796,11 @@ def _funnel_share(part: int | None, whole: int | None) -> str:
     return f"{round(part / whole * 100)}%"
 
 
-def _funnel_delta(current: int | None, previous: int | None, period: str) -> str:
+def _period_delta(current: int | None, previous: int | None, period: str) -> str:
     """Change against the previous period as text with an arrow (never colour alone)."""
     if current is None or previous is None:
         return ""
-    against = _FUNNEL_PREVIOUS_LABELS.get(period, "previous period")
+    against = _PREVIOUS_PERIOD_LABELS.get(period, "previous period")
     change = current - previous
     if change == 0:
         text, arrow = f"Same as {against}", "="
@@ -2832,13 +2810,11 @@ def _funnel_delta(current: int | None, previous: int | None, period: str) -> str
             f"<span aria-hidden='true'>{arrow}</span> {html.escape(text)}</span>")
 
 
-# First run page parts: (heading, card titles). Each card is one group of the
-# display (or Waiting models), so a topic reads heading → card → rows.
-# Journey order, two cards per row: connecting the watch, install
-# permission, maps.
+# First run cards in journey order: connecting the watch, install permission,
+# maps. Each is one group of the display (or Waiting models).
 _FUNNEL_CARDS = (
     "Why not connected", "Connection problems", "Permission check", "Waiting models",
-    "Map list", "Install blocked", "Reconnect wait", "App versions",
+    "Map list", "Install blocked", "Reconnect wait",
 )
 _FUNNEL_CARD_IDS = {
     "Why not connected": "first-run-not-connected", "Connection problems": "first-run-connection",
@@ -2861,18 +2837,18 @@ def _funnel_tiles(display: dict[str, Any], period: str) -> str:
     previous = display.get("previous") or {}
 
     def secondary(share: str, key: str | None, value: int | None) -> str:
-        delta = _funnel_delta(value, previous.get(key), period) if key else ""
+        delta = _period_delta(value, previous.get(key), period) if key else ""
         return " · ".join(part for part in (html.escape(share), delta) if part)
 
     return _metric_row([
-        _metric_tile("Opened app", sessions, scope=period, secondary=secondary("", "sessions", sessions)),
-        _metric_tile("Watch connected", connected, scope=period, secondary=secondary(
+        _metric_tile("Opened app", sessions, secondary=secondary("", "sessions", sessions)),
+        _metric_tile("Watch connected", connected, secondary=secondary(
             _funnel_share(connected, sessions) and _funnel_share(connected, sessions) + " of opened", "connected", connected)),
-        _metric_tile("Install allowed", approved, scope=period, secondary=secondary(
+        _metric_tile("Install allowed", approved, secondary=secondary(
             _funnel_share(approved, connected) and _funnel_share(approved, connected) + " of connected", "approved", approved)),
-        _metric_tile("Never connected", never, scope=period, failure=True, secondary=secondary(
+        _metric_tile("Never connected", never, failure=True, secondary=secondary(
             _funnel_share(never, sessions) and _funnel_share(never, sessions) + " of opened", None, never)),
-        _metric_tile("Not allowed", not_allowed, scope=period, failure=True, secondary=secondary(
+        _metric_tile("Not allowed", not_allowed, failure=True, secondary=secondary(
             _funnel_share(not_allowed, connected) and _funnel_share(not_allowed, connected) + " of connected", None, not_allowed)),
     ], label="First run journey")
 
@@ -2897,7 +2873,7 @@ def _funnel_table(caption: str, headers: list[str], rows: list[str]) -> str:
         f"{html.escape(title.lstrip('#'))}</th>" for title in headers
     )
     return (
-        f"<div class='table-wrap'><table class='admin-table first-run-table'><caption class='sr-only'>{html.escape(caption)}</caption>"
+        f"<div class='table-wrap'><table class='admin-table first-run-table' data-own-mobile-layout><caption class='sr-only'>{html.escape(caption)}</caption>"
         f"<thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
     )
 
@@ -2988,7 +2964,7 @@ def _funnel_versions_card(display: dict[str, Any]) -> str:
     )
     return _section_card(
         "App versions",
-        "<div class='table-wrap'><table class='admin-table first-run-table first-run-versions-table'>"
+        "<div class='table-wrap'><table class='admin-table first-run-table first-run-versions-table' data-own-mobile-layout>"
         "<caption class='sr-only'>App versions</caption>"
         f"<thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>",
         card_id=_FUNNEL_CARD_IDS["App versions"],
@@ -3006,75 +2982,31 @@ def _funnel_page_body(funnel: dict[str, Any] | None, period: str, time_zone: str
                              card_id="overview-funnel", scope=period)
     groups = dict(display["groups"])
     trend = _funnel_trend_chart(display, time_zone)
-    cards = "".join(
-        (_funnel_waiting_card(display) if title == "Waiting models"
-         else _funnel_versions_card(display) if title == "App versions"
-         else _funnel_group_card(title, groups.get(title, []), display))
+    card = lambda title: (
+        (_funnel_waiting_card(display) if title == "Waiting models" else _funnel_group_card(title, groups.get(title, []), display))
         + _funnel_measurement_cards(display, title)
-        for title in _FUNNEL_CARDS
     )
+    # The reasons sit beside the chart; the rest in two stacks of the most
+    # equal length, each in journey order, so a short card never leaves a gap
+    # beside a long one.
+    reasons = _funnel_group_card("Why not connected", groups.get("Why not connected", []), display)
+    cards = [markup for markup in (_funnel_measurement_cards(display, "Why not connected"),
+                                   *(card(title) for title in _FUNNEL_CARDS if title != "Why not connected")) if markup]
+    weights = [markup.count("<tr") + 3 * markup.count("<section") for markup in cards]
+    split = min(
+        range(1, 2 ** len(cards), 2),
+        key=lambda mask: abs(sum(weight if mask >> index & 1 else -weight for index, weight in enumerate(weights))),
+    )
+    left = "".join(markup for index, markup in enumerate(cards) if split >> index & 1)
+    right = "".join(markup for index, markup in enumerate(cards) if not split >> index & 1)
     return (
         _funnel_tiles(display, period)
-        + (_section_card("Sessions over time", trend, card_id="first-run-trend", scope=period,
+        + "<div class='admin-columns admin-columns-wide'>"
+        + (_section_card("Sessions over time", trend, card_id="first-run-trend",
                          css="overview-panel overview-chart-panel") if trend else "")
-        + f"<div class='web-installer-grid'>{cards}</div>"
-    )
-
-
-def _funnel_summary(display: dict[str, Any]) -> dict[str, Any]:
-    """What the Dashboard First run card shows: the three journey totals, the
-    previous period and one row per loss with its most common reason."""
-    if not display.get("sessions"):
-        return {"sessions": display.get("sessions")}
-    groups = dict(display.get("groups") or [])
-
-    def mostly(title: str, skip: str = "") -> str:
-        rows = [row for row in groups.get(title, []) if row[0] != skip]
-        return f"Mostly: {rows[0][0]} ({rows[0][1]:,})" if rows else ""
-
-    connected, approved = display["connected"], display["approved"]
-    waiting = display.get("waiting") or []
-    names = ", ".join(model for model, *_ in waiting[:3]) + (f" +{len(waiting) - 3:,} more" if len(waiting) > 3 else "")
-    return {
-        **{key: display.get(key) for key in ("sessions", "connected", "approved", "previous")},
-        "rows": [
-            (label, count, anchor, icon, detail) for label, count, anchor, icon, detail in (
-                ("Never connected", display.get("neverConnected"), "first-run-not-connected", "alert",
-                 mostly("Why not connected")),
-                ("Connected but not allowed", None if approved is None else max(0, connected - approved),
-                 "first-run-permission", "x-circle", mostly("Permission check", skip="Approved")),
-                ("Waiting models", len(waiting), "first-run-models", "question", names),
-            ) if count
-        ],
-    }
-
-
-def _funnel_summary_card(funnel: dict[str, Any] | None, period: str) -> str:
-    """Dashboard First run: journey totals in the header, then one row per loss
-    with its most common reason, each linking to its card on /admin/first-run."""
-    if not isinstance(funnel, dict) or funnel.get("available") is False or "stages" not in funnel:
-        return _unavailable_card("First run", "overview-funnel")
-    summary = _funnel_summary(_funnel_display(funnel))
-    page = "/admin/first-run?" + urlencode({"period": period})
-    if not summary["sessions"]:
-        body = _empty_state("empty", "No first-run sessions in this period.")
-    else:
-        rows = "".join(
-            _attention_row(label, count, f"{page}#{anchor}", icon, detail=detail)
-            for label, count, anchor, icon, detail in summary["rows"]
-        )
-        body = ("<ul class='overview-attention-rows'>" + rows + "</ul>") if rows else _empty_state(
-            "empty", "Every session connected and was allowed to install.")
-        previous = summary.get("previous")
-        if previous and all(previous.get(key) is not None for key in ("sessions", "connected", "approved")):
-            against = _FUNNEL_PREVIOUS_LABELS.get(period, "previous period")
-            body += (f"<p class='admin-card-note muted-value'>{html.escape(against.capitalize())}: "
-                     f"{previous['sessions']:,} opened · {previous['connected']:,} connected · "
-                     f"{previous['approved']:,} allowed</p>")
-    return _section_card(
-        "First run", body, card_id="overview-funnel",
-        action=(page, "View all"),
-        css="overview-panel",
+        + reasons + "</div>"
+        + f"<div class='admin-columns'><div class='admin-stack'>{left}</div><div class='admin-stack'>{right}</div></div>"
+        + _funnel_versions_card(display)
     )
 
 
@@ -3135,12 +3067,20 @@ def overview_page(
     review_available = bool(review) and review.get("available") is not False
     attention_rows: list[str] = []
     attention_counts: list[int | None] = []
-    for key, label, href, icon in _ATTENTION_ROWS:
-        count = _optional_nonnegative_int(review.get(key)) if review_available else None
+    for key, label, href, icon in _ATTENTION_ROWS if review_available else ():
+        count = _optional_nonnegative_int(review.get(key))
         # A failed queue query is unavailable, never a smaller fallback number
         # from another definition (ADM-02).
         attention_counts.append(count)
         attention_rows.append(_attention_row(label, count, href, icon, unavailable=count is None))
+    # Failed update reports still open (owner decision 2026-12-22); a report
+    # with a linked GitHub issue is counted in the GitHub issues row.
+    updates = overview.get("failedUpdates")
+    if isinstance(updates, dict):
+        update_count = _optional_nonnegative_int(updates.get("openCount")) if updates.get("available") is not False else None
+        attention_counts.append(update_count)
+        attention_rows.append(_attention_row(
+            "Failed updates", update_count, "/admin/update-diagnostics?outcome=failed&lifecycle=ACTIVE", "refresh-cw"))
     # Support reports have their own read model: a failed count is unavailable
     # for this row only, never a fallback number (SUPPORT_REPORT_CONTRACT.md).
     support = overview.get("supportReports")
@@ -3152,8 +3092,8 @@ def overview_page(
     attention_rows.append(_attention_row("Support reports", support_count, "/admin/support-reports", "message"))
     # System checks (owner decision 2026-10-06): one row, only when Health has
     # failed or degraded checks, linking to Health with that status filter.
-    # The Catalogs check summarises provider problems, which stay on Providers
-    # and are not counted here; Maps unknown stays on Devices.
+    # The Catalogs check summarises provider problems, which have their own row;
+    # Maps unknown stays on Devices.
     system = overview.get("system") if isinstance(overview.get("system"), dict) else None
     system_available = isinstance(system, dict) and system.get("available") is not False
     health_cards = _system_health_cards(system)[0] if system_available else []
@@ -3168,8 +3108,15 @@ def overview_page(
             "System checks", len(system_issues), f"/admin/system-health?status={system_filter}", "circle-exclamation",
             urgent=True,
         ))
+    # Active providers with a problem (owner decision 2026-12-22), by the same
+    # definition as Providers and Health; paused providers are not counted.
+    provider_problems = sum(
+        1 for provider in overview.get("providers") or [] if _provider_problem_state(provider)["problem"])
+    if provider_problems:
+        attention_counts.append(provider_problems)
+        attention_rows.append(_attention_row("Providers", provider_problems, "/admin/providers", "circle-exclamation", urgent=True))
     attention_total = (
-        sum(attention_counts) if all(value is not None for value in attention_counts) else None
+        sum(attention_counts) if review_available and all(value is not None for value in attention_counts) else None
     )
     notice_event_id = ""
     try:
@@ -3181,15 +3128,12 @@ def overview_page(
     if not review_available:
         attention_status = _empty_state("unavailable", "Review counts are unavailable.", action=("", "Retry"))
     elif attention_total == 0:
-        attention_status = _empty_state("empty", "Nothing to review.", css="overview-empty-state")
-    # Nothing open: the card keeps its row height and says so in the middle,
-    # like an empty chart.
+        attention_status = _empty_state("empty", "Nothing to review.")
     attention_section = _section_card(
         "Needs attention",
         review_notice + attention_status
         + ("<ul class='overview-attention-rows'>" + "".join(attention_rows) + "</ul>" if any(attention_rows) else ""),
-        card_id="overview-attention", scope="now",
-        css="overview-panel overview-attention-panel" + (" overview-attention-empty" if attention_total == 0 else ""),
+        card_id="overview-attention", css="overview-panel overview-attention-panel",
     )
 
     # --- Charts with an explicit all-time line -------------------------------
@@ -3231,6 +3175,8 @@ def overview_page(
                 card_id=card_id, css="overview-panel overview-chart-panel",
             )
 
+        previous = overview.get("previous") if isinstance(overview.get("previous"), dict) else {}
+
         def headline(kind: str) -> str:
             """The kind's headline tile for every source; the switch shows one."""
             label = "Map downloads" if kind == "downloads" else "Installs"
@@ -3239,30 +3185,20 @@ def overview_page(
             cells = []
             for name, source in (("all", all_sources), ("app", direct), ("appstore", app_store), ("web", web)):
                 if source.get("available") is False:
-                    tile = _overview_kpi(label, "—", sub="Unavailable")
+                    tile = _metric_tile(label, None, state="unavailable")
                 else:
-                    series = (_DOWNLOAD_CHART_SERIES if kind == "downloads"
-                              else _WEB_INSTALL_CHART_SERIES if source is web else _INSTALL_CHART_SERIES)
                     completed = _optional_nonnegative_int(source.get(keys[0]))
-                    failed = _optional_nonnegative_int(source.get(keys[1]))
-                    # The sparkline follows the tile's number: successful results only.
-                    trend_rows = [item for item in source.get("trend") or [] if isinstance(item, dict)]
-                    points = [sum(max(0, int(item.get(field) or 0)) for css, _, field in series
-                                  if css in ("success", "custom", "download-success"))
-                              for item in trend_rows]
-                    partial_last = bool(trend_rows) and _bucket_in_progress(
-                        trend_rows[-1].get("bucket"), str(source.get("bucket") or bucket), time_zone)
+                    earlier = previous.get({"appstore": "appStore"}.get(name, name)) or {}
                     # data-stat hooks keep the numbers addressable for freshness and tests.
-                    tile = _overview_kpi(
-                        label, f"{completed:,}" if completed is not None else "—", stat=keys[0],
-                        aside_html=f"<strong data-stat='{keys[2]}'>{html.escape(_format_rate(source.get(keys[2])))}</strong>" if source.get(keys[2]) is not None else "",
-                        sub_html=(f"<strong data-stat='{keys[1]}'>{failed:,}</strong> failed" if failed is not None
-                                  else f"<strong data-stat='{keys[1]}'>—</strong> failed"),
-                        danger=bool(failed), spark=_sparkline(points, partial_last=partial_last),
+                    tile = _metric_tile(
+                        label, completed, data_stat=keys[0], secondary=" · ".join(filter(None, (
+                            _period_delta(completed, earlier.get(keys[0]), period),
+                            _result_meta(_optional_nonnegative_int(source.get(keys[1])), source.get(keys[2]),
+                                         failed_stat=keys[1], rate_stat=keys[2]),
+                        ))),
                     )
                 cells.append(f"<div data-source-panel='{name}'{'' if name == 'all' else ' hidden'}>{tile}</div>")
-            return "<div class='overview-kpi-cell'>" + "".join(cells) + "</div>"
-
+            return "<div class='admin-metric-switch'>" + "".join(cells) + "</div>"
 
         downloads_chart = switched_card("Map downloads", "downloads", "overview-download-trend", "overview-downloads")
         installs_chart = switched_card("Installs", "installs", "overview-trend", "overview-installs")
@@ -3278,7 +3214,7 @@ def overview_page(
     elif not recent:
         recent_content = _empty_state("empty", "No map activity in this period.")
     else:
-        recent_content = "<ul class='overview-activity-list'>" + "".join(_overview_map_activity_row(item) for item in recent) + "</ul>"
+        recent_content = "<ul class='overview-activity-list' data-fit-rows>" + "".join(_overview_map_activity_row(item) for item in recent) + "</ul>"
     activity_section = _section_card(
         "Activity", recent_content, card_id="overview-activity",
         action=(map_statistics_href, "View all"), css="overview-panel overview-activity-panel",
@@ -3297,9 +3233,11 @@ def overview_page(
         value = _optional_nonnegative_int(downloads.get(key))
         return f"{value:,}" if value is not None else "—"
 
-    # App Store downloads (Apple, daily) beside the GitHub counters; only
-    # when App Store statistics are set up (owner 2026-11-20).
+    # App Store downloads (Apple, daily) only when App Store statistics are
+    # set up; the tile and the chart add them to the GitHub counters.
     app_store = overview.get("appStoreDownloads") if isinstance(overview.get("appStoreDownloads"), dict) else None
+    if app_store is not None:
+        app_store = _app_store_in_period(app_store)
     app_store_known = app_store is not None and app_store.get("available") is not False
     app_store_total = _optional_nonnegative_int((app_store or {}).get("total")) if app_store_known else None
     app_store_all_time = (
@@ -3325,43 +3263,34 @@ def overview_page(
     else:
         downloads_section = ""
 
-    funnel_section = _funnel_summary_card(overview.get("funnel"), period) if "funnel" in overview else ""
-
-    # --- Headline tiles: one card, hairline dividers (dashboard-design) -------
+    # --- Headline tiles -------------------------------------------------------
     if downloads_available and download_has_data:
         download_trend = [item for item in downloads.get("trend") or [] if isinstance(item, dict)]
         app_counts = _app_download_counts(download_trend)
         dmg, zip_ = _sum_known(app_counts, 0), _sum_known(app_counts, 1)
-        headline_tiles.append("<div class='overview-kpi-cell'>" + _overview_kpi(
-            "App downloads", "—" if dmg is None and zip_ is None else f"{(dmg or 0) + (zip_ or 0):,}",
-            # Owner 2026-11-03: the .dmg and .zip split shares one line under the
-            # number. The value stays GitHub only; App Store (Apple's reported
-            # days in the period) is named beside it (owner 2026-11-20).
-            sub=" · ".join(f"{name} {count:,}" for name, count in ((".dmg", dmg), (".zip", zip_)) if count is not None)
-            + ("" if app_store is None else " · App Store " + (
-                f"{store:,}" if (store := _app_store_period_total(app_store if app_store_known else None, overview.get("since"), time_zone)) is not None
-                else "—")),
-            spark=_sparkline([sum(value or 0 for value in row) for row in app_counts], partial_last=bool(download_trend) and _bucket_in_progress(
-                download_trend[-1].get("bucket"), str(downloads.get("bucket") or "hour"), time_zone)),
-        ) + "</div>")
-    funnel = overview.get("funnel")
-    if isinstance(funnel, dict) and funnel.get("available") is not False and "stages" in funnel:
-        journey = _funnel_summary(_funnel_display(funnel))
-        sessions, connected, approved = journey.get("sessions"), journey.get("connected"), journey.get("approved")
-        headline_tiles.append("<div class='overview-kpi-cell'>" + _overview_kpi(
-            "First run", f"{sessions:,}" if sessions is not None else "—",
-            aside=f"{round(100 * approved / sessions)}% allowed" if sessions and approved is not None else "",
-            sub=f"{connected:,} connected" if connected is not None else "",
-            href="/admin/first-run?" + urlencode({"period": period}),
-        ) + "</div>")
-    elif "funnel" in overview:
-        headline_tiles.append("<div class='overview-kpi-cell'>" + _overview_kpi("First run", "—", sub="Unavailable") + "</div>")
-    headline_tiles.append("<div class='overview-kpi-cell'>" + _overview_kpi(
-        "Needs attention", f"{attention_total:,}" if attention_total is not None else "—", aside="Now", stat="attentionTotal",
-        sub="open items", href="#overview-attention",
-    ) + "</div>")
-    headline_strip = ("<section class='admin-card overview-kpi-strip' aria-label='Headline numbers'>"
-                      + "".join(headline_tiles) + "</section>")
+        # .dmg + .zip + App Store (owner decision 2026-12-22): the value is the
+        # sum of the split below it and of the chart.
+        store = _app_store_period_total(app_store) if app_store_known else None
+        parts = [(".dmg", dmg), (".zip", zip_)] + ([("App Store", store)] if app_store is not None else [])
+        known = [count for _, count in parts if count is not None]
+        app_total = sum(known) if known else None
+        # Compared only when the earlier period has the same sources.
+        earlier_github = _optional_nonnegative_int((overview.get("previous") or {}).get("github"))
+        earlier_store = _optional_nonnegative_int((app_store or {}).get("previousTotal"))
+        earlier_total = (
+            None if earlier_github is None or (store is not None and earlier_store is None)
+            else earlier_github + (earlier_store if store is not None else 0)
+        )
+        headline_tiles.append(_metric_tile(
+            "App downloads", app_total, data_stat="appDownloadCount", secondary=" · ".join(filter(None, (
+                _period_delta(app_total, earlier_total, period),
+                " · ".join(f"{name} {f'{count:,}' if count is not None else '—'}" for name, count in parts
+                           if count is not None or name == "App Store"),
+            ))),
+        ))
+    elif not downloads_available:
+        headline_tiles.append(_metric_tile("App downloads", None, state="unavailable"))
+    headline_strip = _metric_row(headline_tiles, label="Headline numbers") if headline_tiles else ""
     active_source = {"all": " class='active'"}
     source_switch = (
         "<span class='overview-source-switch' role='group' aria-label='Downloads and Installs source'>"
@@ -3378,11 +3307,10 @@ def overview_page(
       <main class='dashboard overview-page' id='main-content'>
         <div class='heading-row overview-heading'><div><h1>Dashboard</h1></div><form class='filter-bar overview-period-form' id='overview-period-form' method='get' action='/admin' data-time-zone='{html.escape(time_zone, quote=True)}'>{source_switch}<label><span class='sr-only'>Time period</span><select id='overview-period' data-admin-dropdown name='period'>{period_options}</select></label></form></div>
         {headline_strip}
-        <div class='overview-composition-grid overview-review-grid'>{attention_section}{funnel_section}</div>
-        <div class='overview-primary-grid'>{downloads_chart}{installs_chart}</div>
-        <div class='overview-composition-grid'>{activity_section}{downloads_section}</div>
+        <div class='admin-columns'><div class='admin-stack'>{attention_section}{activity_section}</div>{downloads_section}</div>
+        <div class='admin-columns'>{downloads_chart}{installs_chart}</div>
       </main>
-      <script nonce="{_ADMIN_NONCE_PLACEHOLDER}">{_overview_period_script()}{_overview_source_switch_script()}</script>
+      <script nonce="{_ADMIN_NONCE_PLACEHOLDER}">{_overview_period_script()}{_overview_source_switch_script()}{_fit_rows_script()}</script>
     """
     return _layout("Dashboard", content, sections=_overview_revision_sections(
         overview, data, recent, downloads, review if review_available else None, system_issues,
@@ -3403,12 +3331,11 @@ def _overview_revision_sections(
 ) -> dict[str, Any]:
     """Freshness revisions for exactly what the Dashboard renders.
 
-    Request-time values (the First run window bounds), payloads the page does
+    Request-time values, payloads the page does
     not render (compatibility evidence, provider rows, Maps unknown, hidden
     in-progress downloads) and clock-moved zero chart buckets are left out, so
     an unchanged Dashboard never reports new data (docs/admin-behavior-contract.md).
     """
-    funnel = overview.get("funnel")
     return {
         "mapActivity": {
             "available": bool(data),
@@ -3418,12 +3345,10 @@ def _overview_revision_sections(
         },
         "downloads": downloads,
         "review": {key: review.get(key) for key, *_ in _ATTENTION_ROWS} if review is not None else None,
-        "funnel": (
-            None if not isinstance(funnel, dict)
-            else _funnel_summary(_funnel_display(funnel))
-            if funnel.get("available") is not False and "stages" in funnel
-            else {"available": False}
-        ),
+        "previous": overview.get("previous"),
+        "failedUpdates": overview.get("failedUpdates"),
+        "providerProblems": sum(
+            1 for provider in overview.get("providers") or [] if _provider_problem_state(provider)["problem"]),
         "supportReports": overview.get("supportReports"),
         "system": [(card["title"], card["status"]) for card in system_issues],
         **{key: (
@@ -3495,9 +3420,9 @@ def missing_reports_page(
             else _empty_state("empty", "Nothing to review.")
         )
         # Same shape as Identity review: the count in the heading, one card.
-        summary = f"<p class='page-meta'>{_scope_chip('now')}<span>{_count_label(total, 'report')}</span></p>"
+        summary = f"<p class='page-meta'>{_count_label(total, 'report')}</p>" if total else ""
         body = _section_card(
-            "Reports", list_markup, card_id="missing-report-list", css="overview-attention-panel",
+            "Reports", list_markup, card_id="missing-report-list", css="overview-attention-panel", hide_title=True,
         )
     content = f"""
       {_admin_header(user, csrf_token, active='overview')}
@@ -3522,7 +3447,7 @@ def admin_error_page(
       {header}
       <main class='dashboard admin-error-page' id='main-content' aria-labelledby='admin-error-title'>
         <div class='heading-row'><div><h1 id='admin-error-title'>{html.escape(title)}</h1></div></div>
-        {_section_card('Details', _empty_state('unavailable' if int(status) >= 500 else 'empty', message, action=('', 'Retry') if int(status) >= 500 else ('/admin', 'Dashboard')), card_id='admin-error')}
+        {_section_card(title, _empty_state('empty', message, action=('', 'Retry') if int(status) >= 500 else ('/admin', 'Dashboard')), card_id='admin-error', hide_title=True)}
       </main>
     """
     return _layout(title, content)
@@ -3641,7 +3566,7 @@ def _health_check_row(card: dict[str, Any], row_id: str, *, issue: bool) -> str:
             f"<td class='health-check-reason'><span class='system-health-cause'>{html.escape(reason) or '—'}</span>"
             f"{_health_action_markup(card)}</td>"
         )
-    cells.append(f"<td class='column-date system-health-when'>{_health_checked_markup(card.get('lastChecked'))}</td>")
+    cells.append(f"<td class='column-date system-health-when'>{html.escape(str(card['checkedText'])) if card.get('checkedText') else _health_checked_markup(card.get('lastChecked'))}</td>")
     cells.append(f"<td class='health-check-more'>{toggle}</td>")
     row = f"<tr class='system-health-row{' system-health-issue' if issue else ''}' {attrs}>{''.join(cells)}</tr>"
     if detail_parts:
@@ -3654,14 +3579,15 @@ def _health_check_row(card: dict[str, Any], row_id: str, *, issue: bool) -> str:
 
 def _health_card_record(
     title: str, status: Any, *, technical: str, reason: str, action: str,
-    action_href: str = "", checked: Any = None, group: str = "service", search_name: str = "",
+    action_href: str = "", checked: Any = None, checked_text: str = "",
+    group: str = "service", search_name: str = "",
 ) -> dict[str, Any]:
     normalized_status = str(status or "UNKNOWN").strip().upper()
     if normalized_status not in _HEALTH_STATUS_RANK:
         normalized_status = "UNKNOWN"
     card = {
         "title": title, "status": normalized_status, "reason": reason, "action": action,
-        "actionHref": action_href, "lastChecked": checked, "group": group,
+        "actionHref": action_href, "lastChecked": checked, "checkedText": checked_text, "group": group,
         "technical": technical, "searchName": search_name or title,
     }
     slug = re.sub(r"[^a-z0-9]+", "-", title.casefold()).strip("-") or "check"
@@ -3679,13 +3605,15 @@ def _system_health_card(
     action: str = "",
     group: str = "service",
     checked_at: Any = None,
+    checked_text: str = "",
     action_href: str | None = None,
 ) -> dict[str, Any]:
     """One Health check.
 
     ``checked_at`` supplies the last-checked time for checks that are not
     backed by a retained observation (the live API and database probes, the
-    scheduler heartbeat, issue sync and provider catalogs). An
+    scheduler heartbeat, issue sync and provider catalogs); ``checked_text``
+    replaces it when there is nothing to check. An
     observation-backed action links to its workflow run when one is retained.
     """
     checked = checked_at if checked_at is not None else (observation or {}).get("observed_at")
@@ -3699,7 +3627,7 @@ def _system_health_card(
         )
     return _health_card_record(
         title, status, technical=technical, reason=reason, action=action,
-        action_href=href, checked=checked, group=group,
+        action_href=href, checked=checked, checked_text=checked_text, group=group,
     )
 
 
@@ -3960,7 +3888,8 @@ def _system_health_cards(health: dict[str, Any]) -> tuple[list[dict[str, Any]], 
 
         description = "<ul class='system-health-catalogs'>" + "".join(
             f"<li><a href='/admin/providers/{quote(str(provider.get('id')), safe='')}'>{html.escape(str(provider.get('name') or provider.get('id')))}</a> "
-            f"{_health_status_badge(state['status'])} <span>{html.escape(state['reason'])}</span> "
+            f"{_health_status_badge(state['status'])} <span>{html.escape(state['reason'])}</span>"
+            + (f" <code>{html.escape(state['code'])}</code>" if state.get("code") else "") + " "
             f"<span class='system-health-catalog-when'>Checked {_health_checked_markup(provider_checked(provider))}</span></li>"
             for provider, state in provider_states
         ) + "</ul>"
@@ -4030,6 +3959,8 @@ def _system_health_cards(health: dict[str, Any]) -> tuple[list[dict[str, Any]], 
         ),
     ])
     sync = health.get("githubSync")
+    # Without an open linked issue nothing is checked, so an old check time is not a fault.
+    nothing_linked = sync is not None and sync.get("active") == 0
     sync_status = "UNKNOWN" if sync is None else "WARNING" if sync.get("overdue") or sync.get("errors") else "HEALTHY"
     cards.append(_system_health_card(
         "Issue sync", sync_status,
@@ -4037,6 +3968,7 @@ def _system_health_cards(health: dict[str, Any]) -> tuple[list[dict[str, Any]], 
         reason="Linked issue checks are overdue or could not be verified.",
         action="Check the API worker and GitHub availability. Existing diagnostic states are preserved on errors.",
         checked_at=(sync or {}).get("checked_at"),
+        checked_text="Nothing to check" if nothing_linked else "",
     ))
     umami = health.get("umami")
     if isinstance(umami, dict):
@@ -4304,14 +4236,10 @@ def system_health_page(health: dict[str, Any], user: dict[str, Any], csrf_token:
     )
     # One summary card with plain tiles like Installations (owner decision
     # 2026-10-06): no icons, no scope chips; the quick filters filter.
-    summary = (
-        "<section class='admin-card installation-kpis health-kpis' aria-label='Health summary'>"
-        + _metric_row([
-            _metric_tile(labels[state], counts[state], failure=state == "FAILED", data_stat=f"health{state.title()}")
-            for state, _, _ in _HEALTH_FILTERS
-        ], label="Health summary")
-        + "</section>"
-    )
+    summary = _metric_row([
+        _metric_tile(labels[state], counts[state], failure=state == "FAILED", data_stat=f"health{state.title()}")
+        for state, _, _ in _HEALTH_FILTERS
+    ], label="Health summary")
     issue_cards = [card for card in cards if card["status"] in _HEALTH_ISSUE_STATES]
     issues = _section_card(
         "Issues",
@@ -4388,6 +4316,20 @@ def _installation_row_key(row: dict[str, Any]) -> str:
     if row.get("web_reported") and not row.get("canonical_device_model_id"):
         return "web:" + str(row["web_reported"])
     return _identity_group_key(row)
+
+
+# (column class, sort key, heading, cell class). Attempts is Successful plus
+# Failed, so it stays a tile only (owner decision 2026-12-22).
+_INSTALLATION_COLUMNS = (
+    ("model", "model", "Model", ""),
+    ("variant", "variant", "Variant", ""),
+    ("status", "status", "Evidence", "column-status"),
+    ("successful", "successfulCount", "Successful", "column-number"),
+    ("failed", "failedCount", "Failed", "column-number"),
+    ("open-errors", "errors", "Open problems", "column-number"),
+    ("last-success", "lastSuccess", "Last success", "column-date"),
+    ("last-failure", "lastFailure", "Last failure", "column-date"),
+)
 
 
 def dashboard_page(
@@ -4549,8 +4491,7 @@ def dashboard_page(
       {_admin_header(user, csrf_token, active='installations')}
       <main class="dashboard" id="main-content">
         {heading}
-        <section class="admin-card installation-kpis" aria-label="Installation summary">
-          {_metric_row([
+        {_metric_row([
               # No scope chips under these numbers (owner decision 2026-10-06).
               _metric_tile("Attempts", attempts, data_stat="attempts"),
               _metric_tile("Successful", successes, data_stat="successful"),
@@ -4560,19 +4501,18 @@ def dashboard_page(
                            href="/admin/installations?state=open" if open_errors else None, data_stat="openProblems",
                            hint="Installs (operations) with an unresolved failure and no linked GitHub issue"),
           ], label="Installation summary")}
-        </section>
         <section class="evidence-section" aria-label="Installation evidence table">
           <form class="filter-bar admin-filter-bar" id="evidence-filters" role="search"{' hidden' if row_count <= 1 else ''}>
             <div class="quick-filter-group" role="group" aria-label="Quick installation filters"><button type="button" class="quick-filter active" data-installation-filter="all" aria-pressed="true">All</button><button type="button" class="quick-filter" data-installation-filter="failed" aria-pressed="false">Failed</button><button type="button" class="quick-filter" data-installation-filter="open" aria-pressed="false">Open problems</button><button type="button" class="quick-filter" data-installation-filter="identity-pending" aria-pressed="false">Identity review</button><button type="button" class="quick-filter" data-installation-filter="successful" aria-pressed="false">Successful</button></div>{review_identities}
             <label class="filter-search"> <span class="sr-only">Search models</span><input id="evidence-search" type="search" placeholder="Search models" autocomplete="off"></label>
             <details class="admin-disclosure filter-disclosure" id="installation-more-filters"><summary>More filters</summary><div class="disclosure-body">
               <label><span class="sr-only">Filter by evidence</span><select id="evidence-status" data-admin-dropdown><option value="all">All evidence</option>{status_options}</select></label>
-            </div></details><label class="device-mobile-sort"><span class="sr-only">Sort models</span><select id="evidence-sort" data-admin-dropdown><option value="latest" selected>Latest activity</option><option value="model:ascending">Model ↑</option><option value="model:descending">Model ↓</option><option value="variant:ascending">Variant ↑</option><option value="variant:descending">Variant ↓</option><option value="status:ascending">Evidence ↑</option><option value="status:descending">Evidence ↓</option><option value="attempts:ascending">Attempts ↑</option><option value="attempts:descending">Attempts ↓</option><option value="successfulCount:ascending">Successful ↑</option><option value="successfulCount:descending">Successful ↓</option><option value="failedCount:ascending">Failed ↑</option><option value="failedCount:descending">Failed ↓</option><option value="errors:ascending">Open problems ↑</option><option value="errors:descending">Open problems ↓</option><option value="lastSuccess:ascending">Last success ↑</option><option value="lastSuccess:descending">Last success ↓</option></select></label>
-            <p class="results-count" id="results-count" aria-live="polite">{_count_label(row_count, 'variant')}</p>
+            </div></details><label class="device-mobile-sort"><span class="sr-only">Sort models</span><select id="evidence-sort" data-admin-dropdown><option value="latest" selected>Latest activity</option><option value="model:ascending">Model ↑</option><option value="model:descending">Model ↓</option><option value="variant:ascending">Variant ↑</option><option value="variant:descending">Variant ↓</option><option value="status:ascending">Evidence ↑</option><option value="status:descending">Evidence ↓</option><option value="successfulCount:ascending">Successful ↑</option><option value="successfulCount:descending">Successful ↓</option><option value="failedCount:ascending">Failed ↑</option><option value="failedCount:descending">Failed ↓</option><option value="errors:ascending">Open problems ↑</option><option value="errors:descending">Open problems ↓</option><option value="lastSuccess:ascending">Last success ↑</option><option value="lastSuccess:descending">Last success ↓</option><option value="lastFailure:ascending">Last failure ↑</option><option value="lastFailure:descending">Last failure ↓</option></select></label>
+            <p class="results-count" id="results-count" aria-live="polite">{_count_label(row_count, 'variant')} · latest activity first</p>
             <button type="button" class="secondary-button filter-clear" data-filter-clear aria-label="Clear installation filters" hidden>Clear</button>
           </form>
           <p id="installation-empty" class="table-help" role="status" hidden>No matching models.</p>
-          <div class="table-wrap evidence-table-wrap" id="installation-table" tabindex="0" role="region" aria-label="Installation evidence table"><table class="admin-table"><caption class="sr-only">Installations by exact device identity</caption><colgroup><col class="evidence-column-model"><col class="evidence-column-variant"><col class="evidence-column-status"><col class="evidence-column-attempts"><col class="evidence-column-successful"><col class="evidence-column-failed"><col class="evidence-column-open-errors"><col class="evidence-column-last-success"></colgroup><thead><tr><th scope="col" class="" aria-sort="none"><button type="button" class="device-sort-button" data-installation-sort="model" aria-label="Model">Model <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="" aria-sort="none"><button type="button" class="device-sort-button" data-installation-sort="variant" aria-label="Variant">Variant <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-status" aria-sort="none"><button type="button" class="device-sort-button" data-installation-sort="status" aria-label="Evidence">Evidence <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-number" aria-sort="none"><button type="button" class="device-sort-button" data-installation-sort="attempts" aria-label="Attempts">Attempts <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-number" aria-sort="none"><button type="button" class="device-sort-button" data-installation-sort="successfulCount" aria-label="Successful">Successful <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-number" aria-sort="none"><button type="button" class="device-sort-button" data-installation-sort="failedCount" aria-label="Failed">Failed <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-number" aria-sort="none"><button type="button" class="device-sort-button" data-installation-sort="errors" aria-label="Open problems">Open problems <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-date" aria-sort="none"><button type="button" class="device-sort-button" data-installation-sort="lastSuccess" aria-label="Last success">Last success <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th></tr></thead><tbody id="evidence-rows">{table_rows}</tbody></table></div>
+          <div class="table-wrap evidence-table-wrap" id="installation-table" tabindex="0" role="region" aria-label="Installation evidence table"><table class="admin-table compact-rows" data-own-mobile-layout><caption class="sr-only">Installations by exact device identity</caption><colgroup>{"".join(f"<col class='evidence-column-{key}'>" for key, *_ in _INSTALLATION_COLUMNS)}</colgroup><thead><tr>{"".join(_sort_header(label, sort, "data-installation-sort", css) for _, sort, label, css in _INSTALLATION_COLUMNS)}</tr></thead><tbody id="evidence-rows">{table_rows}</tbody></table></div>
           {pagination}
         </section>
       </main>
@@ -4594,13 +4534,13 @@ def _unidentified_models_row(rows: list[dict[str, Any]]) -> str:
     model = "Model not identified"
     search_text = " ".join((model, *identities))
     cells = (
-        ("", html.escape(model)),
-        ("", f"<ul class='installation-unidentified-list'>{links}</ul>"),
+        ("row-main", html.escape(model)),
+        ("row-sub", f"<ul class='installation-unidentified-list'>{links}</ul>"),
         ("column-status", "<span class='muted-value'>—</span>"),
         ("column-number numeric", "0"),
-        ("column-number numeric", "0"),
         ("column-number numeric", _admin_error_counter(0)),
         ("column-number numeric", _admin_error_counter(0)),
+        ("column-date", _timestamp_markup(None)),
         ("column-date", _timestamp_markup(None)),
     )
     return (
@@ -4832,8 +4772,7 @@ def _provider_summary_row(provider: dict[str, Any]) -> str:
         issue_markup = _admin_error_counter(0)
     issue_sort = f" data-sort-value='{affected_packages}'" if affected_packages is not None else ""
     package_value = _optional_count_label(provider.get("packageCount"))
-    health_error = str(provider.get("lastHealthError") or "").strip()
-    health_title = f" title='{html.escape(health_error, quote=True)}'" if health_error else ""
+    health_error = plain_check_reason(provider.get("lastHealthError"))
     latest_release = provider.get("latestRelease")
     latest_markup = (
         f"<small class='table-secondary'>Newest package: {html.escape(str(latest_release))}</small>"
@@ -4841,13 +4780,13 @@ def _provider_summary_row(provider: dict[str, Any]) -> str:
     )
     return (
         "<tr>"
-        f"<td><a class='provider-name-link' href='/admin/providers/{provider_href}'><strong>{html.escape(name)}</strong></a>{latest_markup}</td>"
-        f"<td class='column-status'>{_provider_status_badge(status)}</td>"
-        f"<td class='column-status'{health_title}>{_provider_status_badge(health, kind='health')}"
+        f"<td class='row-main'><a class='provider-name-link' href='/admin/providers/{provider_href}'><strong>{html.escape(name)}</strong></a>{latest_markup}</td>"
+        f"<td class='column-status{'' if status.upper() == 'ACTIVE' else ' row-sub'}'>{_provider_status_badge(status)}</td>"
+        f"<td class='column-status row-value'>{_provider_status_badge(health, kind='health')}"
         + (f"<small class='table-secondary'>{html.escape(health_error)}</small>" if health_error else "")
         + "</td>"
         f"<td class='column-number numeric'>{html.escape(package_value)}</td>"
-        f"<td class='column-number numeric'{issue_sort}>{issue_markup}</td>"
+        f"<td class='column-number numeric{' row-note' if affected_packages else ''}'{issue_sort}>{issue_markup}</td>"
         f"<td class='column-date'>{_timestamp_markup(provider.get('lastCatalogSync'))}</td>"
         "</tr>"
     )
@@ -4873,9 +4812,8 @@ def providers_page(
     # One summary card like Installations, no scope chips under the numbers;
     # Last sync sits in the heading meta like Devices (owner decision 2026-10-06).
     summary = "" if not provider_rows else (
-        "<section class='admin-card installation-kpis provider-summary' aria-label='Provider summary'>"
-        + _metric_row([
-            _metric_tile("Active", active, secondary=f"of {len(provider_rows)}", data_stat="active"),
+        _metric_row([
+            _metric_tile("Active", active, data_stat="active"),
             _metric_tile("Healthy", healthy, secondary=f"of {len(provider_rows)}", data_stat="healthy"),
             _metric_tile("Package issues", affected_total, failure=True, data_stat="packageIssues",
                          state=None if affected_total is not None else "unknown"),
@@ -4883,7 +4821,6 @@ def providers_page(
                          data_stat="providerIssues",
                          hint="Active providers with degraded or failed health, a failed or overdue catalog sync, or package issues"),
         ], label="Provider summary")
-        + "</section>"
     )
     sync_value = _timestamp_markup(latest_sync) if latest_sync else "—<span class='sr-only'> Unknown</span>"
     sync_meta = "" if not provider_rows else (
@@ -4896,7 +4833,7 @@ def providers_page(
         {summary}
         {empty}
         <section class='provider-section' aria-label='Provider list'>
-          <div class='table-wrap provider-table-wrap'><table class='admin-table'><caption class='sr-only'>Map provider status</caption><thead><tr><th scope='col'>Provider</th><th scope='col' class='column-status'>State</th><th scope='col' class='column-status'>Health</th><th scope='col' class='column-number'>Packages</th><th scope='col' class='column-number'>Issues</th><th scope='col' class='column-date'>Last sync</th></tr></thead><tbody id='provider-rows'>{rows}</tbody></table></div>
+          <div class='table-wrap provider-table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Map provider status</caption><thead><tr><th scope='col'>Provider</th><th scope='col' class='column-status'>State</th><th scope='col' class='column-status'>Health</th><th scope='col' class='column-number'>Packages</th><th scope='col' class='column-number'>Issues</th><th scope='col' class='column-date'>Last sync</th></tr></thead><tbody id='provider-rows'>{rows}</tbody></table></div>
         </section>
       </main>
     """
@@ -4916,17 +4853,15 @@ def _provider_problem_groups(packages: list[dict[str, Any]]) -> dict[str, list[t
     return dict(sorted(groups.items(), key=lambda item: (-len({p.get('id') for p, _ in item[1]}), item[0])))
 
 
-def _provider_problem(package: dict[str, Any], artifact: dict[str, Any], provider_id: str, provider_name: str) -> str:
+def _provider_problem(package: dict[str, Any], artifact: dict[str, Any], provider_id: str) -> str:
     check = artifact.get('last_check') or {}
     url = str(artifact.get('source_url') or '')
     diagnostic = {'package': package.get('id'), 'source': url, **check}
     name = _admin_map_display_name(package.get('country'), package.get('name'), package.get('region'), package.get('id'))
     kind = {'main': 'Main map', 'contours': 'Contours'}.get(str(artifact.get('kind') or 'main'), str(artifact.get('kind') or 'Main map'))
-    action = str(check.get('nextAction') or 'Recheck to get current validation evidence.')
     return (
         "<li class='provider-problem'>"
-        f"<div><strong>{html.escape(name)}</strong><small>{html.escape(provider_name)} · {html.escape(kind)} · {_timestamp_markup(check.get('checkedAt'))}</small>"
-        f"<small>{html.escape(action)}</small></div>"
+        f"<div><strong>{html.escape(name)}</strong><small>{html.escape(kind)} · {_timestamp_markup(check.get('checkedAt'))}</small></div>"
         "<div class='provider-problem-actions'>"
         f"<button type='button' class='secondary-button' data-provider-action='rechecks' data-provider-id='{html.escape(provider_id, quote=True)}' data-package-id='{html.escape(str(package.get('id')), quote=True)}'>Recheck</button>"
         f"{_provider_url(url, label='Open source')}"
@@ -4992,10 +4927,10 @@ def _provider_package_row(package: dict[str, Any], provider_id: str = "") -> str
         if menu_items else ""
     )
     return (
-        f"<tr class='{row_class.strip()}' data-package-search='{html.escape(search, quote=True)}' data-package-state='{html.escape(availability,quote=True)}' data-package-broken='{str(is_broken).lower()}'><td><span class='provider-package-name'>{html.escape(package_name)}</span><code class='provider-package-id'>{html.escape(package_id)}</code>{f'<small>{html.escape(region)}</small>' if region and region.casefold() != package_name.casefold() else ''}</td>"
-        f"<td>{html.escape(str(package.get('release') or '—'))}</td><td class='column-number numeric'>{_optional_count_label(package.get('artifact_count'))}</td>"
-        f"<td class='column-status'>{broken_markup}{f' <small>{broken_count} need attention</small>' if is_broken else ''}{download_state}</td>"
-        f"<td class='column-status provider-row-actions'>{menu}</td></tr>"
+        f"<tr class='{row_class.strip()}' data-package-search='{html.escape(search, quote=True)}' data-package-state='{html.escape(availability,quote=True)}' data-package-broken='{str(is_broken).lower()}'><td class='row-main'><span class='provider-package-name'>{html.escape(package_name)}</span><code class='provider-package-id'>{html.escape(package_id)}</code>{f'<small>{html.escape(region)}</small>' if region and region.casefold() != package_name.casefold() else ''}</td>"
+        f"<td class='row-sub'>{html.escape(str(package.get('release') or '—'))}</td><td class='column-number numeric'>{_optional_count_label(package.get('artifact_count'))}</td>"
+        f"<td class='column-status row-note'>{broken_markup}{download_state}</td>"
+        f"<td class='column-action provider-row-actions'>{menu}</td></tr>"
     )
 
 
@@ -5015,7 +4950,8 @@ def _provider_source_row(source: dict[str, Any]) -> str:
 
 def _provider_current_health(health: dict[str, Any], provider: dict[str, Any]) -> str:
     monitoring = provider.get("monitoring") or {}
-    reason = str(health.get("error_detail") or health.get("error_code") or "").strip()
+    code = str(health.get("error_detail") or health.get("error_code") or "").strip()
+    reason = plain_check_reason(code)
     provider_status = str(provider.get("status") or "ACTIVE").upper()
     next_check = ("Automatic checks paused" if provider_status == "PAUSED" else
                   "Automatic checks stopped" if provider_status == "RETIRED" else
@@ -5039,7 +4975,7 @@ def _provider_current_health(health: dict[str, Any], provider: dict[str, Any]) -
     }.get(block, "Downloads are blocked by the current provider policy." if block else "No provider-wide download block. Package checks and admin settings still apply.")
     if not health:
         return "<p class='empty'>No health checks recorded yet.</p>" + stale + f"<p>Next check: {next_check}</p>"
-    reason_markup = f"<p class='provider-current-reason'><strong>Observed issue:</strong> {html.escape(reason)}</p>" if reason else ""
+    reason_markup = f"<p class='provider-current-reason'><strong>Observed issue:</strong> {html.escape(reason)}{f' <code>{html.escape(code)}</code>' if code != reason else ''}</p>" if reason else ""
     return (
         f"<div class='provider-current-health'>{stale}<p>{html.escape(block_message)}</p>{reason_markup}"
         f"<dl class='provider-health-facts'><div><dt>Last checked</dt><dd>{_timestamp_markup(health.get('checked_at'))}</dd></div><div><dt>Next scheduled check</dt><dd>{next_check}</dd></div></dl>"
@@ -5051,7 +4987,8 @@ def _provider_current_health(health: dict[str, Any], provider: dict[str, Any]) -
 
 def _provider_health_history_item(health: dict[str, Any]) -> str:
     passed, missing = _provider_health_counts(health)
-    reason = str(health.get("error_detail") or health.get("error_code") or "").strip()
+    code = str(health.get("error_detail") or health.get("error_code") or "").strip()
+    reason = plain_check_reason(code)
     return (
         f"<li><div>{_timestamp_markup(health.get('checked_at'))}{_provider_status_badge(health.get('status'), kind='health')}</div>"
         f"<small>{passed} passed · {_provider_health_attention_count(health)} need attention · {missing} not evaluated</small>"
@@ -5063,7 +5000,7 @@ def _provider_update_count(run: dict[str, Any]) -> str:
     new, updated = run.get('new_package_count'), run.get('updated_package_count')
     if run.get('status') != 'SUCCEEDED' or new is None or updated is None:
         return "<span class='muted-value' title='Update count was not recorded for this collection'>—</span>"
-    return f"<strong>{int(new) + int(updated)}</strong><small class='table-secondary'>{int(new)} new · {int(updated)} updated</small>"
+    return f"{int(new)} new · {int(updated)} updated"
 
 
 def _provider_run_row(run: dict[str, Any]) -> str:
@@ -5233,7 +5170,7 @@ def provider_detail_page(
     # (no pagination, nothing removed from the page).
     source_table = f"<div class='table-wrap provider-table-wrap'><table class='admin-table provider-source-table mobile-record-table'><caption class='sr-only'>Provider-level original sources</caption><thead><tr><th scope='col'>Source</th><th scope='col'>Original link</th><th scope='col' class='column-status'>Status</th><th scope='col' class='column-date'>Last checked</th></tr></thead><tbody data-row-limit='10'>{rows_sources}</tbody></table></div>" if provider_sources else "<p class='empty'>No provider source links recorded.</p>"
     download_source_table = f"<div class='table-wrap provider-table-wrap'><table class='admin-table provider-source-table mobile-record-table'><caption class='sr-only'>Download source URLs</caption><thead><tr><th scope='col'>Source</th><th scope='col'>Original link</th><th scope='col' class='column-status'>Status</th><th scope='col' class='column-date'>Last checked</th></tr></thead><tbody id='provider-download-source-rows'>{rows_download_sources}</tbody></table></div>" if download_sources else ""
-    package_table = f"<div class='table-wrap provider-table-wrap'><table class='admin-table provider-package-table'><caption class='sr-only'>Packages</caption><thead><tr><th scope='col'>Map</th><th scope='col'>Release</th><th scope='col' class='column-number'>Files</th><th scope='col' class='column-status'>State</th><th scope='col' class='column-status'><span class='sr-only'>Actions</span></th></tr></thead><tbody id='provider-package-rows'>{rows_packages}</tbody></table></div>" if packages else ""
+    package_table = f"<div class='table-wrap provider-table-wrap'><table class='admin-table compact-rows provider-package-table' data-own-mobile-layout><caption class='sr-only'>Packages</caption><thead><tr><th scope='col'>Map</th><th scope='col'>Release</th><th scope='col' class='column-number'>Files</th><th scope='col' class='column-status'>State</th><th scope='col' class='column-action'><span class='sr-only'>Actions</span></th></tr></thead><tbody id='provider-package-rows'>{rows_packages}</tbody></table></div>" if packages else ""
     latest_health_table = _provider_current_health(latest_health, provider)
     monitoring = provider.get("monitoring") or {}
     schedule_options = "".join(f"<option value='{hours}'{' selected' if monitoring.get('intervalHours', 1) == hours else ''}>Every {hours} {'hour' if hours == 1 else 'hours'}</option>" for hours in (1, 6, 24))
@@ -5273,27 +5210,23 @@ def provider_detail_page(
                      secondary=_count_label(disabled_maps, "map disabled", "maps disabled") if disabled_maps else "No maps disabled"),
         _provider_preview_tile(previews_enabled, preview_layers, preview_counts),
     ], label="Provider summary")
-    summary_card = f"<section class='admin-card installation-kpis provider-kpis' aria-label='Provider summary'>{tiles}</section>"
 
     # --- Issues grouped by reason (preview five per group) ---------------------
     groups = _provider_problem_groups(packages)
     group_markup: list[str] = []
     for reason, items in groups.items():
         package_ids = list(dict.fromkeys(str(package.get("id")) for package, _ in items))
-        preview = "".join(_provider_problem(package, artifact, provider_id, name) for package, artifact in items[:5])
+        preview = "".join(_provider_problem(package, artifact, provider_id) for package, artifact in items[:5])
         more = (
-            f"<p class='provider-problem-more'><a href='#provider-packages' data-show-problems>Show all {len(items)} in Packages</a></p>"
+            f"<p class='provider-problem-more'><a class='section-link' href='#provider-packages' data-show-problems>Show all {len(items)} in Packages</a></p>"
             if len(items) > 5 else ""
         )
-        recheck = (
-            f"<button type='button' class='secondary-button' data-provider-action='rechecks' data-provider-id='{html.escape(provider_id, quote=True)}' data-package-id='{html.escape(package_ids[0], quote=True)}'>Recheck</button>"
-            if len(package_ids) == 1 else
-            f"<button type='button' class='secondary-button' data-provider-action='rechecks' data-provider-id='{html.escape(provider_id, quote=True)}' title='Rechecks every affected package of this provider'>Recheck affected</button>"
-        )
+        actions = {str((artifact.get('last_check') or {}).get('nextAction') or 'Recheck to get current validation evidence.')
+                   for _, artifact in items}
         group_markup.append(
             "<details class='provider-problem-group' open"
             + f"><summary>{_status_pill('danger', _count_label(len(package_ids), 'package'))}<span class='provider-problem-reason'>{html.escape(reason)}</span></summary>"
-            f"<div class='provider-problem-group-body'><div class='provider-problem-group-actions'>{recheck if status != 'RETIRED' else ''}</div><ul class='provider-problem-list'>{preview}</ul>{more}</div></details>"
+            f"<p class='provider-problem-next'>{html.escape(' '.join(sorted(actions)))}</p><ul class='provider-problem-list'>{preview}</ul>{more}</details>"
         )
     if affected_package_count is None and not groups:
         problems_body = _empty_state("unavailable", "Issue count unavailable.", action=("#provider-packages", "Review packages"))
@@ -5308,23 +5241,20 @@ def provider_detail_page(
         css="provider-problems-card",
     ).replace(
         "</header>",
-        (_provider_action_button(provider_id, 'rechecks', 'Recheck affected packages', secondary=True, disabled=status == 'RETIRED') if groups else "") + "</header>",
+        (_provider_action_button(provider_id, 'rechecks', 'Recheck all issues', secondary=True, disabled=status == 'RETIRED') if (affected_package_count or 0) > 1 else "") + "</header>",
         1,
     )
+    latest_updates = _provider_update_count(latest_run) if latest_run.get("new_package_count") is not None else ""
     collection_summary = (
-        f"<div>{_provider_status_badge(latest_run_status)}</div>"
+        f"<div>{_provider_status_badge(latest_run_status)}"
         f"<span>{_optional_count_label(latest_run.get('package_count'), ' packages')} · "
-        f"{_optional_count_label(latest_run.get('artifact_count'), ' files')} · "
-        f"{_timestamp_markup(latest_run.get('finished_at') or latest_run.get('started_at'))}</span>"
+        f"{_optional_count_label(latest_run.get('artifact_count'), ' files')}{f' · {latest_updates}' if latest_updates else ''}</span></div>"
+        f"<span>{_timestamp_markup(latest_run.get('finished_at') or latest_run.get('started_at'))}</span>"
         if latest_run else "<span class='muted-value'>No collection run recorded yet.</span>"
     )
     latest_run_error = str(latest_run.get("error_code") or latest_run.get("error_detail") or "").strip()
     sync_facts = (
-        "<dl class='provider-health-facts provider-sync-facts'>"
-        f"<div><dt>Catalog sync</dt><dd>{_timestamp_markup(provider.get('lastCatalogSync'))}</dd></div>"
-        f"<div><dt>Updates in latest run</dt><dd>{_provider_update_count(latest_run) if latest_run else '—'}</dd></div>"
-        + (f"<div><dt>Latest error</dt><dd>{html.escape(latest_run_error)}</dd></div>" if latest_run_error else "")
-        + "</dl>"
+        f"<p class='provider-sync-error'>{html.escape(latest_run_error)}</p>" if latest_run_error else ""
     )
     previous_checks = _count_label(len(previous_health), 'previous check', 'previous checks')
     checks_section = _section_card(
@@ -5391,7 +5321,7 @@ def provider_detail_page(
       {_admin_header(user, csrf_token, active='providers')}
       <main class='dashboard provider-detail' id='main-content'>
         <p class='back-link'><a href='/admin/providers'>{_admin_icon('arrow-left')} Providers</a></p>
-        <div class='heading-row'><div><h1>{html.escape(name)}</h1></div><div class='provider-heading-status'>{_provider_status_badge(status)}</div></div>
+        <div class='heading-row'><h1>{html.escape(name)} {_provider_status_badge(status)}</h1></div>
         <section class='provider-action-bar' data-provider-id='{html.escape(provider_id, quote=True)}' aria-label='Provider actions'>
           {_provider_action_button(provider_id, 'check', 'Check provider health')}
           {_provider_action_button(provider_id, 'collect', 'Refresh catalog', secondary=True)}
@@ -5401,7 +5331,7 @@ def provider_detail_page(
           {activation_note}
           <p class='admin-action-status' id='provider-action-status' aria-live='polite'></p>
         </section>
-        {summary_card}
+        {tiles}
         {problems_section}
         {packages_section}
         <div class='provider-state-grid'>{checks_section}{syncs_section}</div>
@@ -5492,33 +5422,26 @@ _PROVIDER_LABELS = {
 def _map_statistics_rows(rows: list[dict[str, Any]], providers: dict[str, str] | None = None) -> str:
     """Event detail rows with human labels; raw codes stay in title attributes."""
     if not rows:
-        return "<tr><td colspan='8' class='muted-value'>No map events in this period.</td></tr>"
+        return "<tr><td colspan='5' class='muted-value'>No events.</td></tr>"
     names = {**_PROVIDER_LABELS, **(providers or {})}
     markup: list[str] = []
     for row in rows:
-        operation_label = _optional_count_label(row.get("operation_count"))
-        event_label = _optional_count_label(row.get("event_count"))
-        region_name = str(row.get("region_display_name") or "").strip()
-        if not region_name:
-            region_name = _admin_region_display_name(
-                row.get("canonical_region_id"),
-                row.get("region_country"),
-                row.get("region"),
-                row.get("map_package_name"),
-            )
         provider_id = str(row.get("provider_id") or "")
         event_type = str(row.get("event_type") or "")
         map_id = str(row.get("map_package_id") or "")
-        map_name = str(row.get("display_name") or "").strip() or (map_id or "—")
+        map_name = str(row.get("display_name") or "").strip() or map_id or _admin_region_display_name(
+            row.get("canonical_region_id"), row.get("region_country"), row.get("region"),
+            row.get("map_package_name"),
+        )
+        provider_name = names.get(provider_id, provider_id or "—")
+        event_name = _EVENT_TYPE_LABELS.get(event_type, event_type.replace("_", " ").title() or "—")
         markup.append(
-            f"<tr><td title='{html.escape(provider_id, quote=True)}'>{html.escape(names.get(provider_id, provider_id or '—'))}</td>"
-            f"<td title='{html.escape(map_id, quote=True)}'>{html.escape(map_name)}</td>"
-            f"<td>{html.escape(region_name)}</td>"
-            f"<td title='{html.escape(event_type, quote=True)}'>{html.escape(_EVENT_TYPE_LABELS.get(event_type, event_type.replace('_', ' ').title() or '—'))}</td>"
-            f"<td class='column-status'>{html.escape(_admin_event_outcome_label(row.get('outcome')))}</td>"
-            f"<td class='column-number numeric' title='Counted results'>{operation_label}</td>"
-            f"<td class='column-number numeric' title='Raw event records'>{event_label}</td>"
-            f"<td class='column-date'>{_timestamp_markup(row.get('last_occurred_at'))}</td></tr>"
+            f"<tr><td class='row-main' title='{html.escape(map_id, quote=True)}'>{html.escape(map_name)}</td>"
+            f"<td>{html.escape(provider_name)}</td>"
+            f"<td class='row-sub' title='{html.escape(event_type, quote=True)}'>"
+            f"<span class='phone-only'>{html.escape(provider_name)} · </span>{html.escape(event_name)}</td>"
+            f"<td class='column-number numeric row-value'>{_optional_count_label(row.get('event_count'))}</td>"
+            f"<td class='column-date row-note'>{_timestamp_markup(row.get('last_occurred_at'))}</td></tr>"
         )
     return "".join(markup)
 
@@ -5554,7 +5477,6 @@ def map_statistics_page(
     ).strip().lower()
     if selected_period not in ADMIN_PERIODS:
         selected_period = "all"
-    event_status = "No matching event groups"
     provider_names = {str(provider.get("id") or ""): str(provider.get("name") or provider.get("id") or "") for provider in providers}
     provider_options = "".join(
         f"<option value='{html.escape(str(provider.get('id') or ''), quote=True)}'>{html.escape(str(provider.get('name') or provider.get('id') or ''))}</option>"
@@ -5567,25 +5489,14 @@ def map_statistics_page(
     detail_pages = max(1, (detail_total + detail_page_size - 1) // detail_page_size)
     detail_start = min(detail_total, (detail_page - 1) * detail_page_size + 1) if detail_total else 0
     detail_end = min(detail_total, detail_page * detail_page_size)
-    # Counts cover every matching group, not only the current page.
     detail_event_count = _optional_nonnegative_int(statistics.get("detailEventCount"))
-    if detail_total:
-        detail_event_label = (
-            f"{detail_event_count:,} event record{'s' if detail_event_count != 1 else ''}"
-            if detail_event_count is not None else "— event records"
-        )
-        event_status = (
-            f"{detail_total:,} event group{'s' if detail_total != 1 else ''} · "
-            f"{detail_event_label}"
-        )
 
     # --- Tiles: the selected period; the filter bar names it, so no scope chips
     # (owner decision 2026-10-06). ---------------------------------------------
     def tile(label: str, value_key: str, failed_key: str, rate_key: str, tile_id: str) -> str:
-        rate = summary.get(rate_key)
-        secondary = (
-            f"Failed {_admin_error_counter(summary.get(failed_key), data_stat=failed_key)} · "
-            f"<strong data-stat='{rate_key}'>{html.escape(_format_rate(rate))}</strong>"
+        secondary = _result_meta(
+            _optional_nonnegative_int(summary.get(failed_key)), summary.get(rate_key),
+            failed_stat=failed_key, rate_stat=rate_key,
         )
         return (
             f"<div class='map-statistics-tile' id='{tile_id}'>"
@@ -5595,13 +5506,11 @@ def map_statistics_page(
         )
 
     metrics_section = (
-        "<section class='admin-card map-statistics-metrics' id='map-statistics-metrics' aria-label='Map statistics summary'>"
-        + _metric_row([
+        _metric_row([
             tile("Downloads", "completedDownloads", "failedDownloads", "downloadSuccessRate", "map-statistics-downloads"),
             tile("Installs", "completedInstalls", "failedInstalls", "installSuccessRate", "map-statistics-installs"),
             tile("Updates", "completedMapUpdates", "failedMapUpdates", "mapUpdateSuccessRate", "map-statistics-updates"),
-        ], label="Map statistics for the selected period")
-        + "</section>"
+        ], label="Map statistics for the selected period", css="map-statistics-metrics")
     )
     statistics_period_filter = _quick_select_filter(
         "map-statistics-range",
@@ -5631,7 +5540,7 @@ def map_statistics_page(
             "<div class='provider-pagination' aria-label='Event pages'>"
             f"{previous}<span>Showing {detail_start}–{detail_end} of {detail_total}</span>{following}</div>"
         )
-    event_table = f"""<div class='table-wrap provider-table-wrap'><table class='admin-table'><caption class='sr-only'>Map operation events</caption><thead><tr><th scope='col'>Provider</th><th scope='col'>Map</th><th scope='col'>Region</th><th scope='col'>Event</th><th scope='col' class='column-status'>Outcome</th><th scope='col' class='column-number'>Results</th><th scope='col' class='column-number'>Events</th><th scope='col' class='column-date'>Last activity</th></tr></thead><tbody id='map-statistics-rows'>{_map_statistics_rows(detail_rows, provider_names)}</tbody></table></div>{event_pagination}"""
+    event_table = f"""<div class='table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Map events</caption><thead><tr><th scope='col'>Map</th><th scope='col'>Provider</th><th scope='col'>Event</th><th scope='col' class='column-number'>Events</th><th scope='col' class='column-date'>Last activity</th></tr></thead><tbody id='map-statistics-rows'>{_map_statistics_rows(detail_rows, provider_names)}</tbody></table></div>{event_pagination}"""
     has_active_filters = any(
         selected.get(key) for key in ("provider", "map", "region", "eventType", "outcome", "eventId")
     ) or selected_period != "all"
@@ -5639,7 +5548,7 @@ def map_statistics_page(
     bucket = str(statistics.get("bucket") or "day")
     chart_time_zone = str(statistics.get("timeZone") or "UTC")
     trends = (
-        "<section class='overview-primary-grid map-statistics-trends' aria-label='Activity trends'>"
+        "<section class='admin-columns map-statistics-trends' aria-label='Activity trends'>"
         + _section_card(
             "Downloads",
             _overview_trend_chart(trend, bucket, chart_time_zone, metric='downloads', chart_id='maps-downloads',
@@ -5659,11 +5568,15 @@ def map_statistics_page(
         )
         + "</section>"
     )
-    coverage = f"""
-        <section class='map-statistics-coverage-layout' id='map-statistics-coverage' aria-label='Installs by country'>
-          {_section_card('Countries', "<div class='map-statistics-world-map' id='map-statistics-world-map' role='group' aria-label='World map showing successful installs by country'><div class='world-map-controls' role='group' aria-label='Map navigation'><button type='button' data-map-zoom='in' aria-label='Zoom in'>+</button><button type='button' data-map-zoom='out' aria-label='Zoom out' disabled>−</button><button type='button' data-map-zoom='reset'>Reset map</button></div><div class='world-map-svg' id='world-map-svg' tabindex='0' aria-label='Map viewport. Use arrow keys to pan, plus and minus to zoom, or drag the map.'></div><div class='world-map-tooltip' id='world-map-tooltip' role='status' aria-live='polite' hidden></div></div><div class='world-map-legend' aria-label='Installation coverage legend'><span>0</span><i class='world-map-legend-gradient' aria-hidden='true'></i><span id='world-map-legend-max'>Most</span></div>", card_id='map-statistics-world-map-card', css='provider-card map-statistics-world-map-card')}
-          {_section_card('Top countries', "<div class='table-wrap provider-table-wrap'><table class='admin-table popular-maps-table' data-own-mobile-layout><caption class='sr-only'>Top countries</caption><thead><tr><th scope='col'>Country</th><th scope='col' class='column-number'>Installs</th></tr></thead><tbody id='map-rows'></tbody></table></div>", card_id='top-countries', css='provider-card map-statistics-popularity', mobile_collapse=True)}
-        </section>"""
+    coverage = _section_card(
+        "Countries",
+        "<div class='map-statistics-coverage'>"
+        "<div><div class='map-statistics-world-map' id='map-statistics-world-map' role='group' aria-label='World map showing successful installs by country'><div class='world-map-controls' role='group' aria-label='Map navigation'><button type='button' data-map-zoom='in' aria-label='Zoom in'>+</button><button type='button' data-map-zoom='out' aria-label='Zoom out' disabled>−</button><button type='button' data-map-zoom='reset'>Reset</button></div><div class='world-map-svg' id='world-map-svg' tabindex='0' aria-label='Map viewport. Use arrow keys to pan, plus and minus to zoom, or drag the map.'></div><div class='world-map-tooltip' id='world-map-tooltip' role='status' aria-live='polite' hidden></div></div>"
+        "<div class='world-map-legend' aria-label='Installation coverage legend'><span>0</span><i class='world-map-legend-gradient' aria-hidden='true'></i><span id='world-map-legend-max'>Most</span></div></div>"
+        "<div class='map-statistics-countries' id='top-countries'><div class='table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Installs by country</caption><thead><tr><th scope='col'>Country</th><th scope='col' class='column-number'>Installs</th></tr></thead><tbody id='map-rows'></tbody></table></div>"
+        "<button type='button' class='link-button' id='all-countries' hidden>Show all</button></div></div>",
+        card_id="map-statistics-coverage", css="map-statistics-coverage-card",
+    )
     stream_buttons = "".join(
         f"<button type='button' class='quick-filter{' active' if value == 'installs' else ''}' data-provider-stream='{value}' aria-pressed='{'true' if value == 'installs' else 'false'}'>{label}</button>"
         for value, label in (("installs", "Installs"), ("updates", "Updates"), ("downloads", "Downloads"))
@@ -5671,26 +5584,27 @@ def map_statistics_page(
     provider_table = _section_card(
         "Providers",
         f"<div class='filter-bar map-statistics-card-filter'><div class='quick-filter-group' role='group' aria-label='Provider stream'>{stream_buttons}</div></div>"
-        "<div class='table-wrap provider-table-wrap' tabindex='0' role='region' aria-label='Provider table'><table class='admin-table mobile-record-table'><caption class='sr-only'>Providers for the selected stream</caption>"
-        "<thead><tr><th scope='col'>Provider</th><th scope='col' class='column-number'>Successful</th><th scope='col' class='column-number'>Failed</th><th scope='col' class='column-number'>Rate</th><th scope='col' class='column-date' id='provider-stream-date'>Last success</th></tr></thead>"
+        "<div class='table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Providers for the selected stream</caption>"
+        "<thead><tr><th scope='col'>Provider</th><th scope='col' class='column-number'>Successful</th><th scope='col' class='column-number'>Failed</th><th scope='col' class='column-number'>Success rate</th><th scope='col' class='column-date' id='provider-stream-date'>Last success</th></tr></thead>"
         "<tbody id='provider-statistic-rows'></tbody></table></div>",
         card_id="map-statistics-provider-table",
-        css="provider-card map-statistics-provider-table", mobile_collapse=True,
+        css="map-statistics-provider-table", mobile_collapse=True,
     )
     ranking = _section_card(
         "Top maps",
-        "<div class='filter-bar map-statistics-card-filter' role='search'><label class='filter-search'><span class='sr-only'>Search maps</span><input type='search' id='all-maps-search' placeholder='Search maps or providers' autocomplete='off'></label></div><div class='table-wrap provider-table-wrap'><table class='admin-table popular-maps-table' data-own-mobile-layout><caption class='sr-only'>Top maps</caption><thead><tr><th scope='col'>Map</th><th scope='col' class='column-number'>Installs</th></tr></thead><tbody id='all-map-rows'></tbody></table></div><div class='provider-pagination' id='all-maps-pagination' aria-live='polite'><button type='button' id='all-maps-prev'>Previous</button><span id='all-maps-page' role='status'></span><button type='button' id='all-maps-next'>Next</button></div>",
-        card_id="maps-by-provider", css="provider-card map-statistics-ranking",
+        "<div class='filter-bar map-statistics-card-filter' role='search'><label class='filter-search'><span class='sr-only'>Search maps</span><input type='search' id='all-maps-search' placeholder='Search maps or providers' autocomplete='off'></label></div><div class='table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Top maps</caption><thead><tr><th scope='col'>Map</th><th scope='col'>Provider</th><th scope='col' class='column-number'>Installs</th><th scope='col' class='column-date'>Last install</th></tr></thead><tbody id='all-map-rows'></tbody></table></div><div class='provider-pagination' id='all-maps-pagination' aria-live='polite'><button type='button' id='all-maps-prev'>Previous</button><span id='all-maps-page' role='status'></span><button type='button' id='all-maps-next'>Next</button></div>",
+        card_id="maps-by-provider", css="map-statistics-ranking",
         mobile_collapse=True,
     )
+    event_count = f" <span class='disclosure-meta'>· {detail_event_count:,}</span>" if detail_event_count is not None else ""
     events = (
-        f"<section class='admin-card provider-card map-events-card'><details class='admin-disclosure' id='map-statistics-event-detail'{event_detail_open}>"
-        f"<summary id='map-statistics-event-summary'>Events <span class='disclosure-meta'>· {event_status}</span></summary>"
+        f"<section class='admin-card map-events-card'><details class='admin-disclosure' id='map-statistics-event-detail'{event_detail_open}>"
+        f"<summary id='map-statistics-event-summary'>Events{event_count}</summary>"
         f"<div class='disclosure-body' id='map-statistics-event-body'>{event_table}</div></details></section>"
     )
     if source == "web":
         # Event detail lists app reports only.
-        events = event_status = ""
+        events = ""
     empty_notice = "" if has_event_data else _section_card(
         "No activity", _empty_state("empty", "No map activity for this scope."),
         card_id="map-statistics-empty", css="map-statistics-empty",
@@ -5698,12 +5612,12 @@ def map_statistics_page(
     content = f"""
       {_admin_header(user, csrf_token, active='map-statistics')}
       <main class='dashboard map-statistics-page' id='main-content'>
-        <div class='heading-row'><div><h1>Maps</h1></div></div>
-        <form class='filter-bar map-statistics-filter-bar' id='map-statistics-filters' role='search' method='get' action='/admin/map-statistics'><input type='hidden' name='timeZone' id='map-statistics-timezone' value='{html.escape(chart_time_zone, quote=True)}'><input type='hidden' name='source' value='{source}'>{_source_switch(source, label='Maps source')}{statistics_period_filter}<label><span class='sr-only'>Provider</span><select id='map-statistics-provider' data-admin-dropdown name='provider'><option value=''>All providers</option>{provider_options}</select></label><details class='admin-disclosure filter-disclosure' id='map-statistics-more-filters'><summary>More filters</summary><div class='disclosure-body'><label><span class='sr-only'>Map ID</span><input id='map-statistics-map' name='map' type='search' placeholder='Map ID'></label><label><span class='sr-only'>Region</span><input id='map-statistics-region' name='region' type='search' placeholder='Region'></label><label><span class='sr-only'>Event type</span><select id='map-statistics-event' data-admin-dropdown name='eventType'><option value=''>All events</option>{''.join(f"<option value='{code}'>{label}</option>" for code, label in _EVENT_TYPE_LABELS.items() if code.endswith(('SUCCEEDED', 'FAILED')))}{''.join(f"<option value='{code}'>{label}</option>" for code, label in _EVENT_TYPE_LABELS.items() if not code.endswith(('SUCCEEDED', 'FAILED')))}</select></label><label><span class='sr-only'>Outcome</span><select id='map-statistics-outcome' data-admin-dropdown name='outcome'><option value=''>All outcomes</option><option value='SUCCEEDED'>Succeeded</option><option value='FAILED'>Failed</option><option value='UNKNOWN'>Unknown</option></select></label><button type='submit'>Apply</button></div></details><p class='results-count' id='map-statistics-status' aria-live='polite'>{event_status}</p>{"<a class='secondary-button filter-clear' href='/admin/map-statistics?period=all'>Clear</a>" if has_active_filters else ""}</form>
+        <div class='heading-row'><h1>Maps</h1><a class='section-link' href='/admin/update-diagnostics'>Update reports&nbsp;{_admin_icon('arrow-right')}</a></div>
+        <form class='filter-bar map-statistics-filter-bar' id='map-statistics-filters' role='search' method='get' action='/admin/map-statistics'><input type='hidden' name='timeZone' id='map-statistics-timezone' value='{html.escape(chart_time_zone, quote=True)}'><input type='hidden' name='source' value='{source}'>{_source_switch(source, label='Maps source')}{statistics_period_filter}<label><span class='sr-only'>Provider</span><select id='map-statistics-provider' data-admin-dropdown name='provider'><option value=''>All providers</option>{provider_options}</select></label><details class='admin-disclosure filter-disclosure' id='map-statistics-more-filters'><summary>More filters</summary><div class='disclosure-body'><label><span class='sr-only'>Map ID</span><input id='map-statistics-map' name='map' type='search' placeholder='Map ID'></label><label><span class='sr-only'>Region</span><input id='map-statistics-region' name='region' type='search' placeholder='Region'></label><label><span class='sr-only'>Event type</span><select id='map-statistics-event' data-admin-dropdown name='eventType'><option value=''>All events</option>{''.join(f"<option value='{code}'>{label}</option>" for code, label in _EVENT_TYPE_LABELS.items() if code.endswith(('SUCCEEDED', 'FAILED')))}{''.join(f"<option value='{code}'>{label}</option>" for code, label in _EVENT_TYPE_LABELS.items() if not code.endswith(('SUCCEEDED', 'FAILED')))}</select></label><label><span class='sr-only'>Outcome</span><select id='map-statistics-outcome' data-admin-dropdown name='outcome'><option value=''>All outcomes</option><option value='SUCCEEDED'>Succeeded</option><option value='FAILED'>Failed</option><option value='UNKNOWN'>Unknown</option></select></label><button type='submit' class='secondary-button'>Apply</button></div></details>{"<a class='secondary-button filter-clear' href='/admin/map-statistics?period=all'>Clear</a>" if has_active_filters else ""}</form>
         {metrics_section if has_all_time_data else ""}
         {empty_notice}
         {trends}
-        {"" if not has_event_data else coverage + provider_table + ranking + events}
+        {"" if not has_event_data else f"{coverage}<div class='admin-columns map-statistics-lists'>{provider_table}{ranking}</div>{events}"}
       </main>
       <link rel="stylesheet" href="/admin/map-assets/leaflet-1.9.4.css"><link rel="stylesheet" href="/admin/map-assets/coverage-map-v1.css"><script nonce="{_ADMIN_NONCE_PLACEHOLDER}" src="/admin/map-assets/leaflet-1.9.4.js"></script><script nonce="{_ADMIN_NONCE_PLACEHOLDER}" src="/admin/map-assets/coverage-map-v1.js?v=20261103-no-wheel-1"></script><script nonce="{_ADMIN_NONCE_PLACEHOLDER}" src="{WORLD_MAP_SCRIPT_PATH}"></script><script nonce="{_ADMIN_NONCE_PLACEHOLDER}">window.terentoMapStatistics = {_admin_json(statistics)};window.terentoAdminProviders = {_admin_json(providers)};window.terentoMapStatisticsFilters = {_admin_json(selected)};window.terentoWorldMapCountryAliases = {_admin_json(WORLD_MAP_COUNTRY_ALIASES)};{_map_statistics_script()}</script>
     """
@@ -5902,6 +5816,7 @@ def _map_statistics_script() -> str:
       const allMapsPagination = document.querySelector('#all-maps-pagination');
       const eventDetail = document.querySelector('#map-statistics-event-detail');
       const providerName = Object.fromEntries(providers.map((item) => [item.id, item.name || item.id]));
+      if (!providerName.custom || providerName.custom === 'custom') providerName.custom = 'Custom .img';
       const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[character]));
       const humanize = (value) => String(value || '—').replace(/[-_]+/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase());
       const operations = (row) => {
@@ -6017,7 +5932,6 @@ def _map_statistics_script() -> str:
         });
         const rate = (success, failed) => success !== null && failed !== null && success + failed ? success / (success + failed) * 100 : null;
         const stream = providerStreams[providerStream];
-        const labels = ['Provider','Successful','Failed','Rate',stream.date];
         const body = document.querySelector('#provider-statistic-rows');
         const dateHeader = document.querySelector('#provider-stream-date');
         if (dateHeader) {
@@ -6036,9 +5950,9 @@ def _map_statistics_script() -> str:
         // one stream is shown at a time.
         body.innerHTML = Object.entries(byProvider).map(([id, item]) => {
           const success = item[stream.success], failed = item[stream.failed];
-          const values = [providerName[id] || id, success, failed, formatRate(rate(success, failed)), stream.last ? formatTimestamp(item[stream.last]) : '—'];
-          const empty = success === 0 && failed === 0;
-          return `<tr><td>${escapeHtml(countValue(values[0]))}</td>${values.slice(1).map((value, index) => `<td data-label="${labels[index + 1]}"${index < 3 ? ` data-empty-group="${empty}"` : ''} class="${index === 3 ? 'column-date' : 'column-number numeric'}">${escapeHtml(countValue(value))}</td>`).join('')}</tr>`;
+          const rateLabel = formatRate(rate(success, failed));
+          const detail = `${countValue(failed)} failed${rateLabel === '—' ? '' : ` · ${rateLabel} successful`}`;
+          return `<tr${success === 0 && failed === 0 ? ' data-empty-row' : ''}><td class="row-main">${escapeHtml(providerName[id] || id)}</td><td class="column-number numeric row-value">${countValue(success)}</td><td class="column-number numeric">${countValue(failed)}</td><td class="column-number numeric row-sub"><span class="phone-only">${detail}</span><span class="desktop-only">${rateLabel}</span></td><td class="column-date row-note">${escapeHtml(formatTimestamp(item[stream.last]))}</td></tr>`;
         }).join('');
         // Re-rendered rows start unsorted, so no header claims a sort order.
         body.closest?.('table')?.querySelectorAll('th[aria-sort]').forEach((th) => { th.setAttribute('aria-sort', 'none'); const mark = th.querySelector('.sort-indicator'); if (mark) mark.dataset.sort = 'none'; });
@@ -6059,45 +5973,50 @@ def _map_statistics_script() -> str:
         if (String(row.last_occurred_at || '') > String(byMap[key].lastInstall || '')) byMap[key].lastInstall = row.last_occurred_at;
       });
       const allMapItems = Object.values(byMap).filter((item) => item.installs > 0).sort((a,b) => b.installs - a.installs || a.regionName.localeCompare(b.regionName) || a.provider.localeCompare(b.provider));
-      const mapRow = (item, providerDetail = false) => {
-        const label = item.regionName || '—';
-        // Top maps names are plain text, not country links (owner decision 2026-10-06).
-        // The count names its unit for screen readers: at <=760 px the list
-        // hides its column header and reads as compact rows.
-        const detail = providerDetail ? `${providerName[item.provider] || item.provider} · ${formatTimestamp(item.lastInstall)}` : formatTimestamp(item.lastInstall);
-        return `<tr class="popular-map-row"><td data-label="${providerDetail ? 'Map' : 'Country'}"><div class="popular-map-name-content"><span class="popular-map-name">${escapeHtml(label)}</span><small class="popular-map-detail">${escapeHtml(detail)}</small></div></td><td data-label="Installs" data-sort-value="${item.installs}" class="column-number numeric popular-map-count"><strong>${item.installs}</strong><span class="sr-only"> installs</span></td></tr>`;
+      // Top maps names are plain text, not country links (owner decision 2026-10-06).
+      const mapRow = (item) => {
+        const provider = escapeHtml(providerName[item.provider] || item.provider);
+        return `<tr><td class="row-main">${escapeHtml(item.regionName || '—')}</td><td class="row-sub">${provider}</td><td data-sort-value="${item.installs}" class="column-number numeric row-value">${item.installs}<span class="sr-only"> installs</span></td><td class="column-date row-note">${escapeHtml(formatTimestamp(item.lastInstall))}</td></tr>`;
       };
       const topBody = document.querySelector('#map-rows');
-      if (topBody) topBody.innerHTML = countryCoverage().slice(0,30).map((item) => `<tr class="popular-map-row"><td data-label="Country"><button type="button" class="region-map-link" data-map-country="${escapeHtml(item.code)}">${escapeHtml(item.name || item.code.toUpperCase())}</button></td><td data-label="Installs" class="column-number numeric popular-map-count"><strong>${countValue(item.count)}</strong></td></tr>`).join('') || '<tr><td colspan="2" class="muted-value">No country activity.</td></tr>';
-      // Top countries fills the height of the Countries card beside it (owner
-      // decision 2026-10-06): at least 10 rows, more while they fit. A
-      // size-contained card cannot grow the shared row, so it overflows instead.
+      if (topBody) topBody.innerHTML = countryCoverage().map((item) => `<tr><td class="row-main"><button type="button" class="region-map-link" data-map-country="${escapeHtml(item.code)}">${escapeHtml(item.name || item.code.toUpperCase())}</button></td><td class="column-number numeric row-value">${countValue(item.count)}</td></tr>`).join('') || '<tr><td colspan="2" class="muted-value">No installs.</td></tr>';
+      // Beside the map the list fills the map's height; below it the list starts
+      // with 10 countries (5 on a phone). "Show all" opens the rest.
+      const countryList = document.querySelector('#top-countries');
+      const allCountries = document.querySelector('#all-countries');
       const fitTopCountries = () => {
-        const card = typeof topBody?.closest === 'function' ? topBody.closest('.map-statistics-popularity') : null;
-        if (!card) return;
-        const rows = [...(topBody.rows || [])];
+        if (!countryList || !allCountries || countryList.dataset.all === 'true') return;
+        const rows = [...(topBody?.rows || [])];
         rows.forEach((row) => { row.hidden = false; });
-        if (typeof getComputedStyle === 'function' && String(getComputedStyle(card).contain || '').includes('size')) {
-          for (let index = rows.length - 1; index >= 10 && card.scrollHeight > card.clientHeight; index -= 1) rows[index].hidden = true;
-        } else {
-          rows.forEach((row, index) => { row.hidden = index >= 10; });
-        }
+        allCountries.hidden = true;
+        const beside = typeof getComputedStyle === 'function' && String(getComputedStyle(countryList).contain || '').includes('size');
+        const phone = typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches;
+        let shown = beside ? rows.length : Math.min(rows.length, phone ? 5 : 10);
+        if (beside && countryList.scrollHeight > countryList.clientHeight) {
+          allCountries.hidden = false;
+          while (shown > 5 && countryList.scrollHeight > countryList.clientHeight) { shown -= 1; rows[shown].hidden = true; }
+        } else rows.forEach((row, index) => { row.hidden = index >= shown; });
+        allCountries.hidden = shown >= rows.length;
       };
+      allCountries?.addEventListener('click', () => {
+        countryList.dataset.all = 'true';
+        [...topBody.rows].forEach((row) => { row.hidden = false; });
+        allCountries.hidden = true;
+      });
       fitTopCountries();
-      if (typeof ResizeObserver === 'function' && topBody) {
-        const countriesCard = document.querySelector('#map-statistics-world-map-card');
-        if (countriesCard) new ResizeObserver(() => fitTopCountries()).observe(countriesCard);
-      }
+      if (typeof ResizeObserver === 'function' && countryList) new ResizeObserver(() => fitTopCountries()).observe(countryList);
       let page = 1;
       const renderRanking = () => {
+        // Beside Providers the list shows about as many rows as that card.
+        const pageSize = typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches ? 5 : Math.min(10, Math.max(5, (document.querySelector('#provider-statistic-rows')?.rows?.length || 11) - 1));
         const query = String(allMapsSearch?.value || '').toLowerCase().trim();
         const matches = allMapItems.filter((item) => `${item.regionName} ${providerName[item.provider] || item.provider}`.toLowerCase().includes(query));
-        const pages = Math.max(1, Math.ceil(matches.length / 10)); page = Math.min(page, pages);
-        const body = document.querySelector('#all-map-rows'); if (body) body.innerHTML = matches.slice((page-1)*10,page*10).map((item) => mapRow(item,true)).join('') || '<tr><td colspan="2" class="muted-value">No maps match.</td></tr>';
+        const pages = Math.max(1, Math.ceil(matches.length / pageSize)); page = Math.min(page, pages);
+        const body = document.querySelector('#all-map-rows'); if (body) body.innerHTML = matches.slice((page-1)*pageSize,page*pageSize).map(mapRow).join('') || '<tr><td colspan="4" class="muted-value">No maps match.</td></tr>';
         const summary = document.querySelector('#all-maps-page'); if (summary) summary.textContent = `${matches.length} ${matches.length === 1 ? 'map' : 'maps'} · page ${page} of ${pages}`;
         const previous = document.querySelector('#all-maps-prev'); const next = document.querySelector('#all-maps-next');
         if (previous) previous.disabled = page <= 1; if (next) next.disabled = page >= pages;
-        if (allMapsPagination) allMapsPagination.hidden = matches.length <= 10;
+        if (allMapsPagination) allMapsPagination.hidden = matches.length <= pageSize;
         document.querySelectorAll('[data-map-country]').forEach((button) => {
           button.onmouseenter = button.onfocus = () => coverageMap?.highlight(button.dataset.mapCountry);
           button.onmouseleave = button.onblur = () => coverageMap?.highlight(null);
@@ -6158,110 +6077,110 @@ def _identification_label(device: dict) -> str:
     return model + (" · " + variant if variant != "—" else "")
 
 
-def _identification_badge(state: str, label: str) -> str:
-    kind = {'approved': 'success', 'rejected': 'danger', 'pending': 'warning', 'missing': 'unknown', 'shared': 'info'}[state]
-    return _status_pill(kind, label, value=state.upper())
-
-
 def _identification_summary(mappings: list[dict]) -> str:
+    """One status per model; a partial decision says how many links count."""
     if not mappings:
-        return _identification_badge('missing', 'No source')
-    labels = (
-        ('PENDING', 'pending', 'Needs review'),
-        ('APPROVED', 'approved', 'Approved'),
-        ('REJECTED', 'rejected', 'Rejected'),
-    )
-    return "<span class='identification-badges'>" + ''.join(
-        _identification_badge(style, label)
-        for state, style, label in labels
-        if any(mapping.get('status') == state for mapping in mappings)
-    ) + '</span>'
+        return _status_pill('unknown', 'No source', value='MISSING')
+    approved = sum(mapping.get('status') == 'APPROVED' for mapping in mappings)
+    pending = any(mapping.get('status') == 'PENDING' for mapping in mappings)
+    if approved and approved < len(mappings):
+        return _status_pill('warning' if pending else 'success', f'{approved} of {len(mappings)} approved',
+                            value='PENDING' if pending else 'APPROVED')
+    if pending:
+        return _status_pill('warning', 'Needs review', value='PENDING')
+    if approved:
+        return _status_pill('success', 'Approved', value='APPROVED')
+    return _status_pill('danger', 'Rejected', value='REJECTED')
+
+
+_CLAUDE_AGENT_PREFIX = "Claude agent: "
+
+
+def _mapping_decision(mapping: dict) -> str:
+    """Why a source link was approved or rejected, when and by whom."""
+    if mapping.get('status') == 'PENDING':
+        return "<span class='muted-value'>—</span>"
+    reason = str(mapping.get('review_reason') or 'No reason recorded')
+    by = ''
+    if mapping.get('reviewed_by') is None and reason.startswith(_CLAUDE_AGENT_PREFIX):
+        reason, by = reason.removeprefix(_CLAUDE_AGENT_PREFIX), 'Claude'
+    when = _timestamp_markup(mapping['reviewed_at']) if mapping.get('reviewed_at') else ''
+    meta = ' · '.join(part for part in (by, when) if part)
+    return html.escape(reason) + (f"<small class='table-secondary'>{meta}</small>" if meta else '')
+
+
+def _source_link(raw_source: str) -> str:
+    if not raw_source.startswith('https://'):
+        return 'No link'
+    host = (urlsplit(raw_source).hostname or 'source').removeprefix('www.')
+    return (f"<a class='section-link' href='{html.escape(raw_source, quote=True)}' target='_blank' "
+            f"rel='noopener noreferrer'>{html.escape(host)}&nbsp;{_admin_icon('external')}</a>")
 
 
 def _identity_mapping_markup(device: dict, csrf_token: str, *, code_models: dict | None = None) -> str:
-    groups: dict[tuple[str, str], list[dict]] = {}
-    for mapping in device.get("identityMappings", []):
-        groups.setdefault((mapping['kind'], mapping['value']), []).append(mapping)
-    if not groups:
-        return "<div class='admin-card identification-empty'><h2>No source reported</h2><p>No imported source identity is available for this model.</p></div>"
-    labels = {'RETAIL_SKU': 'Retail product code', 'XML_PART_NUMBER': 'Watch product code', 'USB': 'USB connection code'}
-    decisions = {'PENDING': 'Needs review', 'APPROVED': 'Approved', 'REJECTED': 'Rejected'}
-    label = html.escape(_identification_label(device))
-    map_label, _ = _admin_map_capability(device.get('mapCapable'))
-    map_fact = f"<span>Maps: {html.escape(map_label)}</span>" if device.get('mapCapable') is not None else ''
-    items: list[str] = []
-    technical_items: list[str] = []
-    technical_number = 0
-    for (kind, value), group in sorted(groups.items(), key=lambda item: (not any(m['status'] == 'PENDING' for m in item[1]), ({'XML_PART_NUMBER': 0, 'USB': 1, 'RETAIL_SKU': 2}.get(item[0][0], 3), item[0][1]))):
-        peers = (code_models or {}).get((kind, value), {})
-        others = [(key, peer) for key, peer in peers.items() if str(key) != str(device['id'])]
-        other_models = ''
-        if others:
-            links = ''.join(
-                f"<li><a href='/admin/device-identification?{urlencode({'device': key})}'>{html.escape(peer['label'])}</a>"
-                f"{_identification_summary(peer['mappings'])}</li>"
-                for key, peer in others
-            )
-            other_models = f"<section class='identification-step identification-other-models'><h3>Same code</h3><ul>{links}</ul></section>"
-        for mapping_index, mapping in enumerate(sorted(group, key=lambda m: m['status'] != 'PENDING')):
-            raw_source = str(mapping['source_url'])
-            source_host = (urlsplit(raw_source).hostname or '').removeprefix('www.')
-            source_link = (
-                f'<a class="section-link" href="{html.escape(raw_source, quote=True)}" target="_blank" rel="noopener noreferrer">Open {html.escape(source_host or "source")}&nbsp;{_admin_icon("external")}</a>'
-                if raw_source.startswith('https://') else '<span class="identification-source-unavailable">Source link unavailable</span>'
-            )
-            names = html.escape('; '.join(mapping.get('source_names') or [])) or 'No model name supplied'
-            current_decision = ''
-            if mapping['status'] != 'PENDING':
-                reviewed = f" · {_timestamp_markup(mapping.get('reviewed_at'))}" if mapping.get('reviewed_at') else ''
-                reason = html.escape(str(mapping.get('review_reason') or 'No reason recorded'))
-                current_decision = (
-                    "<p class='identification-existing-decision'><strong>Current decision:</strong> "
-                    f"{_identification_badge(mapping['status'].lower(), decisions[mapping['status']])}"
-                    f"<span>{reason}{reviewed}</span></p>"
-                )
-            items.append(f"""<article class='admin-card identity-mapping-source'>
-            <div class='identification-compare'>
-            <section class='identification-step'><h3>Source says</h3><strong class='identification-reported-name'>{names}</strong><div class='identification-source-link'>{source_link}</div></section>
-            <span class='identification-compare-arrow' aria-hidden='true'>{_admin_icon('arrows-left-right')}</span>
-            <section class='identification-step identification-match'><h3>Catalog model</h3><strong>{label}</strong>{map_fact}</section>
-            </div>
-            {other_models if mapping_index == 0 else ''}
-            <section class='identification-step identification-confirm'><h3>Confirm</h3>{current_decision}
-            <form method='post' action='/admin/devices/identity-mapping' class='admin-async-action identity-mapping-review'>
-            <input type='hidden' name='csrf_token' value='{html.escape(csrf_token, quote=True)}'>
-            <input type='hidden' name='mapping_id' value='{int(mapping['id'])}'>
-            <input type='hidden' name='return_to' value='/admin/device-identification?device={quote(str(device['id']), safe='')}'>
-            <label>Decision note<textarea name='reason' required maxlength='1000' rows='2' placeholder='Name the source evidence that supports this decision.'></textarea></label>
-            <div class='identification-decision-actions'><button type='submit' name='status' value='APPROVED'>Approve match</button><button class='secondary-button' type='submit' name='status' value='REJECTED'>Reject match</button></div>
-            <p class='admin-action-status' role='status' aria-live='polite'></p></form></section></article>""")
-
-            technical_number += 1
-            history = ''.join(
-                '<li>' + html.escape(f"{entry['previous_status']} → {entry['new_status']} · {entry['reason']} · {'administrator ' + str(entry['reviewed_by']) if entry['reviewed_by'] is not None else 'catalog import'} · {entry['created_at']}") + '</li>'
-                for entry in mapping.get('history') or []
-            ) or '<li>No previous decisions</li>'
-            technical_items.append(
-                f"<section><h4>Source {technical_number}</h4><dl class='model-information-list'>"
-                f"<div><dt>Code type</dt><dd>{html.escape(labels.get(kind, kind))}</dd></div>"
-                f"<div><dt>Raw code</dt><dd><code>{html.escape(value)}</code></dd></div>"
-                f"<div><dt>Catalog model ID</dt><dd><code>{html.escape(str(device['id']))}</code></dd></div>"
-                f"<div><dt>Mapping ID</dt><dd><code>{int(mapping['id'])}</code></dd></div>"
-                f"<div><dt>Source URL</dt><dd><code>{html.escape(raw_source)}</code></dd></div>"
-                f"<div><dt>Source revision</dt><dd>{html.escape(str(mapping.get('source_version') or 'Unavailable'))}</dd></div>"
-                f"</dl><h4>Decision history</h4><ul>{history}</ul></section>"
-            )
-    mappings = device.get('identityMappings') or []
-    missing = [name for kind, name in [('XML_PART_NUMBER', 'watch product code'), ('USB', 'USB connection code')] if not any(mapping['kind'] == kind for mapping in mappings)]
-    missing_note = f"<p><strong>Missing imported sources:</strong> {html.escape(' and '.join(missing))}.</p>" if missing else ''
-    technical = (
-        "<details class='admin-card admin-disclosure identification-technical'><summary>Technical details</summary><div class='disclosure-body'>"
-        + missing_note
-        + "<p>Each decision updates only its imported source link. It does not change installations, installation permission or public compatibility.</p>"
-        + ''.join(technical_items)
-        + "</div></details>"
+    """One model's source links as a list; changing a decision and raw data
+    stay closed below it."""
+    mappings = sorted(
+        device.get('identityMappings') or [],
+        key=lambda m: (m['status'] != 'PENDING', {'XML_PART_NUMBER': 0, 'USB': 1, 'RETAIL_SKU': 2}.get(m['kind'], 3), m['value']),
     )
-    return "<div class='identity-mappings'>" + ''.join(items) + technical + '</div>'
+    if not mappings:
+        return _section_card('Sources', _empty_state('empty', 'No source for this model.'), card_id='model-sources', hide_title=True)
+    labels = {'RETAIL_SKU': 'Product code', 'XML_PART_NUMBER': 'Part number', 'USB': 'USB code'}
+    rows: list[str] = []
+    technical: list[str] = []
+    options: list[str] = []
+    for mapping in mappings:
+        kind, value = mapping['kind'], str(mapping['value'])
+        raw_source = str(mapping['source_url'])
+        names = html.escape('; '.join(mapping.get('source_names') or [])) or 'No model name'
+        others = [peer['label'] for key, peer in (code_models or {}).get((kind, mapping['value']), {}).items()
+                  if str(key) != str(device['id'])]
+        shared = f"<small class='table-secondary'>Also: {html.escape(', '.join(others))}</small>" if others else ''
+        rows.append(
+            f"<tr><td class='row-main'>{html.escape(value)}<small class='table-secondary'>{html.escape(labels.get(kind, kind))}</small></td>"
+            f"<td class='row-sub'>{names}{shared}</td><td>{_source_link(raw_source)}</td>"
+            f"<td class='column-status row-value'>{_identification_summary([mapping])}</td>"
+            f"<td class='row-detail{' is-empty' if mapping['status'] == 'PENDING' else ''}'>{_mapping_decision(mapping)}</td></tr>"
+        )
+        options.append(f"<option value='{int(mapping['id'])}'>{html.escape(value)} · {names}</option>")
+        history = ''.join(
+            f"<li>{html.escape(str(entry['previous_status']).capitalize())} → {html.escape(str(entry['new_status']).capitalize())} · "
+            f"{html.escape(str(entry['reason']))} · "
+            + (f"administrator {html.escape(str(entry['reviewed_by']))}" if entry['reviewed_by'] is not None
+               else 'Claude' if str(entry['reason']).startswith(_CLAUDE_AGENT_PREFIX) else 'catalog import')
+            + f" · {_timestamp_markup(entry['created_at'])}</li>"
+            for entry in mapping.get('history') or []
+        ) or '<li>No previous decisions</li>'
+        technical.append(
+            f"<section><h3>{html.escape(value)}</h3><dl class='model-information-list'>"
+            f"<div><dt>Mapping ID</dt><dd><code>{int(mapping['id'])}</code></dd></div>"
+            f"<div><dt>Source</dt><dd><code>{html.escape(raw_source)}</code></dd></div>"
+            f"<div><dt>Source revision</dt><dd>{html.escape(str(mapping.get('source_version') or '—'))}</dd></div>"
+            f"</dl><ul class='identification-history'>{history}</ul></section>"
+        )
+    table = (
+        "<div class='table-wrap'><table class='admin-table compact-rows identification-sources' data-own-mobile-layout>"
+        "<caption class='sr-only'>Garmin codes of this model</caption><thead><tr><th scope='col'>Garmin code</th>"
+        "<th scope='col'>Source says</th><th scope='col'>Source</th><th scope='col' class='column-status'>State</th>"
+        f"<th scope='col'>Decision</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
+    )
+    change = (
+        "<details class='admin-card admin-disclosure'><summary>Change a decision</summary><div class='disclosure-body'>"
+        "<form method='post' action='/admin/devices/identity-mapping' class='admin-async-action identity-mapping-review'>"
+        f"<input type='hidden' name='csrf_token' value='{html.escape(csrf_token, quote=True)}'>"
+        f"<input type='hidden' name='return_to' value='/admin/device-identification?device={quote(str(device['id']), safe='')}'>"
+        f"<label>Garmin code<select name='mapping_id'>{''.join(options)}</select></label>"
+        "<label>Reason<textarea name='reason' required maxlength='1000' rows='2'></textarea></label>"
+        "<div class='identification-decision-actions'><button class='secondary-button' type='submit' name='status' value='APPROVED'>Approve</button>"
+        "<button class='secondary-button' type='submit' name='status' value='REJECTED'>Reject</button></div>"
+        "<p class='admin-action-status' role='status' aria-live='polite'></p></form></div></details>"
+    )
+    return (
+        _section_card('Sources', table, card_id='model-sources', hide_title=True) + change
+        + "<details class='admin-card admin-disclosure identification-technical'><summary>Technical details</summary>"
+        f"<div class='disclosure-body'><p class='table-help'>Catalog model <code>{html.escape(str(device['id']))}</code></p>{''.join(technical)}</div></details>"
+    )
 
 
 def _identification_state(mappings: list[dict]) -> str:
@@ -6287,100 +6206,68 @@ def device_identification_page(devices: list[dict], user: dict, csrf_token: str,
     state_labels = {"pending": "Needs review", "approved": "Approved", "rejected": "Rejected", "missing": "No source"}
     counts = {state: 0 for state in state_labels}
     rows: list[str] = []
-    listed_states: list[str] = []
     for device in ordered:
         label = _identification_label(device)
         mappings = device.get('identityMappings') or []
         state = _identification_state(mappings)
         counts[state] += 1
-        searchable = ' '.join([label] + [str(m['value']) for m in mappings])
-        if query and query.casefold() not in searchable.casefold():
-            continue
         codes = ", ".join(dict.fromkeys(str(m['value']) for m in mappings)) or "—"
-        hosts = ", ".join(dict.fromkeys(
-            (urlsplit(str(m.get('source_url') or '')).hostname or '').removeprefix('www.') or '—' for m in mappings
-        )) or "—"
         href = f"/admin/device-identification?{urlencode({'device': device['id']})}"
-        listed_states.append(state)
-        # The model name opens its review; the State column sorts by queue order.
+        # The model name opens its sources; the State column sorts by queue order.
         rows.append(
-            f"<tr data-source-state='{state}'><td><a class='identification-choice' href='{html.escape(href, quote=True)}'><strong>{html.escape(label)}</strong></a></td>"
-            f"<td><code>{html.escape(codes)}</code></td><td>{html.escape(hosts)}</td>"
-            f"<td class='column-status' data-sort-value='{list(state_labels).index(state)}'>{_identification_summary(mappings)}</td></tr>"
+            f"<tr data-source-state='{state}'><td class='row-main'><a class='identification-choice' href='{html.escape(href, quote=True)}'>{html.escape(label)}</a></td>"
+            f"<td class='row-sub'>{html.escape(codes)}</td>"
+            f"<td class='column-status row-value' data-sort-value='{list(state_labels).index(state)}'>{_identification_summary(mappings)}</td></tr>"
         )
-    pending_models = counts["pending"]
     back_nav = ""
+    title = "Model sources"
     if selected:
-        pending_queue = [
-            d for d in ordered
-            if any(m['status'] == 'PENDING' for m in d.get('identityMappings') or []) and str(d.get('id')) != str(selected.get('id'))
-        ]
-        position = next((index for index, d in enumerate(ordered) if str(d.get('id')) == str(selected.get('id'))), 0)
-        next_device = next((d for d in pending_queue if ordered.index(d) > position), pending_queue[0] if pending_queue else None)
-        next_link = (
-            f"<a class='identification-next-link' href='/admin/device-identification?{urlencode({'device': next_device['id']})}'>Next in queue&nbsp;{_admin_icon('arrow-right')}</a>"
-            if next_device else ""
-        )
-        # Owner decision 2026-10-06: the detail keeps its workflow; each source
-        # is one Admin card, Technical details is a separate card, and the
-        # cards are spaced by --admin-card-gap.
-        back_nav = f"<nav class='back-link identification-workspace-nav' aria-label='Model sources queue'><a href='/admin/device-identification'>{_admin_icon('arrow-left')} Model sources</a>{next_link}</nav>"
-        content = (
-            f"<section class='identification-workspace' aria-label='Source review'>{_identity_mapping_markup(selected, csrf_token, code_models=code_models)}</section>"
-            f"<p class='identification-model-detail-link'><a class='section-link' href='/admin/devices/{quote(str(selected['id']), safe='')}'>View model details and installation evidence&nbsp;{_admin_icon('arrow-right')}</a></p>"
-        )
+        title = _identification_label(selected)
+        back_nav = f"<p class='back-link'><a href='/admin/device-identification'>{_admin_icon('arrow-left')} Model sources</a></p>"
+        content = _identity_mapping_markup(selected, csrf_token, code_models=code_models)
     else:
-        if query and not rows:
-            empty = f"<div class='admin-card identification-empty'><h2>No matching models.</h2><p>No model or code matches “{html.escape(query)}”. Try a shorter model name or clear the search.</p><a class='section-link' href='/admin/device-identification'>Clear search</a></div>"
-        elif not devices:
-            empty = "<div class='admin-card identification-empty'><h2>No models available</h2><p>Run the device catalog collection, then return here to review its sources.</p><a class='section-link' href='/admin/devices'>Open device catalog</a></div>"
+        if not devices:
+            empty = _section_card('Models', _empty_state('empty', 'No models in the catalog.', action=('/admin/devices', 'Open Devices')),
+                                  card_id='identification-empty', hide_title=True)
         else:
             empty = ""
-        invalid = "<p class='identification-not-found' role='alert'>This model is unavailable. Search the catalog below and select an existing model.</p>" if device_id else ''
-        # Needs review is preselected when any listed model needs review.
-        default_state = 'pending' if 'pending' in listed_states else 'all'
+        invalid = "<p class='identification-not-found' role='alert'>This model is unavailable.</p>" if device_id else ''
         chips = "".join(
-            f"<button type='button' class='quick-filter{' active' if state == default_state else ''}' data-source-filter='{state}' aria-pressed='{'true' if state == default_state else 'false'}'>{label}</button>"
+            f"<button type='button' class='quick-filter{' active' if state == 'all' else ''}' data-source-filter='{state}' aria-pressed='{'true' if state == 'all' else 'false'}'>{label}</button>"
             for state, label in (("all", "All"), *state_labels.items())
         )
-        shown = len(listed_states) if default_state == 'all' else listed_states.count(default_state)
-        # Installations filter-bar design (owner decision 2026-10-06): quick
-        # filters, the server-side search (?q=), the result count and Clear,
-        # which shows only when a filter differs from its default.
+        # Installations filter-bar design (owner decision 2026-10-06). The search
+        # filters the list as it is typed; ?q= only fills it in.
         filter_bar = (
             "<form method='get' action='/admin/device-identification' class='filter-bar admin-filter-bar identification-filter-bar' id='identification-filters' role='search'>"
-            f"<div class='quick-filter-group' role='group' aria-label='Model source state' data-default-filter='{default_state}'>{chips}</div>"
+            f"<div class='quick-filter-group' role='group' aria-label='Model source state'>{chips}</div>"
             "<label class='filter-search' for='identification-search'><span class='sr-only'>Find a model or code</span>"
             f"<input id='identification-search' type='search' name='q' enterkeyhint='search' autocomplete='off' placeholder='Search models or codes' value='{html.escape(query, quote=True)}'></label>"
-            "<button class='secondary-button identification-search-submit' type='submit'>Search</button>"
-            f"<p class='results-count' id='identification-results-count' aria-live='polite'>{_count_label(shown, 'model')}</p>"
-            f"<a class='secondary-button filter-clear' href='/admin/device-identification' data-filter-clear data-has-query='{'true' if query else 'false'}' aria-label='Clear model source filters'{'' if query else ' hidden'}>Clear</a>"
+            f"<p class='results-count' id='identification-results-count' aria-live='polite'>{_count_label(len(rows), 'model')}</p>"
+            "<button type='button' class='secondary-button filter-clear' data-filter-clear aria-label='Clear model source filters' hidden>Clear</button>"
             "</form>"
         ) if devices else ""
         table = (
-            "<div class='table-wrap provider-table-wrap identification-table-wrap'><table class='admin-table identification-table'><caption class='sr-only'>Catalog models and their imported Garmin code sources</caption>"
-            "<thead><tr><th scope='col'>Model</th><th scope='col'>Garmin code</th><th scope='col'>Source</th><th scope='col' class='column-status'>State</th></tr></thead>"
+            "<div class='table-wrap evidence-table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Catalog models and their Garmin codes</caption>"
+            "<thead><tr><th scope='col'>Model</th><th scope='col'>Garmin code</th><th scope='col' class='column-status'>State</th></tr></thead>"
             f"<tbody id='identification-rows'>{''.join(rows)}</tbody></table></div>"
             "<p class='admin-empty' id='identification-filter-empty' data-state='filtered' hidden>No models for this filter.</p>"
             "<div class='provider-pagination' id='identification-pagination' aria-live='polite' hidden><button type='button' data-source-page='previous'>Previous</button><span></span><button type='button' data-source-page='next'>Next</button></div>"
         ) if rows else ""
         content = (
             f"{invalid}"
-            # One summary card with plain numbers: no scope chips or icons. Needs
-            # review stays neutral: a source decision changes no installation,
-            # permission or public compatibility, so nothing is failing.
-            "<section class='admin-card installation-kpis identification-kpis' aria-label='Model source summary'>"
+            # Needs review stays neutral: a source decision changes no
+            # installation, permission or public compatibility.
             + _metric_row([
-                _metric_tile("Needs review", pending_models),
+                _metric_tile("Needs review", counts["pending"]),
                 _metric_tile("Approved", counts["approved"]),
                 _metric_tile("Rejected", counts["rejected"]),
                 _metric_tile("No source", counts["missing"]),
             ], label="Model source states")
-            + "</section>"
             + f"<section class='identification-list' id='identification-list' aria-label='Models'>{filter_bar}{table or empty}</section>"
         )
-    body = _admin_header(user, csrf_token, active='device-identification') + f"<main id='main-content' class='dashboard identification-page'>{back_nav}<h1>Model sources</h1>" + content + '</main>'
-    return _layout('Model sources', body + _script_tag(_identification_review_script()), sections={'identification': devices})
+    body = _admin_header(user, csrf_token, active='device-identification') + f"<main id='main-content' class='dashboard identification-page'>{back_nav}<div class='heading-row'><h1>{html.escape(title)}</h1></div>" + content + '</main>'
+    return _layout(title, body + _script_tag(_identification_review_script()), sections={'identification': devices})
 
 
 def _identification_review_script() -> str:
@@ -6391,13 +6278,15 @@ def _identification_review_script() -> str:
       const filterEmpty = document.querySelector('#identification-filter-empty');
       const count = document.querySelector('#identification-results-count');
       const clear = document.querySelector('#identification-filters [data-filter-clear]');
-      const defaultState = document.querySelector('#identification-filters [data-default-filter]')?.dataset.defaultFilter || 'all';
-      const hasQuery = clear?.dataset.hasQuery === 'true';
+      const search = document.querySelector('#identification-search');
+      document.querySelector('#identification-filters')?.addEventListener('submit', event => event.preventDefault());
       let state = chips.find(chip => chip.getAttribute('aria-pressed') === 'true')?.dataset.sourceFilter || 'all';
       let page = 0;
       const pageSize = 25;
       const refreshList = () => {
-        const matching = rows.filter(row => state === 'all' || row.dataset.sourceState === state);
+        const query = (search?.value || '').trim().toLocaleLowerCase();
+        const matching = rows.filter(row => (state === 'all' || row.dataset.sourceState === state)
+          && (!query || row.textContent.toLocaleLowerCase().includes(query)));
         const pages = Math.max(1, Math.ceil(matching.length / pageSize));
         page = Math.min(page, pages - 1);
         rows.forEach(row => { row.hidden = true; });
@@ -6405,7 +6294,7 @@ def _identification_review_script() -> str:
         chips.forEach(chip => { const active = chip.dataset.sourceFilter === state; chip.classList.toggle('active', active); chip.setAttribute('aria-pressed', active ? 'true' : 'false'); });
         if (filterEmpty) filterEmpty.hidden = matching.length > 0 || !rows.length;
         if (count) count.textContent = `${matching.length} ${matching.length === 1 ? 'model' : 'models'}`;
-        if (clear) clear.hidden = !hasQuery && state === defaultState;
+        if (clear) clear.hidden = !query && state === 'all';
         if (pagination) {
           pagination.hidden = matching.length <= pageSize;
           const label = pagination.querySelector('span');
@@ -6415,9 +6304,8 @@ def _identification_review_script() -> str:
         }
       };
       chips.forEach(chip => chip.addEventListener('click', () => { state = chip.dataset.sourceFilter; page = 0; refreshList(); }));
-      // Clear reloads without ?q= when a search is active; otherwise it only
-      // returns the state filter to its default.
-      clear?.addEventListener('click', event => { if (hasQuery) return; event.preventDefault(); state = defaultState; page = 0; refreshList(); });
+      search?.addEventListener('input', () => { page = 0; refreshList(); });
+      clear?.addEventListener('click', () => { if (search) search.value = ''; state = 'all'; page = 0; refreshList(); });
       pagination?.querySelector('[data-source-page="previous"]')?.addEventListener('click', () => { page -= 1; refreshList(); });
       pagination?.querySelector('[data-source-page="next"]')?.addEventListener('click', () => { page += 1; refreshList(); });
       rows[0]?.closest('table')?.addEventListener('admin:table-sorted', () => { rows = [...document.querySelectorAll('#identification-rows tr[data-source-state]')]; page = 0; refreshList(); });
@@ -7645,8 +7533,8 @@ def device_detail_page(
         <details class='model-technical-details admin-disclosure'><summary>Technical details</summary><dl class='model-information-list'>{technical_rows}</dl></details>
         </div>
     """
-    from .update_diagnostics import update_history_markup, update_summary_markup
-    update_summary = update_summary_markup(device.get('update_statistics') or {}, device_id, web=web_stats)
+    from .update_diagnostics import model_updates_card, update_history_markup
+    update_summary = model_updates_card(device.get('update_statistics') or {}, web_stats)
     updates = update_history_markup(update_history or {'device_id': device_id, 'rows': []}, base_url=detail_url, embedded=True)
     active_header = "evidence" if origin == "installations" else "devices"
     content = f"""
@@ -7755,12 +7643,12 @@ def diagnostics_page(
         dialog_id = "diagnostic-detail-" + hashlib.sha256(operation_key.encode("utf-8")).hexdigest()[:16]
         rows_markup.append(
             f"<tr data-diagnostic-state='{state}' data-review-open='{'true' if state in {'open', 'in-progress', 'under-review', 'identity-pending'} else 'false'}' data-review-resolved='{'true' if resolved else 'false'}' data-identity-pending='{'true' if identity_pending else 'false'}' data-diagnostic-result='{html.escape(result.lower(), quote=True)}' data-has-issue='{'true' if issue else 'false'}'>"
-            f"<td class='column-date' data-label='Date'>{_timestamp_markup(first.get('occurred_at'))}</td>"
-            f"<td class='history-map' data-label='Map'>{html.escape(_operation_text(results, 'region'))}</td>"
-            f"<td class='column-status' data-label='Result'>{_diagnostic_result(result)}</td>"
-            f"<td data-label='GitHub issue'>{_github_issue_link(issue)}</td>"
-            f"<td class='column-status' data-label='Review'>{review_badge}</td>"
-            f"<td class='column-status' data-label='Action'><button type='button' class='secondary-button diagnostic-review' data-dialog-id='{dialog_id}' aria-label='Inspect installation {index + 1}'>Inspect</button></td>"
+            f"<td class='column-date row-sub'>{_timestamp_markup(first.get('occurred_at'))}</td>"
+            f"<td class='history-map row-main'>{html.escape(_operation_text(results, 'region'))}</td>"
+            f"<td class='column-status row-note'>{_diagnostic_result(result)}</td>"
+            f"<td>{_github_issue_link(issue)}</td>"
+            f"<td class='column-status row-detail'>{review_badge}</td>"
+            f"<td class='column-action row-value'><button type='button' class='secondary-button diagnostic-review' data-dialog-id='{dialog_id}' aria-label='Inspect installation {index + 1}'>Inspect</button></td>"
             "</tr>"
         )
         dialogs.append(_diagnostic_detail_dialog(
@@ -7775,9 +7663,7 @@ def diagnostics_page(
       <main class='dashboard diagnostics-page' id='main-content'>
         <p class='back-link'><a href='/admin/installations'>{_admin_icon('arrow-left')} Installations</a></p>
         <div class='heading-row'><div><h1>{html.escape(model)}{f' · {html.escape(variant)}' if variant != '—' else ''}</h1></div><a class='section-link identity-review-all-link' href='{IDENTITY_REVIEW_PATH}'>Review all pending identities&nbsp;{_admin_icon('arrow-right')}</a></div>
-        <section class='admin-card admin-kpi-panel diagnostic-model-metrics model-statistics' aria-labelledby='diagnostic-installation-kpis-title'>
-          <header class='admin-card-head'><h2 id='diagnostic-installation-kpis-title'>Installs</h2></header>
-          {_metric_row([
+        {_metric_row([
             # Same Installs card as the device page: no scope chips under the
             # numbers and Evidence as a normal status pill (owner decision 2026-10-06).
             _metric_tile("Attempts", attempts, data_stat="attempts"),
@@ -7788,12 +7674,11 @@ def diagnostics_page(
             _metric_tile("Evidence", status.value.title() if status else "Unavailable", fmt="text",
                          value_html=_status_badge(status.value if status else ''), data_stat="evidence"),
         ], label="Model installation statistics")}
-        </section>
-        <section class='diagnostics-detail-section model-page-section' id='installations' aria-labelledby='diagnostic-list-title'>
-          <div class='section-heading'><div><h2 id='diagnostic-list-title'>Installation history</h2></div></div>
+        <section class='admin-card' id='installations' aria-labelledby='diagnostic-list-title'>
+          <header class='admin-card-head'><h2 id='diagnostic-list-title'>Installation history</h2></header>
           <form class='filter-bar diagnostic-filter-bar' id='diagnostic-filters'{' hidden' if len(diagnostic_groups) <= 1 else ''}>{filters}</form>
           <p class='results-count' id='diagnostic-results-count' aria-live='polite'></p>
-          <div class='table-wrap diagnostic-list-wrap'><table class='diagnostic-list-table mobile-record-table'><caption class='sr-only'>Installation and diagnostic records for exact model and variant</caption><thead><tr><th scope='col' class='column-date'>Date</th><th scope='col'>Map</th><th scope='col' class='column-status'>Result</th><th scope='col'>GitHub issue</th><th scope='col' class='column-status'>Review</th><th scope='col' class='column-status'>Action</th></tr></thead><tbody id='diagnostic-rows'>{rows_body}</tbody></table></div>
+          <div class='table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>Installation and diagnostic records for exact model and variant</caption><thead><tr><th scope='col' class='column-date'>Date</th><th scope='col'>Map</th><th scope='col' class='column-status'>Result</th><th scope='col'>GitHub issue</th><th scope='col' class='column-status'>Review</th><th scope='col' class='column-action'><span class='sr-only'>Action</span></th></tr></thead><tbody id='diagnostic-rows'>{rows_body}</tbody></table></div>
         </section>
         {''.join(dialogs)}{_identity_picker_template(identity_devices) if dialogs else ''}
       </main>
@@ -7837,12 +7722,12 @@ def github_issue_queue_page(
         dialog_id = "diagnostic-detail-" + hashlib.sha256(operation_key.encode("utf-8")).hexdigest()[:16]
         rows_markup.append(
             f"<tr><td>{_github_issue_link(issue)}</td>"
-            f"<td><strong>{html.escape(model)}</strong><small class='table-secondary'>{html.escape(variant) if variant != '—' else ''}</small></td>"
-            f"<td>{html.escape(_operation_text(results, 'region'))}</td>"
+            f"<td class='row-main'><strong>{html.escape(model)}</strong><small class='table-secondary'>{html.escape(variant) if variant != '—' else ''}</small></td>"
+            f"<td class='row-sub'>{html.escape(_operation_text(results, 'region'))}</td>"
             f"<td class='column-status'>{_diagnostic_result(result)}</td>"
-            f"<td class='column-status'>{_diagnostic_state_badge(state)}</td>"
+            f"<td class='column-status row-note'>{_diagnostic_state_badge(state)}</td>"
             f"<td class='column-date'>{_timestamp_markup(max((result.get('occurred_at') for result in results), key=_timestamp_iso))}</td>"
-            f"<td class='column-status'><button type='button' class='secondary-button diagnostic-review' data-dialog-id='{dialog_id}' aria-label='Inspect GitHub issue {index + 1}'>Inspect</button></td></tr>"
+            f"<td class='column-action row-value'><button type='button' class='secondary-button diagnostic-review' data-dialog-id='{dialog_id}' aria-label='Inspect GitHub issue {index + 1}'>Inspect</button></td></tr>"
         )
         dialogs.append(_diagnostic_detail_dialog(
             identity,
@@ -7860,18 +7745,21 @@ def github_issue_queue_page(
     for row in update_queue:
         model_markup, variant, _ = _update_identity(row)
         href = '/admin/update-diagnostics?' + urlencode({'diagnosticId': str(row['event_id'])})
-        rows_markup.append(f"<tr><td>{_github_issue_link(row.get('linked_github_issue'))}</td><td>{model_markup}<small class='table-secondary'>{html.escape(variant)}</small></td><td>Map update · {html.escape(str(row.get('region') or 'Unknown'))}</td><td>{_diagnostic_result(row.get('outcome'))}</td><td>{_diagnostic_state_badge(row.get('diagnostic_workflow_status') or 'OPEN')}</td><td>{_timestamp_markup(row.get('occurred_at'))}</td><td><a class='secondary-button' href='{html.escape(href, quote=True)}'>Inspect update</a></td></tr>")
-    rows = "".join(rows_markup) or (
-        "<tr><td colspan='7' class='empty'>No active GitHub review tasks are waiting for resolution.</td></tr>"
+        rows_markup.append(f"<tr><td>{_github_issue_link(row.get('linked_github_issue'))}</td><td class='row-main'>{model_markup}<small class='table-secondary'>{html.escape(variant)}</small></td><td class='row-sub'>Map update · {html.escape(str(row.get('region') or 'Unknown'))}</td><td class='column-status'>{_diagnostic_result(row.get('outcome'))}</td><td class='column-status row-note'>{_diagnostic_state_badge(row.get('diagnostic_workflow_status') or 'OPEN')}</td><td class='column-date'>{_timestamp_markup(row.get('occurred_at'))}</td><td class='column-action row-value'><a class='secondary-button' href='{html.escape(href, quote=True)}'>Inspect update</a></td></tr>")
+    table = (
+        "<div class='table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>GitHub issues linked to active diagnostics</caption>"
+        "<thead><tr><th scope='col'>Issue</th><th scope='col'>Device</th><th scope='col'>Map / region</th><th scope='col' class='column-status'>Result</th><th scope='col' class='column-status'>State</th><th scope='col' class='column-date'>Last activity</th><th scope='col' class='column-action'><span class='sr-only'>Action</span></th></tr></thead>"
+        f"<tbody>{''.join(rows_markup)}</tbody></table></div>"
+        if rows_markup else _empty_state("empty", "No GitHub issues to review.")
     )
     content = f"""
       {_admin_header(user, csrf_token, active='overview')}
       <main class='dashboard diagnostics-page' id='main-content'>
         <p class='back-link'><a href='/admin'>{_admin_icon('arrow-left')} Dashboard</a></p>
         <div class='heading-row'><div><h1>GitHub issues</h1></div></div>
-        <section class='diagnostics-detail-section admin-card' aria-labelledby='github-issue-queue-title'>
-          <div class='section-heading'><div><h2 id='github-issue-queue-title'>Tasks</h2>{_scope_chip('now')}<span class='table-help'>{_count_label(len(queue) + len(update_queue), 'task')}</span></div></div>
-          <div class='table-wrap diagnostic-list-wrap'><table class='admin-table diagnostic-list-table'><caption class='sr-only'>GitHub issues linked to active diagnostics</caption><thead><tr><th scope='col'>Issue</th><th scope='col'>Device</th><th scope='col'>Map / region</th><th scope='col' class='column-status'>Result</th><th scope='col' class='column-status'>State</th><th scope='col' class='column-date'>Last activity</th><th scope='col' class='column-status'>Action</th></tr></thead><tbody>{rows}</tbody></table></div>
+        <section class='admin-card' aria-labelledby='github-issue-queue-title'>
+          <h2 class='sr-only' id='github-issue-queue-title'>Linked issues</h2>
+          {table}
         </section>
         {''.join(dialogs)}{_identity_picker_template(identity_devices) if dialogs else ''}
       </main>
@@ -8159,7 +8047,7 @@ def identity_review_page(
         else:
             body = f"<div class='admin-card identity-review-done'>{done}</div>"
         summary = (
-            f"<p class='page-meta identity-review-summary'>{_scope_chip('now')}"
+            "<p class='page-meta identity-review-summary'>"
             f"<span data-identity-review-count>{_count_label(total, 'installation')}</span></p>"
         )
     content = f"""
@@ -8421,10 +8309,15 @@ def _admin_device_row(device: dict[str, Any], index: int) -> str:
     provenance = _historical_catalog_indicator() if _is_historical_catalog(device) else ""
     variant = "—" if variant == "Historical" else variant or "—"
     family = str(device.get("familyName") or device.get("family") or "")
-    map_label, map_kind = _admin_map_capability(device.get("mapCapable"))
+    map_label, _ = _admin_map_capability(device.get("mapCapable"))
     authorization_label, authorization_kind, _ = _admin_installation_authorization_code(
         device.get("installationAuthorization")
     )
+    # Maps and Install policy agree for every normal model, so Maps stays a
+    # filter; a row that disagrees says so (owner decision 2026-12-22).
+    expected = {"yes": "APPROVED", "no": "BLOCKED"}.get(map_label.casefold(), "PENDING")
+    maps_note = "" if str(device.get("installationAuthorization") or "PENDING").upper() == expected else (
+        f" <small class='muted-value'>Maps: {html.escape(map_label)}</small>")
     evidence_status = str(device.get("evidenceStatus") or "").upper()
     stats = device["installationStats"]
     catalog = device["catalog"]
@@ -8442,13 +8335,10 @@ def _admin_device_row(device: dict[str, Any], index: int) -> str:
     last_success = _timestamp_markup(stats.get("lastSuccessfulAt")) if stats.get("lastSuccessfulAt") else "—"
     detail_url = _device_detail_url(device.get("id"), origin="devices")
     return f"""<tr data-device-index='{index}' data-device-url='{html.escape(detail_url, quote=True)}' data-search='{html.escape(search, quote=True)}' data-model='{html.escape(model.lower(), quote=True)}' data-updated='{html.escape(str(catalog.get('updatedAt') or ''), quote=True)}' data-installs='{stats['attempts']}' data-evidence='{html.escape(str(stats.get('lastSuccessfulAt') or ''), quote=True)}' data-status='{html.escape(evidence_status.lower())}'>
-      <td><a class='device-model-button' href='{html.escape(detail_url, quote=True)}'>{image}<span class='device-model-copy'><strong>{html.escape(model)}</strong>{provenance}{new_badge}</span></a></td>
-      <td>{html.escape(variant)}</td>
-      <td class='column-status' title='Observed map capability: {html.escape(_admin_map_capability(device.get("observedMapCapability"))[0], quote=True)}'>{_admin_status_badge(map_label, f'map-{map_kind}')}</td>
-      <td class='column-status'>{_admin_status_badge(authorization_label, f'authorization-{authorization_kind}')}</td>
-      <td class='column-status'>{_status_badge(evidence_status)}</td>
-      <td class='column-number numeric'>{stats['attempts']}</td>
-      <td class='column-number numeric'>{stats['successful']}</td>
+      <td class='row-main'><a class='device-model-button' href='{html.escape(detail_url, quote=True)}'>{image}<span class='device-model-copy'><strong>{html.escape(model)}</strong>{provenance}{new_badge}</span></a></td>
+      <td class='row-sub{' is-empty' if variant == '—' else ''}'>{html.escape(variant)}</td>
+      <td class='column-status row-note'>{_admin_status_badge(authorization_label, f'authorization-{authorization_kind}')}{maps_note}</td>
+      <td class='column-status row-value'>{_status_badge(evidence_status)}</td>
       <td class='column-date'>{last_success}</td>
     </tr>"""
 
@@ -8482,13 +8372,10 @@ def devices_page(
     payload_json = _admin_json({**payload, "csrfToken": csrf_token})
     mobile_sort_options = "".join(
         f"<option value='{key}:{direction}'>{label} · {suffix}</option>"
-        for key, label in [("model", "Model"), ("variant", "Variant"), ("maps", "Maps"),
-                           ("authorization", "Install policy"), ("status", "Evidence"),
-                           ("attempts", "Attempts"), ("success", "Successful"), ("evidence", "Last success")]
+        for key, label in [("model", "Model"), ("variant", "Variant"),
+                           ("authorization", "Install policy"), ("status", "Evidence"), ("evidence", "Last success")]
         for direction, suffix in [("ascending", "ascending"), ("descending", "descending")]
     )
-    table_header = _device_table_header()
-    table_columns = _device_table_columns()
     devices = payload["devices"]
     verified_models = sum(device.get("evidenceStatus") == "VERIFIED" for device in devices)
     pending_policy = sum(device.get("installationAuthorization") == "PENDING" and device.get("active") is not False for device in devices)
@@ -8505,8 +8392,7 @@ def devices_page(
         f"<p class='page-meta device-summary-sync'><strong>Last sync</strong> {completed} · {sync_line}{sync_status}</p>"
     )
     device_list = "<section class='compact-empty-state' aria-labelledby='device-list-title'><h2 id='device-list-title'>No devices</h2><p>No Garmin device records are available. Run or check the latest catalog sync.</p></section>" if not rows_html else f"""
-        <section class="admin-card installation-kpis device-summary-strip" aria-label="Device catalog summary">
-          {_metric_row([
+        {_metric_row([
               # Same tiles as Installations: no scope chips (owner decision 2026-10-06).
               _metric_tile("Models", summary['models']),
               _metric_tile("Maps: Yes", summary['mapCapable']),
@@ -8516,7 +8402,6 @@ def devices_page(
               # A positive count uses the failure tone (owner decision 2026-10-06).
               _metric_tile("Pending policy", pending_policy, failure=True),
           ], label="Device catalog summary")}
-        </section>
         <section class="evidence-section" aria-label="Device catalog">
           <form class="filter-bar admin-filter-bar device-filter-bar" id="device-filters" role="search">
             <div class="quick-filter-group" role="group" aria-label="Filter by map capability">{map_filters}</div>
@@ -8531,8 +8416,7 @@ def devices_page(
             <p class="results-count" id="device-results-count" aria-live="polite">{_count_label(summary['mapCapable'], 'result')}</p>
             <button type="button" class="secondary-button filter-clear" data-filter-clear aria-label="Clear device filters" hidden>Clear</button>
           </form>
-          <div class="device-sticky-header" id="device-sticky-header" aria-hidden="true"><div class="device-sticky-header-scroll"><table class="admin-table" role="presentation">{table_columns}{table_header.replace('<button type="button"', '<button type="button" tabindex="-1"')}</table></div></div>
-          <div class="table-wrap device-table-wrap"><table class="admin-table"><caption class="sr-only">Device catalog and Terento installation evidence</caption>{table_columns}{table_header}<tbody id="device-rows">{rows_html}</tbody></table></div>
+          <div class="table-wrap device-table-wrap"><table class="admin-table compact-rows" data-own-mobile-layout><caption class="sr-only">Device catalog and Terento installation evidence</caption>{_device_table_head()}<tbody id="device-rows">{rows_html}</tbody></table></div>
           <div class="device-pagination" id="device-pagination" hidden><button type="button" id="device-previous">Previous</button><span id="device-page-status"></span><button type="button" id="device-next">Next</button></div>
         </section>
     """
@@ -8547,201 +8431,13 @@ def devices_page(
     return _layout("Devices", content, sections={"devices": payload})
 
 
-def _device_table_header() -> str:
-    return """<thead><tr><th scope="col" class="column-text" aria-sort="ascending"><button type="button" class="device-sort-button" data-device-sort="model" aria-label="Model">Model <span class="sort-indicator" aria-hidden="true" data-sort="ascending"></span></button></th><th scope="col" class="column-text" aria-sort="none"><button type="button" class="device-sort-button" data-device-sort="variant" aria-label="Variant">Variant <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-status" aria-sort="none"><button type="button" class="device-sort-button" data-device-sort="maps" aria-label="Maps" title="Stored catalog map capability">Maps <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-status" aria-sort="none"><button type="button" class="device-sort-button" data-device-sort="authorization" aria-label="Install policy" title="Install policy">Install policy <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-status" aria-sort="none"><button type="button" class="device-sort-button" data-device-sort="status" aria-label="Evidence" title="Compatibility evidence">Evidence <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-number" aria-sort="none"><button type="button" class="device-sort-button" data-device-sort="attempts" aria-label="Install attempts" title="Install attempts">Attempts <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-number" aria-sort="none"><button type="button" class="device-sort-button" data-device-sort="success" aria-label="Successful installations" title="Successful installations">Successful <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th><th scope="col" class="column-date" aria-sort="none"><button type="button" class="device-sort-button" data-device-sort="evidence" aria-label="Last successful installation" title="Last successful installation">Last success <span class="sort-indicator" aria-hidden="true" data-sort="none"></span></button></th></tr></thead>"""
-
-
-def _device_table_columns() -> str:
-    return """<colgroup class="device-table-columns"><col class="device-column-model"><col class="device-column-variant"><col class="device-column-maps"><col class="device-column-authorization"><col class="device-column-status"><col class="device-column-attempts"><col class="device-column-successful"><col class="device-column-last-success"></colgroup>"""
-
-
-def _campaign_hint(text: str, hint_id: str = "") -> str:
-    """One short muted help line saying when to use a control (markup allowed)."""
-    id_attribute = f" id='{html.escape(hint_id, quote=True)}'" if hint_id else ""
-    return f"<p class='campaign-hint'{id_attribute}>{text}</p>"
-
-
-def _campaign_text_input(input_id: str, *, placeholder: str, hint_id: str, extra: str = "") -> str:
-    return (
-        f"<input id='{input_id}' type='text' maxlength='{MAX_VALUE_LENGTH}' autocomplete='off' "
-        f"spellcheck='false' autocapitalize='none' placeholder='{html.escape(placeholder, quote=True)}' "
-        f"aria-describedby='{hint_id}'{extra}>"
-    )
-
-
-def _campaign_choice(select_id: str, options: list[tuple[str, str]], selected: str, *, label: str) -> str:
-    """A single-choice quick-filter group in the Installations filter-bar style."""
-    return (
-        "<div class='filter-bar admin-filter-bar campaign-choice'>"
-        + _quick_select_filter(select_id, options, selected, label=label)
-        + "</div>"
-    )
-
-
-def _campaign_row(label: str, control: str, *, label_for: str = "", label_id: str = "") -> str:
-    if label_for:
-        label_markup = f"<label class='campaign-label' for='{label_for}'>{label}</label>"
-    else:
-        label_markup = f"<span class='campaign-label' id='{label_id}'>{label}</span>"
-    return (
-        f"<div class='campaign-row'><div class='campaign-row-label'>{label_markup}</div>"
-        f"<div class='campaign-row-control'>{control}</div></div>"
-    )
-
-
-def campaign_links_page(user: dict[str, Any], csrf_token: str) -> bytes:
-    """Local campaign link builder (docs/admin-behavior-contract.md, Campaign links).
-
-    Every vocabulary comes from ``campaign_links.py``: the page renders the
-    channel, destination and campaign choices from it and the script embeds the
-    same constants. The builder never stores or posts anything.
-    """
-    default_channel = CHANNELS[0]
-    default_campaign = CAMPAIGN_SUGGESTIONS[0]
-    default_url = build_campaign_url(destination="home", channel=default_channel.key, campaign=default_campaign)
-    channel_choice = _campaign_choice(
-        "campaign-channel", [(channel.key, channel.label) for channel in CHANNELS], default_channel.key,
-        label="Where will you share this link?",
-    )
-    medium_choice = _campaign_choice(
-        "campaign-medium",
-        [(value, "Other…" if value == "other" else label) for value, label in MEDIUM_OPTIONS],
-        OTHER_CHANNEL_DEFAULT_MEDIUM, label="Medium",
-    )
-    destination_choice = _campaign_choice(
-        "campaign-destination", [*DESTINATION_OPTIONS, ("other", "Other page…")], "home", label="Destination",
-    )
-    campaign_choice = _campaign_choice(
-        "campaign-name-choice",
-        [*((value, value.replace("_", " ").capitalize()) for value in CAMPAIGN_SUGGESTIONS), ("custom", "Custom…")],
-        default_campaign, label="Campaign",
-    )
-    source_suggestions = "".join(
-        f"<option value='{html.escape(value, quote=True)}'></option>" for value, _ in SOURCE_OPTIONS if value != "other"
-    )
-    note = (
-        f"<div class='campaign-note' role='note'>{_admin_icon('info')}<div>"
-        "<p class='campaign-note-title'>When to use campaign links</p><ul>"
-        "<li>Use one whenever you post a terento.app link outside the site.</li>"
-        "<li>Pick the channel where you post it, so each place is always counted the same way.</li>"
-        "<li>Use the same campaign name for every post in one effort.</li>"
-        "</ul></div></div>"
-    )
-    other_fields = (
-        "<div class='campaign-reveal' id='campaign-other-fields' hidden>"
-        "<div class='campaign-subfield'><label class='campaign-sublabel' for='campaign-source'>Source</label>"
-        + _campaign_text_input(
-            "campaign-source", placeholder="linkedin", hint_id="campaign-source-hint",
-            extra=" list='campaign-source-suggestions'",
-        )
-        + f"<datalist id='campaign-source-suggestions'>{source_suggestions}</datalist>"
-        + _campaign_hint("The site or app as one word. Reuse an existing name when there is one.", "campaign-source-hint")
-        + "</div><div class='campaign-subfield'><span class='campaign-sublabel' id='campaign-medium-label'>Medium</span>"
-        + medium_choice
-        + _campaign_hint("Community for forums and groups, social for feeds, referral for other websites.")
-        + "<div class='campaign-subfield' id='campaign-medium-custom-wrap' hidden>"
-        "<label class='campaign-sublabel' for='campaign-medium-custom'>Custom medium</label>"
-        + _campaign_text_input("campaign-medium-custom", placeholder="partner", hint_id="campaign-medium-custom-hint")
-        + _campaign_hint("Only when none of the mediums above fits.", "campaign-medium-custom-hint")
-        + "</div></div></div>"
-    )
-    destination_fields = (
-        "<div class='campaign-reveal' id='campaign-destination-fields' hidden>"
-        "<div class='campaign-subfield'><label class='campaign-sublabel' for='campaign-destination-custom'>terento.app page</label>"
-        "<input id='campaign-destination-custom' type='text' inputmode='url' autocomplete='off' spellcheck='false' "
-        "autocapitalize='none' placeholder='/guides/install-garmin-maps-mac/' aria-describedby='campaign-destination-custom-hint'>"
-        + _campaign_hint("Only terento.app pages. A path such as /about/ is enough.", "campaign-destination-custom-hint")
-        + "</div></div>"
-    )
-    campaign_fields = (
-        "<div class='campaign-reveal' id='campaign-name-fields' hidden>"
-        "<div class='campaign-subfield'><label class='campaign-sublabel' for='campaign-name-custom'>Campaign name</label>"
-        + _campaign_text_input("campaign-name-custom", placeholder="winter_update", hint_id="campaign-name-custom-hint")
-        + _campaign_hint(
-            "Lowercase letters, numbers, _ and -; spaces become _."
-            "<span id='campaign-name-normalized' class='campaign-normalized' hidden> Used as <strong></strong></span>",
-            "campaign-name-custom-hint",
-        )
-        + "</div></div>"
-    )
-    form = (
-        "<form id='campaign-link-form' class='campaign-form' novalidate>"
-        + _campaign_row(
-            "Where will you share this link?",
-            channel_choice
-            + _campaign_hint("Sets the source and medium, so one place is always counted the same way.", "campaign-channel-hint")
-            + other_fields,
-            label_id="campaign-channel-label",
-        )
-        + _campaign_row(
-            "Destination",
-            destination_choice
-            + _campaign_hint(
-                "The page people land on. Download for install posts, Compatibility for device questions.",
-                "campaign-destination-hint",
-            )
-            + destination_fields,
-            label_id="campaign-destination-label",
-        )
-        + _campaign_row(
-            "Campaign",
-            campaign_choice
-            + _campaign_hint("Names the effort, not the place. Reuse it on every channel for that effort.", "campaign-name-hint")
-            + campaign_fields,
-            label_id="campaign-name-label",
-        )
-        + _campaign_row(
-            "Where exactly <span class='campaign-optional'>(optional)</span>",
-            _campaign_text_input("campaign-content", placeholder="r_garmin", hint_id="campaign-content-hint")
-            + _campaign_hint(
-                f"<span id='campaign-content-example'>{html.escape(default_channel.content_hint)}</span>. "
-                "Tells posts on the same channel apart.",
-                "campaign-content-hint",
-            ),
-            label_for="campaign-content",
-        )
-        + "<details class='admin-disclosure campaign-more' id='campaign-more'><summary>More options</summary>"
-        "<div class='disclosure-body'>"
-        + _campaign_row(
-            "Term <span class='campaign-optional'>(optional)</span>",
-            _campaign_text_input("campaign-term", placeholder="garmin_maps", hint_id="campaign-term-hint")
-            + _campaign_hint("Rarely needed: only for paid search keywords. Leave empty for posts.", "campaign-term-hint"),
-            label_for="campaign-term",
-        )
-        + "</div></details></form>"
-    )
-    result = (
-        "<div class='campaign-result'>"
-        "<label class='campaign-label' for='generated-url'>Campaign link</label>"
-        "<div class='campaign-url-row'>"
-        "<textarea id='generated-url' class='campaign-url' rows='1' readonly "
-        "placeholder='Complete the choices above' aria-describedby='campaign-summary campaign-message'>"
-        f"{html.escape(default_url)}</textarea>"
-        "<button id='copy-link' type='button' class='copy-button'>Copy link</button></div>"
-        "<p class='campaign-summary' id='campaign-summary'>Umami will show: "
-        f"<span id='campaign-summary-values'>source <strong>{html.escape(default_channel.source)}</strong> · "
-        f"medium <strong>{html.escape(default_channel.medium)}</strong> · "
-        f"campaign <strong>{html.escape(default_campaign)}</strong></span></p>"
-        "<p class='campaign-message' id='campaign-message' role='status' aria-live='polite' data-state=''>"
-        f"<span class='campaign-message-icon' data-icon='incomplete'>{_admin_icon('circle-exclamation')}</span>"
-        f"<span class='campaign-message-icon' data-icon='copied'>{_admin_icon('circle-check')}</span>"
-        f"<span class='campaign-message-icon' data-icon='failed'>{_admin_icon('x-circle')}</span>"
-        "<span id='campaign-message-text'></span></p>"
-        "</div>"
-    )
-    card = _section_card(
-        "Campaign link builder", note + form + result, card_id="campaign-builder", css="campaign-card",
-        totals="<p class='campaign-local'>Built in this browser. Nothing is saved.</p>",
-    )
-    content = f"""
-      {_admin_header(user, csrf_token, active="campaigns")}
-      <main class="dashboard campaign-page" id="main-content">
-        <div class="heading-row"><div><h1>Campaign links</h1></div></div>
-        {card}
-      </main>
-      <script nonce="{_ADMIN_NONCE_PLACEHOLDER}">{_campaign_links_script()}</script>
-    """
-    return _layout("Campaign links", content)
+def _device_table_head() -> str:
+    """What is supported; how installs went is on Installations."""
+    columns = (("model", "Model", "column-text"), ("variant", "Variant", "column-text"),
+               ("authorization", "Install policy", "column-status"), ("status", "Evidence", "column-status"),
+               ("evidence", "Last success", "column-date"))
+    return ("<colgroup>" + "".join(f"<col class='device-column-{key}'>" for key, *_ in columns) + "</colgroup><thead><tr>"
+            + "".join(_sort_header(label, key, "data-device-sort", css) for key, label, css in columns) + "</tr></thead>")
 
 
 def account_page(user: dict[str, Any], csrf_token: str, *, error: str | None = None, success: str | None = None) -> bytes:
@@ -8830,19 +8526,30 @@ def _statistics_row(
         aria_label=f"View {open_errors} open {'problem' if open_errors == 1 else 'problems'}",
     )
     cells = (
-        ("", model_cell),
-        ("", html.escape(variant)),
+        ("row-main", model_cell),
+        ("row-sub is-empty" if variant == "—" else "row-sub", html.escape(variant)),
         ("column-status", "<span class='muted-value'>—</span>" if unmatched else _status_badge(status)),
-        ("column-number numeric", html.escape(str(attempted))),
-        ("column-number numeric", html.escape(str(successful))),
+        ("column-number numeric row-value", (
+            f"{successful}<span class='phone-only'> {'install' if successful == 1 else 'installs'}"
+            + (f" · <span class='admin-metric-failed' data-count='1'>{failed} failed</span>" if failed else "") + "</span>")),
         ("column-number numeric", _admin_error_counter(failed)),
         ("column-number numeric", open_errors_markup),
-        ("column-date", _timestamp_markup(row.get("last_success"))),
+        ("column-date row-note", _timestamp_markup(row.get("last_success"))),
+        ("column-date", _timestamp_markup(row.get("last_failure"))),
     )
     return (
-        f"<tr class='evidence-model-row' data-search='{html.escape(search_text, quote=True)}' data-model='{html.escape(model, quote=True)}' data-variant='{html.escape(variant if variant != '—' else '', quote=True)}' data-identity='{html.escape(_identity_group_key(row), quote=True)}' data-successful-count='{successful}' data-failed-count='{failed}' data-last-success='{_timestamp_iso(row.get('last_success'))}' data-status='{html.escape(status.lower(), quote=True)}' data-activity='{html.escape(activity, quote=True)}' data-attempts='{attempted}' data-errors='{open_errors}' data-identity-pending='{pending_count}' data-failed='{str(failed > 0).lower()}' data-successful='{str(successful > 0).lower()}' data-diagnostics-url='{html.escape(diagnostics_url, quote=True)}'>"
+        f"<tr class='evidence-model-row' data-search='{html.escape(search_text, quote=True)}' data-model='{html.escape(model, quote=True)}' data-variant='{html.escape(variant if variant != '—' else '', quote=True)}' data-identity='{html.escape(_identity_group_key(row), quote=True)}' data-successful-count='{successful}' data-failed-count='{failed}' data-last-success='{_timestamp_iso(row.get('last_success'))}' data-last-failure='{_timestamp_iso(row.get('last_failure'))}' data-status='{html.escape(status.lower(), quote=True)}' data-activity='{html.escape(activity, quote=True)}' data-attempts='{attempted}' data-errors='{open_errors}' data-identity-pending='{pending_count}' data-failed='{str(failed > 0).lower()}' data-successful='{str(successful > 0).lower()}' data-diagnostics-url='{html.escape(diagnostics_url, quote=True)}'>"
         + "".join(f"<td class='{css_class}'>{cell}</td>" if css_class else f"<td>{cell}</td>" for css_class, cell in cells)
         + f"</tr>"
+    )
+
+
+def _sort_header(label: str, key: str, attribute: str, css: str = "") -> str:
+    """A sortable column heading; the page script owns ``aria-sort``."""
+    return (
+        f"<th scope='col'{f' class={chr(39)}{css}{chr(39)}' if css else ''} aria-sort='none'>"
+        f"<button type='button' class='device-sort-button' {attribute}='{key}' aria-label='{html.escape(label, quote=True)}'>"
+        f"{html.escape(label)} <span class='sort-indicator' aria-hidden='true' data-sort='none'></span></button></th>"
     )
 
 
@@ -8897,9 +8604,6 @@ def _devices_script() -> str:
       const next = document.querySelector('#device-next');
       const pageStatus = document.querySelector('#device-page-status');
       const showNewButton = document.querySelector('#device-show-new');
-      const tableScroll = document.querySelector('.device-table-wrap');
-      const stickyHeaderScroll = document.querySelector('.device-sticky-header-scroll');
-      const stickyHeaderTable = stickyHeaderScroll?.querySelector('table');
       if (!body || !form || !search || !family || !map || !support || !status || !count) return;
 
       const pageSize = 50;
@@ -8920,6 +8624,7 @@ def _devices_script() -> str:
       restoreSelect(status, 'status', 'all');
       sortKey = parameters.get('sort') || saved.sort || 'model';
       sortDirection = parameters.get('direction') || saved.direction || 'ascending';
+      if (!sortButtons.some((button) => button.dataset.deviceSort === sortKey)) sortKey = 'model';
       publicationReview = parameters.get('review') === 'publication';
       // Needs attention → Maps unknown opens active models only.
       const activeOnly = parameters.get('active') === '1';
@@ -8929,17 +8634,13 @@ def _devices_script() -> str:
       const deviceSearch = (device) => [device.id, device.model, device.canonicalModel, device.family, device.familyName, device.variant, device.caseSizeMm, device.partNumber, device.displayType].filter(Boolean).join(' ').toLocaleLowerCase();
       const textCompare = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, {sensitivity: 'base', numeric: true});
       const statusOrder = {unavailable: 0, TESTING: 1, TESTED: 2, SUPPORTED: 3, VERIFIED: 4};
-      const mapOrder = {unknown: 0, no: 1, yes: 2};
       const authorizationOrder = {PENDING: 0, BLOCKED: 1, APPROVED: 2};
       const compareLastSuccess = __TERENTO_LAST_SUCCESS_COMPARATOR__;
       const sortValue = (device, key) => ({
         model: device.model,
         variant: device.variant,
-        maps: mapOrder[mapValue(device)],
         authorization: authorizationOrder[device.installationAuthorization || 'PENDING'],
         status: statusOrder[device.evidenceStatus || 'unavailable'],
-        attempts: Number(device.installationStats.attempts || 0),
-        success: Number(device.installationStats.successful || 0),
         evidence: device.installationStats.lastSuccessfulAt ? Date.parse(device.installationStats.lastSuccessfulAt) : null,
       })[key];
       const compareDevices = (a, b) => {
@@ -9082,232 +8783,13 @@ def _devices_script() -> str:
         event.preventDefault();
         window.location.assign(row.dataset.deviceUrl);
       });
-      const syncStickyHeader = () => {
-        if (tableScroll && stickyHeaderTable) {
-          stickyHeaderTable.style.transform = `translateX(${-tableScroll.scrollLeft}px)`;
-        }
-      };
-      tableScroll?.addEventListener('scroll', syncStickyHeader, {passive: true});
       updateSortHeaders();
       refresh();
-      syncStickyHeader();
     })();"""
     return script.replace("__TABLE_FILTER_STATE__", _table_filter_state_script()).replace(
         "__TERENTO_LAST_SUCCESS_COMPARATOR__",
         _device_last_success_comparator_script(),
     )
-
-
-def _campaign_links_config() -> str:
-    """The contract constants the browser builder uses, from ``campaign_links.py``."""
-    config = {
-        "destinations": DESTINATIONS,
-        "channels": {
-            channel.key: {"source": channel.source, "medium": channel.medium, "contentHint": channel.content_hint}
-            for channel in CHANNELS
-        },
-        "maxLength": MAX_VALUE_LENGTH,
-    }
-    return json.dumps(config, sort_keys=True).replace("<", "\\u003c")
-
-
-def _campaign_links_script() -> str:
-    return r"""(() => {
-      const config = __CAMPAIGN_CONFIG__;
-      const utmKeys = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']);
-      const form = document.querySelector('#campaign-link-form');
-      if (!form) return;
-      const byId = (id) => document.getElementById(id);
-      const controls = {
-        channel: byId('campaign-channel'),
-        otherFields: byId('campaign-other-fields'),
-        source: byId('campaign-source'),
-        medium: byId('campaign-medium'),
-        mediumCustom: byId('campaign-medium-custom'),
-        mediumCustomWrap: byId('campaign-medium-custom-wrap'),
-        destination: byId('campaign-destination'),
-        destinationFields: byId('campaign-destination-fields'),
-        destinationCustom: byId('campaign-destination-custom'),
-        campaignChoice: byId('campaign-name-choice'),
-        campaignFields: byId('campaign-name-fields'),
-        campaignCustom: byId('campaign-name-custom'),
-        campaignNormalized: byId('campaign-name-normalized'),
-        content: byId('campaign-content'),
-        contentExample: byId('campaign-content-example'),
-        term: byId('campaign-term'),
-        more: byId('campaign-more'),
-        output: byId('generated-url'),
-        copy: byId('copy-link'),
-        summary: byId('campaign-summary'),
-        summaryValues: byId('campaign-summary-values'),
-        message: byId('campaign-message'),
-        messageText: byId('campaign-message-text')
-      };
-      // Mirrors campaign_links.normalize_value exactly.
-      const normalizeValue = (value) => {
-        let text = String(value || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
-        text = text.replace(/\s+/g, '_').replace(/[^a-z0-9_-]/g, '').replace(/[-_]{2,}/g, (match) => match[0]);
-        return text.replace(/^[-_]+|[-_]+$/g, '');
-      };
-      const destinationUrl = () => {
-        if (controls.destination.value !== 'other') return config.destinations[controls.destination.value] || null;
-        const value = controls.destinationCustom.value.trim();
-        if (!value || value.startsWith('//')) return null;
-        if (value.startsWith('/')) return `https://terento.app${value}`;
-        try {
-          const parsed = new URL(value);
-          if (parsed.protocol !== 'https:' || parsed.hostname !== 'terento.app' || parsed.username || parsed.password || (parsed.port && parsed.port !== '443')) return null;
-          return `https://terento.app${parsed.pathname || '/'}${parsed.search}${parsed.hash}`;
-        } catch (_) {
-          return null;
-        }
-      };
-      // Mirrors campaign_links.channel_source_medium.
-      const channelSourceMedium = () => {
-        const channel = config.channels[controls.channel.value];
-        if (!channel) return { source: '', medium: '' };
-        if (controls.channel.value !== 'other') return { source: channel.source, medium: channel.medium };
-        const medium = controls.medium.value === 'other' ? controls.mediumCustom.value : controls.medium.value;
-        return { source: normalizeValue(controls.source.value), medium: normalizeValue(medium) };
-      };
-      const campaignValue = () => normalizeValue(
-        controls.campaignChoice.value === 'custom' ? controls.campaignCustom.value : controls.campaignChoice.value
-      );
-      const evaluate = () => {
-        const base = destinationUrl();
-        const { source, medium } = channelSourceMedium();
-        const campaign = campaignValue();
-        const content = normalizeValue(controls.content.value);
-        const term = normalizeValue(controls.term.value);
-        let problem = '';
-        if (!source) problem = 'Add a source for Other to build the link.';
-        else if (!medium) problem = 'Add a custom medium to build the link.';
-        else if (!base) problem = controls.destinationCustom.value.trim()
-          ? 'Use a terento.app page, for example /about/.'
-          : 'Add the terento.app page to build the link.';
-        else if (!campaign) problem = 'Name the campaign to build the link.';
-        else if ([source, medium, campaign, content, term].some((value) => value.length > config.maxLength)) {
-          problem = `Keep each value to ${config.maxLength} characters; Umami ignores longer values.`;
-        }
-        if (problem) return { problem };
-        const parsed = new URL(base);
-        const existing = [...parsed.searchParams.entries()].filter(([key]) => !utmKeys.has(key.toLowerCase()));
-        parsed.search = new URLSearchParams(existing).toString();
-        parsed.searchParams.append('utm_source', source);
-        parsed.searchParams.append('utm_medium', medium);
-        parsed.searchParams.append('utm_campaign', campaign);
-        if (content) parsed.searchParams.append('utm_content', content);
-        if (term) parsed.searchParams.append('utm_term', term);
-        return { url: parsed.toString(), source, medium, campaign, content, term };
-      };
-      const buildUrl = () => {
-        const result = evaluate();
-        return result.problem ? null : result;
-      };
-      window.TerentoCampaignLinkBuilder = { normalizeValue, buildUrl, config };
-      const reveal = (wrapper, visible) => { wrapper.hidden = !visible; };
-      const setMessage = (state, text) => {
-        controls.message.dataset.state = state;
-        controls.messageText.textContent = text;
-      };
-      let copyTimer = 0;
-      // Grow the read-only link field to show the whole URL; keep the scroll
-      // position so a shorter field never moves the control under the pointer.
-      const fitOutput = () => {
-        const { scrollX, scrollY } = window;
-        controls.output.style.height = 'auto';
-        controls.output.style.height = `${controls.output.scrollHeight + 2}px`;
-        window.scrollTo(scrollX, scrollY);
-      };
-      const setOutput = (value) => {
-        if (controls.output.value === value && controls.output.style.height) return;
-        controls.output.value = value;
-        fitOutput();
-      };
-      const refresh = () => {
-        const isOther = controls.channel.value === 'other';
-        reveal(controls.otherFields, isOther);
-        reveal(controls.mediumCustomWrap, isOther && controls.medium.value === 'other');
-        reveal(controls.destinationFields, controls.destination.value === 'other');
-        reveal(controls.campaignFields, controls.campaignChoice.value === 'custom');
-        const channel = config.channels[controls.channel.value];
-        if (channel) controls.contentExample.textContent = channel.contentHint;
-        const typed = controls.campaignCustom.value;
-        const normalized = normalizeValue(typed);
-        controls.campaignNormalized.hidden = !typed.trim() || normalized === typed;
-        controls.campaignNormalized.querySelector('strong').textContent = normalized || '—';
-        const result = evaluate();
-        window.clearTimeout(copyTimer);
-        if (result.problem) {
-          setOutput('');
-          controls.copy.disabled = true;
-          controls.summary.hidden = true;
-          setMessage('incomplete', result.problem);
-          return;
-        }
-        setOutput(result.url);
-        controls.copy.disabled = false;
-        controls.summary.hidden = false;
-        const parts = [['source', result.source], ['medium', result.medium], ['campaign', result.campaign], ['content', result.content], ['term', result.term]]
-          .filter(([, value]) => value);
-        controls.summaryValues.replaceChildren(...parts.flatMap(([name, value], index) => {
-          const strong = document.createElement('strong');
-          strong.textContent = value;
-          return [document.createTextNode(`${index ? ' · ' : ''}${name} `), strong];
-        }));
-        setMessage('', '');
-      };
-      const copyText = async (value) => {
-        if (navigator.clipboard && window.isSecureContext) {
-          try {
-            await navigator.clipboard.writeText(value);
-            return;
-          } catch (_) {
-            // Fall back to selecting the read-only field below.
-          }
-        }
-        controls.output.focus();
-        controls.output.select();
-        if (!document.execCommand('copy')) throw new Error('copy unavailable');
-      };
-      const focusOnReveal = (select, value, input) => select.addEventListener('change', () => {
-        if (select.value === value) input.focus();
-      });
-      focusOnReveal(controls.channel, 'other', controls.source);
-      focusOnReveal(controls.medium, 'other', controls.mediumCustom);
-      focusOnReveal(controls.destination, 'other', controls.destinationCustom);
-      focusOnReveal(controls.campaignChoice, 'custom', controls.campaignCustom);
-      form.addEventListener('submit', (event) => event.preventDefault());
-      form.addEventListener('input', refresh);
-      form.addEventListener('change', refresh);
-      // Show the canonical value once the operator leaves a free-text field.
-      [controls.source, controls.mediumCustom, controls.campaignCustom, controls.content, controls.term].forEach((input) => {
-        input.addEventListener('blur', () => {
-          const normalized = normalizeValue(input.value);
-          if (normalized !== input.value) {
-            input.value = normalized;
-            refresh();
-          }
-        });
-      });
-      controls.copy.addEventListener('click', async () => {
-        const result = buildUrl();
-        if (!result) return;
-        try {
-          await copyText(result.url);
-          setMessage('copied', 'Link copied.');
-          window.clearTimeout(copyTimer);
-          copyTimer = window.setTimeout(() => setMessage('', ''), 2400);
-        } catch (_) {
-          controls.output.focus();
-          controls.output.select();
-          setMessage('failed', 'Copy failed. The link is selected; copy it with your keyboard.');
-        }
-      });
-      window.addEventListener('resize', fitOutput);
-      if (controls.term.value && controls.more) controls.more.open = true;
-      refresh();
-    })();""".replace("__CAMPAIGN_CONFIG__", _campaign_links_config())
 
 
 def _dashboard_script() -> str:
@@ -9340,7 +8822,7 @@ def _dashboard_script() -> str:
       let selectedQuickFilter = parameters.get('state') || 'all';
       if (!quickFilterValues.includes(selectedQuickFilter)) selectedQuickFilter = 'all';
       restoreSelect(status, 'status', 'all');
-      const legacySort = {attempts:'attempts:descending', errors:'errors:descending', model:'model:ascending'};
+      const legacySort = {errors:'errors:descending', model:'model:ascending'};
       const requestedSort = parameters.get('sort') || saved.sort;
       if (legacySort[requestedSort]) saved.sort = legacySort[requestedSort];
       if (legacySort[parameters.get('sort')]) parameters.set('sort', legacySort[parameters.get('sort')]);
@@ -9352,8 +8834,8 @@ def _dashboard_script() -> str:
         const raw = row.dataset[key];
         if (raw === undefined || raw === '') return null;
         if (key === 'status') { const rank = statusOrder.indexOf(raw); return rank < 0 ? null : rank; }
-        if (['activity', 'lastSuccess'].includes(key)) { const stamp = Date.parse(raw); return Number.isFinite(stamp) ? stamp : null; }
-        if (['attempts','successfulCount','failedCount','errors'].includes(key)) { const n = Number(raw); return Number.isFinite(n) ? n : null; }
+        if (['activity', 'lastSuccess', 'lastFailure'].includes(key)) { const stamp = Date.parse(raw); return Number.isFinite(stamp) ? stamp : null; }
+        if (['successfulCount','failedCount','errors'].includes(key)) { const n = Number(raw); return Number.isFinite(n) ? n : null; }
         return raw;
       };
       const refresh = (resetPage = false) => {
@@ -9391,7 +8873,8 @@ def _dashboard_script() -> str:
         const pageRows = visible.slice(startIndex, startIndex + size);
         rows.forEach((row) => { row.hidden = true; });
         pageRows.forEach((row) => { row.hidden = false; body.appendChild(row); });
-        count.textContent = `${visible.length} ${visible.length === 1 ? 'variant' : 'variants'}`;
+        count.textContent = `${visible.length} ${visible.length === 1 ? 'variant' : 'variants'}`
+          + (sort.value === 'latest' ? ' · latest activity first' : '');
         empty.hidden = visible.length > 0;
         table.hidden = visible.length === 0;
         if (pagination) {
@@ -10310,20 +9793,20 @@ def _admin_mobile_script() -> str:
         if (!labels.length) return;
         const extra = document.createElement('div'); extra.className = 'mobile-filter-options'; extra.id = form.id + '-extra';
         const button = document.createElement('button'); button.type = 'button'; button.className = 'mobile-filter-toggle secondary-button';
-        button.textContent = 'Filters and sorting'; button.setAttribute('aria-controls', extra.id);
+        const name = labels.every(label => label.querySelector('select')?.id.includes('sort')) ? 'Sort' : 'Filters and sorting';
+        button.textContent = name; button.setAttribute('aria-controls', extra.id);
         form.insertBefore(button, labels[0]); form.insertBefore(extra, labels[0]); labels.forEach(label => extra.append(label));
         const adapt = () => { extra.hidden = narrow.matches; button.hidden = !narrow.matches; button.setAttribute('aria-expanded', 'false'); };
         button.addEventListener('click', () => { extra.hidden = !extra.hidden; button.setAttribute('aria-expanded', String(!extra.hidden)); });
         const update = () => {
           const active = [...extra.querySelectorAll('select')].filter(control => !control.id.includes('sort') && control.value !== 'all').length;
-          button.textContent = active ? `Filters and sorting · ${active} active` : 'Filters and sorting';
+          button.textContent = active ? `${name} · ${active} active` : name;
         };
         form.addEventListener('change', update); update();
         narrow.addEventListener('change', adapt); adapt();
       });
       const labelTables = () => {
         document.querySelectorAll('main table').forEach(table => {
-          if (table.closest('.device-sticky-header')) return;
           const headers = [...table.querySelectorAll('thead th')];
           if (!headers.length) return;
           // Tables with their own narrow layout (Health checks, the Top countries

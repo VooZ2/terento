@@ -8,21 +8,22 @@ or diagnostics.
 from __future__ import annotations
 
 import html
+import re
 from typing import Any
 from urllib.parse import quote, urlencode
 
 from .admin import (
     _ADMIN_NONCE_PLACEHOLDER,
+    _PROVIDER_LABELS,
     _admin_app_version_label,
     _admin_header,
     _admin_icon,
     _diagnostics_script,
     _empty_state,
     _layout,
-    _metric_row,
-    _metric_tile,
     _model_detail_url,
     _optional_nonnegative_int,
+    _parse_timestamp,
     _section_card,
     _status_pill,
     _timestamp_markup,
@@ -82,31 +83,64 @@ def _model_label(row: dict[str, Any]) -> str:
     return " · ".join(part for part in parts if part) or "—"
 
 
-def support_report_row(row: dict[str, Any]) -> str:
-    """One list row: identity first, dates and status trailing."""
+# Failure codes of the app in plain words. Unknown codes are split into words;
+# the code itself stays in Technical details.
+_CODE_WORDS = {
+    "READBACK_FAILED": "could not confirm the map",
+    "DELETE_FAILED": "could not remove the file",
+    "MTP_OPEN_FAILED": "could not open the device",
+    "MAP_SCAN_FAILED": "could not read the maps on the device",
+    "verificationRequired": "check needed",
+    "failedInsufficientSpace": "not enough space",
+    "failedAcquisition": "download failed",
+    "failedWrite": "writing failed",
+    "failedPostVerify": "check after writing failed",
+    "failedDeviceDisconnected": "device disconnected",
+}
+_CODE = re.compile(r"\b(?:[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|[a-z]+(?:[A-Z][a-z0-9]+)+)\b")
+_STOPPED_AT_CODE = re.compile(r"\bstopped during (?=(?:failed|blocked)[A-Z])")
+_PROVIDER_ID = re.compile(r"\b(?:" + "|".join(_PROVIDER_LABELS.keys() - {"custom"}) + r")\b")
+
+
+def _code_words(match: re.Match[str]) -> str:
+    code = match[0]
+    words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", code).replace("_", " ").lower()
+    return _CODE_WORDS.get(code) or re.sub(r"^(?:failed|blocked) (?=.)", "", words)
+
+
+def _plain(value: Any) -> str:
+    """App text without raw codes and provider ids."""
+    text = _STOPPED_AT_CODE.sub("stopped: ", str(value or "").strip())
+    return _PROVIDER_ID.sub(lambda match: _PROVIDER_LABELS[match[0]], _CODE.sub(_code_words, text))
+
+
+def support_report_row(row: dict[str, Any], *, show_status: bool = False) -> str:
+    """One list row: what happened with the reference under it, then the
+    device and the date. A list of one state has no status column."""
     reference = str(row.get("reference") or "")
-    summary = str(row.get("title") or "").strip() or CATEGORY_LABELS.get(str(row.get("category")), "Other")
-    description = " <span class='support-report-has-message'>· Description</span>" if row.get("has_user_message") else ""
+    summary = _plain(row.get("title")) or CATEGORY_LABELS.get(str(row.get("category")), "Other")
+    description = " · with description" if row.get("has_user_message") else ""
     return (
         f"<tr data-status='{_e(row.get('status') or 'OPEN')}'>"
-        f"<td><a href='{_e(support_report_url(reference))}'><code>{_e(reference)}</code></a></td>"
+        f"<td class='support-report-summary row-main'><a href='{_e(support_report_url(reference))}'>{_e(summary)}</a>"
+        f"<small class='table-secondary'>{_e(reference)}{description}</small></td>"
         f"<td>{_e(CATEGORY_LABELS.get(str(row.get('category')), 'Other'))}</td>"
-        f"<td class='support-report-summary'>{_e(summary)}{description}</td>"
-        f"<td>{_e(_model_label(row))}</td>"
+        f"<td class='row-sub'>{_e(_model_label(row))}</td>"
         f"<td>{_e(_admin_app_version_label(row.get('release_label'), row.get('app_build')))}</td>"
-        f"<td class='column-date'>{_timestamp_markup(row.get('received_at'))}</td>"
-        f"<td class='column-status'>{support_status_pill(row.get('status'))}</td></tr>"
+        + (f"<td class='column-status row-value'>{support_status_pill(row.get('status'))}</td>" if show_status else "")
+        + f"<td class='column-date row-note'>{_timestamp_markup(row.get('received_at'))}</td></tr>"
     )
 
 
-def support_report_table(rows: list[dict[str, Any]], *, caption: str) -> str:
+def support_report_table(rows: list[dict[str, Any]], *, caption: str, show_status: bool = False) -> str:
     return (
-        "<div class='table-wrap'><table class='admin-table support-report-table'>"
+        "<div class='table-wrap'><table class='admin-table compact-rows support-report-table' data-own-mobile-layout>"
         f"<caption class='sr-only'>{_e(caption)}</caption><thead><tr>"
-        "<th scope='col'>Reference</th><th scope='col'>Category</th><th scope='col'>Report</th>"
+        "<th scope='col'>Report</th><th scope='col'>Category</th>"
         "<th scope='col'>Model</th><th scope='col'>App version</th>"
-        "<th scope='col' class='column-date'>Received</th><th scope='col' class='column-status'>Status</th>"
-        f"</tr></thead><tbody>{''.join(support_report_row(row) for row in rows)}</tbody></table></div>"
+        + ("<th scope='col' class='column-status'>Status</th>" if show_status else "")
+        + "<th scope='col' class='column-date'>Received</th>"
+        f"</tr></thead><tbody>{''.join(support_report_row(row, show_status=show_status) for row in rows)}</tbody></table></div>"
     )
 
 
@@ -150,14 +184,10 @@ def support_reports_page(
             listing = _empty_state("filtered", "No reports on this page.", action=(f"/admin/support-reports?status={query_status}", "First page"))
         else:
             listing = _empty_state("empty", "No open reports." if status == "OPEN" else "No handled reports.")
-        body = "<section class='admin-card installation-kpis' aria-label='Support report summary'>" + _metric_row([
-            _metric_tile("Open", open_count, scope="now", failure=False),
-            _metric_tile("Handled", handled_count, scope="all"),
-            _metric_tile("Reports", open_count + handled_count, scope="all"),
-        ], label="Support report summary") + "</section>" + _section_card(
+        body = _section_card(
             "Reports",
             f"<div class='filter-bar support-report-filters'><div class='quick-filter-group' role='group' aria-label='Report status'>{chips}</div></div>{listing}",
-            card_id="support-report-list",
+            card_id="support-report-list", hide_title=True,
         )
     content = f"""
       {_admin_header(user, csrf_token, active='overview')}
@@ -170,8 +200,11 @@ def support_reports_page(
     return _layout("Support reports", content, sections={"supportReports": payload})
 
 
-def _facts(items: list[tuple[str, str]]) -> str:
-    """``label`` → already-escaped markup; unknown values render as ``—``."""
+def _facts(items: list[tuple[str, str]], *, hide_empty: bool = False) -> str:
+    """``label`` → already-escaped markup; unknown values render as ``—`` or
+    are left out."""
+    if hide_empty:
+        items = [(label, value) for label, value in items if value not in ("", "—", None)]
     return "<dl class='diagnostic-detail-summary support-report-facts'>" + "".join(
         f"<div><dt>{_e(label)}</dt><dd>{value if value not in ('', None) else '—'}</dd></div>"
         for label, value in items
@@ -192,6 +225,7 @@ def _technical_details(detail: dict[str, Any], report: dict[str, Any]) -> str:
     lines: list[tuple[str, str]] = [
         ("Report ID", f"<code>{_e(detail.get('id'))}</code>"),
         ("Operation ID", f"<code>{_e(detail.get('operation_id'))}</code>" if detail.get("operation_id") else "—"),
+        ("Error codes", _text(", ".join(report.get("errorCodes") or []))),
         ("Failure stages", _text(", ".join(report.get("failureStages") or []))),
         ("Error category", _text(report.get("errorCategory"))),
         ("Write started", _flag(report.get("writeStarted"))),
@@ -217,7 +251,7 @@ def _technical_details(detail: dict[str, Any], report: dict[str, Any]) -> str:
     if trace:
         extra += "<h3>Finishing diagnostics</h3><pre class='support-report-trace'><code>" + _e("\n".join(trace)) + "</code></pre>"
     return (
-        "<details class='admin-disclosure support-report-technical'><summary>Technical details</summary>"
+        "<details class='admin-card admin-disclosure support-report-technical'><summary>Technical details</summary>"
         f"<div class='disclosure-body'>{_facts(lines)}{extra}</div></details>"
     )
 
@@ -240,7 +274,7 @@ def _diagnostics_card(detail: dict[str, Any]) -> str:
             href = "/admin/update-diagnostics?" + urlencode({"diagnosticId": str(row.get("event_id"))})
             label = " / ".join(str(row.get(key)) for key in ("provider", "region") if row.get(key))
             links.append(
-                f"<li><a href='{_e(href)}'>Update report · {_e(label or 'Map update')}</a>"
+                f"<li><a href='{_e(href)}'>Update report · {_e(_plain(label) or 'Map update')}</a>"
                 f" <span class='support-report-meta'>{_e(str(row.get('outcome') or '').title())} · {_timestamp_markup(row.get('occurred_at'))}</span></li>"
             )
         body = (
@@ -259,7 +293,7 @@ def _actions_card(detail: dict[str, Any], csrf_token: str) -> str:
     handled = str(detail.get("status") or "").upper() == "HANDLED"
     status_form = (
         f"<form method='post' action='/admin/support-reports/{'reopen' if handled else 'handle'}' class='support-report-form'>{hidden}"
-        "<label>Note <span class='support-report-optional'>(optional)</span>"
+        "<label><span>Note <span class='support-report-optional'>(optional)</span></span>"
         f"<textarea name='note' maxlength='2000' rows='2'>{_e(detail.get('note') or '')}</textarea></label>"
         f"<button type='submit' class='{'secondary-button' if handled else 'support-report-primary'}'>{'Reopen' if handled else 'Mark handled'}</button></form>"
     )
@@ -299,7 +333,7 @@ def support_report_detail_page(
     reference = str(detail.get("reference") or "")
     pills = support_status_pill(detail.get("status")) + (" " + _status_pill("info", "Local test") if is_local else "")
     map_lines = "<br>".join(
-        _e(" / ".join(str(item.get(key)) for key in ("provider", "region") if item.get(key)))
+        _e(" / ".join(_plain(item.get(key)) for key in ("provider", "region") if item.get(key)))
         + (f" · {_e(item['release'])}" if item.get("release") else "")
         for item in maps
     )
@@ -308,25 +342,26 @@ def support_report_detail_page(
         handled = _timestamp_markup(detail.get("handled_at")) + (
             f" · {_e(detail.get('handled_by_username'))}" if detail.get("handled_by_username") else ""
         )
+    received, sent = (_parse_timestamp(detail.get(key)) for key in ("received_at", "created_at"))
+    sent_later = received is not None and sent is not None and abs((received - sent).total_seconds()) >= 60
     summary = _facts([
-        ("Status", pills),
         ("Category", _e(CATEGORY_LABELS.get(str(detail.get("category")), "Other"))),
         ("Received", _timestamp_markup(detail.get("received_at"))),
-        ("Sent from app", _timestamp_markup(detail.get("created_at"))),
+        ("Sent from app", _timestamp_markup(detail.get("created_at")) if sent_later else ""),
         ("Model", _text(device.get("model"))),
         ("Variant", _text(device.get("variant"))),
         ("Firmware", _text(device.get("firmware"))),
         ("Operation", _e(OPERATION_LABELS.get(str(report.get("operation")), "—"))),
         ("Map", map_lines or "—"),
-        ("Stage", _text(report.get("stage"))),
-        ("Error code", _text(", ".join(report.get("errorCodes") or []))),
+        ("Stage", _text(_plain(report.get("stage")))),
+        ("Error", _text(", ".join(dict.fromkeys(_plain(code) for code in report.get("errorCodes") or [])).capitalize())),
         ("App version", _e(_admin_app_version_label(detail.get("release_label"), detail.get("app_build")))),
         ("macOS", _text(report.get("macOSVersion"))),
         ("GitHub issue", _issue_link(detail.get("linked_github_issue"))),
         ("Handled", handled or "—"),
-    ])
+    ], hide_empty=True)
     problem = (
-        (f"<p class='support-report-title'><strong>{_e(report['title'])}</strong></p>" if report.get("title") else "")
+        (f"<p class='support-report-title'><strong>{_e(_plain(report['title']))}</strong></p>" if report.get("title") else "")
         + (f"<p>{_e(report['message'])}</p>" if report.get("message") else "")
     ) or _empty_state("empty", "No failure message was included.")
     message = detail.get("user_message")
@@ -346,14 +381,14 @@ def support_report_detail_page(
       {_admin_header(user, csrf_token, active='test-data' if is_local else 'overview')}
       <main class='dashboard support-report-page' id='main-content'>
         <p class='back-link'>{back}</p>
-        <div class='heading-row'><div><h1><code>{_e(reference)}</code></h1></div></div>
+        <div class='heading-row'><div><h1>{_e(reference)} {pills}</h1></div></div>
         {notice}
         <div class='support-report-grid'>
           <div class='support-report-main'>
             {_section_card('Summary', summary, card_id='support-report-summary')}
             {_section_card('Problem', problem, card_id='support-report-problem')}
             {_section_card('Description', description, card_id='support-report-description')}
-            {_section_card('Details', _technical_details(detail, report), card_id='support-report-details')}
+            {_technical_details(detail, report)}
           </div>
           <div class='support-report-side'>
             {_actions_card(detail, csrf_token)}

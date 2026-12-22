@@ -88,3 +88,24 @@ def period_start(
     if duration is None:
         raise ValueError(f"unknown statistics period: {period!r}")
     return _utc(now) - duration
+
+
+def previous_period(
+    period: str, *, since: datetime | None, until: datetime, time_zone: str | None = "UTC",
+) -> tuple[datetime, datetime] | None:
+    """The window a period is compared with; All time (no start) has none.
+
+    Today compares with yesterday from local midnight up to the same local
+    time (a DST day is not 24 h long); rolling periods with the equally long
+    window just before them. A local time that does not exist yesterday keeps
+    its offset (same time since midnight); a repeated one is its first
+    occurrence.
+    """
+    if since is None or period == "all":
+        return None
+    if period != "today":
+        return since - (until - since), since
+    local_until = until.astimezone(ZoneInfo(time_zone or "UTC"))
+    previous_until = (local_until.replace(tzinfo=None) - timedelta(days=1)).replace(
+        tzinfo=local_until.tzinfo).astimezone(timezone.utc)
+    return local_day_start(previous_until, time_zone), previous_until

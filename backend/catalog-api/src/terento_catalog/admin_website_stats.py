@@ -15,6 +15,7 @@ import hashlib
 import html
 import json
 import math
+import re
 from functools import lru_cache
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
@@ -45,20 +46,22 @@ from .asc_stats import CONSOLE_URL as ASC_CONSOLE_URL, DEFAULT_PERIOD as ASC_DEF
 from .statistics_periods import ADMIN_PERIOD_LABELS, ADMIN_PERIODS
 from .admin_visits_map import VISITS_MAP_SVG
 from .map_preview.areas import load_areas
-from .umami_stats import CLEAN_VIEWS_SINCE, FUNNEL_STEPS, KEY_EVENTS, MAP_STYLES_LIMIT
+from .umami_stats import CLEAN_VIEWS_SINCE, KEY_EVENTS, MAP_STYLES_LIMIT
 
 TITLES = {
     "visitors": "Visitors", "downloads": "Downloads", "referrers": "Referrers",
     "entries": "Entry pages", "countries": "Countries", "vitals": "Web Vitals", "errors": "Errors",
-    "events": "Events", "eventSeries": "Key events over time", "funnel": "Web installer funnel",
-    "mapPage": "Map styles page", "mapCountries": "Map styles countries", "mapChanges": "Map changes",
-    "mapAreas": "Map places",
+    "events": "Events", "eventSeries": "Key events over time",
+    "mapPage": "Map styles", "mapCountries": "Map styles countries", "mapAreas": "Map styles places",
 }
 # map-compare change values (site/map-styles/map-styles.js), in this order
 # when counts tie; any other value shows under its own name.
 MAP_CHANGES = (("area", "Place"), ("style", "Style"), ("compare", "Compared style"), ("swap", "Swap"), ("mode", "View"))
 PREVIOUS = {"today": "previous period", "24h": "previous 24 h", "7d": "previous 7 days", "30d": "previous 30 days"}
 VITALS_MIN_SAMPLES = 20
+# Rows a list shows before Show all; lists side by side show the same number.
+LIST_ROWS = 5
+LONG_LIST_ROWS = 8
 # Google's p75 limits (good, needs improvement); above the second is Poor.
 VITALS = (
     ("lcp", "LCP · p75", (2500, 4000)),
@@ -145,10 +148,8 @@ def _stale(block: dict[str, Any]) -> str:
 
 
 def _headline(name: str, body: str, extra_attributes: str = "") -> str:
-    """An untitled KPI panel, like the Dashboard and Web installer headline;
-    its first tile already names it."""
-    return (f"<section class='admin-card {_HEAD}' id='{_card_id(name)}' aria-label='{TITLES[name]}'"
-            f"{extra_attributes}>{body}</section>")
+    """An untitled number strip; its first tile already names it."""
+    return f"<div id='{_card_id(name)}'{extra_attributes}>{body}</div>"
 
 
 def _card(name: str, block: dict[str, Any], body: Any, css: str = "") -> str:
@@ -165,19 +166,31 @@ def _usable(block: dict[str, Any] | None) -> Any:
     return (block or {}).get("data") if (block or {}).get("state") in ("ok", "stale") else None
 
 
+def _more_button(body_id: str, total: int, limit: int, name: str) -> str:
+    """Show all / Show fewer for the rows of ``body_id`` after ``limit``."""
+    if total <= limit:
+        return ""
+    return (f"<button type='button' class='section-link web-visits-more' data-rows-toggle data-limit='{limit}' "
+            f"data-closed='Show all {total}' data-open='Show fewer' aria-expanded='false' aria-controls='{body_id}'>"
+            f"Show all {total}<span class='sr-only'> {html.escape(name)}</span></button>")
+
+
 def _ranking(caption: str, label: str, rows: list[tuple[str, int, str]], empty: str, *,
-             count_label: str = "Visitors") -> str:
-    """A ranking table; each row is (cell markup, visitors or events, row class)."""
+             count_label: str = "Visitors", limit: int = LIST_ROWS) -> str:
+    """A ranking table; each row is (cell markup, visitors or events, row
+    class). Rows after ``limit`` open with Show all."""
     if not rows:
         return _empty_state("empty", empty)
+    body_id = "web-visits-rows-" + re.sub(r"[^a-z]+", "-", caption.lower())
     body = "".join(
-        f"<tr{f' class={chr(39)}{css}{chr(39)}' if css else ''}><td>{cell}</td>"
+        f"<tr{f' class={chr(39)}{css}{chr(39)}' if css else ''}{' hidden' if index >= limit else ''}><td>{cell}</td>"
         f"<td class='column-number'>{count:,}</td></tr>"
-        for cell, count, css in rows)
-    return (
-        "<div class='table-wrap'><table class='admin-table popular-maps-table' data-own-mobile-layout>"
+        for index, (cell, count, css) in enumerate(rows))
+    return _more_button(body_id, len(rows), limit, caption) + (
+        "<div class='table-wrap'><table class='admin-table' data-own-mobile-layout>"
         f"<caption class='sr-only'>{html.escape(caption)}</caption><thead><tr><th scope='col'>{html.escape(label)}</th>"
-        f"<th scope='col' class='column-number'>{html.escape(count_label)}</th></tr></thead><tbody>{body}</tbody></table></div>"
+        f"<th scope='col' class='column-number'>{html.escape(count_label)}</th></tr></thead>"
+        f"<tbody id='{body_id}'>{body}</tbody></table></div>"
     )
 
 
@@ -203,7 +216,8 @@ def _referrers(data: dict[str, Any], visitors: dict[str, Any] | None) -> str:
         if direct > 0:
             rows.append((f"<span class='web-visits-source'>{_admin_icon('arrow-right')}<span>Direct / none</span></span>",
                          direct, "web-visits-direct"))
-    return _ranking("Top referrers", "Source", rows, "No referrers in this period.")
+            rows.sort(key=lambda row: -row[1])
+    return _ranking("Top referrers", "Source", rows, "No referrers in this period.", limit=LONG_LIST_ROWS)
 
 
 def _entries(rows: list[dict[str, Any]]) -> str:
@@ -229,7 +243,7 @@ def _country_cells(rows: list[dict[str, Any]]) -> list[tuple[str, int, str]]:
 
 def _countries(rows: list[dict[str, Any]]) -> str:
     """The top 10 countries by visitors beside the map of every country."""
-    table = _ranking("Top countries", "Country", _country_cells(rows), "No visits in this period.")
+    table = _ranking("Top countries", "Country", _country_cells(rows), "No visits in this period.", limit=LONG_LIST_ROWS)
     world = _visits_map(rows)
     if not world:
         return table
@@ -255,27 +269,32 @@ def _visitors(data: dict[str, Any], period: str, views_mixed: bool) -> str:
     return _metric_row(tiles, label="Visitors")
 
 
-def _downloads(data: dict[str, Any], visitors: dict[str, Any] | None, period: str,
-               mac_visitors: dict[str, Any] | None = None, mac_downloads: dict[str, Any] | None = None) -> str:
-    now, before = data.get("current") or {}, data.get("previous") or {}
-    site = visitors or {}
-    site_now, site_before = site.get("current") or {}, site.get("previous") or {}
-    conversion = _rate(now.get("visitors"), site_now.get("visitors"))
+def _downloads(data: dict[str, Any], events: list[dict[str, Any]] | None, previous_events: list[dict[str, Any]] | None,
+               period: str, mac_visitors: dict[str, Any] | None = None, mac_downloads: dict[str, Any] | None = None) -> str:
+    """Clicks on the site: the DMG button and the App Store button. Apple does
+    not report what happens after its button, so the Mac conversion is DMG."""
+    def store(rows: list[dict[str, Any]] | None) -> int | None:
+        return None if rows is None else sum(row["count"] for row in rows if row["name"] == "app-store-click")
+
+    def total(dmg: float | None, app_store: int | None) -> float | None:
+        return None if dmg is None or app_store is None else dmg + app_store
+
+    dmg = tuple((data.get(key) or {}).get("events") for key in ("current", "previous"))
+    app_store = store(events), store(previous_events)
+    clicks = total(dmg[0], app_store[0]), total(dmg[1], app_store[1])
     mac = (mac_visitors or {}).get("current") or {}, (mac_visitors or {}).get("previous") or {}
     mac_done = (mac_downloads or {}).get("current") or {}, (mac_downloads or {}).get("previous") or {}
     mac_rate = lambda index: (None if mac_visitors is None or mac_downloads is None
                               else _rate(mac_done[index].get("visitors"), mac[index].get("visitors")))
     return _metric_row([
-        _metric_tile("Downloads", now.get("events"), secondary=_delta(now.get("events"), before.get("events"), period)),
-        _metric_tile("Visitors who downloaded", now.get("visitors"),
-                     secondary=_delta(now.get("visitors"), before.get("visitors"), period)),
-        _metric_tile("Conversion", conversion, fmt="rate", secondary=_delta(
-            conversion, _rate(before.get("visitors"), site_before.get("visitors")), period, "rate")),
+        _metric_tile("Download clicks", clicks[0], secondary=_delta(clicks[0], clicks[1], period)),
+        _metric_tile("DMG", dmg[0], secondary=_delta(dmg[0], dmg[1], period)),
+        _metric_tile("App Store", app_store[0], secondary=_delta(app_store[0], app_store[1], period)),
         _metric_tile("Mac visitors", mac[0].get("visitors"),
                      secondary=_delta(mac[0].get("visitors"), mac[1].get("visitors"), period)),
-        _metric_tile("Mac conversion", mac_rate(0), fmt="rate",
+        _metric_tile("Mac conversion, DMG", mac_rate(0), fmt="rate",
                      secondary=_delta(mac_rate(0), mac_rate(1), period, "rate")),
-    ], label="Downloads")
+    ], label="Download clicks")
 
 
 def _vital_value(key: str, value: float) -> str:
@@ -287,31 +306,29 @@ def _vital_value(key: str, value: float) -> str:
 
 
 def _limit(key: str, good: float) -> str:
-    return f"Good ≤ {_vital_value(key, good) if key == 'cls' else (f'{good / 1000:g} s' if good >= 1000 else f'{good:g} ms')}"
+    return f"≤ {_vital_value(key, good) if key == 'cls' else (f'{good / 1000:g} s' if good >= 1000 else f'{good:g} ms')}"
 
 
-def _rating(value: float, limits: tuple[float, float]) -> str:
+def _rating(key: str, value: float, limits: tuple[float, float]) -> str:
+    """Good is plain text; a coloured pill marks what is worse."""
+    limit = html.escape(_limit(key, limits[0]))
     if value <= limits[0]:
-        return _status_pill("success", "Good")
-    if value <= limits[1]:
-        return _status_pill("warning", "Needs improvement")
-    return _status_pill("danger", "Poor")
+        return f"<span>Good {limit}</span>"
+    pill = _status_pill("warning", "Needs improvement") if value <= limits[1] else _status_pill("danger", "Poor")
+    return f"{pill}<span>good {limit}</span>"
 
 
 def _vitals(data: dict[str, Any]) -> str:
-    """p75 per metric with its rating from 20 samples on; below that the value
-    stays and a grey Few samples pill replaces the rating."""
+    """p75 per metric with its rating from 20 samples on; with fewer the
+    values stay and the Samples tile says why there is no rating."""
     count = data.get("count")
     enough = count is not None and count >= VITALS_MIN_SAMPLES
     tiles = []
     for key, label, limits in VITALS:
         value = data.get(key)
-        mark = (_rating(value, limits) if enough and value is not None
-                else _status_pill("unknown", f"Few samples ({count or 0:,})"))
-        limit = f"<span class='web-visits-limit'>{html.escape(_limit(key, limits[0]))}</span>"
         tiles.append(_metric_tile(label, value, value_html=None if value is None else html.escape(_vital_value(key, value)),
-                                  secondary=mark + limit))
-    tiles.append(_metric_tile("Samples", count))
+                                  secondary=_rating(key, value, limits) if enough and value is not None else ""))
+    tiles.append(_metric_tile("Samples", count, secondary="" if enough else "too few for a rating"))
     return _metric_row(tiles, label="Web Vitals")
 
 
@@ -328,11 +345,10 @@ def _errors(data: dict[str, Any], previous: dict[str, Any] | None, period: str) 
     rows = "".join(
         f"<tr><td>{html.escape(issue['message'] or '—')}</td><td class='column-number'>{issue['count']:,}</td></tr>"
         for issue in top)
-    # The ranking list look of Referrers and Entry pages, also on phones.
     return tiles + (
-        "<div class='map-statistics-popularity'><div class='table-wrap'><table class='admin-table popular-maps-table' data-own-mobile-layout>"
+        "<div class='table-wrap'><table class='admin-table' data-own-mobile-layout>"
         "<caption class='sr-only'>Most frequent errors</caption><thead><tr><th scope='col'>Error</th>"
-        f"<th scope='col' class='column-number'>Count</th></tr></thead><tbody>{rows}</tbody></table></div></div>"
+        f"<th scope='col' class='column-number'>Count</th></tr></thead><tbody>{rows}</tbody></table></div>"
     )
 
 
@@ -341,12 +357,14 @@ def _errors(data: dict[str, Any], previous: dict[str, Any] | None, period: str) 
 # ``*-link-click`` joins Navigation & links and any other event joins Other,
 # each under its own name, so a new event never disappears.
 EVENT_GROUPS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
-    ("Download", (("download-cta-click", "Download button"), ("download-click", "Download started"))),
+    ("Download", (
+        ("download-cta-click", "Download button"), ("download-click", "DMG download"), ("app-store-click", "App Store button"))),
     ("Web installer", (
         ("web-installer-cta-click", "Installer button"), ("web-installer-link-click", "Installer link"),
         ("web-installer-gate", "Browser check"), ("web-installer-connected", "Garmin connected"),
         ("web-installer-done", "Install finished"), ("installer-result", "Installer result"),
-        ("install-link-copy", "Installer link copied"))),
+        ("install-link-copy", "Installer link copied"),
+        ("send-to-computer-click", "Link sent to computer"))),
     ("Maps", (("map-style-switch", "Map style switch"), ("map-compare", "Map compare"),
               ("maps-link-click", "Maps link"))),
     ("Navigation & links", (
@@ -357,21 +375,19 @@ EVENT_GROUPS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
         ("support-link-click", "Support link"), ("social-link-click", "Social link"),
         ("project-link-click", "Project link"), ("licence-link-click", "Licence link"),
         ("outbound-link-click", "Outbound link"))),
-    ("Other", (("app-store-click", "App Store button"), ("donate", "Donate"),
+    ("Other", (("github-star-click", "GitHub star"), ("donate", "Donate"),
                ("guide-command-copy", "Guide command copied"))),
 )
 _EVENT_NAMES = {event: (group, label) for group, events in EVENT_GROUPS for event, label in events}
 NAVIGATION_GROUP, OTHER_GROUP = "Navigation & links", "Other"
-# Rows a group shows before Show all; Navigation & links starts closed.
-EVENT_GROUP_ROWS = 3
+# Rows a group shows before Show all.
+EVENT_GROUP_ROWS = 4
 # Groups whose changes have no better direction: grey.
 _PLAIN_GROUPS = {NAVIGATION_GROUP, OTHER_GROUP}
 # Key events chart: event -> (swatch and line class, legend name), in the
-# fixed colour order Interactive Primary, Lichen dark, Stone dark.
-KEY_EVENT_SERIES = {"download-click": ("events-download", "Download started"),
-                    "web-installer-done": ("events-installed", "Install finished"),
-                    "map-compare": ("events-compare", "Map compare")}
-TRACKING_GAP = "Tracking gap"
+# fixed colour order Interactive Primary, Lichen dark.
+KEY_EVENT_SERIES = {"download-click": ("events-download", "DMG download"),
+                    "web-installer-done": ("events-installed", "Install finished")}
 MAP_LEVELS = 5
 
 
@@ -398,8 +414,8 @@ def _change(current: int, previous: int | None, period: str, *, plain: bool) -> 
 
 
 def _events(data: list[dict[str, Any]], previous: list[dict[str, Any]] | None, period: str) -> str:
-    """Every event in its group, most frequent first; a group shows 3 rows
-    (Navigation & links none) until Show all."""
+    """Every event in its group, most frequent first; a group shows its first
+    rows until Show all."""
     now = {row["name"]: row["count"] for row in data}
     before = None if previous is None or period not in PREVIOUS else {row["name"]: row["count"] for row in previous}
     names = set(now) | set(before or {})
@@ -410,33 +426,25 @@ def _events(data: list[dict[str, Any]], previous: list[dict[str, Any]] | None, p
         group, label = event_label(name)
         grouped.setdefault(group, []).append((label, now.get(name, 0), None if before is None else before.get(name, 0)))
     columns = 3 if before is not None else 2
-    bodies = []
+    change_head = "<th scope='col' class='column-number'>Change</th>" if columns == 3 else ""
+    groups = []
     for index, group in enumerate([group for group, _ in EVENT_GROUPS]):
         rows = sorted(grouped.get(group) or [], key=lambda row: (-row[1], row[0]))
         if not rows:
             continue
-        limit = 0 if group == NAVIGATION_GROUP else EVENT_GROUP_ROWS
         body_id = f"web-visits-events-{index}"
-        toggle = ""
-        if len(rows) > limit:
-            closed = "Show" if limit == 0 else "Show all"
-            toggle = (f"<button type='button' class='web-visits-events-toggle' data-events-toggle data-limit='{limit}' "
-                      f"data-closed='{closed} {len(rows)}' data-open='{'Hide' if limit == 0 else 'Show fewer'}' "
-                      f"aria-expanded='false' aria-controls='{body_id}'>{closed} {len(rows)}"
-                      f"<span class='sr-only'> {html.escape(group)}</span></button>")
         cells = "".join(
-            f"<tr data-events-row{' hidden' if position >= limit else ''}><td>{html.escape(label)}</td>"
+            f"<tr{' hidden' if position >= EVENT_GROUP_ROWS else ''}><td>{html.escape(label)}</td>"
             f"<td class='column-number'>{count:,}</td>"
             + (f"<td class='column-number'>{_change(count, old, period, plain=group in _PLAIN_GROUPS)}</td>"
                if columns == 3 else "") + "</tr>"
             for position, (label, count, old) in enumerate(rows))
-        bodies.append(
-            f"<tbody id='{body_id}'><tr class='web-visits-events-group'><th scope='rowgroup' colspan='{columns}'>"
-            f"<span>{html.escape(group)}</span>{toggle}</th></tr>{cells}</tbody>")
-    change_head = "<th scope='col' class='column-number'>Change</th>" if columns == 3 else ""
-    return ("<div class='table-wrap'><table class='admin-table web-visits-events-table' data-own-mobile-layout"
-            f" data-columns='{columns}'><caption class='sr-only'>Events</caption><thead><tr><th scope='col'>Event</th>"
-            f"<th scope='col' class='column-number'>Count</th>{change_head}</tr></thead>{''.join(bodies)}</table></div>")
+        groups.append(
+            f"<div class='web-visits-events-group'><table class='admin-table' data-own-mobile-layout>"
+            f"<caption class='sr-only'>{html.escape(group)}</caption><thead><tr><th scope='col'>{html.escape(group)}</th>"
+            f"<th scope='col' class='column-number'>Clicks</th>{change_head}</tr></thead><tbody id='{body_id}'>{cells}</tbody></table>"
+            + _more_button(body_id, len(rows), EVENT_GROUP_ROWS, group) + "</div>")
+    return f"<div class='web-visits-events-groups'>{''.join(groups)}</div>"
 
 
 def _series_buckets(snapshot: dict[str, Any], unit: str) -> list[tuple[str, str]]:
@@ -505,8 +513,8 @@ def _key_events_svg(buckets: list[tuple[str, str]], values: dict[str, list[int]]
 
 
 def _key_events(data: dict[str, Any], snapshot: dict[str, Any]) -> str:
-    """Download started, Install finished and Map compare per day (per hour
-    for Today and Last 24 hours); a bucket without events is 0."""
+    """DMG downloads and finished installs per day (per hour for Today and
+    Last 24 hours); a bucket without events is 0."""
     unit = data.get("unit") or "day"
     buckets = _series_buckets(snapshot, unit)
     series = data.get("series") or {}
@@ -516,60 +524,8 @@ def _key_events(data: dict[str, Any], snapshot: dict[str, Any]) -> str:
     legend = _chart_legend([(KEY_EVENT_SERIES[event][0], KEY_EVENT_SERIES[event][1], sum(values[event]))
                             for event in KEY_EVENTS], label="Key events")
     return ("<div class='overview-chart-wrap'>" + "".join(
-        _key_events_svg(buckets, values, width, variant) for width, variant in ((720, "desktop"), (360, "mobile")))
+        _key_events_svg(buckets, values, width, variant) for width, variant in ((720, "desktop"), (880, "wide"), (360, "mobile")))
         + legend + _chart_value_strip() + "</div>")
-
-
-def _funnel(steps: list[tuple[str, int | None]], caption: str = "Web installer funnel") -> str:
-    """Visitors of each step as a bar against the first step. A step with
-    more visitors than the step before has no percentage and a grey Tracking
-    gap mark instead (the events count different things), never a negative
-    drop-off."""
-    first = steps[0][1]
-    widest = max((value or 0) for _, value in steps)
-    rows = []
-    for index, (label, value) in enumerate(steps):
-        before = steps[index - 1][1] if index else None
-        gap = value is not None and before is not None and value > before
-        if value is None:
-            share = "—"
-        elif gap:
-            share = _status_pill("neutral", TRACKING_GAP)
-        elif first:
-            share = f"{value / first * 100:.0f}%"
-        else:
-            share = "—"
-        width = 0 if not value or not widest else max(value / widest * 100, 1)
-        number = "—" if value is None else f"{value:,}"
-        rows.append(
-            f"<tr{' data-gap' if gap else ''}><td>{html.escape(label)}</td>"
-            f"<td class='web-visits-funnel-bar'><span class='web-visits-funnel-track' aria-hidden='true'>"
-            f"<span style='width:{width:.1f}%'></span></span><span class='numeric'>{number}</span></td>"
-            f"<td class='column-number'>{share}</td></tr>")
-    return ("<div class='table-wrap'><table class='admin-table web-visits-funnel' data-own-mobile-layout>"
-            f"<caption class='sr-only'>{html.escape(caption)}</caption><thead><tr><th scope='col'>Step</th>"
-            "<th scope='col'>Visitors</th><th scope='col' class='column-number'>Of first step</th></tr></thead>"
-            f"<tbody>{''.join(rows)}</tbody></table></div>")
-
-
-def _funnel_card(blocks: dict[str, dict[str, Any]]) -> str:
-    states = [blocks.get(name) or {} for name, _ in FUNNEL_STEPS]
-    if all(state.get("state") == "hidden" for state in states):
-        return ""
-    data = [_usable(state) for state in states]
-    card_id = _card_id("funnel")
-    if not any(data):
-        return _section_card(TITLES["funnel"], _empty_state("unavailable", UNAVAILABLE), card_id=card_id, css=_LIST)
-    steps = [(event_label(event)[1], None if item is None else ((item.get("current") or {}).get("visitors")))
-             for (_, event), item in zip(FUNNEL_STEPS, data)]
-    steps = [(label, None if value is None else int(value)) for label, value in steps]
-    if not any(value for _, value in steps):
-        body = _empty_state("empty", "No web installer visits in this period.")
-    else:
-        body = _funnel(steps)
-    stale = [state for state in states if state.get("state") == "stale"]
-    marks = _stale(min(stale, key=lambda state: state["fetchedAt"])) if stale else ""
-    return _section_card(TITLES["funnel"], body, card_id=card_id, css=_LIST, totals=marks)
 
 
 @lru_cache(maxsize=1)
@@ -591,51 +547,56 @@ def _map_card(name: str, states: list[dict[str, Any]], body: Callable[[list[Any]
         return ""
     data = [_usable(state) for state in states]
     if data[0] is None:
-        return _section_card(TITLES[name], _empty_state("unavailable", UNAVAILABLE), card_id=_card_id(name), css=_LIST)
-    return _section_card(TITLES[name], body(data), card_id=_card_id(name), css=_LIST, totals=_marks(states))
+        return _section_card(TITLES[name], _empty_state("unavailable", UNAVAILABLE), card_id=_card_id(name))
+    return _section_card(TITLES[name], body(data), card_id=_card_id(name), totals=_marks(states))
 
 
-def _map_page(data: list[Any]) -> str:
-    """Visitors of /map-styles/ in every language and those who changed the
-    map (map-compare visitors), as funnel bars."""
-    visitors = lambda item: None if item is None or (item.get("current") or {}).get("visitors") is None else int(
-        item["current"]["visitors"])
-    steps = [("Page visitors", visitors(data[0])), ("Changed the map", visitors(data[1]))]
-    if not any(value for _, value in steps):
+def _map_page(data: list[Any], *, changes_hidden: bool = False) -> str:
+    """Visitors of /map-styles/ in every language, those who changed the map
+    (map-compare visitors) and what they changed: map-compare events per
+    change, most first (ties in MAP_CHANGES order), with a grey Not recorded
+    row for events without one (before 2026-11-17)."""
+    page, compare, changes = data
+    visitors = lambda item: None if item is None else _optional_int((item.get("current") or {}).get("visitors"))
+    seen, changed = visitors(page), visitors(compare)
+    if not seen and not changed:
         return _empty_state("empty", "No Map styles visits in this period.")
-    return _funnel(steps, TITLES["mapPage"])
-
-
-def _map_changes(data: list[Any]) -> str:
-    """map-compare events per change, most first (ties in MAP_CHANGES order),
-    and a grey Not recorded row for events without one (before 2026-11-17)."""
-    changes, compare = data
-    events = int(((compare or {}).get("current") or {}).get("events") or 0)
+    share = "" if not seen or changed is None or changed > seen else f"{changed / seen * 100:.0f}% of visitors"
+    tiles = _metric_row([_metric_tile("Visitors", seen), _metric_tile("Changed the map", changed, secondary=share)],
+                        label="Map styles visitors")
+    if changes is None:  # never "Not recorded": the answer is missing, not the change
+        return tiles + ("" if changes_hidden else _empty_state("unavailable", UNAVAILABLE))
     order = {value: index for index, (value, _) in enumerate(MAP_CHANGES)}
     labels = dict(MAP_CHANGES)
     rows = [(html.escape(labels.get(row["name"], row["name"])), row["count"], "")
-            for row in sorted(changes or [], key=lambda row: (-row["count"], order.get(row["name"], len(order)), row["name"]))]
-    missing = events - sum(row["count"] for row in changes or [])
+            for row in sorted(changes, key=lambda row: (-row["count"], order.get(row["name"], len(order)), row["name"]))]
+    missing = int(((compare or {}).get("current") or {}).get("events") or 0) - sum(row["count"] for row in changes)
     if missing > 0:
         rows.append(("Not recorded", missing, "web-visits-direct"))
-    return _ranking(TITLES["mapChanges"], "Change", rows, "No map changes in this period.", count_label="Events")
+    return tiles + _ranking("Map changes", "Change", rows, "No map changes in this period.",
+                            count_label="Clicks", limit=len(MAP_CHANGES) + 1)
+
+
+def _optional_int(value: Any) -> int | None:
+    return None if value is None else int(value)
 
 
 def _map_areas(data: list[Any]) -> str:
     names = _area_names()
     rows = [(html.escape(names.get(row["name"], row["name"])), row["count"], "") for row in (data[0] or [])[:MAP_STYLES_LIMIT]]
-    return _ranking(TITLES["mapAreas"], "Place", rows, "No map changes in this period.", count_label="Events")
+    return _ranking(TITLES["mapAreas"], "Place", rows, "No map changes in this period.", count_label="Clicks", limit=LONG_LIST_ROWS)
 
 
-def _map_cards(blocks: dict[str, dict[str, Any]]) -> str:
+def _map_cards(blocks: dict[str, dict[str, Any]]) -> list[str]:
     state = lambda name: blocks.get(name) or {}
-    return "".join(part for part in (
-        _map_card("mapPage", [state("mapPage"), state("mapCompare")], _map_page),
+    return [part for part in (
+        _map_card("mapPage", [state("mapPage"), state("mapCompare"), state("mapChanges")],
+                  lambda data: _map_page(data, changes_hidden=state("mapChanges").get("state") == "hidden")),
         _map_card("mapCountries", [state("mapCountries")],
-                  lambda data: _ranking(TITLES["mapCountries"], "Country", _country_cells(data[0]), "No visits in this period.")),
-        _map_card("mapChanges", [state("mapChanges"), state("mapCompare")], _map_changes),
+                  lambda data: _ranking(TITLES["mapCountries"], "Country", _country_cells(data[0]), "No visits in this period.",
+                                        limit=LONG_LIST_ROWS)),
         _map_card("mapAreas", [state("mapAreas")], _map_areas),
-    ) if part)
+    ) if part]
 
 
 def _map_levels(values: list[int]) -> tuple[Callable[[int], int], list[tuple[int, int, int]]]:
@@ -686,12 +647,19 @@ def _views_mixed(snapshot: dict[str, Any]) -> bool:
     return since is not None and since < CLEAN_VIEWS_SINCE.timestamp() * 1000
 
 
-_KPI = "admin-kpi-panel web-installer-server"
-_HEAD = "admin-kpi-panel web-visits-kpis"
-_LIST = "map-statistics-popularity"
+_HEAD = "web-visits-numbers"
 # The map's shapes: a content-versioned asset (served by the admin map-assets
 # route), read once when a Countries card with data comes into view.
 VISITS_MAP_PATH = "/admin/map-assets/visits-map." + hashlib.sha256(VISITS_MAP_SVG.encode("utf-8")).hexdigest()[:16] + ".svg"
+
+
+# Columns of two thirds and one third: a chart or a map beside its short list.
+_WIDE = " admin-columns-wide"
+
+
+def _columns(*cards: str, css: str = "") -> str:
+    shown = "".join(cards)
+    return f"<div class='admin-columns{css}'>{shown}</div>" if shown else ""
 
 
 def website_stats_blocks(snapshot: dict[str, Any] | None, *, dashboard_url: str | None) -> str:
@@ -700,36 +668,20 @@ def website_stats_blocks(snapshot: dict[str, Any] | None, *, dashboard_url: str 
         return _section_card("Web visits", _empty_state("unavailable", UNAVAILABLE), card_id="web-visits-unavailable")
     period, blocks = snapshot["period"], snapshot["blocks"]
     visitors = _usable(blocks["visitors"])
-    cards = []
-    headline = "".join(part for part in (
+    cards = [
         _card("visitors", blocks["visitors"], lambda data: _visitors(data, period, _views_mixed(snapshot)), css=_HEAD),
         _card("downloads", blocks["downloads"], lambda data: _downloads(
-            data, visitors, period, _usable(blocks.get("macVisitors")), _usable(blocks.get("macDownloads"))), css=_HEAD),
-    ) if part)
-    if headline:
-        cards.append(f"<div class='web-installer-grid web-visits-headline'>{headline}</div>")
-    lists = "".join(part for part in (
-        _card("referrers", blocks["referrers"], lambda data: _referrers(data, visitors), css=_LIST),
-        _card("entries", blocks["entries"], _entries, css=_LIST),
-    ) if part)
-    if lists:
-        cards.append(f"<div class='web-installer-grid web-visits-lists'>{lists}</div>")
-    cards.append(_card("countries", blocks["countries"], _countries, css=_LIST + " web-visits-countries-card"))
-    events = _card("events", blocks["events"], lambda data: _events(
-        data, _usable(blocks.get("previousEvents")), period), css=_LIST)
-    side = "".join(part for part in (
-        _card("eventSeries", blocks["eventSeries"], lambda data: _key_events(data, snapshot), css="overview-chart-panel"),
-        _funnel_card(blocks),
-    ) if part)
-    if events or side:
-        cards.append(f"<div class='web-installer-grid web-visits-events'>{events}"
-                     + (f"<div class='web-visits-events-side'>{side}</div>" if side else "") + "</div>")
-    maps = _map_cards(blocks)
-    if maps:
-        cards.append(f"<div class='web-installer-grid web-visits-lists'>{maps}</div>")
-    cards.append(_card("vitals", blocks["vitals"], _vitals, css=_KPI))
-    cards.append(_card("errors", blocks["errors"],
-                       lambda data: _errors(data, _usable(blocks.get("previousErrors")), period), css=_KPI))
+            data, _usable(blocks.get("events")), _usable(blocks.get("previousEvents")), period,
+            _usable(blocks.get("macVisitors")), _usable(blocks.get("macDownloads"))), css=_HEAD),
+        _columns(_card("eventSeries", blocks["eventSeries"], lambda data: _key_events(data, snapshot)),
+                 _card("entries", blocks["entries"], _entries), css=_WIDE),
+        _columns(_card("countries", blocks["countries"], _countries),
+                 _card("referrers", blocks["referrers"], lambda data: _referrers(data, visitors)), css=_WIDE),
+        _card("events", blocks["events"], lambda data: _events(data, _usable(blocks.get("previousEvents")), period)),
+        _columns(*_map_cards(blocks), css=" admin-columns-3"),
+        _columns(_card("errors", blocks["errors"], lambda data: _errors(data, _usable(blocks.get("previousErrors")), period)),
+                 _card("vitals", blocks["vitals"], _vitals), css=_WIDE),
+    ]
     fetched = [block["fetchedAt"] for block in blocks.values() if block.get("fetchedAt")]
     footer = []
     if fetched:
@@ -738,29 +690,30 @@ def website_stats_blocks(snapshot: dict[str, Any] | None, *, dashboard_url: str 
         footer.append(f"<a class='section-link' href='{html.escape(dashboard_url, quote=True)}' target='_blank' "
                       f"rel='noopener noreferrer'>Open Umami&nbsp;{_admin_icon('external')}</a>")
     if footer:
-        cards.append(f"<p class='web-installer-tests muted-value'>{' · '.join(footer)}</p>")
+        cards.append(f"<p class='web-visits-source-line'>{' · '.join(footer)}</p>")
     return "".join(card for card in cards if card)
 
 
-def _loading_blocks() -> str:
-    """What the page shows until the stats arrive: every block as a skeleton."""
-    loading = lambda name, css=_KPI: _section_card(
-        TITLES[name], "<div class='web-visits-skeleton' aria-hidden='true'><span></span><span></span><span></span></div>"
-        "<span class='sr-only'>Loading…</span>", card_id=_card_id(name), css=css,
-        extra_attributes=" data-website-stats-block aria-busy='true'")
-    skeleton = ("<div class='web-visits-skeleton' aria-hidden='true'><span></span><span></span><span></span></div>"
-                "<span class='sr-only'>Loading…</span>")
-    headline = lambda name: _headline(name, skeleton, " aria-busy='true'")
-    return ("<div class='web-installer-grid web-visits-headline' data-website-stats-block>" + headline("visitors")
-            + headline("downloads") + "</div>"
-            + "<div class='web-installer-grid web-visits-lists' data-website-stats-block>" + loading("referrers", _LIST)
-            + loading("entries", _LIST) + "</div>" + loading("countries", _LIST + " web-visits-countries-card")
-            + "<div class='web-installer-grid web-visits-events' data-website-stats-block>" + loading("events", _LIST)
-            + "<div class='web-visits-events-side'>" + loading("eventSeries", "overview-chart-panel") + loading("funnel", _LIST)
-            + "</div></div>"
-            + "<div class='web-installer-grid web-visits-lists' data-website-stats-block>"
-            + "".join(loading(name, _LIST) for name in ("mapPage", "mapCountries", "mapChanges", "mapAreas"))
-            + "</div>" + loading("vitals") + loading("errors"))
+_SKELETON = ("<div class='web-visits-skeleton' aria-hidden='true'><span></span><span></span><span></span></div>"
+             "<span class='sr-only'>Loading…</span>")
+
+
+def _loading_blocks(view: str) -> str:
+    """What the page shows until the numbers arrive: every block as a skeleton."""
+    card = lambda title, card_id: _section_card(title, _SKELETON, card_id=card_id, extra_attributes=" aria-busy='true'")
+    numbers = lambda name: f"<div class='admin-card' id='{name}' aria-busy='true'>{_SKELETON}</div>"
+    own = lambda name: card(TITLES[name], _card_id(name))
+    if view == "google":
+        blocks = [numbers("web-visits-gsc-kpis"), card("Trend", "web-visits-gsc-trend"),
+                  _columns(card("Top queries", "web-visits-gsc-queries"), card("Top pages", "web-visits-gsc-pages"))]
+    elif view == "app-store":
+        blocks = [numbers("web-visits-asc-kpis"), card("Trend", "web-visits-asc-trend"), card("Sources", "web-visits-asc-sources")]
+    else:
+        blocks = [numbers(_card_id("visitors")), numbers(_card_id("downloads")),
+                  _columns(own("eventSeries"), own("entries"), css=_WIDE), _columns(own("countries"), own("referrers"), css=_WIDE),
+                  own("events"), _columns(own("mapPage"), own("mapCountries"), own("mapAreas"), css=" admin-columns-3"),
+                  _columns(own("errors"), own("vitals"), css=_WIDE)]
+    return "".join(re.sub(r"^<(\w+)", r"<\1 data-website-stats-block", block) for block in blocks)
 
 
 def _website_stats_script() -> str:
@@ -781,9 +734,9 @@ def _website_stats_script() -> str:
         main.dataset.websiteStatsLoaded = 'true';
         const number = ++request;
         // The last result first (it answers at once when the server has one),
-        // then the fresh one when the server is still reading Umami.
+        // then the fresh one when the server is still reading the source.
         const ask = async (last) => {
-          const url = new URL('/admin/api/umami', window.location.origin);
+          const url = new URL(main.dataset.source, window.location.origin);
           url.searchParams.set('period', document.querySelector('#overview-period')?.value || '7d');
           url.searchParams.set('timeZone', form.dataset.timeZone || 'UTC');
           if (last) url.searchParams.set('last', '1');
@@ -816,14 +769,13 @@ def _website_stats_script() -> str:
         if (number !== request || !main.isConnected || typeof fresh?.html !== 'string') return;
         show(fresh.html);
       };
-      // Events: a group's Show all / Show fewer (Navigation & links: Show / Hide).
+      // A list's Show all / Show fewer.
       document.addEventListener('click', (event) => {
-        const button = event.target instanceof Element ? event.target.closest('[data-events-toggle]') : null;
+        const button = event.target instanceof Element ? event.target.closest('[data-rows-toggle]') : null;
         const body = button && document.getElementById(button.getAttribute('aria-controls') || '');
         if (!body) return;
         const open = button.getAttribute('aria-expanded') !== 'true';
-        const limit = Number(button.dataset.limit || 0);
-        body.querySelectorAll('tr[data-events-row]').forEach((row, index) => { row.hidden = !open && index >= limit; });
+        [...body.rows].forEach((row, index) => { row.hidden = !open && index >= Number(button.dataset.limit); });
         button.setAttribute('aria-expanded', String(open));
         button.firstChild.textContent = open ? button.dataset.open : button.dataset.closed;
       });
@@ -900,54 +852,54 @@ def _website_stats_script() -> str:
     })();"""
 
 
-def website_stats_page(user: dict[str, Any], csrf_token: str, *, period: str, time_zone: str = "UTC") -> bytes:
-    """Web visits: the Admin period filter, then every block loading."""
-    if period not in ADMIN_PERIODS:
-        period = "7d"
+# The page's sources: (view, tab, API, period choices, default period). Each
+# has its own period; only Website uses the shared Admin period.
+_VIEWS: dict[str, tuple[str, str, tuple[str, ...], str]] = {
+    "website": ("Website", "/admin/api/umami", tuple(ADMIN_PERIODS), "7d"),
+    "google": ("Google Search", "/admin/api/gsc", tuple(GSC_PERIODS), GSC_DEFAULT_PERIOD),
+    "app-store": ("App Store", "/admin/api/app-store", tuple(ASC_PERIODS), ASC_DEFAULT_PERIOD),
+}
+
+
+def website_stats_page(user: dict[str, Any], csrf_token: str, *, period: str, time_zone: str = "UTC",
+                       view: str = "website") -> bytes:
+    """Web visits: one source at a time, its period filter, then every block loading."""
+    view = view if view in _VIEWS else "website"
+    title, source, periods, default = _VIEWS[view]
+    if period not in periods:
+        period = default
     options = "".join(
         f"<option value='{value}'{' selected' if value == period else ''}>{ADMIN_PERIOD_LABELS[value]}</option>"
-        for value in ADMIN_PERIODS
+        for value in periods
     )
-    failed = website_stats_blocks(None, dashboard_url=None)
+    address = lambda name: "/admin/web-visits" + ("" if name == "website" else f"?view={name}")
+    tabs = "".join(
+        f"<a href='{address(name)}'{' class=active aria-current=page' if name == view else ''}>{item[0]}</a>"
+        for name, item in _VIEWS.items())
+    failed = {"website": lambda: website_stats_blocks(None, dashboard_url=None),
+              "google": lambda: search_console_blocks(None, console_url=None),
+              "app-store": lambda: app_store_blocks(None)}[view]()
+    hidden = "" if view == "website" else f"<input type='hidden' name='view' value='{view}'>"
     content = f"""
       {_admin_header(user, csrf_token, active='web-visits')}
-      <main class='dashboard overview-page web-installer-page web-visits-page' id='main-content' data-admin-no-titles>
-        <div class='heading-row overview-heading'><div><h1>Web visits</h1></div><form class='filter-bar overview-period-form' id='overview-period-form' method='get' action='/admin/web-visits' data-time-zone='{html.escape(time_zone, quote=True)}'><span class='web-installer-source'>{_admin_icon('source-web')}Umami</span><label><span class='sr-only'>Time period</span><select id='overview-period' data-admin-dropdown name='period'>{options}</select></label></form></div>
-        {_loading_blocks()}
+      <main class='dashboard overview-page web-visits-page' id='main-content' data-admin-no-titles data-source='{source}'>
+        <div class='heading-row overview-heading'><h1>Web visits</h1><form class='filter-bar overview-period-form' id='overview-period-form' method='get' action='{address(view)}' data-time-zone='{html.escape(time_zone, quote=True)}'{'' if view == 'website' else ' data-own-period'}>{hidden}<label><span class='sr-only'>Time period</span><select id='overview-period' data-admin-dropdown name='period'>{options}</select></label></form></div>
+        <nav class='admin-tabs' aria-label='Web visits sources'>{tabs}</nav>
+        {_loading_blocks(view)}
         <template id='website-stats-failed'>{failed}</template>
-        {_gsc_loading()}
-        <template id='gsc-failed'>{search_console_blocks(None, console_url=None)}</template>
-        {_asc_loading()}
-        <template id='asc-failed'>{app_store_blocks(None)}</template>
       </main>
-      <script nonce="{_ADMIN_NONCE_PLACEHOLDER}">{_overview_period_script()}{_website_stats_script()}{_gsc_script()}{_asc_script()}</script>
+      <script nonce="{_ADMIN_NONCE_PLACEHOLDER}">{_overview_period_script()}{_website_stats_script()}</script>
     """
-    return _layout("Web visits", content, sections={"webVisits": period})
+    return _layout("Web visits", content, sections={"webVisits": f"{view}:{period}"})
 
 
-# Google Search (Search Console): its own block under the Umami numbers,
-# loaded from /admin/api/gsc with its own period picker (Last 7 days, Last 30
+# Google Search (Search Console): its own tab,
+# loaded from /admin/api/gsc with its own period (Last 7 days, Last 30
 # days, All time; default Last 30 days): the Admin period does not change it
 # (owner 2026-11-14).
 GSC_UNAVAILABLE = "Search Console unavailable."
 GSC_NOTE = "Google Search Console · dates in Pacific Time · data delayed 2–3 days"
 NEAR_TOP_TITLE = "Position 4–10 with many impressions: closest to page-one top"
-
-
-def _gsc_period_picker(period: str) -> str:
-    options = "".join(f"<option value='{value}'{' selected' if value == period else ''}>{ADMIN_PERIOD_LABELS[value]}</option>"
-                      for value in GSC_PERIODS)
-    return ("<div class='filter-bar web-visits-gsc-period'><label><span class='sr-only'>Google Search period</span>"
-            f"<select id='gsc-period' data-admin-dropdown>{options}</select></label></div>")
-
-
-def _gsc_section(body: str, marks: str = "", *, period: str, loading: bool = False) -> str:
-    busy = " aria-busy='true'" if loading else ""
-    return (f"<section class='web-visits-gsc' id='web-visits-gsc' aria-labelledby='web-visits-gsc-title' data-gsc-period='{period}'{busy}>"
-            f"<div class='web-visits-gsc-heading'><h2 id='web-visits-gsc-title'>Google Search</h2>"
-            f"<span class='web-installer-source'>{_source_icon('google.com')}Search Console</span>{marks}"
-            f"{_gsc_period_picker(period)}</div>"
-            f"{body}</section>")
 
 
 def _gsc_card(name: str, title: str, body: str, css: str = "") -> str:
@@ -1101,20 +1053,25 @@ def _gsc_number(value: Any, kind: str = "count") -> str:
     return f"{int(value):,}"
 
 
-def _gsc_table(caption: str, columns: list[tuple[str, str, str]], rows: list[dict[str, Any]], first: Callable[[dict[str, Any]], str]) -> str:
-    """columns: (heading, key, kind); the first column is ``first(row)``."""
-    short = {"Impressions": "Impr.", "Position": "Pos."}  # phone headers; the full name stays for screen readers
+def _source_table(caption: str, columns: list[tuple[str, str, str]], rows: list[tuple[str, dict[str, Any]]], *,
+                  short: dict[str, str]) -> str:
+    """rows: (first cell markup, values); columns: (heading, key, kind).
+    ``short`` holds the phone headers; the full name stays for screen readers."""
     label = lambda heading: (f"<span class='gsc-full'>{heading}</span><span class='gsc-short' aria-hidden='true'>"
                              f"{short[heading]}</span>" if heading in short else html.escape(heading))
     head = "".join(f"<th scope='col'{'' if index == 0 else ' class=column-number'}>{label(heading)}</th>"
                    for index, (heading, _, _) in enumerate(columns))
+    body_id = "web-visits-rows-" + re.sub(r"[^a-z]+", "-", caption.lower())
     body = "".join(
-        f"<tr><td data-label='{html.escape(columns[0][0], quote=True)}'>{first(row)}</td>" + "".join(
-            f"<td data-label='{html.escape(heading, quote=True)}' class='column-number numeric'>{_gsc_number(row.get(key), kind)}</td>"
-            for heading, key, kind in columns[1:]) + "</tr>"
-        for row in rows)
-    return (f"<div class='table-wrap'><table class='admin-table gsc-table' data-own-mobile-layout><caption class='sr-only'>{html.escape(caption)}</caption>"
-            f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>")
+        f"<tr{' hidden' if index >= LIST_ROWS else ''}><td>{cell}</td>" + "".join(
+            f"<td class='column-number'>{_gsc_number(values.get(key), kind)}</td>" for _, key, kind in columns[1:]) + "</tr>"
+        for index, (cell, values) in enumerate(rows))
+    return _more_button(body_id, len(rows), LIST_ROWS, caption) + (
+        f"<div class='table-wrap'><table class='admin-table gsc-table' data-own-mobile-layout><caption class='sr-only'>{html.escape(caption)}</caption>"
+        f"<thead><tr>{head}</tr></thead><tbody id='{body_id}'>{body}</tbody></table></div>")
+
+
+_GSC_SHORT = {"Impressions": "Impr.", "Position": "Pos."}
 
 
 def _gsc_queries(data: dict[str, Any], totals: dict[str, Any] | None) -> str:
@@ -1123,8 +1080,9 @@ def _gsc_queries(data: dict[str, Any], totals: dict[str, Any] | None) -> str:
         return _empty_state("empty", "No queries in this period.")
     cell = lambda row: (f"<span class='gsc-query'><span>{html.escape(row['query'] or '—')}</span>"
                         + (_status_pill("info", "Near top", title=NEAR_TOP_TITLE) if row.get("nearTop") else "") + "</span>")
-    table = _gsc_table("Top queries", [("Query", "", ""), ("Clicks", "clicks", "count"), ("Impressions", "impressions", "count"),
-                                       ("CTR", "ctr", "rate"), ("Position", "position", "position")], rows, cell)
+    table = _source_table("Top queries", [("Query", "", ""), ("Clicks", "clicks", "count"), ("Impressions", "impressions", "count"),
+                                       ("CTR", "ctr", "rate"), ("Position", "position", "position")],
+                          [(cell(row), row) for row in rows], short=_GSC_SHORT)
     total_clicks = (totals or {}).get("clicks")
     if total_clicks is not None and (data.get("clicks") or 0) < total_clicks:
         table += "<p class='overview-chart-note'>Rare queries are hidden by Google</p>"
@@ -1134,110 +1092,52 @@ def _gsc_queries(data: dict[str, Any], totals: dict[str, Any] | None) -> str:
 def _gsc_pages(rows: list[dict[str, Any]]) -> str:
     if not rows:
         return _empty_state("empty", "No pages in this period.")
-    return _gsc_table("Top pages", [("Page", "", ""), ("Clicks", "clicks", "count"), ("Impressions", "impressions", "count"),
-                                    ("Position", "position", "position")], rows,
-                      lambda row: f"<span class='gsc-page'>{html.escape(row['path'] or '/')}</span>")
+    return _source_table("Top pages", [("Page", "", ""), ("Clicks", "clicks", "count"), ("Impressions", "impressions", "count"),
+                                    ("Position", "position", "position")],
+                         [(f"<span class='gsc-page'>{html.escape(row['path'] or '/')}</span>", row) for row in rows], short=_GSC_SHORT)
 
 
-def search_console_blocks(snapshot: dict[str, Any] | None, *, console_url: str | None,
-                          period: str = GSC_DEFAULT_PERIOD) -> str:
-    """The Google Search block for one snapshot (None: not configured)."""
-    period = (snapshot or {}).get("period") or period
-    period = period if period in GSC_PERIODS else GSC_DEFAULT_PERIOD
-    section = lambda body, marks="": _gsc_section(body, marks, period=period)
-    link = (f"<p class='web-installer-tests muted-value'><a class='section-link' href='{html.escape(console_url, quote=True)}' "
-            f"target='_blank' rel='noopener noreferrer'>Open Search Console&nbsp;{_admin_icon('external')}</a></p>"
+def search_console_blocks(snapshot: dict[str, Any] | None, *, console_url: str | None) -> str:
+    """The Google Search blocks for one snapshot (None: not configured)."""
+    link = (f"<a class='section-link' href='{html.escape(console_url, quote=True)}' "
+            f"target='_blank' rel='noopener noreferrer'>Open Search Console&nbsp;{_admin_icon('external')}</a>"
             if console_url else "")
     if not snapshot:
-        return section(_gsc_card("unavailable", "Search Console", _empty_state("unavailable", GSC_UNAVAILABLE)))
+        return _gsc_card("unavailable", "Search Console", _empty_state("unavailable", GSC_UNAVAILABLE))
     blocks = snapshot["blocks"]
     if not any(block.get("state") in ("ok", "stale") for block in blocks.values()):
-        return section(_gsc_card("unavailable", "Search Console", _empty_state("unavailable", GSC_UNAVAILABLE)) + link)
+        return _gsc_card("unavailable", "Search Console", _empty_state("unavailable", GSC_UNAVAILABLE)) + _source_line(link)
     stale = [block["fetchedAt"] for block in blocks.values() if block.get("state") == "stale"]
     marks = "" if not stale else (_status_pill("unknown", "Search Console unavailable") + "<span class='admin-metric-secondary'>"
                                   f"Last result {_timestamp_markup(datetime.fromtimestamp(min(stale), timezone.utc))}</span>")
     totals = _usable(blocks.get("totals"))
     missing = _empty_state("unavailable", GSC_UNAVAILABLE)
-    kpis = (_kpi_panel(_gsc_kpis(totals, _usable(blocks.get("previousTotals")), period)) if totals
+    kpis = (_numbers("web-visits-gsc-kpis", _gsc_kpis(totals, _usable(blocks.get("previousTotals")), snapshot["period"])) if totals
             else _gsc_card("kpis", "Totals", missing))
     dates = _usable(blocks.get("dates"))
-    trend = _gsc_card("trend", "Trend", _gsc_trend(dates, snapshot) if dates else missing, css="overview-chart-panel")
+    trend = _gsc_card("trend", "Trend", _gsc_trend(dates, snapshot) if dates else missing)
     queries, pages = _usable(blocks.get("queries")), _usable(blocks.get("pages"))
-    lists = ("<div class='web-installer-grid web-visits-gsc-lists'>"
-             + _gsc_card("queries", "Top queries", _gsc_queries(queries, totals) if queries else missing)
-             + _gsc_card("pages", "Top pages", _gsc_pages(pages) if pages is not None else missing) + "</div>")
+    lists = _columns(
+        _gsc_card("queries", "Top queries", _gsc_queries(queries, totals) if queries else missing),
+        _gsc_card("pages", "Top pages", _gsc_pages(pages) if pages is not None else missing))
     fetched = [block["fetchedAt"] for block in blocks.values() if block.get("fetchedAt")]
-    footer = (f"Updated {_timestamp_markup(datetime.fromtimestamp(min(fetched), timezone.utc))}" if fetched else "")
-    if link:
-        footer += (" · " if footer else "") + link.removeprefix("<p class='web-installer-tests muted-value'>").removesuffix("</p>")
-    return section(kpis + trend + lists + (f"<p class='web-installer-tests muted-value'>{footer}</p>" if footer else ""), marks)
+    updated = f"Updated {_timestamp_markup(datetime.fromtimestamp(min(fetched), timezone.utc))}" if fetched else ""
+    return _source_line(marks) + kpis + trend + lists + _source_line(updated, link)
 
 
-def _kpi_panel(body: str) -> str:
-    return f"<section class='admin-card {_HEAD}' id='web-visits-gsc-kpis' aria-label='Google Search totals'>{body}</section>"
+def _source_line(*parts: str) -> str:
+    """One quiet line above or below the blocks: a stale mark, or when the
+    source was read and a link to it."""
+    text = " · ".join(part for part in parts if part)
+    return f"<p class='web-visits-source-line'>{text}</p>" if text else ""
 
 
-def _gsc_loading(period: str = GSC_DEFAULT_PERIOD) -> str:
-    skeleton = ("<div class='web-visits-skeleton' aria-hidden='true'><span></span><span></span><span></span></div>"
-                "<span class='sr-only'>Loading…</span>")
-    return _gsc_section(_kpi_panel(skeleton) + _gsc_card("trend", "Trend", skeleton, css="overview-chart-panel")
-                        + "<div class='web-installer-grid web-visits-gsc-lists'>" + _gsc_card("queries", "Top queries", skeleton)
-                        + _gsc_card("pages", "Top pages", skeleton) + "</div>", period=period, loading=True)
+def _numbers(block_id: str, body: str) -> str:
+    return f"<div id='{block_id}'>{body}</div>"
 
 
-def _gsc_script() -> str:
-    """Reads the Google Search block for its own period (default Last 30
-    days) and puts it in place of the loading one; a failed read shows
-    Unavailable. Its picker reloads only this block. A new Admin period
-    replaces the page content: the block is put back as it was, unread."""
-    return r"""(() => {
-      let request = 0;
-      let period = '%(default)s';
-      let markup = null;
-      const place = (html) => {
-        const slot = document.querySelector('#web-visits-gsc');
-        if (!slot) return;
-        const next = document.createElement('template');
-        next.innerHTML = html;
-        const select = next.content.querySelector('#gsc-period');
-        if (select) select.value = period;
-        slot.replaceWith(next.content);
-        window.TerentoAdminTime?.render();
-      };
-      const load = async () => {
-        const slot = document.querySelector('#web-visits-gsc');
-        const failed = document.querySelector('#gsc-failed');
-        if (!slot || !failed) return;
-        const number = ++request;
-        slot.setAttribute('aria-busy', 'true');
-        const url = new URL('/admin/api/gsc', window.location.origin);
-        url.searchParams.set('period', period);
-        let next = null;
-        try {
-          const response = await fetch(url, {credentials: 'same-origin', headers: {'Accept': 'application/json'}});
-          if (response.ok) next = (await response.json()).html;
-        } catch (error) { next = null; }
-        if (number !== request) return;
-        markup = typeof next === 'string' ? next : null;
-        place(markup ?? failed.innerHTML);
-      };
-      document.addEventListener('change', (event) => {
-        if (event.target?.id !== 'gsc-period' || event.target.value === period) return;
-        period = event.target.value;
-        load();
-      });
-      window.addEventListener('terento-admin-content-changed', () => {
-        const slot = document.querySelector('#web-visits-gsc');
-        if (!slot || slot.getAttribute('aria-busy') !== 'true') return;
-        if (markup !== null) place(markup);
-        else load();
-      });
-      load();
-    })();""" % {"default": GSC_DEFAULT_PERIOD}
-
-
-# App Store (Apple Analytics Reports API, asc_stats): its own block after
-# Google Search, loaded from /admin/api/app-store with its own period picker
+# App Store (Apple Analytics Reports API, asc_stats): its own tab,
+# loaded from /admin/api/app-store with its own period
 # (Last 7 days, Last 30 days, All time; default Last 30 days): the Admin
 # period does not change it (owner 2026-11-20). Admin reads the stored daily
 # rows only; Apple is read by the scheduler.
@@ -1245,32 +1145,11 @@ ASC_NOT_SET_UP = "App Store statistics are not set up."
 ASC_UNAVAILABLE = "App Store unavailable."
 ASC_WAITING = "No App Store data yet."
 ASC_NOTE = "App Store Connect · data updated daily, about 1–2 days late"
-ASC_CAMPAIGN_NOTE = "Apple shows a campaign only after a day and at least 5 downloads; small sources may be hidden."
 ASC_SERIES = (("views", "Product page views"), ("downloads", "First-time downloads"))
-
-
-def _asc_period_picker(period: str) -> str:
-    options = "".join(f"<option value='{value}'{' selected' if value == period else ''}>{ADMIN_PERIOD_LABELS[value]}</option>"
-                      for value in ASC_PERIODS)
-    return ("<div class='filter-bar web-visits-gsc-period'><label><span class='sr-only'>App Store period</span>"
-            f"<select id='asc-period' data-admin-dropdown>{options}</select></label></div>")
-
-
-def _asc_section(body: str, marks: str = "", *, period: str, loading: bool = False) -> str:
-    busy = " aria-busy='true'" if loading else ""
-    return (f"<section class='web-visits-gsc web-visits-asc' id='web-visits-asc' aria-labelledby='web-visits-asc-title' "
-            f"data-asc-period='{period}'{busy}>"
-            f"<div class='web-visits-gsc-heading'><h2 id='web-visits-asc-title'>App Store</h2>"
-            f"<span class='web-installer-source'>{_admin_icon('source-appstore')}App Store Connect</span>{marks}"
-            f"{_asc_period_picker(period)}</div>{body}</section>")
 
 
 def _asc_card(name: str, title: str, body: str, css: str = "") -> str:
     return _section_card(title, body, card_id=f"web-visits-asc-{name}", css=css)
-
-
-def _asc_kpi_panel(body: str) -> str:
-    return f"<section class='admin-card {_HEAD}' id='web-visits-asc-kpis' aria-label='App Store totals'>{body}</section>"
 
 
 def _asc_rate(value: float | None) -> float | None:
@@ -1289,16 +1168,11 @@ def _asc_kpis(now: dict[str, Any], before: dict[str, Any] | None, period: str, d
                      secondary=delta(now.get("product_page_views"), before.get("product_page_views"))),
         _metric_tile("First-time downloads", now.get("first_time_downloads"),
                      secondary=delta(now.get("first_time_downloads"), before.get("first_time_downloads"))),
+        _metric_tile("Redownloads", now.get("redownloads")),
+        _metric_tile("Updates", now.get("updates")),
         _metric_tile("Conversion", _asc_rate(now.get("conversion")), fmt="rate",
                      secondary=delta(_asc_rate(now.get("conversion")), _asc_rate(before.get("conversion")), "rate")),
     ], label="App Store")
-
-
-def _asc_more(now: dict[str, Any]) -> str:
-    """One line under the totals: redownloads and updates for the period."""
-    text = (f"Redownloads {_gsc_number(now.get('redownloads'), 'count')}"
-            f" · Updates {_gsc_number(now.get('updates'), 'count')}")
-    return f"<p class='overview-chart-note' id='web-visits-asc-more'>{text}</p>"
 
 
 def _asc_buckets(data: dict[str, Any], start: str, end: str, weekly: bool) -> list[dict[str, Any]]:
@@ -1334,20 +1208,7 @@ _ASC_COLUMNS = [("Page views", "product_page_views", "count"), ("First-time down
                 ("Conversion", "conversion", "rate")]
 
 
-def _asc_table(caption: str, heading: str, rows: list[tuple[str, dict[str, Any], str]]) -> str:
-    """rows: (first cell markup, values, row class)."""
-    short = {"First-time downloads": "Downloads", "Page views": "Views", "Conversion": "Conv."}
-    label = lambda text: (f"<span class='gsc-full'>{text}</span><span class='gsc-short' aria-hidden='true'>{short[text]}</span>"
-                          if text in short else html.escape(text))
-    head = f"<th scope='col'>{html.escape(heading)}</th>" + "".join(
-        f"<th scope='col' class='column-number'>{label(text)}</th>" for text, _, _ in _ASC_COLUMNS)
-    body = "".join(
-        f"<tr{f' class={chr(39)}{css}{chr(39)}' if css else ''}><td data-label='{html.escape(heading, quote=True)}'>{cell}</td>"
-        + "".join(f"<td data-label='{html.escape(text, quote=True)}' class='column-number numeric'>{_gsc_number(values.get(key), kind)}</td>"
-                  for text, key, kind in _ASC_COLUMNS) + "</tr>"
-        for cell, values, css in rows)
-    return (f"<div class='table-wrap'><table class='admin-table gsc-table asc-table' data-own-mobile-layout>"
-            f"<caption class='sr-only'>{html.escape(caption)}</caption><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>")
+_ASC_SHORT = {"First-time downloads": "Downloads", "Page views": "Views", "Conversion": "Conv."}
 
 
 def _asc_sources(rows: list[dict[str, Any]]) -> str:
@@ -1355,49 +1216,34 @@ def _asc_sources(rows: list[dict[str, Any]]) -> str:
     rows = [row for row in rows if row["product_page_views"] or row["first_time_downloads"]]
     if not rows:
         return _empty_state("empty", "No sources in this period.")
-    return _asc_table("Sources", "Source", [(html.escape(row["source"]), row, "") for row in rows])
-
-
-def _asc_campaigns(groups: list[dict[str, Any]]) -> str:
-    note = f"<p class='overview-chart-note'>{html.escape(ASC_CAMPAIGN_NOTE)}</p>"
-    if not groups:
-        return _empty_state("empty", "No campaigns in this period.") + note
-    rows: list[tuple[str, dict[str, Any], str]] = []
-    for group in groups:
-        rows.append((f"<strong>{html.escape(group['group'])}</strong>", group, "asc-campaign-group"))
-        rows.extend((f"<span class='asc-campaign'>{html.escape(item['campaign'])}</span>", item, "")
-                    for item in group["campaigns"])
-    return _asc_table("Campaigns", "Campaign", rows) + note
+    return _source_table("Sources", [("Source", "", ""), *_ASC_COLUMNS],
+                         [(html.escape(row["source"]), row) for row in rows], short=_ASC_SHORT)
 
 
 def app_store_blocks(snapshot: dict[str, Any] | None) -> str:
-    """The App Store block for one snapshot (asc_stats.admin_snapshot)."""
+    """The App Store blocks for one snapshot (asc_stats.admin_snapshot)."""
     snapshot = snapshot or {"state": "unavailable", "period": ASC_DEFAULT_PERIOD}
-    period = snapshot.get("period") if snapshot.get("period") in ASC_PERIODS else ASC_DEFAULT_PERIOD
-    section = lambda body, marks="": _asc_section(body, marks, period=period)
     link = (f"<a class='section-link' href='{html.escape(ASC_CONSOLE_URL, quote=True)}' target='_blank' "
             f"rel='noopener noreferrer'>Open App Store Connect&nbsp;{_admin_icon('external')}</a>")
     state = snapshot.get("state")
     if state == "not_set_up":
-        return section(_asc_card("unavailable", "App Store Connect", _empty_state("unavailable", ASC_NOT_SET_UP)))
+        return _asc_card("unavailable", "App Store Connect", _empty_state("unavailable", ASC_NOT_SET_UP))
     updated = _parse_time(snapshot.get("updatedAt"))
-    footer = (f"Updated {_timestamp_markup(updated)} · " if updated else "") + link
-    footer = f"<p class='web-installer-tests muted-value'>{footer}</p>"
+    footer = _source_line(f"Updated {_timestamp_markup(updated)}" if updated else "", link)
     if state in ("unavailable", "waiting") or not snapshot.get("data"):
         text = ASC_WAITING if state == "waiting" else ASC_UNAVAILABLE
-        return section(_asc_card("unavailable", "App Store Connect", _empty_state("empty" if state == "waiting" else "unavailable", text))
-                       + footer)
+        return _asc_card("unavailable", "App Store Connect",
+                         _empty_state("empty" if state == "waiting" else "unavailable", text)) + footer
     marks = "" if state != "stale" else (
         _status_pill("unknown", "App Store unavailable") + "<span class='admin-metric-secondary'>"
         + (f"Last result {_timestamp_markup(updated)}" if updated else "Last result —") + "</span>")
     data = snapshot["data"]
-    kpis = _asc_kpi_panel(_asc_kpis(data["totals"], data.get("previousTotals"), period, int(data.get("dayCount") or 0))
-                          + _asc_more(data["totals"]))
-    trend = _asc_card("trend", "Trend", _asc_trend(data, snapshot), css="overview-chart-panel")
-    lists = ("<div class='web-installer-grid web-visits-asc-lists'>"
-             + _asc_card("sources", "Sources", _asc_sources(data.get("sources") or []))
-             + _asc_card("campaigns", "Campaigns", _asc_campaigns(data.get("campaigns") or [])) + "</div>")
-    return section(kpis + trend + lists + footer, marks)
+    return (_source_line(marks)
+            + _numbers("web-visits-asc-kpis", _asc_kpis(data["totals"], data.get("previousTotals"), snapshot.get("period"),
+                                                        int(data.get("dayCount") or 0)))
+            + _asc_card("trend", "Trend", _asc_trend(data, snapshot))
+            + _asc_card("sources", "Sources", _asc_sources(data.get("sources") or []))
+            + footer)
 
 
 def _parse_time(value: Any) -> datetime | None:
@@ -1410,19 +1256,3 @@ def _parse_time(value: Any) -> datetime | None:
             return None
         return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
     return None
-
-
-def _asc_loading(period: str = ASC_DEFAULT_PERIOD) -> str:
-    skeleton = ("<div class='web-visits-skeleton' aria-hidden='true'><span></span><span></span><span></span></div>"
-                "<span class='sr-only'>Loading…</span>")
-    return _asc_section(_asc_kpi_panel(skeleton) + _asc_card("trend", "Trend", skeleton, css="overview-chart-panel")
-                        + "<div class='web-installer-grid web-visits-asc-lists'>" + _asc_card("sources", "Sources", skeleton)
-                        + _asc_card("campaigns", "Campaigns", skeleton) + "</div>", period=period, loading=True)
-
-
-def _asc_script() -> str:
-    """The Google Search loader for the App Store block: its own period
-    (default Last 30 days), its own picker, Unavailable when the read fails."""
-    return (_gsc_script().replace("'/admin/api/gsc'", "'/admin/api/app-store'").replace("#web-visits-gsc", "#web-visits-asc")
-            .replace("#gsc-failed", "#asc-failed").replace("'gsc-period'", "'asc-period'").replace("#gsc-period", "#asc-period")
-            .replace("let period = '%s'" % GSC_DEFAULT_PERIOD, "let period = '%s'" % ASC_DEFAULT_PERIOD))

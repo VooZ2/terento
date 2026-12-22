@@ -229,17 +229,19 @@ class PageTests(unittest.TestCase):
 
     def test_sections_answer_results_problems_watches_server_then_history(self):
         main = self.page([self.row("CONNECT", "CONNECTED", model="fenix 8")]).split("<main", 1)[1]
-        order = ["web-installer-kpis", "id='web-installer-problems'", "id='web-installer-watches'",
+        order = ["aria-label='Results on watches'", "id='web-installer-problems'", "id='web-installer-watches'",
                  "id='web-installer-server'", "id='web-installer-recent'", "Test records: 2"]
         self.assertEqual([main.index(part) for part in order], sorted(main.index(part) for part in order))
-        kpis = main.split("web-installer-kpis", 1)[1].split("</section>", 1)[0]
-        labels = ["Maps installed", "Maps updated", "Failed after write start", "Connected visits", "Writing · median", "Checking · median"]
+        kpis = main.split("aria-label='Results on watches'", 1)[1].split("<section", 1)[0]
+        self.assertEqual(self.page([self.row("GATE", "PASSED", session=f"s{n % 2}") for n in range(3)]).count(
+            ">Visits</span><strong class='admin-metric-value'>2</strong>"), 1)  # pages opened, once per session
+        labels = ["Visits", "Maps installed", "Maps updated", "Failed after write start", "Writing · median", "Checking · median"]
         self.assertEqual([kpis.index(f">{label}<") for label in labels], sorted(kpis.index(f">{label}<") for label in labels))
         # No failure: no danger tone; no success yet: the medians stay unknown, not zero.
         self.assertNotIn("data-tone='danger'", kpis)
         self.assertEqual(kpis.count("—<span class='sr-only'>Unknown</span>"), 2)
         self.assertNotIn("% ", kpis)
-        self.assertIn("<details><summary><h2 id='web-installer-recent-title'>Recent results on watches", main)
+        self.assertIn("<summary><h2>Recent results on watches", main)
 
     def test_each_problem_record_has_one_step_and_none_is_lost(self):
         events = [self.row("CONNECT", "NO_WATCH_CHOSEN", session=f"s{n % 2}") for n in range(3)] + [
@@ -478,7 +480,7 @@ class WebInstallerEndToEndTests(PGliteTestCase):
 
         response, page = self.request("GET", "/admin/web-installer?period=24h", secret=None, admin=True)
         self.assertEqual(response.status, 200)
-        for text in ("<h1>Web installer</h1>", "Connected visits", "Maps installed", "Maps updated", "Failed after write start",
+        for text in ("<h1>Web installer</h1>", ">Visits<", " connected", "Maps installed", "Maps updated", "Failed after write start",
                      "Writing · median", "Checking · median", "Watch models", "fenix 8 - 47mm", "macOS 15", "Systems and browsers",
                      "id='web-installer-problems'", "The connection to the watch ended", "CONNECTION_LOST · NetworkError",
                      "USB access denied", "OPEN_ACCESS_DENIED · SecurityError",
@@ -487,7 +489,7 @@ class WebInstallerEndToEndTests(PGliteTestCase):
                      "data-group-card='web-installer-systems-groups'", "data-group-switch='browser'", "<tr data-group-key='macOS'>",
                      "<tr data-group-key='Brave'>", "class='web-installer-group-rows' id='web-installer-systems-groups-system-0' hidden>",
                      "data-group-card='web-installer-connect-groups' data-group-default='problem'", "<tr data-group-key='OPEN_ACCESS_DENIED'>",
-                     "admin-icon-browser-brave", "admin-icon-browser-firefox", "admin-icon-browser-edge", "admin-icon-source-web",
+                     "admin-icon-browser-brave", "admin-icon-browser-firefox", "admin-icon-browser-edge",
                      "MTP 0x200D", "Recent results on watches", "id='web-installer-server'", "Providers",
                      "Provider returned an error", "PROVIDER_HTTP_ERROR · HTTP 503", "Recent requests", "Test records: 1",
                      "Through Cloudflare", "100% of sent",
