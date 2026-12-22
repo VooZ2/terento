@@ -949,7 +949,8 @@ The Done page has no subtitle. One result line with a green check says what is
 on the device: "<map> is on your Garmin" with the provider, release and size
 under it, "3 maps are on your Garmin" above the list of those maps, or "2 of 3
 maps are on your Garmin" above the maps that were installed when the
-installation stopped before its last map. Optional contours that were not added
+installation stopped before its last map, with a separate "Not installed:
+<map>" line naming the others. Optional contours that were not added
 are a separate notice in the same card ("Contour lines were not added", "The
 map works without them."), never an error icon beside the installed map. A
 second card gives the next step from the install guides: eject it here, then

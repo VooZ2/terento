@@ -1557,7 +1557,7 @@ struct ConnectScreen: View {
                 MapStatusRow(
                     title: mapEngine.state == .loadingCatalog || mapEngine.state == .scanning
                         ? "Reading your maps"
-                        : "Map information is not available",
+                        : "Maps are not ready yet",
                     detail: deviceEngine.hasConnectedDevice
                         ? (mapEngine.state == .loadingCatalog || mapEngine.state == .scanning
                             ? "This can take a minute."
@@ -3298,6 +3298,9 @@ struct ConnectScreen: View {
                         InstallationResultCallout(
                             items: installedItems,
                             plannedCount: selectedInstallationPlan?.installItems.count ?? installedCount,
+                            notInstalledTitles: (selectedInstallationPlan?.installItems ?? [])
+                                .filter { planned in !installedItems.contains { $0.id == planned.id } }
+                                .map(\.title),
                             singleMapDetail: installedCount == 1
                                 ? [
                                     installedItems[0].providerVersionLabel,
@@ -5659,6 +5662,8 @@ private struct InstallationResultCallout: View {
     /// Maps the installation set out to install: more than `items` when it
     /// stopped before the last one.
     let plannedCount: Int
+    /// Names of the planned maps that were not installed.
+    let notInstalledTitles: [String]
     /// Provider, release and size of the only map; empty otherwise.
     let singleMapDetail: String
     let contoursMissing: Bool
@@ -5705,30 +5710,44 @@ private struct InstallationResultCallout: View {
                     .padding(.top, 8)
             }
 
+            if !notInstalledTitles.isEmpty {
+                notice("Not installed: \(notInstalledTitles.joined(separator: ", "))", detail: nil)
+            }
+
             if contoursMissing {
-                Rectangle()
-                    .fill(TerentoColors.border)
-                    .frame(height: 1)
-                    .padding(.vertical, 12)
-                HStack(alignment: .firstTextBaseline, spacing: Self.iconTextGap) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: Self.iconSize, weight: .semibold))
-                        .foregroundStyle(TerentoColors.warning)
-                        .frame(width: Self.iconSize)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Contour lines were not added")
-                            .font(.terento(.meta, weight: .semibold))
-                            .foregroundStyle(TerentoColors.graphite)
-                        Text("The map works without them.")
+                notice("Contour lines were not added", detail: "The map works without them.")
+            }
+        }
+        .terentoCard()
+    }
+
+    /// A separate calm line under the result, never beside an installed map.
+    private func notice(_ title: String, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rectangle()
+                .fill(TerentoColors.border)
+                .frame(height: 1)
+                .padding(.vertical, 12)
+            HStack(alignment: .firstTextBaseline, spacing: Self.iconTextGap) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: Self.iconSize, weight: .semibold))
+                    .foregroundStyle(TerentoColors.warning)
+                    .frame(width: Self.iconSize)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.terento(.meta, weight: .semibold))
+                        .foregroundStyle(TerentoColors.graphite)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let detail {
+                        Text(detail)
                             .font(.terento(.meta))
                             .foregroundStyle(TerentoColors.secondaryText)
                     }
                 }
-                .accessibilityElement(children: .combine)
             }
+            .accessibilityElement(children: .combine)
         }
-        .terentoCard()
     }
 }
 
@@ -6311,12 +6330,10 @@ struct MapSelectionRow: View {
               item.comparison.status == .notInstalled,
               let preflightStatus = item.preflightStatus else { return nil }
         switch preflightStatus {
-        case .blockedUnsupportedDevice:
+        case .blockedUnsupportedDevice, .blockedUnknownTarget:
             return "Installing on this device is not available yet."
-        case .blockedUnknownTarget:
-            return "Install target is not validated for this device."
         case .blockedAmbiguousMapIdentity:
-            return "Map identity needs to be checked before installation."
+            return "This map cannot be installed yet."
         case .blockedMapTypeConflict:
             return item.preflightReason ?? BBBikeProviderAdapter.unverifiedTypeConflictMessage(for: item.package)
         case .blockedInsufficientSpace:

@@ -42,6 +42,7 @@ fi
 require_callout 'InstallationMapsList(items: items, accessibilityLabel: "Installed maps")' 'several maps are not listed with the shared map rows'
 require_callout 'items.count > 1 || items.count < plannedCount' 'one complete map still repeats its name in a list'
 require_callout 'of \(plannedCount) maps are on your Garmin' 'an installation that stopped early does not say how many maps made it'
+require_callout '"Not installed: \(notInstalledTitles.joined(separator: ", "))"' 'an installation that stopped early does not name the maps that were not installed'
 require_callout '"Contour lines were not added"' 'missing contours have no notice'
 require_callout '"The map works without them."' 'the contour notice does not say the map works'
 require_callout '.foregroundStyle(TerentoColors.warning)' 'the contour notice icon is not the warning colour'
