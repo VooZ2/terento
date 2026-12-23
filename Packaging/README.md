@@ -54,6 +54,11 @@ imported custom map through the reconnect wait for the same watch. The
 AppStore configuration carries the same 1.3.1 / 51 identity; the App Store
 build is prepared separately from the same tag.
 
+The staged candidate is **1.4.0 / build 52** on the `stable` channel
+(`Packaging/release-candidate.json`), not published yet. It is the first client
+that reads `catalog-v8.json` (T-MZ reaches only 1.4.0 and later) and that keeps
+map downloads on the Mac after the app quits.
+
 The current published build is identified by `site/updates/macos-arm64.json`
 and `RELEASE_NOTES.md`. Packaging a new artifact does not publish it. Public
 labels never use `-local`; local device-test candidates do. The Xcode build
@@ -208,8 +213,8 @@ To hardware-test it before activation, put
 `Packaging/local-paused-provider-test.command` beside a `*-local`
 `Terento.app` (Debug, or the App Store configuration with a `-local`
 release label) and start the app with it. It sets
-`TERENTO_DEBUG_UNPAUSE_PROVIDERS` (default `luckymaps,openfietsmap`), which lifts only the
-`PROVIDER_PAUSED` reason for the named providers and asks catalog-v7 (1.3.1; catalog-v6 in 1.3.0) for
+`TERENTO_DEBUG_UNPAUSE_PROVIDERS` (default `luckymaps,openfietsmap,tmz`), which lifts only the
+`PROVIDER_PAUSED` reason for the named providers and asks catalog-v8 (1.4.0; catalog-v7 in 1.3.1, catalog-v6 in 1.3.0) for
 them with `?preview=`, so a new provider appears; `RETIRED`, other block
 reasons, region policy and installation authorization still apply, and the
 server state is not changed. Launching `Terento.app` directly keeps the

@@ -11,10 +11,6 @@ struct TerentoEntryPoint {
         LocalTerentoFailedInstallRecoveryStore.onSetAside = { url in
             Task { @MainActor in TerentoDiagnosticLog.recordRecoveryQuarantine(url) }
         }
-        Task.detached(priority: .utility) {
-            MapAcquisitionWorkspace.scavengeStale()
-            MapAcquisitionWorkspace.scavengeStaleTemporaryDownloads()
-        }
         TerentoPoCApp.main()
     }
 }
@@ -53,6 +49,17 @@ struct TerentoPoCApp: App {
         _mapEngine = StateObject(wrappedValue: maps)
         _lifecycleViewModel = StateObject(wrappedValue: lifecycle)
         DeviceOperationActivityMonitor.shared.observe(mapEngine: maps, lifecycle: lifecycle)
+        // Launch check of kept downloads (ADR 0035): local files only, no
+        // provider contact. The workspace cleanup runs after it so a kept
+        // download's workspace is not removed as stale.
+        Task.detached(priority: .utility) {
+            let kept = KeptDownloadStore.live()
+            let records = kept.load()
+            MapAcquisitionWorkspace.scavengeStale(keeping: Set(records.compactMap(\.validated?.workspace)))
+            MapAcquisitionWorkspace.scavengeStaleTemporaryDownloads()
+            MapDownloadResumeStore.shared.enableDisk(kept, restoring: records)
+            await maps.restoreKeptDownloads(from: kept, records: records)
+        }
     }
 
     var body: some Scene {
@@ -68,6 +75,7 @@ struct TerentoPoCApp: App {
                 mapStatisticsController: mapStatisticsController
             )
             .background(TerentoWindowConfigurator())
+            .modifier(TerentoPlainTitleBar())
             .task {
                 #if !TERENTO_APP_STORE
                 appUpdateController.startAutomaticCheck()
@@ -134,11 +142,11 @@ struct TerentoPoCApp: App {
             }
         }
         Window("About Terento", id: "about") {
-            AboutTerentoView(appUpdateController: appUpdateController)
+            AboutTerentoView(appUpdateController: appUpdateController, mapEngine: mapEngine)
                 .background(TerentoSecondaryWindowPlacement())
         }
         .defaultSize(width: 560, height: 580)
-        .windowResizability(.automatic)
+        .windowResizability(.contentSize)
         .windowStyle(.titleBar)
         Window("Diagnostics", id: "diagnostics") {
             DiagnosticsView(
@@ -148,7 +156,7 @@ struct TerentoPoCApp: App {
             )
             .background(TerentoSecondaryWindowPlacement())
         }
-        .defaultSize(width: 520, height: 600)
+        .defaultSize(width: 560, height: 600)
         .windowResizability(.contentSize)
         .windowStyle(.titleBar)
         #if !TERENTO_APP_STORE
@@ -194,7 +202,7 @@ final class DeviceOperationActivityMonitor {
     }
 
     func applicationWillTerminate() {
-        mapEngine?.purgeRetainedArtifacts()
+        mapEngine?.keepDownloadsForNextLaunch()
         if let activity {
             ProcessInfo.processInfo.endActivity(activity)
             self.activity = nil
@@ -245,6 +253,20 @@ final class TerentoAppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+/// Recent macOS draws a lighter strip across the top of the window. Hiding it
+/// makes SwiftUI show the title again, so the title is removed here as well.
+private struct TerentoPlainTitleBar: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                .toolbar(removing: .title)
+        } else {
+            content
+        }
+    }
+}
+
 /// SwiftUI's defaultSize is only consulted when macOS has no restored frame.
 /// A one-time migration grows the catalog workspace within its screen,
 /// while preserving larger restored frames and later user resizing.
@@ -253,6 +275,10 @@ private struct TerentoWindowConfigurator: NSViewRepresentable {
         let view = NSView()
         DispatchQueue.main.async {
             guard let window = view.window else { return }
+
+            // The sidebar already shows the name; the Window menu and
+            // VoiceOver still read the title.
+            window.titleVisibility = .hidden
 
             let visibleFrame = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? window.frame
             let minimumFrame = window.frameRect(forContentRect: NSRect(

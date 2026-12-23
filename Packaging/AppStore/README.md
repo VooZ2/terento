@@ -31,7 +31,7 @@ These code paths are removed at compile time, not hidden:
 - the update check: no `updates/macos-arm64.json` request, no `Check for Updates…`
   menu item, no About `Update` button or status, no update prompt
   (guideline 2.4.5(vii));
-- the `Donate` links in About and on Maps installed (guideline 3.1.1).
+- the `Donate` link in About and button on Maps installed (guideline 3.1.1).
 
 Support reports to Terento are not compiled out (from 1.3.0). The
 installation failure dialog offers `Send report` while results

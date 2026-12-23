@@ -11,6 +11,7 @@ struct DeviceAssetMatchingTests {
         await testCacheAndVersionRefresh()
         await testRealMTPIdentityResolvesModelSizeAsset()
         testExactCompatibilityIdentityKeepsSizeAndDisplay()
+        testSameScopePictureFollowsTheConnectedVariant()
         await testOfficialGarminSourceImageFallback()
         await testOfficialGarminProductPageImageFallback()
 
@@ -351,6 +352,39 @@ struct DeviceAssetMatchingTests {
                 && identity.displayType == "AMOLED",
             "exact compatibility identity keeps 51mm and AMOLED evidence together"
         )
+    }
+
+    /// Every fēnix 9 Pro entry has a MODEL picture. The picture must come from
+    /// the entry with the connected size, solar and inReach, not the first id.
+    private static func testSameScopePictureFollowsTheConnectedVariant() {
+        let entries: [(String, Int, String, Bool, Bool)] = [
+            ("43", 43, "null", false, false), ("43-inreach", 43, "null", false, true),
+            ("47", 47, "null", false, false), ("47-inreach", 47, "null", false, true),
+            ("47-solar", 47, "\"Solar\"", true, false), ("47-solar-inreach", 47, "\"Solar\"", true, true)
+        ]
+        let devices = entries.map { id, size, display, solar, inReach in
+            """
+            {"id":"garmin-fenix-9-pro-\(id)","manufacturer":"Garmin","family":"fenix","model":"fēnix 9 Pro",
+             "canonicalModel":"fenix 9 pro","variant":"","caseSizeMm":\(size),"displayType":\(display),
+             "solar":\(solar ? "true" : "null"),"inReach":\(inReach ? "true" : "null"),
+             "sourceAsset":{"url":"https://res.garmin.com/\(id).jpg","scope":"MODEL",
+              "source":{"type":"OFFICIAL_PRODUCT_MEDIA","brand":"Garmin","attributionRequired":true}}}
+            """
+        }.joined(separator: ",")
+        let catalog = try! JSONDecoder().decode(DeviceCatalogResponse.self,
+            from: Data("{\"catalogVersion\":2,\"devices\":[\(devices)]}".utf8))
+        for (reported, expected) in [
+            ("47 mm, inReach", "47-inreach"), ("47 mm", "47"), ("47 mm, Solar", "47-solar"),
+            ("47 mm, Solar, inReach", "47-solar-inreach"), ("43 mm, inReach", "43-inreach")
+        ] {
+            let identity = DeviceIdentity(manufacturer: "Garmin", model: "fenix 9 Pro - \(reported)",
+                family: "fēnix", variant: reported, usbVendorId: 0x091e, usbProductId: 0x5359,
+                firmware: nil, storageCapacity: 0, freeSpace: 0)
+            let url = DeviceCatalogAssetResolver.matchingAsset(identity: identity,
+                canonicalModel: "fenix 9 pro", records: catalog.devices)?.url
+            expect(url?.lastPathComponent == "\(expected).jpg",
+                "fēnix 9 Pro \(reported) shows the picture of its own catalog entry")
+        }
     }
 
     private static func testOfficialGarminSourceImageFallback() async {

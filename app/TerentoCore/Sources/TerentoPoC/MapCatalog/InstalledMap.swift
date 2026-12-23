@@ -128,6 +128,7 @@ struct GarminIMGMetadataParser: Sendable {
         if let metadata = mapRandoMetadata(bytes) { return metadata }
         if let metadata = OSMapaIMGMetadata.metadata(bytes) { return metadata }
         if let metadata = OpenFietsMapIMGMetadata.metadata(bytes) { return metadata }
+        if let metadata = TMZIMGMetadata.metadata(bytes) { return metadata }
         if let metadata = BBBikeIMGMetadata.standaloneMetadata(bytes) { return metadata }
 
         let description = text(bytes, offset: 0x49, length: 20)
@@ -1113,7 +1114,55 @@ enum OpenFietsMapIMGMetadata {
         return GarminIMGMetadata(
             name: "OpenFietsMap \(title)", provider: "OpenFietsMap", region: key.uppercased(),
             family: "OpenFietsMap", rawVersion: version.description, version: version,
-            identifier: title, productId: nil, familyId: OSMapaIMGMetadata.mdrFamilyIDs(bytes).first
+            // The catalog identifies a package by its key, not by the dated header title.
+            identifier: key, productId: nil, familyId: OSMapaIMGMetadata.mdrFamilyIDs(bytes).first
+        )
+    }
+}
+
+// Kept beside the installed-map types: test runners compile the catalog
+// models without them.
+extension TMZProviderAdapter {
+    static func installedConflict(for package: MapPackage, installedMaps: [InstalledMap],
+                                  inspectedFiles: [InstalledMapFile]) -> InstalledConflict? {
+        guard MapIdentity.normalizeProvider(package.providerId) == "tmz" else { return nil }
+        guard let variant = variant(package) else { return .sameMapID }
+        let conflicts = inspectedFiles.compactMap { file -> InstalledConflict? in
+            guard let evidence = file.prefixEvidence, evidence.isGarminIMG else { return .unreadable }
+            guard evidence.mdrFamilyIDs.contains(familyID) || file.filename.lowercased().hasPrefix("terento_tmz_") else {
+                return nil
+            }
+            let managed = installedMaps.first { map in
+                map.sourceFile == file && map.managementState == .managedByTerento
+                    && MapIdentity.normalizeProvider(map.provider ?? "") == "tmz"
+            }
+            guard let region = managed?.region,
+                  let installed = variants.first(where: {
+                      MapIdentity.normalizeRegion($0.region) == MapIdentity.normalizeRegion(region)
+                  }) else { return .sameMapID }
+            return installed == variant ? nil : .otherVariantManaged(installed)
+        }
+        return conflicts.min { $0.priority < $1.priority }
+    }
+}
+
+/// T-MZ headers hold one of two reviewed titles (`OSM Japan`, `"Japan OSM"`)
+/// with an empty continuation field, the build date at 0x39 and MDR family
+/// ID 42. A map is recognized only when all of these agree.
+enum TMZIMGMetadata {
+    static func metadata(_ bytes: [UInt8]) -> GarminIMGMetadata? {
+        guard OSMapaIMGMetadata.isGarminIMG(bytes),
+              bytes[0x65..<0x83].allSatisfy({ $0 == 0x20 || $0 == 0 }),
+              OSMapaIMGMetadata.mdrFamilyIDs(bytes) == [TMZProviderAdapter.familyID],
+              let version = OSMapaIMGMetadata.version(bytes), version.day != nil else { return nil }
+        var title = Array(bytes[0x49..<0x5D])
+        while let last = title.last, last == 0x20 || last == 0 { title.removeLast() }
+        guard let variant = TMZProviderAdapter.variants.first(where: { Array($0.title.utf8) == title }) else { return nil }
+        return GarminIMGMetadata(
+            name: variant.name,
+            provider: "T-MZ", region: variant.region, family: "T-MZ",
+            rawVersion: version.description, version: version,
+            identifier: variant.key, productId: nil, familyId: TMZProviderAdapter.familyID
         )
     }
 }

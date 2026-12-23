@@ -31,7 +31,6 @@ struct Stage45MapSelectionTests {
         testInstalledPresentationUsesRecognizedInventoryOwnership()
         testStorageBarProjectionIsBoundedAndSegmented()
         testInstallReviewAvailabilityMatchesRealState()
-        testSelectedMapDividerPolicy()
         testInstallationFlowPresentation()
         testWithheldCatalogRowsRemainVisibleAndNonSelectable()
         testCrimeaSearchAliasesAndPresentation()
@@ -51,7 +50,8 @@ struct Stage45MapSelectionTests {
         testCatalogGeographyIndex()
         testCatalogFilterPerformance()
         testBundledCatalogGeography()
-        print("PASS: 40 Stage 4.5 map selection tests")
+        testRegionGroups()
+        print("PASS: 41 Stage 4.5 map selection tests")
     }
 
     private static func testCatalogRegionsProduceOneCanonicalList() {
@@ -547,6 +547,11 @@ struct Stage45MapSelectionTests {
                     selectedIDs: [freizeitkarte.id],
                     items: items
                 )
+                && MapSelectionPresentationModel.selectionConflictReason(
+                    otmItem,
+                    selectedIDs: [freizeitkarte.id],
+                    items: items
+                ) == nil
                 && mixedPlan.status == .blocked
                 && mixedPlan.reason == "Select maps from one provider at a time.",
             "the current product locks the other provider and blocks mixed-provider install plans"
@@ -980,18 +985,6 @@ struct Stage45MapSelectionTests {
         }, "verdict copy avoids technical terms")
     }
 
-    private static func testSelectedMapDividerPolicy() {
-        expect(
-            !MapRowDividerPolicy.showsDivider(at: 0, in: 1)
-                && MapRowDividerPolicy.showsDivider(at: 0, in: 2)
-                && !MapRowDividerPolicy.showsDivider(at: 1, in: 2)
-                && MapRowDividerPolicy.showsDivider(at: 0, in: 4)
-                && MapRowDividerPolicy.showsDivider(at: 2, in: 4)
-                && !MapRowDividerPolicy.showsDivider(at: 3, in: 4),
-            "selected-map dividers appear only between rows"
-        )
-    }
-
     private static func testInstallationFlowPresentation() {
         // From "Map installed" every sidebar item opens its own page, never
         // during an active installation (owner 2026-11-22).
@@ -1409,6 +1402,50 @@ struct Stage45MapSelectionTests {
         expect(!MapCatalogPresentationIndex(items: []).geographyOptions.contains(.other), "Other is hidden without unknown packages")
         let reversed = MapCatalogPresentationIndex(items: items.reversed())
         expect(index.filtered(query: "").map(\.id) == reversed.filtered(query: "").map(\.id), "Ordering is independent of input order")
+    }
+
+    private static func testRegionGroups() {
+        let items = MapCatalogPresentationIndex(items: MapSelectionPlanner().items(comparisons: [
+            makeComparison(id: "bal-ofm", providerID: "openfietsmap", providerName: "OpenFietsMap", region: "BAL", name: "Balearic Islands", status: .notInstalled, installSize: 900),
+            makeComparison(id: "bal-fzk", region: "BAL", name: "Balearic Islands", status: .notInstalled, installSize: 400),
+            makeComparison(id: "balearics", providerID: "opentopomap", providerName: "OpenTopoMap", region: "BALEARICS", name: "Balearics", status: .notInstalled),
+            makeComparison(id: "deu", region: "DEU", name: "Germany", installedMap: makeInstalledMap(region: "DEU"), status: .upToDate),
+            makeComparison(id: "deu-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "DEU", name: "Germany", status: .notInstalled)
+        ], preflightStatuses: [:], recommendedRegionID: nil)).filtered(query: "")
+        let groups = MapRegionGroup.groups(items)
+        expect(groups.map(\.title) == ["Balearic Islands", "Balearics", "Germany"],
+               "A region name appears once; different words stay separate rows")
+        expect(groups.map(\.items.count) == [2, 1, 2], "Every map stays in its region group")
+        let format: (UInt64) -> String = { "\($0) B" }
+        expect(groups[0].summary(selectedIDs: [], formatBytes: format) == "2 maps · from 400 B",
+               "A region row names its map count and smallest map")
+        expect(groups[0].summary(selectedIDs: ["bal-ofm"], formatBytes: format) == "2 maps · 1 selected",
+               "A selection inside a region shows on its row")
+        expect(groups[2].summary(selectedIDs: [], formatBytes: format) == "2 maps · 1 installed",
+               "An installed map inside a region shows on its row")
+        let collapsed = MapCatalogListRow.rows(groups, expandedKeys: [])
+        expect(collapsed.map(\.id) == ["region:balearicislands", "balearics", "region:germany"],
+               "A region with one map stays a plain map row; others collapse to one row")
+        let expanded = MapCatalogListRow.rows(groups, expandedKeys: ["germany"])
+        expect(expanded.map(\.id) == ["region:balearicislands", "balearics", "region:germany", "deu", "deu-otm"],
+               "An expanded region lists its maps under it with their own ids")
+        let spelled = MapRegionGroup.groups(MapCatalogPresentationIndex(items: MapSelectionPlanner().items(comparisons: [
+            makeComparison(id: "cze-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "CZE-OTM", name: "Czech-Republic", status: .notInstalled),
+            makeComparison(id: "cze", region: "CZE", name: "Czech Republic", status: .notInstalled),
+            makeComparison(id: "gcc-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "GCC-OTM", name: "Gcc-States", status: .notInstalled),
+            makeComparison(id: "gcc", providerID: "bbbike", providerName: "BBBike", region: "GCC", name: "GCC States", status: .notInstalled),
+            makeComparison(id: "stp-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "STP-OTM", name: "Sao-Tome-And-Principe", status: .notInstalled),
+            makeComparison(id: "stp", providerID: "bbbike", providerName: "BBBike", region: "STP", name: "São Tomé and Príncipe", status: .notInstalled),
+            makeComparison(id: "fra", region: "FRA", name: "France", status: .notInstalled, identifier: "FRA"),
+            makeComparison(id: "fra-ne", region: "FRA+NORTHEAST", name: "France", status: .notInstalled, identifier: "FRA+NORTHEAST"),
+            makeComparison(id: "fra-otm", providerID: "opentopomap", providerName: "OpenTopoMap", region: "FRA-OTM", name: "France", status: .notInstalled)
+        ], preflightStatuses: [:], recommendedRegionID: nil)).filtered(query: ""))
+        expect(spelled.map(\.title).sorted() == ["Czech Republic", "France", "France (Northeast)", "GCC States", "São Tomé and Príncipe"]
+               && spelled.map(\.items.count).sorted() == [1, 2, 2, 2, 2],
+               "Names that differ only in punctuation, accents or case are one region, shown with spaces; a whole-country code joins the country, a part does not: \(spelled.map(\.title))")
+        expect(MapProviderDisplay.purposeLine(providerID: "bbbike", regionID: "EUROPE-ANDORRA-ONTRAIL-LATIN1") == "Compact, with small roads and paths."
+               && MapProviderDisplay.purposeLine(providerID: "unknown-provider", regionID: nil) == nil,
+               "A variant row says what the provider's map is for; an unknown provider has no line")
     }
 
     private static func testBundledCatalogGeography() {

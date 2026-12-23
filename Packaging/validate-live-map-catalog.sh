@@ -4,7 +4,7 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
-catalog_urls=("https://api.terento.app/maps/catalog.json" "https://api.terento.app/maps/catalog-v3.json" "https://api.terento.app/maps/catalog-v4.json" "https://api.terento.app/maps/catalog-v5.json" "https://api.terento.app/maps/catalog-v6.json" "https://api.terento.app/maps/catalog-v7.json")
+catalog_urls=("https://api.terento.app/maps/catalog.json" "https://api.terento.app/maps/catalog-v3.json" "https://api.terento.app/maps/catalog-v4.json" "https://api.terento.app/maps/catalog-v5.json" "https://api.terento.app/maps/catalog-v6.json" "https://api.terento.app/maps/catalog-v7.json" "https://api.terento.app/maps/catalog-v8.json")
 if [[ -n "${TERENTO_CATALOG_CONTRACT_URL:-}" ]]; then
     catalog_urls=("$TERENTO_CATALOG_CONTRACT_URL")
 fi
@@ -71,6 +71,10 @@ if sys.argv[2].endswith('/maps/catalog-v7.json'):
     ids = {provider.get('id') for provider in providers}
     if ids - {'freizeitkarte', 'opentopomap', 'maprando', 'bbbike', 'osmapa', 'luckymaps', 'openfietsmap'}:
         raise SystemExit('v7 catalog must not expose providers unknown to 1.3.1 clients')
+if sys.argv[2].endswith('/maps/catalog-v8.json'):
+    ids = {provider.get('id') for provider in providers}
+    if ids - {'freizeitkarte', 'opentopomap', 'maprando', 'bbbike', 'osmapa', 'luckymaps', 'openfietsmap', 'tmz'}:
+        raise SystemExit('v8 catalog must not expose providers unknown to 1.4.0 clients')
 for provider in providers:
     print(f"Catalog provider {provider.get('id', '<missing>')}: {len(provider.get('maps', []))} maps")
 print(f"Catalog total: {sum(len(provider.get('maps', [])) for provider in providers)} maps")

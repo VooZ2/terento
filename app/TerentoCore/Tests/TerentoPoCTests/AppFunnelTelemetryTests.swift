@@ -39,7 +39,8 @@ private final class SharingSwitch: @unchecked Sendable {
 struct AppFunnelTelemetryTests {
     static let allowedKeys: Set<String> = [
         "schemaVersion", "id", "sessionId", "occurredAt", "appBuild", "releaseLabel",
-        "stage", "outcome", "baseModel", "droppedPackageCount"
+        "stage", "outcome", "baseModel", "droppedPackageCount",
+        "conflictingApps", "holderKind", "usbProductId", "usbInterfaceClass", "catalogFailureReason"
     ]
 
     @MainActor
@@ -52,6 +53,7 @@ struct AppFunnelTelemetryTests {
         defer { watchdog.cancel() }
         try testPayloadShapeAndFixtures()
         testOutcomeMappings()
+        testMeasurementFields()
         testConnectTransitionInference()
         try await testSessionDeduplicationAndDurableQueue()
         try await testConsentGovernsTheFunnel()
@@ -72,14 +74,17 @@ struct AppFunnelTelemetryTests {
     static func testPayloadShapeAndFixtures() throws {
         let ctx = context()
         var events: [AppFunnelEvent] = []
+        // Every field is offered to every outcome; the event keeps only its own.
+        let measurement = AppFunnelConnectMeasurement(conflictingApps: ["garmin_express_service"],
+            holderKind: .registryOwner, usbProductId: 20920, usbInterfaceClass: .massStorage)
         for outcome in AppFunnelDeviceConnectOutcome.allCases {
-            events.append(.deviceConnect(outcome, baseModel: "Garmin fēnix 8", context: ctx))
+            events.append(.deviceConnect(outcome, baseModel: "Garmin fēnix 8", measurement: measurement, context: ctx))
         }
         for outcome in AppFunnelAuthorizationOutcome.allCases {
             events.append(.authorization(outcome, baseModel: "Forerunner 965", context: ctx))
         }
         for outcome in AppFunnelCatalogOutcome.allCases {
-            events.append(.catalog(outcome, droppedPackageCount: 3, context: ctx))
+            events.append(.catalog(outcome, droppedPackageCount: 3, failureReason: .offline, context: ctx))
         }
         for reason in AppFunnelInstallBlockedReason.allCases {
             events.append(.installBlocked(reason, context: ctx))
@@ -103,6 +108,14 @@ struct AppFunnelTelemetryTests {
                 "baseModel appears only for a successful connection and authorization")
             expect((json["droppedPackageCount"] != nil) == (event.outcome == "REMOTE_PARTIAL"),
                 "droppedPackageCount appears only for a partial remote catalog")
+            let busy = event.stage == .deviceConnect && event.outcome == "BUSY"
+            let notMTP = event.stage == .deviceConnect && event.outcome == "NOT_MTP_MODE"
+            expect((json["conflictingApps"] != nil) == busy && (json["holderKind"] != nil) == busy,
+                "conflictingApps and holderKind appear only for a busy connection")
+            expect((json["usbProductId"] != nil) == notMTP && (json["usbInterfaceClass"] != nil) == notMTP,
+                "usbProductId and usbInterfaceClass appear only for a Garmin that is not in file-transfer mode")
+            expect((json["catalogFailureReason"] != nil) == (event.outcome == "BUNDLED_FALLBACK"),
+                "catalogFailureReason appears only for the bundled fallback")
             let text = String(decoding: try encoder.encode(event), as: UTF8.self).lowercased()
             for forbidden in ["serial", "unit", "/users/", "path", "account", "deviceid"] {
                 expect(!text.contains(forbidden), "payload excludes \(forbidden)")
@@ -154,6 +167,62 @@ struct AppFunnelTelemetryTests {
             && AppFunnelInstallBlockedReason.forAcquisition(InstallationAuthorizationAcquisitionError(
                 authorization: .blocked(.pending))) == .authorization,
             "acquisition refusals map to the funnel reasons")
+    }
+
+    static func testMeasurementFields() {
+        let express = GarminUSBRegistryDevice(productID: 20920, interfaceClasses: [255],
+            exclusiveOwners: ["pid 77, Garmin Express Service"])
+        let ownOnly = GarminUSBRegistryDevice(productID: 20920, interfaceClasses: [255], exclusiveOwners: ["pid 5, Terento"])
+        let free = GarminUSBRegistryDevice(productID: 20920, interfaceClasses: [255])
+        let odd = GarminUSBRegistryDevice(productID: 20920, interfaceClasses: [255], exclusiveOwners: ["someone"])
+        func busy(_ codes: [String], _ devices: [GarminUSBRegistryDevice]?) -> AppFunnelConnectMeasurement {
+            .busy(runningCodes: codes, devices: devices, ownPID: 5)
+        }
+        expect(MTPConnectionConflictDiagnostics.knownCodes == ["garmin_express", "garmin_express_service",
+                "openmtp", "macdroid", "android_file_transfer", "image_capture"],
+            "the conflicting-app codes are the closed list of the contract")
+        expect(busy(["openmtp", "private_app", "garmin_express", "openmtp"], [free]).conflictingApps
+                == ["garmin_express", "openmtp"]
+            && busy([], [free]).conflictingApps == [],
+            "conflictingApps keeps only closed codes, once each; an empty list means none was running")
+        expect(busy([], [express]).holderKind == .registryOwner
+            && busy(["openmtp"], [free, express]).holderKind == .registryOwner,
+            "another process on the watch's USB interface is registry_owner")
+        expect(busy(["openmtp"], [ownOnly]).holderKind == .candidateRunning
+            && busy(["openmtp"], [free]).holderKind == .candidateRunning,
+            "no other owner but a listed app running is candidate_running; Terento itself is not a holder")
+        expect(busy([], [free]).holderKind == .noHolder, "no owner and no listed app is none")
+        expect(busy(["openmtp"], nil).holderKind == .unknown && busy([], []).holderKind == .unknown
+            && busy([], [odd]).holderKind == .unknown,
+            "an unreadable device list, no Garmin in it or an owner in another form is unknown")
+        expect(GarminUSBRegistryDevice.ownerPID("pid 77, Garmin Express Service") == 77
+            && GarminUSBRegistryDevice.ownerPID("Garmin Express Service") == nil,
+            "only the process number of an owner value is read")
+
+        func notMTP(_ classes: [Int], product: Int? = 3) -> AppFunnelConnectMeasurement {
+            .notMTPMode(devices: [GarminUSBRegistryDevice(productID: product, interfaceClasses: classes)])
+        }
+        expect(notMTP([8]) == AppFunnelConnectMeasurement(usbProductId: 3, usbInterfaceClass: .massStorage)
+            && notMTP([8, 8]).usbInterfaceClass == .massStorage
+            && notMTP([6]).usbInterfaceClass == .stillImage && notMTP([255]).usbInterfaceClass == .vendor
+            && notMTP([8, 255]).usbInterfaceClass == .mixed
+            && notMTP([]).usbInterfaceClass == .unknown && notMTP([3]).usbInterfaceClass == .unknown,
+            "interface classes map to the closed kinds; several kinds are mixed, anything else unknown")
+        expect(notMTP([8], product: 70000).usbProductId == nil && notMTP([8], product: nil).usbProductId == nil
+            && AppFunnelConnectMeasurement.notMTPMode(devices: nil)
+                == AppFunnelConnectMeasurement(usbInterfaceClass: .unknown)
+            && AppFunnelConnectMeasurement.notMTPMode(devices: [free, free])
+                == AppFunnelConnectMeasurement(usbInterfaceClass: .unknown),
+            "the product ID is sent only in range and only when exactly one Garmin is on USB")
+
+        expect(MapCatalogFallbackReason.allCases.map(\.rawValue) == ["unavailable", "incompatible", "offline",
+                "timeout", "http_error", "invalid_response"]
+            && MapCatalogFallbackReason(requestError: URLError(.notConnectedToInternet)) == .offline
+            && MapCatalogFallbackReason(requestError: URLError(.timedOut)) == .timeout
+            && MapCatalogFallbackReason(requestError: URLError(.cannotFindHost)) == .unavailable
+            && MapCatalogFallbackReason(requestError: MapCatalogError.remoteUnavailable) == .unavailable
+            && MapCatalogFallbackReason(requestError: MapCatalogFallbackReason.httpError) == .httpError,
+            "a failed catalog request is reduced to its closed reason")
     }
 
     static func testConnectTransitionInference() {
@@ -220,8 +289,9 @@ struct AppFunnelTelemetryTests {
         let uploader = FunnelUploadRecorder(failuresRemaining: 100)
         let funnel = AppFunnelTelemetryController(store: store, uploader: uploader,
             sharingEnabled: { sharing.enabled }, retryDelays: [])
-        funnel.recordCatalog(source: .bundledFallback, droppedPackageCount: 0)
-        expect(store.pendingEvents().count == 1, "enabled device-compatibility reporting queues funnel events")
+        funnel.recordCatalog(source: .bundledFallback, droppedPackageCount: 0, failureReason: .timeout)
+        expect(store.pendingEvents().count == 1 && store.pendingEvents().first?.catalogFailureReason == "timeout",
+            "enabled device-compatibility reporting queues funnel events with their measurement field")
         sharing.set(false)
         funnel.sharingDeclined()
         expect(store.pendingEvents().isEmpty, "declining device-compatibility reporting clears the funnel queue")

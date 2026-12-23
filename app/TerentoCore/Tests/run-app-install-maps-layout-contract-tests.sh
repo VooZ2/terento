@@ -91,9 +91,16 @@ assert 'title: item.title,' in manage and 'manageTitle' not in source, 'Manage r
 assert '[title, manageMetadataLabel]' in lifecycle and 'MapProviderDisplay.title(providerID: id' in lifecycle, 'Manage metadata does not start with the provider or "Provider (Style)" name'
 
 maps = block('private var mapsContent: some View {', 'private var selectedMapProviderLabel')
-assert maps.index('Label("Refresh", systemImage: "arrow.clockwise")') < maps.index('SecondaryButton(title: "Import map file", isSelected: customMapImportExpanded)') < maps.index('} mapRegion: {'), 'Import map file is not next to Refresh in the header'
-button = block('private struct SecondaryButton: View {', 'private struct ResourceImage')
-assert 'selected ? TerentoColors.interactive' in button and 'TerentoGeneratedTokens.Light.textMuted' in button and 'TerentoColors.interactiveHover' in button and '.isSelected' in button, 'Import map file has no selected look or 3:1 border'
+# Import map file is a quiet header button left of Refresh, so Refresh keeps
+# the same right edge on Install maps and Manage maps.
+assert maps.index('Label("Import map file", systemImage:') < maps.index('Label("Refresh", systemImage: "arrow.clockwise")') < maps.index('} mapRegion: {'), 'Import map file is not left of Refresh in the header'
+assert '.buttonStyle(TerentoQuietButtonStyle(isSelected: customMapImportExpanded))' in maps and '.accessibilityAddTraits(customMapImportExpanded ? .isSelected : [])' in maps, 'Import map file does not show its on/off state'
+assert source.count('.buttonStyle(TerentoQuietButtonStyle())') == 2, 'the two Refresh buttons do not share the quiet header style'
+quiet = block('private struct TerentoQuietButtonChrome: View {', 'private struct ManageActionButton: View {')
+assert 'if isSelected { return TerentoColors.selectedBackground }' in quiet and 'TerentoGeneratedTokens.Light.focusRing' in quiet, 'the quiet header buttons have no selected look or focus ring'
+assert quiet.index('.background(fill, in: shape)') < quiet.index('.padding(.horizontal, -8)'), 'the quiet button tint moves the text off the page edge'
+# Kept downloads: Delete is the same text button as Remove in Manage maps.
+assert 'titleOverride: "Delete"' in maps and 'mapTitle: "kept downloads"' in maps and 'isEnabled: mapEngine.canDeleteKeptDownloads && !lifecycleViewModel.isBusy' in maps, 'Delete kept downloads is not the Manage text button'
 footer = maps.split('} footer: {', 1)[1]
 assert footer.index('MapSelectionStorageLine(') < footer.index('PrimaryButton(title: "Continue")'), 'Storage is not on the Continue row'
 line = block('struct MapSelectionStorageLine: View {', '/// One look for the Install and Manage search field')
@@ -125,7 +132,7 @@ header = block('private struct TerentoMapSectionHeader: View {', 'private struct
 assert header.index('alignment: .center') < header.index('TerentoDisclosureIndicator(isExpanded: isExpanded)') < header.index('TerentoTitleCountLabel(') < header.index('count: countLabel,'), 'group header name and count are not on one baseline with the chevron centred'
 assert 'Text(title)' not in header, 'the group header must use the shared baseline label that TypographyTests measures'
 groups = block('private func managedMapGroups', 'title: "Imported maps"')
-assert 'count: group.items.count,' in groups and 'ForEach(group.items) { item in' in groups, 'the group count and its rows come from different lists'
+assert 'TerentoMapSection(' not in groups[:groups.index('if !importedMaps.isEmpty')] and 'ForEach(group.items) { item in' in groups, 'provider maps are not one list without provider headers'
 
 assert 'managedMapGroups(lifecycleInventory)' in manage_page and '.clipped()\n                .overlay(alignment: .top) { TerentoListTopDivider() }\n                .padding(.top, 8)' in manage_page, 'Manage rows can scroll visibly under the count line'
 # Owner 2026-12-05: the last Manage row was cut at the list's bottom edge. The
@@ -136,10 +143,16 @@ assert '.padding(.bottom, TerentoPageLayout.listBottomFade + 8)' in manage_page 
 # stays on one line and keeps clear of the overlay scroller.
 trailing = selection.split('} trailing: {', 1)[1].split('.frame(maxWidth: .infinity, alignment: .leading)', 1)[0]
 assert 'maxWidth: 190' not in trailing and '.multilineTextAlignment(.trailing)' not in trailing, 'the size column can still wrap'
-assert trailing.count('.lineLimit(1)\n') == 3 and trailing.count('.fixedSize()\n') == 3, 'size, estimate and Unavailable must each stay on one line'
-assert trailing.count('.padding(.trailing, Self.scrollerTrailingInset)') == 2, 'the size column can sit under the overlay scroller'
+assert trailing.count('.lineLimit(1)\n') == 4 and trailing.count('.fixedSize()\n') == 4, 'installed state, size, estimate and Unavailable must each stay on one line'
+assert trailing.count('.padding(.trailing, trailingInset)') == 3 and 'trailingInset: CGFloat = MapSelectionRow.scrollerTrailingInset' in selection, 'the right column can sit under the overlay scroller'
 inset = float(selection.split('static let scrollerTrailingInset: CGFloat = ', 1)[1].split('\n', 1)[0])
 assert inset >= 12, 'the scroller inset is narrower than the overlay scroller'
+# The short lists (Ready to install, Installing maps, Maps installed) have no
+# lines between rows, and a size ends at the list's edge unless the list scrolls.
+short = block('private struct InstallationMapsList: View {', '/// Install maps checkbox')
+assert short.count('showsDivider: false') == 3 and 'MapRowDividerPolicy' not in source, 'a short map list still draws lines between rows'
+assert short.count('? MapSelectionRow.scrollerTrailingInset : 0') == 2, 'a short map list keeps an empty scroller inset or loses it when it scrolls'
+assert 'showsDivider: showsDivider && !showsOptionalControl,' in selection, 'a map row ignores its divider setting'
 print('PASS: Install maps size column on one line, clear of the overlay scroller')
 print('PASS: map row status line, one style name, Import in the header, Storage beside Continue, no ready badge')
 PYTEST

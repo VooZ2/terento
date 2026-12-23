@@ -91,6 +91,8 @@ struct DeviceCatalogRecord: Decodable, Sendable {
     let variant: String
     let caseSizeMm: Int?
     let displayType: String?
+    let solar: Bool?
+    let inReach: Bool?
     let partNumber: String?
     let productURL: URL?
     let active: Bool?
@@ -108,6 +110,8 @@ struct DeviceCatalogRecord: Decodable, Sendable {
         case variant
         case caseSizeMm
         case displayType
+        case solar
+        case inReach
         case partNumber
         case productURL
         case active
@@ -126,6 +130,8 @@ struct DeviceCatalogRecord: Decodable, Sendable {
         variant: String,
         caseSizeMm: Int?,
         displayType: String?,
+        solar: Bool? = nil,
+        inReach: Bool? = nil,
         partNumber: String? = nil,
         productURL: URL? = nil,
         active: Bool? = nil,
@@ -142,6 +148,8 @@ struct DeviceCatalogRecord: Decodable, Sendable {
         self.variant = variant
         self.caseSizeMm = caseSizeMm
         self.displayType = displayType
+        self.solar = solar
+        self.inReach = inReach
         self.partNumber = partNumber
         self.productURL = productURL
         self.active = active
@@ -661,9 +669,26 @@ struct DeviceAssetResolver {
         }
         .sorted {
             if $0.rank != $1.rank { return $0.rank < $1.rank }
+            let left = Self.variantDistance($0.record, from: identity)
+            let right = Self.variantDistance($1.record, from: identity)
+            if left != right { return left < right }
             return $0.record.id < $1.record.id
         }
         .first
+    }
+
+    /// Entries of one model often share the same picture scope. The entry with
+    /// the connected device's size, screen, solar and inReach comes first, in
+    /// that order of weight.
+    private static func variantDistance(_ record: DeviceCatalogRecord, from identity: DeviceIdentity) -> Int {
+        let variant = normalized(identity.variant ?? "")
+        var distance = 0
+        if let size = parsedCaseSize(from: variant), record.caseSizeMm != size { distance += 8 }
+        if let display = displayType(from: variant), let recordDisplay = record.displayType,
+           normalized(recordDisplay) != display { distance += 4 }
+        if (record.solar == true) != (identity.solar == true) { distance += 2 }
+        if (record.inReach == true) != (identity.inReach == true) { distance += 1 }
+        return distance
     }
 
     private static func matchingProductRecord(
@@ -694,6 +719,9 @@ struct DeviceAssetResolver {
         }
         .sorted {
             if $0.rank != $1.rank { return $0.rank < $1.rank }
+            let left = Self.variantDistance($0.record, from: identity)
+            let right = Self.variantDistance($1.record, from: identity)
+            if left != right { return left < right }
             return $0.record.id < $1.record.id
         }
         .first
@@ -779,6 +807,7 @@ struct DeviceAssetResolver {
     }
 
     private static func displayType(from value: String) -> String? {
+        if value.contains("microled") { return "microled" }
         if value.contains("amoled") { return "amoled" }
         if value.contains("mip") { return "mip" }
         return nil

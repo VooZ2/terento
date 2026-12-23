@@ -85,7 +85,13 @@ outcomes = {
     "RECONNECT_WAIT": {"SHOWN", "RESUMED", "CANCELLED", "TIMED_OUT", "DIFFERENT_DEVICE"},
 }
 allowed = {"schemaVersion", "id", "sessionId", "occurredAt", "appBuild", "releaseLabel", "stage", "outcome",
-           "baseModel", "droppedPackageCount"}
+           "baseModel", "droppedPackageCount", "conflictingApps", "holderKind", "usbProductId",
+           "usbInterfaceClass", "catalogFailureReason"}
+measurement = {
+    "conflictingApps": ("DEVICE_CONNECT", "BUSY"), "holderKind": ("DEVICE_CONNECT", "BUSY"),
+    "usbProductId": ("DEVICE_CONNECT", "NOT_MTP_MODE"), "usbInterfaceClass": ("DEVICE_CONNECT", "NOT_MTP_MODE"),
+    "catalogFailureReason": ("CATALOG", "BUNDLED_FALLBACK"),
+}
 semver = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$")
 seen = set()
 for event in events:
@@ -102,6 +108,8 @@ for event in events:
     if "droppedPackageCount" in event:
         assert (event["stage"], event["outcome"]) == ("CATALOG", "REMOTE_PARTIAL")
         assert isinstance(event["droppedPackageCount"], int) and event["droppedPackageCount"] >= 0
+    for field, owner in measurement.items():
+        assert (field in event) == ((event["stage"], event["outcome"]) == owner), (field, event)
     assert len(json.dumps(event).encode()) <= 4096
     seen.add((event["stage"], event["outcome"]))
 assert seen == {(stage, outcome) for stage, values in outcomes.items() for outcome in values}, "fixtures cover every outcome"

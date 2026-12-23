@@ -51,6 +51,13 @@ macOS device-matching notifications (`GarminUSBChangeNotifier`, Garmin vendor
 USB probe runs sooner; the 0.5 s presence poll stays as the fallback, and is the
 only path when registration fails or a test transport is used. The notifier
 lives in the app process, opens no device and installs no background service.
+From 1.4.0 a notification during a detection read also starts a 5-second limit
+for that read: a watch that leaves and returns while it is being read (as it
+does when it switches to file transfer) leaves the read waiting on a connection
+that no longer exists. A read still running after the limit is stopped, is not
+reported as a failure, and discovery reads the new connection. The "isn't
+ready yet" hint also ends when the watch reconnects or answers a read: the
+screen returns to connecting and the 2-minute window restarts, once per plug-in.
 A Garmin that appears still settles 0.75 s before its first read, as in every
 release so far; with a notification that read starts no earlier after the
 appearance than before. The notifications need a real-device check on each
@@ -84,18 +91,25 @@ if something is wrong. The live attention states (busy, more than one Garmin,
 not yet ready for file transfer) use the box while discovery keeps polling.
 Once a whole 2-minute window has passed with nothing on USB (the
 `timeoutNoUSB` signal), the waiting page's checklist becomes the "Still not
-showing up?" box (data cable, directly into the Mac rather than a USB hub,
-another port, unlock, restart, quit Garmin Express). A final failure is titled
+showing up?" box: four plain lines without icons (data cable straight into the
+Mac, allow the accessory if the Mac asks, unlock or restart, quit Garmin
+Express) and the guide link, without a note. A final failure is titled
 by its cause ("Your device didn't get ready", "Your device lost connection" when
 the watch left USB just before the window ended, "Your device may be in use",
-"Not ready for file transfer" or "Your device isn't responding"); its last
-step is to reconnect the watch or click Try again, and its note says Terento
-checks again only then. USB Mode is named as in the guide ("If your watch has
+"Your device didn't connect", "Not ready for file transfer" or "Your device
+isn't responding"); its last step is to reconnect the watch or click Try
+again, and its note says Terento checks again only then. A final busy failure
+is the exception (1.4.0): one new check also starts when Terento becomes the
+active app or when one of the known apps leaves the running-application list.
+Each such event starts at most one check, through the same path as Try again;
+no timer starts one, and the session and USB handling are unchanged. USB Mode is named as in the guide ("If your watch has
 USB Mode (usually under Settings › System), choose MTP"). A busy watch, and a
 timeout with the watch on USB, name the apps found by the read-only
 running-application scan (Garmin Express, OpenMTP, MacDroid, Android File
-Transfer, Image Capture); a busy watch with none found keeps the Garmin Express
-wording. Apps newer than 1.2.1 also name "Garmin Express" when only its
+Transfer, Image Capture). When the connection could not be opened and none
+of them is running (1.4.0), the message does not say the watch is in use and
+names no app: "Your device didn't connect" (live: "Your Garmin isn't
+connecting") with unlock, quit other apps and restart steps. Apps newer than 1.2.1 also name "Garmin Express" when only its
 background service (`com.garmin.renu.service`) is running, matched by that
 exact bundle identifier. The messages do not change detection: the policy and its timing, the
 error classification, the replug watch and the funnel outcomes are independent
@@ -107,9 +121,18 @@ runs, the install page offers Cancel; it uses the existing task cancellation
 and workspace cleanup, and nothing has been written to the watch. Once the
 install step owns the device it is not cancellable, and every such step
 (Preparing, Installing, Finishing) follows one rule: Cancel is not shown. After a failure in which
-nothing was written, validated provider artifacts are kept for 6 hours of the
-app session (quitting removes them), keyed by package and artifact with their
-SHA-256. A device that disappears before any write (while the download runs,
+nothing was written, validated provider artifacts are kept for 7 days or until
+the map is installed, keyed by package and artifact with their SHA-256. They
+survive quitting the app: each kept download has a `record.json` under
+`Caches/Terento/KeptDownloads/`, the launch check drops a record that is
+expired, damaged or whose file is missing or of the wrong size (it contacts no
+provider), and kept downloads over 16 GiB are removed oldest first, never those
+of the running operation. A kept file is only input to the unchanged
+installation path: availability, authorization, SHA-256 and source validation
+run again before any write. While anything is kept, the Install maps page shows
+"Kept downloads" with its size and Delete, which asks for confirmation and
+removes every kept download from the Mac; it is unavailable while a download or
+installation runs or waits for confirmation. A custom import is never kept. A device that disappears before any write (while the download runs,
 while Install waits for confirmation, or during the pre-write check) keeps the
 downloads validated so far the same way; a disconnect during or after a write
 keeps only what that operation kept. When the Mac lacks space for a new
@@ -141,7 +164,8 @@ failure code is unchanged. When that
 stop comes before any map or contour of the installation was written (a busy
 session after its retries, the snapshot no longer seeing a Garmin (-2/-3), or a
 confirmed unplug, at the reads before the write), the failure dialog is replaced
-by "Reconnect your device" shown on the page in place of the install progress
+by "Reconnect your device" shown on the page in place of the install progress,
+under the page title "Waiting for your device" and with a waiting indicator
 (it stays across the unplug and the sidebar is locked until it ends): unplug the watch, wait 5 seconds and plug it back in,
 with Cancel and no other action; it names no map, because it is about the
 device. Only a new connection after the unplug can
@@ -172,7 +196,9 @@ than the wait: only the same watch, read again, gets it back as the selected
 map, and the file is revalidated (size, SHA-256) before any write like every
 import; any other end of the wait removes it. A watch still busy right after
 the wait continued the installation does not wait a second time: the failure
-dialog says what to do (quit the named app, or restart the watch). Quitting
+dialog says what to do (quit the named app, or restart the watch). That rule
+is bound to the one installation the wait started (1.4.0), so cancelling it
+leaves the next installation free to wait again. Quitting
 removes retained artifacts and a kept import. While maps are downloaded, prepared, written or verified, and during
 Update and Remove, the app holds a user-initiated activity that prevents idle
 system sleep; Quit during a device write asks for confirmation. The app has one
@@ -213,12 +239,9 @@ Remove reads the watch's file list before deleting in the bounded worker with
 the bound of the last map read (60 s plus 30 ms per object), so a watch that
 stopped answering ends Remove with the reconnect message instead of a silent
 wait; the read and the deletion safety checks are unchanged. After a complete
-installation, from the third successful map operation (a complete
-installation or a verified update; an update only counts) and once per app
-version (counted locally, `DonationPromptPolicy`), the GitHub (DMG) build shows
-one line on Maps installed: "Terento is free and open source. If it saved you time, you can
-support it. Donate ↗", the same link as About; nothing is sent, the donation
-unlocks nothing and App Store builds compile it out. A declined
+installation the GitHub (DMG) build shows a secondary "Donate ↗" button beside
+Eject device on Maps installed, the same link as About; nothing is counted or
+sent, the donation unlocks nothing and App Store builds compile it out. A declined
 cleanup is not a cleanup failure: the result, the installation report and the
 Admin record keep the original failure code and context with
 `cleanupAttempted=false` (clients through 1.0.0 reported `INSTALL_FAILED_CLEANUP`
@@ -259,21 +282,35 @@ one `gmapsupp.img` beside readme files; before extraction the Mac checks the
 archive's central directory (reviewed payload path, CRC-32 and size, only
 reviewed side files, no second IMG), then the whole IMG's size, CRC-32,
 header title, build day and MDR family ID. Its titles name the map, so an
-OpenFietsMap file on a watch is recognized from its header. OpenTopoMap
+OpenFietsMap file on a watch is recognized from its header. T-MZ
+(catalog-v8, from 1.4.0, provider PAUSED until activated) publishes two ZIP
+maps of Japan, "Japan" and "Japan with contours". Both share one Garmin map
+ID, so only one can be on a device: the other is not selectable, and a T-MZ
+file of the other style, an unreadable map file or another map with the same
+ID stops the install before writing; nothing is removed automatically. The
+archive is checked like an OpenFietsMap one, and only its `gmapsupp.img` is
+installed, under a Terento-managed name; `gmapsupp_search.img` and the
+licence file stay on the Mac. Every provider request names the app in its
+User-Agent (`Terento/<version> (+https://terento.app)`). OpenTopoMap
 and Lucky Maps contours are optional source-validated components, not a
 Debug-only feature.
 Compatible local IMG imports have no automatic provider update path.
 
 Install Maps provides geographic and provider/type filtering, local search
 (an exact name first, then names containing the text, then maps that only
-cover it), retained selections and one-provider batches. Month-only provider
+cover it), retained selections and one-provider batches. A search that finds
+nothing shows its message in the middle of the list area with a "Clear search"
+button. Month-only provider
 releases read "2026-03", like the other dates. Filtering uses a cached
 presentation index and does not rescan the device. Manage Maps exposes current
 owned-map lifecycle actions and exact valid external-map removal with
 separate confirmation. About is opened through `Terento → About Terento`;
 it offers a secondary "Check for updates" and a primary "Update" only once an
-update is found;
-Diagnostics contains sharing settings. The sidebar remains Your Garmin
+update is found; under "Map sources and licenses" a provider's licence text
+stands alone when it repeats the attribution, otherwise both lines show.
+Diagnostics contains sharing settings, with the same checkboxes as Install maps; its title is the window's
+title bar only, and Diagnostics, About and Send Report share one window template (`TerentoUtilityWindow`): width 560, margins 24, section gap 20, height that fits the content, 16 pt section titles, 14 pt text and button height 40. The main window's title is hidden in its title bar only, and the
+sidebar is set off by its background, without lines. The sidebar remains Your Garmin
 (the page title of the connected watch), Install maps, Manage maps. UI layout and exact copy are reviewed visually; tests should
 protect actions, state transitions, accessibility and data contracts.
 
@@ -283,14 +320,33 @@ launch, so the app shows the same faces as the website. Text uses only the six
 `TerentoTypography` roles: page title 42, device name 28, lede 19, row title 16,
 meta 14 and caption 12 (`run-app-typography-tests.sh` fails on any other text
 size; SF Symbol sizes are icon metrics). A map row in Install and Manage maps
-has the title, one metadata line (provider style, release, "Already installed"),
-and, only when the map is blocked or has a warning, the message on its own line
-in the colour of the row's status icon. A BBBike style has one name everywhere:
+has the title, one metadata line (provider style, release), and, only when the
+map is blocked or has a warning, the message on its own line in the colour of
+the row's status icon. In Install maps an installed map has a check and
+"Already installed" (or the update state with the installed release under it)
+in the right column, the other style of a selected map says why it cannot be
+added, and rows of another provider turn grey without fading. A region name
+appears once in Install maps: when several maps have the same name (compared by
+letters and digits only, without accents, so "Czech-Republic" joins "Czech Republic", and a
+provider's whole-country "Germany (DEU)" joins "Germany"; parts such as
+"Germany (North)" and different words such as "Balearics" stay apart), one
+row with a chevron shows "7 maps · from 5,7 MB" (or "· 1 selected" / "· 1 installed")
+and opens to one row per map, titled by provider or style and release with a
+line on what that provider's map is for (the lines live in the app, so a new
+provider shows only its name); a search that leaves one region opens it at once.
+Selection rules do not change. Lines separate rows only in the long Install maps
+and Manage maps lists; the short lists (Ready to install, Installing maps, Maps
+installed) use spacing. Icons, checks and titles of every map row and of the
+Maps installed card share one grid: inset 4, icon column 24, gap 9. A BBBike style has one name everywhere:
 "BBBike (OpenTopoMap)", and every Manage row starts with its provider or style
-("Freizeitkarte · 2026-09 · 4 MB"). Install maps opens and closes the import
-panel with "Import map file" next to Refresh (selected look while open), and
-Storage ("14.77 GB free · 0 maps selected"; with a selection "1 map · 4.07 MB
-selected · 14.77 GB free after installation") shares the footer row with
+("Freizeitkarte · 2026-09 · 4 MB"). Manage maps lists provider maps as one
+list without provider headers; Imported maps, External maps and Garmin keep a
+group header on the same left edge, and Update and Remove are 36 pt high. Install maps opens and closes the import
+panel with "Import map file", a quiet header button left of Refresh in the
+same style (selected look while open), so Refresh sits on the same right edge
+as on Manage maps; "Delete" for kept downloads is a text button like Remove, and
+Storage ("14.77 GB available · 0 maps selected"; with a selection "1 map · 4.07 MB
+selected · 14.77 GB available after installation") shares the footer row with
 Continue.
 
 ## Safety and verification
@@ -626,10 +682,10 @@ code fix. No new release or API deployment is implied. See
 
 ## Catalog and privacy contracts
 
-The current app uses `/maps/catalog-v7.json` (1.3.1 and later: v6 plus Lucky
-Maps); 1.3.0 uses `/maps/catalog-v6.json` (v5 plus OpenFietsMap, never Lucky
+The current app uses `/maps/catalog-v8.json` (1.4.0 and later: v7 plus T-MZ);
+1.3.1 uses `/maps/catalog-v7.json` (v6 plus Lucky Maps); 1.3.0 uses `/maps/catalog-v6.json` (v5 plus OpenFietsMap, never Lucky
 Maps, whose download redirect 1.3.0 refuses); 1.1.0 to 1.2.x use `/maps/catalog-v5.json` and 1.0.1 used
-`/maps/catalog-v4.json`. Legacy v2 to v6 routes retain
+`/maps/catalog-v4.json`. Legacy v2 to v7 routes retain
 provider sets understood by older clients. The full bundled fallback is a
 native decoder projection; it must not be silently rewritten into an API schema.
 See [shared contracts](../../contracts/README.md).
@@ -680,7 +736,13 @@ records pre-install outcomes under the device-compatibility reporting
 preference: device connect, resolved authorization (with the normalized base
 model), catalog load result (`REMOTE`, `REMOTE_PARTIAL` with the dropped package
 count, `BUNDLED_FALLBACK`, `UPDATE_REQUIRED`) and Install presses refused before
-any device write. The session ID is random per launch and memory-only; at most one
+any device write. Three outcomes also carry the closed measurement fields of the
+contract: a busy connection sends which listed apps were running and whether macOS
+reports another process on the watch's USB interface (never which process); a
+Garmin that is not in file-transfer mode sends its USB product ID and interface
+kind; the bundled fallback sends why the current catalog was not used. They come
+from the Mac's own app list, USB registry and the failed catalog request, with no
+request to the watch. The session ID is random per launch and memory-only; at most one
 event per stage, outcome and base model is queued per session in a durable outbox
 with the shared parking rules. Turning off compatibility reporting clears it.
 Connect outcomes are inferred from Device state until the connect classifier
@@ -699,7 +761,8 @@ a download start without a received outcome is not proof of a failed download.
   GitHub report (unknown values omitted, never "Unavailable"; no serial, Unit ID,
   account, local path, raw log or file content; the Diagnostic ID and
   `Transport: MTP` line are not sent) plus an optional description of at most
-  2000 characters. One plain line above the JSON says what failed and when
+  2000 characters. The JSON sits under "Show technical details", open from the
+  start when no plain line stands in for it. One plain line above the JSON says what failed and when
   ("Last saved report: removing Andalucía failed · 2026-11-19 20:35", local
   time), or "No saved report."; it comes from the map name and failure time kept
   in `failure-report.json` (older reports without a name say "a map"; without a
@@ -756,13 +819,16 @@ a download start without a received outcome is not proof of a failed download.
   "Bavaria") and multi-country maps ("Alps") are never recommended. It uses
   only the locale region; no location access, and nothing is sent.
 - **Resumed downloads.** A provider download that fails or is cancelled after at
-  least 1 MiB is kept for 6 hours (the retained-artifact lifetime) when the server advertised byte ranges with
+  least 1 MiB is kept for 7 days (the retained-artifact lifetime) when the server advertised byte ranges with
   a strong validator (non-weak ETag or Last-Modified), sent no content encoding
   and did not redirect to another host. Try again sends `Range` and `If-Range`;
   a 200, changed validator, size or host, 416 or malformed range restarts from
   zero. BBBike source-proof downloads are not resumed. Final size, identity,
-  version and SHA-256 validation is unchanged; quitting removes partial files and
-  the launch scavenger removes stale ones. A dropped, stalled or offline
+  version and SHA-256 validation is unchanged. A partial file survives quitting
+  the app: its bytes are confirmed on disk when the download stops, on quit and
+  every 64 MiB, and the next launch continues from the confirmed bytes (a force
+  quit loses at most the bytes since the last confirmation). The launch
+  scavenger removes stale files that have no record. A dropped, stalled or offline
   connection (timeout, connection lost, no internet, host unreachable) is retried
   automatically after 2, 5 and 15 seconds, resuming the same way, before the
   error is shown; HTTP answers, validation failures, a full Mac and cancellation
@@ -899,10 +965,19 @@ The Device page shows no public compatibility tier (Testing, Tested, Supported,
 Verified): the tier counts shared successful installations, which proves write
 and read-back but not that the device shows the map, and it is not a support
 badge. The tier stays in the Compatibility API, Admin and diagnostics logs.
-The Done page has no subtitle after a complete installation (the title says it)
-and gives the next step from the install guides: eject it here, then unplug it,
-turn the new map on in the device's map settings, restart the device if it is
-not listed. In App Store builds a successful installation or verified update
+The Done page has no subtitle. One result line with a green check says what is
+on the device: "<map> is on your Garmin" with the provider, release and size
+under it, "3 maps are on your Garmin" above the list of those maps, or "2 of 3
+maps are on your Garmin" above the maps that were installed when the
+installation stopped before its last map, with a separate "Not installed:
+<map>" line naming the others. Optional contours that were not added
+are a separate notice in the same card ("Contour lines were not added", "The
+map works without them."), never an error icon beside the installed map. A
+second card gives the next step from the install guides: eject it here, then
+unplug it, turn the new map on in the device's map settings, restart the device
+if it is not listed. The primary button is "Eject device" (the sidebar's safe
+eject, disabled while `SafeEjectPolicy` forbids it); Manage maps is in the
+sidebar. In App Store builds a successful installation or verified update
 also shows a "Help improve Terento" callout while no choice is
 recorded (under those steps, or above the Manage maps list after an update),
 with three equal buttons, Share, Not now and Don't share; nothing is

@@ -10,9 +10,9 @@ enum TerentoPageLayout: Sendable {
     static let primaryTopPadding: CGFloat = 58
     static let primaryBottomPadding: CGFloat = 42
     static let titleSubtitleSpacing: CGFloat = 8
-    static let firstSectionTopPadding: CGFloat = 18
-    static let sectionSpacing: CGFloat = 14
-    static let sectionContentTopPadding: CGFloat = 6
+    static let firstSectionTopPadding: CGFloat = 16
+    static let sectionSpacing: CGFloat = 16
+    static let sectionContentTopPadding: CGFloat = 8
     static let sectionHeaderMinHeight: CGFloat = 26
     static let sectionHeaderChevronWidth: CGFloat = 14
     static let sectionHeaderChevronHeight: CGFloat = sectionHeaderMinHeight

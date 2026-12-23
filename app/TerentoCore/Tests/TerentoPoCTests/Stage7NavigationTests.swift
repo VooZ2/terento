@@ -38,12 +38,12 @@ struct Stage7NavigationTests {
         )
         expect(
             TerentoPageLayout.titleSubtitleSpacing == 8
-                && TerentoPageLayout.firstSectionTopPadding == 18,
+                && TerentoPageLayout.firstSectionTopPadding == 16,
             "Install and Manage share title and first-section spacing"
         )
         expect(
-            TerentoPageLayout.sectionSpacing == 14
-                && TerentoPageLayout.sectionContentTopPadding == 6,
+            TerentoPageLayout.sectionSpacing == 16
+                && TerentoPageLayout.sectionContentTopPadding == 8,
             "Install and Manage share section rhythm"
         )
         expect(
