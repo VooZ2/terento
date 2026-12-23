@@ -284,8 +284,8 @@ or Go dependency or source code is incorporated. Reference:
 The web installer at terento.app/install/ (source in `terento-internal`,
 `lab/web-installer/public/index.html`) uses the same lucide-static v0.460.0
 original SVGs: `map`, `circle-check`, `triangle-alert`, `info`, `unplug`, `refresh-cw`, `check`, `clock`,
-`trash-2`, `chevron-down`, `laptop`, `loader-circle`, `usb`, `cable`,
-`lock-open`, `square-x`, `heart` and `github`. They are `<symbol>` elements
+`trash-2`, `circle-arrow-down`, `layers`, `laptop`, `loader-circle`, `usb`, `cable`,
+`lock-open`, `square-x`, `chevron-right`, `heart` and `github`. They are `<symbol>` elements
 of the page's inline sprite under the comment
 `@license lucide-static v0.460.0 - ISC`, with unchanged path data and
 viewBox; stroke (`currentColor`, 1.75, round caps and joins) and size come

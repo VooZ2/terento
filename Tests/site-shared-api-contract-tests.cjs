@@ -19,7 +19,7 @@ async function present(payload, fail = false, cardID = 'freizeitkarte', mapType 
     document: { querySelector: () => null, querySelectorAll: selector => { assert.equal(selector, '[data-provider-card]'); return [card]; } },
     fetch: async (url, options) => {
       requests++;
-      assert.equal(url, 'https://api.terento.app/maps/catalog-v7.json');
+      assert.equal(url, 'https://api.terento.app/maps/catalog-v8.json');
       assert.equal(options.headers.Accept, 'application/json');
       if (fail) throw Error('offline');
       return { ok: true, json: async () => payload };

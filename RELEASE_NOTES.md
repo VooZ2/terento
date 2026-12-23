@@ -1,5 +1,4 @@
 # Terento v1.4.0 (build 52)
-<!-- DRAFT: staged 1.4.0 build 52; not published until the signed, notarized DMG is on GitHub. -->
 
 Terento 1.4.0 is an update to Terento 1.3.1, the free, open-source app for installing community maps on map-capable Garmin smartwatches and Edge bike computers from Apple Silicon Macs running macOS 13 or later. Compatibility is still evaluated model by model.
 
@@ -17,6 +16,8 @@ Installed 1.3.1 and earlier builds are offered it by the in-app update check. Th
 - When another app such as Garmin Express is using the device, Terento now connects by itself after you quit that app.
 - When the device is plugged in but doesn't connect and no such app is running, Terento no longer says another app is using it and shows steps to try instead.
 - When the device doesn't show up on USB, Terento now also reminds you to click Allow if your Mac asks to allow the accessory to connect.
+
+<!-- DMG SHA-256: f7c58f5c0efd531906325ee832575cdf2cc868876541ac29e66ec546d9ab8158 -->
 
 # Terento v1.3.1 (build 51)
 

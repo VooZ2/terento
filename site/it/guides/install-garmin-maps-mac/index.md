@@ -29,7 +29,7 @@ Chiudi Garmin Express, se è aperto. Sblocca l’orologio e collegalo al Mac con
 
 [Orologio Garmin non rilevato dal Mac](https://terento.app/it/guides/troubleshooting/#connect-watch)
 
-[Terento mostra uno smartwatch Garmin collegato e lo stato del rilevamento](https://terento.app/assets/app/optimized/your-garmin-1600.webp?v=20261122-app-screens-v4)
+[Terento mostra uno smartwatch Garmin collegato e lo stato del rilevamento](https://terento.app/assets/app/optimized/your-garmin-1600.webp?v=20261223-app-screens-v5)
 Terento riconosce lo smartwatch Garmin collegato prima dell’installazione.
 
 3. Scegli una mappa
@@ -44,15 +44,15 @@ Scegli un provider e una regione dal catalogo.
 
 Aggiungi una mappa .img compatibile dal Mac.
 
-[Terento mostra i provider, le regioni delle mappe di terze parti e lo spazio disponibile sul Garmin](https://terento.app/assets/app/optimized/map-selected-1600.webp?v=20261122-app-screens-v4)
+[Terento mostra i provider, le regioni delle mappe di terze parti e lo spazio disponibile sul Garmin](https://terento.app/assets/app/optimized/map-selected-1600.webp?v=20261223-app-screens-v5)
 Scegli una mappa dal catalogo oppure aggiungi il tuo file compatibile.
 
 4. Installa
 
-Avvia l’installazione e lascia l’orologio collegato finché Terento non indica che la mappa è pronta. Poi scollega l’orologio.
+Avvia l’installazione e lascia l’orologio collegato finché Terento non indica che la mappa è sul tuo Garmin. Poi espelli l’orologio e stacca il cavo.
 
-[Terento mostra un’installazione della mappa completata su uno smartwatch Garmin](https://terento.app/assets/app/optimized/maps-done-1600.webp?v=20261122-app-screens-v4)
-Lascia l’orologio collegato fino al completamento del trasferimento e della verifica.
+[Terento mostra un’installazione della mappa completata su uno smartwatch Garmin](https://terento.app/assets/app/optimized/maps-done-1600.webp?v=20261223-app-screens-v5)
+Lascia l’orologio collegato finché Terento non indica che la mappa è sul tuo Garmin.
 
 ## Mostra la mappa sull’orologio
 

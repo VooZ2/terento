@@ -27,7 +27,7 @@ echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="091e", MODE="0660", GROUP="plugdev", TA
 
 2. Web-Installer öffnen und verbinden
 
-[Öffne den Web-Installer](https://terento.app/de/install/), wähle „Verbinde deine Uhr“ und dann den Eintrag mit „Garmin“ im Namen. Die Liste kann ein bis zwei Minuten leer bleiben, während sich die Uhr vorbereitet.
+[Öffne den Web-Installer](https://terento.app/de/install/), wähle „Verbinde deinen Garmin“ und dann den Eintrag mit „Garmin“ im Namen. Die Liste kann ein bis zwei Minuten leer bleiben, während sich die Uhr vorbereitet.
 
 3. Karten wählen und installieren
 

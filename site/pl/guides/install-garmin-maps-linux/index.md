@@ -27,7 +27,7 @@ echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="091e", MODE="0660", GROUP="plugdev", TA
 
 2. Otwórz instalator webowy i połącz
 
-[Otwórz instalator webowy](https://terento.app/pl/install/), wybierz „Podłącz zegarek”, a potem pozycję ze słowem „Garmin” w nazwie. Lista może pozostać pusta przez minutę lub dwie, gdy zegarek się przygotowuje.
+[Otwórz instalator webowy](https://terento.app/pl/install/), wybierz „Podłącz Garmina”, a potem pozycję ze słowem „Garmin” w nazwie. Lista może pozostać pusta przez minutę lub dwie, gdy zegarek się przygotowuje.
 
 3. Wybierz mapy i zainstaluj
 

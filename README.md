@@ -33,7 +33,7 @@
 
 <p align="center">
   <img src="site/assets/app/masters/map-selected.png"
-       alt="Terento on a Mac with a search for Iceland, the OpenTopoMap Iceland map selected and the storage it will use on the connected Garmin"
+       alt="Terento on a Mac with a search for Alps, six maps of the Alps listed and the OpenTopoMap one selected"
        width="100%">
 </p>
 
@@ -64,7 +64,7 @@
 
 <p align="center">
   <img src="site/assets/app/masters/maps-done.png"
-       alt="Terento confirming that the OpenTopoMap Iceland map is installed on the Garmin"
+       alt="Terento confirming that the OpenTopoMap maps of Iceland and Switzerland are on the Garmin"
        width="100%">
 </p>
 
@@ -73,13 +73,13 @@
 
 <p align="center">
   <img src="site/assets/app/masters/your-garmin.png"
-       alt="Terento showing a connected Garmin fēnix 8 47 mm AMOLED, firmware, and available storage"
+       alt="Terento showing a connected Garmin fēnix 9 Pro, its firmware and available storage"
        width="100%">
 </p>
 
 <p align="center">
   <img src="site/assets/app/masters/manage-maps.png"
-       alt="Terento showing installed maps grouped by provider and their management controls"
+       alt="Terento showing the maps installed on the Garmin, each with a Remove button"
        width="100%">
 </p>
 
@@ -140,7 +140,7 @@ navigation devices are not supported.
 
 ## Download
 
-The latest release is **1.3.1 (build 51)**.
+The latest release is **1.4.0 (build 52)**.
 
 - **[Download for Mac](https://terento.app/download/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_download)**:
   the notarized app, nothing else to install. It tells you when a new version

@@ -27,6 +27,7 @@
   --link-text: #315466;
   --link-text-hover: #315466;
   --accent-text: #315466;
+  --selected-tint: #E7EEF1;
   --muted-text: #626764;
   --eyebrow-text: #5E6361;
   --focus-ring: #315466;
@@ -53,6 +54,7 @@
     --link-text: #9CB6C2;
     --link-text-hover: #C1D6DD;
     --accent-text: #9CB6C2;
+    --selected-tint: #32444A;
     --focus-ring: #9CB6C2;
     --border: #465355;
     --sky: #9CB6C2;
@@ -3246,8 +3248,8 @@ main[aria-labelledby="not-found-title"] h1 { font-size: var(--type-display); lin
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid var(--accent-text);
   border-radius: 50%;
+  background: var(--selected-tint);
   color: var(--accent-text);
   font: 600 15px/1 var(--font-ui);
   content: counter(steps);
@@ -3684,8 +3686,8 @@ a.chip {
   width: 36px;
   height: 36px;
   margin: 0;
-  border: 1px solid var(--accent-text);
   border-radius: 50%;
+  background: var(--selected-tint);
   color: var(--accent-text);
   font: 600 15px/1 var(--font-ui);
   content: counter(steps);

@@ -57,18 +57,18 @@
       },
       {
         "title": "Install",
-        "body": "Start the installation and keep the watch connected until Terento says the map is ready. Then disconnect the watch.",
+        "body": "Start the installation and keep the watch connected until Terento says the map is on your Garmin. Then eject the watch and unplug it.",
         "image": {
           "asset": "maps-done",
           "width": 2358,
           "height": 1575,
           "alt": "Terento showing a completed map installation on a Garmin watch",
-          "caption": "Keep the watch connected until transfer and verification are complete."
+          "caption": "Keep the watch connected until Terento says the map is on your Garmin."
         }
       }
     ],
     "show_title": "Show the map on your watch",
-    "show_body": "Disconnect the watch, open its map settings and turn the new map on. If it isn’t listed, restart the watch. If several maps cover the same area, turn off the ones you don’t want to see.",
+    "show_body": "Unplug the watch, open its map settings and turn the new map on. If it isn’t listed, restart the watch. If several maps cover the same area, turn off the ones you don’t want to see.",
     "show_email": "Still can’t see it? Email hello@terento.app with your exact watch model, map region and what happened.",
     "help_title": "If something doesn’t work",
     "help": [
@@ -164,13 +164,13 @@
       },
       {
         "title": "Installieren",
-        "body": "Starte die Installation und lass die Uhr verbunden, bis Terento meldet, dass die Karte bereit ist. Trenne die Uhr danach.",
+        "body": "Starte die Installation und lass die Uhr verbunden, bis Terento meldet, dass die Karte auf deinem Garmin ist. Wirf die Uhr danach aus und zieh das Kabel ab.",
         "image": {
           "asset": "maps-done",
           "width": 2358,
           "height": 1575,
           "alt": "Terento zeigt eine abgeschlossene Karteninstallation auf einer Garmin-Uhr",
-          "caption": "Lass die Uhr verbunden, bis Übertragung und Prüfung abgeschlossen sind."
+          "caption": "Lass die Uhr verbunden, bis Terento meldet, dass die Karte auf deinem Garmin ist."
         }
       }
     ],
@@ -271,18 +271,18 @@
       },
       {
         "title": "Installer",
-        "body": "Lancez l’installation et gardez la montre connectée jusqu’à ce que Terento indique que la carte est prête. Déconnectez ensuite la montre.",
+        "body": "Lancez l’installation et gardez la montre connectée jusqu’à ce que Terento indique que la carte est sur votre Garmin. Éjectez ensuite la montre et débranchez-la.",
         "image": {
           "asset": "maps-done",
           "width": 2358,
           "height": 1575,
           "alt": "Terento affiche une installation de carte terminée sur une montre Garmin",
-          "caption": "Gardez la montre connectée jusqu’à la fin du transfert et de la vérification."
+          "caption": "Gardez la montre connectée jusqu’à ce que Terento indique que la carte est sur votre Garmin."
         }
       }
     ],
     "show_title": "Afficher la carte sur votre montre",
-    "show_body": "Déconnectez la montre, ouvrez ses réglages de carte et activez la nouvelle carte. Si elle n’est pas listée, redémarrez la montre. Si plusieurs cartes couvrent la même zone, désactivez celles que vous ne voulez pas voir.",
+    "show_body": "Débranchez la montre, ouvrez ses réglages de carte et activez la nouvelle carte. Si elle n’est pas listée, redémarrez la montre. Si plusieurs cartes couvrent la même zone, désactivez celles que vous ne voulez pas voir.",
     "show_email": "Toujours invisible ? Écrivez à hello@terento.app en indiquant le modèle exact de la montre, la région de la carte et ce qui s’est passé.",
     "help_title": "Si quelque chose ne fonctionne pas",
     "help": [
@@ -378,13 +378,13 @@
       },
       {
         "title": "Zainstaluj",
-        "body": "Rozpocznij instalację i nie odłączaj zegarka, dopóki Terento nie poinformuje, że mapa jest gotowa. Potem odłącz zegarek.",
+        "body": "Rozpocznij instalację i nie odłączaj zegarka, dopóki Terento nie poinformuje, że mapa jest na Garminie. Potem wysuń zegarek i odłącz kabel.",
         "image": {
           "asset": "maps-done",
           "width": 2358,
           "height": 1575,
           "alt": "Terento pokazuje ukończoną instalację mapy na zegarku Garmin",
-          "caption": "Pozostaw zegarek podłączony do zakończenia przesyłania i sprawdzania."
+          "caption": "Nie odłączaj zegarka, dopóki Terento nie poinformuje, że mapa jest na Garminie."
         }
       }
     ],
@@ -485,13 +485,13 @@
       },
       {
         "title": "Instalujte",
-        "body": "Spusťte instalaci a nechte hodinky připojené, dokud Terento neoznámí, že je mapa připravená. Potom hodinky odpojte.",
+        "body": "Spusťte instalaci a nechte hodinky připojené, dokud Terento neoznámí, že je mapa ve vašem Garminu. Potom hodinky vysuňte a odpojte kabel.",
         "image": {
           "asset": "maps-done",
           "width": 2358,
           "height": 1575,
           "alt": "Terento zobrazuje dokončenou instalaci mapy do hodinek Garmin",
-          "caption": "Nechte hodinky připojené do dokončení přenosu a kontroly."
+          "caption": "Nechte hodinky připojené, dokud Terento neoznámí, že je mapa ve vašem Garminu."
         }
       }
     ],
@@ -592,13 +592,13 @@
       },
       {
         "title": "Installa",
-        "body": "Avvia l’installazione e lascia l’orologio collegato finché Terento non indica che la mappa è pronta. Poi scollega l’orologio.",
+        "body": "Avvia l’installazione e lascia l’orologio collegato finché Terento non indica che la mappa è sul tuo Garmin. Poi espelli l’orologio e stacca il cavo.",
         "image": {
           "asset": "maps-done",
           "width": 2358,
           "height": 1575,
           "alt": "Terento mostra un’installazione della mappa completata su uno smartwatch Garmin",
-          "caption": "Lascia l’orologio collegato fino al completamento del trasferimento e della verifica."
+          "caption": "Lascia l’orologio collegato finché Terento non indica che la mappa è sul tuo Garmin."
         }
       }
     ],

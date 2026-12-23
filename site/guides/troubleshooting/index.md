@@ -31,9 +31,10 @@ Connect the watch directly to your Mac with a USB cable that supports data, unlo
 Quit Garmin Express and file-transfer apps such as Android File Transfer, OpenMTP or MacDroid: only one app at a time can use the connection to the watch or Edge.
 
 1. Quit Garmin Express, Android File Transfer, OpenMTP, MacDroid and other MTP apps. If Terento names an app, quit that one first. Garmin Express keeps running after its window is closed: quit it from its menu bar icon, or quit “Garmin Express Service” in Activity Monitor.
-2. Also close Image Capture, Photos and Preview if they are open.
-3. If the watch appears in Finder, eject it there.
-4. Unplug the watch, connect it again, then choose “Refresh” in Terento.
+2. If Garmin Express keeps opening by itself, go to System Settings › General › Login Items & Extensions and turn off the Garmin entry in the list of apps that can run in the background.
+3. Also close Image Capture, Photos and Preview if they are open.
+4. If the watch appears in Finder, eject it there.
+5. Unplug the watch, connect it again, then choose “Refresh” in Terento.
 
 ### More than one Garmin device connected
 

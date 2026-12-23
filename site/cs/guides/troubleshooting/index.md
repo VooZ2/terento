@@ -31,9 +31,10 @@ Připojte hodinky přímo k Macu USB kabelem pro přenos dat, odemkněte je a po
 Ukončete Garmin Express a aplikace pro přenos souborů, jako je Android File Transfer, OpenMTP nebo MacDroid: připojení k hodinkám nebo Edge může v jednu chvíli používat jen jedna aplikace.
 
 1. Ukončete Garmin Express, Android File Transfer, OpenMTP, MacDroid a další MTP aplikace. Pokud Terento aplikaci jmenuje, ukončete nejdřív ji. Garmin Express běží i po zavření okna: ukončete ho ikonou v řádku nabídek, nebo ukončete „Garmin Express Service“ v Monitoru aktivity.
-2. Zavřete také Přenos obrázků, Fotky a Náhled, pokud jsou otevřené.
-3. Pokud se hodinky zobrazují ve Finderu, vysuňte je tam.
-4. Hodinky odpojte, znovu připojte a v Terento zvolte „Refresh“.
+2. Pokud se Garmin Express stále otevírá sám, přejděte do Nastavení systému › Obecné › Aktivace položek a rozšíření při přihlášení a vypněte položku Garmin v seznamu aplikací, které mohou běžet na pozadí.
+3. Zavřete také Přenos obrázků, Fotky a Náhled, pokud jsou otevřené.
+4. Pokud se hodinky zobrazují ve Finderu, vysuňte je tam.
+5. Hodinky odpojte, znovu připojte a v Terento zvolte „Refresh“.
 
 ### Je připojeno více zařízení Garmin
 

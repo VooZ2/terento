@@ -31,7 +31,7 @@ def page_path(locale: str) -> Path:
 
 
 COPY = json.loads((ROOT / "scripts" / "templates" / "download-copy.json").read_text(encoding="utf-8"))
-SHOT = "/assets/app/optimized/your-garmin-{width}.{fmt}?v=20261122-app-screens-v4"
+SHOT = "/assets/app/optimized/your-garmin-{width}.{fmt}?v=20261223-app-screens-v5"
 SHOT_SIZES = "(max-width: 899px) min(480px, calc(100vw - 32px)), 480px"
 # "macOS 13 or later on Apple Silicon." in the Home copy's words.
 COMPONENTS = __import__("runpy").run_path(str(ROOT / "scripts" / "site_components.py"))

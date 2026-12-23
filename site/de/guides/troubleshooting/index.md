@@ -31,9 +31,10 @@ Verbinde die Uhr direkt mit deinem Mac über ein USB-Kabel mit Datenübertragung
 Beende Garmin Express und Dateiübertragungs-Apps wie Android File Transfer, OpenMTP oder MacDroid: Die Verbindung zur Uhr oder zum Edge kann immer nur ein Programm nutzen.
 
 1. Beende Garmin Express, Android File Transfer, OpenMTP, MacDroid und andere MTP-Apps. Nennt Terento ein Programm, beende zuerst dieses. Garmin Express läuft weiter, wenn sein Fenster geschlossen ist: Beende es über sein Symbol in der Menüleiste oder beende „Garmin Express Service“ in der Aktivitätsanzeige.
-2. Schließe auch Digitale Bilder, Fotos und Vorschau, falls sie geöffnet sind.
-3. Wenn die Uhr im Finder erscheint, wirf sie dort aus.
-4. Trenne die Uhr, verbinde sie erneut und wähle dann in Terento „Refresh“.
+2. Öffnet sich Garmin Express immer wieder von selbst, gehe zu Systemeinstellungen › Allgemein › Anmeldeobjekte & Erweiterungen und schalte den Garmin-Eintrag in der Liste der Apps aus, die im Hintergrund aktiv sein dürfen.
+3. Schließe auch Digitale Bilder, Fotos und Vorschau, falls sie geöffnet sind.
+4. Wenn die Uhr im Finder erscheint, wirf sie dort aus.
+5. Trenne die Uhr, verbinde sie erneut und wähle dann in Terento „Refresh“.
 
 ### Mehrere Garmin-Geräte verbunden
 
