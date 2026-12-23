@@ -754,6 +754,22 @@
       "lastSuccessfulInstallation": "2026-11-22T11:02:48+00:00"
     },
     {
+      "model": "quatix 8 · 51 mm, AMOLED",
+      "variant": "51 mm, AMOLED",
+      "caseSizeMm": 51,
+      "displayType": "AMOLED",
+      "screenTechnology": "AMOLED",
+      "solar": null,
+      "inReach": null,
+      "family": "quatix",
+      "familyName": "quatix",
+      "imageUrl": "https://res.garmin.com/en/products/010-02905-90/g/cf-lg.jpg",
+      "successfulInstallations": 2,
+      "appSuccessfulInstallations": 2,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-12-22T12:16:38+00:00"
+    },
+    {
       "model": "Edge 550",
       "variant": null,
       "caseSizeMm": null,
@@ -850,5 +866,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-22T00:17:48.015200+00:00"
+  "generatedAt": "2026-12-23T05:38:06.812535+00:00"
 }
