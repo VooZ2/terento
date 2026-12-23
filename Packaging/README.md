@@ -40,24 +40,15 @@ same override is used by the web, native, backend, and release checks.
 
 ## Full release validation
 
-The published release is **1.3.1 / build 51** on the `stable` channel (see
+The published release is **1.4.0 / build 52** on the `stable` channel (see
 [versioning](../VERSIONING.md)), from GitHub-verified source
-`b6d9656ea02e27c4ec616b84a1538a4c9accd03d` (main after PR #798, tag
-`v1.3.1-build51`), published 2026-12-07. Installed 1.3.0 and earlier builds
+`d917476ae0bd8660955f9cd82e2a631c14b89491` (main after PR #867, tag
+`v1.4.0-build52`), published 2026-12-23. Installed 1.3.1 and earlier builds
 are offered it by the in-app update check. It is the first client that reads
-`catalog-v7.json` (Lucky Maps reaches only 1.3.1 and later; Lucky Maps
-downloads may follow one same-host, same-file redirect). It says "available"
-instead of "free" for device storage, names a running app that can hold the
-watch when its session is busy (the closed `conflictingApps` list in the
-installation failure context) or asks to unplug and restart it, and keeps an
-imported custom map through the reconnect wait for the same watch. The
-AppStore configuration carries the same 1.3.1 / 51 identity; the App Store
-build is prepared separately from the same tag.
-
-The staged candidate is **1.4.0 / build 52** on the `stable` channel
-(`Packaging/release-candidate.json`), not published yet. It is the first client
-that reads `catalog-v8.json` (T-MZ reaches only 1.4.0 and later) and that keeps
-map downloads on the Mac after the app quits.
+`catalog-v8.json` (T-MZ reaches only 1.4.0 and later) and that keeps map
+downloads on the Mac after the app quits. The AppStore configuration carries
+the same 1.4.0 / 52 identity; the App Store build is prepared separately from
+the same tag.
 
 The current published build is identified by `site/updates/macos-arm64.json`
 and `RELEASE_NOTES.md`. Packaging a new artifact does not publish it. Public

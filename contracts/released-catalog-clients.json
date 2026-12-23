@@ -78,5 +78,10 @@
     "tag": "v1.3.1-build51",
     "commit": "b6d9656ea02e27c4ec616b84a1538a4c9accd03d",
     "route": "catalog-v7.json"
+  },
+  {
+    "tag": "v1.4.0-build52",
+    "commit": "d917476ae0bd8660955f9cd82e2a631c14b89491",
+    "route": "catalog-v8.json"
   }
 ]

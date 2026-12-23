@@ -140,7 +140,7 @@ navigation devices are not supported.
 
 ## Download
 
-The latest release is **1.3.1 (build 51)**.
+The latest release is **1.4.0 (build 52)**.
 
 - **[Download for Mac](https://terento.app/download/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_download)**:
   the notarized app, nothing else to install. It tells you when a new version

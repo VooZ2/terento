@@ -1,5 +1,21 @@
 # App–API compatibility and release contract
 
+## Stable release 1.4.0 build 52 — published
+
+Published on 2026-12-23 from GitHub-verified source
+`d917476ae0bd8660955f9cd82e2a631c14b89491` (main after PR #867), tag
+`v1.4.0-build52`, on the `stable` update channel. It is the first client that
+requests `catalog-v8.json`; that route was live before publication with T-MZ
+still `PAUSED`. It is also the first client that may send the app funnel
+measurement fields. The tag is listed in
+`contracts/released-catalog-clients.json` with `catalog-v8.json`.
+
+DMG: 9,453,229 bytes, SHA-256
+`f7c58f5c0efd531906325ee832575cdf2cc868876541ac29e66ec546d9ab8158`.
+ZIP: 8,612,877 bytes, SHA-256
+`48b474dfbd80cd1ff598d78c3f3ce08a01b26ff091f7551087b94884baf03d76`.
+Public GitHub asset digests match independently downloaded files.
+
 ## Stable release 1.3.1 build 51 — published
 
 Published on 2026-12-07 from GitHub-verified source
@@ -39,10 +55,9 @@ The API serves `catalog-v8.json`, the closed projection of v7 plus T-MZ
 until it is activated; v3 to v7 never list `tmz`, even when it is `ACTIVE`.
 The author's conditions (a clear User-Agent on downloads, the credit "T-MZ"
 with a link to https://tmz.skr.jp/data/gmap.html, at most one check a day)
-are met only by the 1.4.0 app, so v8 is its only route. The 1.4.0 app change
-adds v8 to the live-catalog gate and lists its tag in
-`contracts/released-catalog-clients.json` with `catalog-v8.json` at
-publication, not before. A T-MZ ZIP also holds `gmapsupp_search.img` and
+are met only by the 1.4.0 app, so v8 is its only route. The live-catalog gate
+covers v8, and the 1.4.0 tag is listed in
+`contracts/released-catalog-clients.json` with `catalog-v8.json`. A T-MZ ZIP also holds `gmapsupp_search.img` and
 `osmmap_license.txt`; the client installs only `gmapsupp.img` (the artifact's
 `installPayloadPath`). Rollback: an API without the v8 route answers 1.4.0
 with 404 (cached or bundled catalog, no downloads); never roll the API back
