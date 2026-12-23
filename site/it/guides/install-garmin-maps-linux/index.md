@@ -27,7 +27,7 @@ echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="091e", MODE="0660", GROUP="plugdev", TA
 
 2. Apri l’installer web e collega
 
-[Apri l’installer web](https://terento.app/it/install/), scegli “Collega il tuo orologio” e poi la voce con “Garmin” nel nome. L’elenco può restare vuoto per un minuto o due mentre l’orologio si prepara.
+[Apri l’installer web](https://terento.app/it/install/), scegli “Collega il tuo Garmin” e poi la voce con “Garmin” nel nome. L’elenco può restare vuoto per un minuto o due mentre l’orologio si prepara.
 
 3. Scegli le mappe e installa
 

@@ -27,7 +27,7 @@ echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="091e", MODE="0660", GROUP="plugdev", TA
 
 2. Open the web installer and connect
 
-[Open the web installer](https://terento.app/install/), choose Connect your watch and pick the entry with “Garmin” in its name. The list may stay empty for a minute or two while the watch gets ready.
+[Open the web installer](https://terento.app/install/), choose Connect your Garmin and pick the entry with “Garmin” in its name. The list may stay empty for a minute or two while the watch gets ready.
 
 3. Choose maps and install
 

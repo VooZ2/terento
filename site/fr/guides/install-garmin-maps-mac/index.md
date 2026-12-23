@@ -29,7 +29,7 @@ Quittez Garmin Express s’il est ouvert. Déverrouillez la montre et connectez-
 
 [Montre Garmin non détectée sur Mac](https://terento.app/fr/guides/troubleshooting/#connect-watch)
 
-[Terento affiche une montre Garmin connectée et son état de détection](https://terento.app/assets/app/optimized/your-garmin-1600.webp?v=20261122-app-screens-v4)
+[Terento affiche une montre Garmin connectée et son état de détection](https://terento.app/assets/app/optimized/your-garmin-1600.webp?v=20261223-app-screens-v5)
 Terento reconnaît la montre Garmin connectée avant l’installation.
 
 3. Choisir une carte
@@ -44,19 +44,19 @@ Choisissez un fournisseur et une région dans le catalogue.
 
 Ajoutez une carte .img compatible depuis votre Mac.
 
-[Terento affiche les fournisseurs, les régions de cartes tierces et l’espace Garmin disponible](https://terento.app/assets/app/optimized/map-selected-1600.webp?v=20261122-app-screens-v4)
+[Terento affiche les fournisseurs, les régions de cartes tierces et l’espace Garmin disponible](https://terento.app/assets/app/optimized/map-selected-1600.webp?v=20261223-app-screens-v5)
 Choisissez une carte dans le catalogue ou ajoutez votre propre fichier compatible.
 
 4. Installer
 
-Lancez l’installation et gardez la montre connectée jusqu’à ce que Terento indique que la carte est prête. Déconnectez ensuite la montre.
+Lancez l’installation et gardez la montre connectée jusqu’à ce que Terento indique que la carte est sur votre Garmin. Éjectez ensuite la montre et débranchez-la.
 
-[Terento affiche une installation de carte terminée sur une montre Garmin](https://terento.app/assets/app/optimized/maps-done-1600.webp?v=20261122-app-screens-v4)
-Gardez la montre connectée jusqu’à la fin du transfert et de la vérification.
+[Terento affiche une installation de carte terminée sur une montre Garmin](https://terento.app/assets/app/optimized/maps-done-1600.webp?v=20261223-app-screens-v5)
+Gardez la montre connectée jusqu’à ce que Terento indique que la carte est sur votre Garmin.
 
 ## Afficher la carte sur votre montre
 
-Déconnectez la montre, ouvrez ses réglages de carte et activez la nouvelle carte. Si elle n’est pas listée, redémarrez la montre. Si plusieurs cartes couvrent la même zone, désactivez celles que vous ne voulez pas voir.
+Débranchez la montre, ouvrez ses réglages de carte et activez la nouvelle carte. Si elle n’est pas listée, redémarrez la montre. Si plusieurs cartes couvrent la même zone, désactivez celles que vous ne voulez pas voir.
 
 Toujours invisible ? Écrivez à [hello@terento.app](mailto:hello@terento.app?subject=Terento%20installation%20issue) en indiquant le modèle exact de la montre, la région de la carte et ce qui s’est passé.
 

@@ -1,6 +1,22 @@
 # Website application screenshots
 
-## November 22, 2026 (1.3.0) refresh
+## December 23, 2026 (1.4.0) refresh
+
+Seven screenshots from Terento 1.4.0 replace the corresponding masters:
+installing-maps, install-maps, manage-maps, map-selected, maps-done,
+your-garmin and ready-to-install. They were converted from Display P3 to sRGB
+and are otherwise unedited. Each master keeps the same format: 2358 × 1575
+pixels with transparent rounded corners. Placements and file names are
+unchanged (see the September 12 table below). map-selected searches for Alps
+and shows one region with its maps under it. maps-done shows two OpenTopoMap
+maps, Iceland and Switzerland. The repository README alt texts match.
+
+`scripts/optimize-app-images.mjs` regenerated only these seven masters, and
+`scripts/build-social-image.py` rebuilt the share image from map-selected. The
+image query version is now `20261223-app-screens-v5`. `about.png`,
+`map-styles-compare.png` and `web-installer-connect.png` are unchanged.
+
+## November 22, 2026 (1.3.0) refresh (published, superseded)
 
 The owner-supplied PNGs from Terento 1.3.0 replace the corresponding
 screenshot masters without pixel edits or resizing: installing-maps,
