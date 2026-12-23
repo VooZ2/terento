@@ -10,6 +10,7 @@ private final class ScriptedDetectionTransport: DeviceSnapshotReader, GarminUSBD
     private var snapshotResults: [Result<DeviceSnapshot, Error>]
     private var presenceError: Error?
     private(set) var snapshotCalls = 0
+    private var readDelays: [TimeInterval] = []
 
     init(usbCount: Int, snapshots: [Result<DeviceSnapshot, Error>] = []) {
         self.usbCount = usbCount
@@ -19,11 +20,22 @@ private final class ScriptedDetectionTransport: DeviceSnapshotReader, GarminUSBD
     func setUSBCount(_ count: Int) { lock.withLock { usbCount = count } }
     func setPresenceError(_ error: Error?) { lock.withLock { presenceError = error } }
     func enqueue(_ result: Result<DeviceSnapshot, Error>) { lock.withLock { snapshotResults.append(result) } }
+    /// The next read takes this long unless it is cancelled, like a killed helper.
+    func delayNextRead(_ seconds: TimeInterval) { lock.withLock { readDelays.append(seconds) } }
     var calls: Int { lock.withLock { snapshotCalls } }
 
     func countGarminUSBDevices() throws -> Int { lock.withLock { usbCount } }
 
     func readSnapshot() throws -> DeviceSnapshot {
+        let delay = lock.withLock { readDelays.isEmpty ? 0 : readDelays.removeFirst() }
+        let end = Date().addingTimeInterval(delay)
+        while Date() < end {
+            if Task<Never, Never>.isCancelled {
+                lock.withLock { snapshotCalls += 1 }
+                throw nativeSnapshotError(0, kind: .cancelled)
+            }
+            Thread.sleep(forTimeInterval: 0.02)
+        }
         let next: Result<DeviceSnapshot, Error> = lock.withLock {
             snapshotCalls += 1
             return snapshotResults.isEmpty ? .failure(MTPTransportError.readFailed("No MTP device connected"))
@@ -59,7 +71,8 @@ private let watch = DeviceSnapshot(manufacturer: "Garmin", model: "fenix 8 - 47m
     serialNumber: "1234567890")
 
 @MainActor
-private func makeEngine(_ transport: ScriptedDetectionTransport, outcomes: OutcomeRecorder) -> DeviceEngine {
+private func makeEngine(_ transport: ScriptedDetectionTransport, outcomes: OutcomeRecorder,
+                        usbChanges: USBChangeSignal? = nil) -> DeviceEngine {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let engine = DeviceEngine(transport: transport, operationGate: MTPOperationGate(),
         compatibilityStatusClient: CompatibilityStatusClient(
@@ -67,7 +80,7 @@ private func makeEngine(_ transport: ScriptedDetectionTransport, outcomes: Outco
             dataLoader: { _ in throw URLError(.notConnectedToInternet) }),
         installationAuthorizationClient: InstallationAuthorizationClient(dataLoader: { _ in
             throw URLError(.notConnectedToInternet)
-        }))
+        }), usbChangeSignal: usbChanges)
     engine.connectOutcomeHandler = { outcomes.values.append($0) }
     return engine
 }
@@ -136,6 +149,8 @@ struct DeviceDetectionEngineTests {
         await testMultipleDevicesThenRecovery()
         await testNativeMultipleAndBusyClassification()
         await testBusyEventStartsOneNewCheck()
+        await testReconnectDuringReadStartsNewRead()
+        await testReadThatOutlivesUSBChangeBrieflyIsKept()
         await testStoppedRespondingThenReplug()
         await testUnexpectedDisconnectRestartsDiscovery()
         await testAuthorizationResolvesAndRetries()
@@ -240,6 +255,37 @@ struct DeviceDetectionEngineTests {
         let stalledCalls = stalled.calls
         other.retryAfterBusyEvent("An app quit")
         check(other.state == .failed && stalled.calls == stalledCalls, "an event starts no check after another failure")
+    }
+
+    @MainActor static func testReconnectDuringReadStartsNewRead() async {
+        let transport = ScriptedDetectionTransport(usbCount: 1, snapshots: [.success(watch)])
+        transport.delayNextRead(60)
+        let outcomes = OutcomeRecorder()
+        let usbChanges = USBChangeSignal()
+        let engine = makeEngine(transport, outcomes: outcomes, usbChanges: usbChanges)
+        engine.setPresenceMonitoringEnabled(false)
+        engine.readDevice()
+        try? await Task.sleep(for: .milliseconds(1_200))
+        usbChanges.notify()
+        usbChanges.notify()
+        check(await waitUntil(9) { engine.hasConnectedDevice },
+              "a watch that reconnects during a hung read is read again without a click")
+        check(transport.calls == 2 && outcomes.values == [.connected] && engine.connectFailure == nil,
+              "the stopped read is not reported as a failure")
+    }
+
+    @MainActor static func testReadThatOutlivesUSBChangeBrieflyIsKept() async {
+        let transport = ScriptedDetectionTransport(usbCount: 1, snapshots: [.success(watch)])
+        transport.delayNextRead(3)
+        let outcomes = OutcomeRecorder()
+        let usbChanges = USBChangeSignal()
+        let engine = makeEngine(transport, outcomes: outcomes, usbChanges: usbChanges)
+        engine.setPresenceMonitoringEnabled(false)
+        engine.readDevice()
+        try? await Task.sleep(for: .milliseconds(1_200))
+        usbChanges.notify()
+        check(await waitUntil(6) { engine.hasConnectedDevice }, "a read that ends soon after a USB change connects")
+        check(transport.calls == 1, "a USB change alone does not stop a working read")
     }
 
     @MainActor static func testStoppedRespondingThenReplug() async {

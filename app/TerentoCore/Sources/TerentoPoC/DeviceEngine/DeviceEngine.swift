@@ -54,6 +54,9 @@ final class DeviceEngine: ObservableObject {
     /// test transports and when macOS notifications are unavailable; the poll
     /// alone then finds the Garmin, as before.
     private let usbChangeSignal: USBChangeSignal?
+    /// How long a detection read may outlive a USB change. A read on a live
+    /// connection takes 1-3 s, and a failed open resets the USB link itself.
+    private static let readGraceAfterUSBChange: Duration = .seconds(5)
 
     init(
         transport: any DeviceSnapshotReader = BoundedDeviceTransport(
@@ -62,12 +65,13 @@ final class DeviceEngine: ObservableObject {
         ),
         operationGate: MTPOperationGate = .shared,
         compatibilityStatusClient: CompatibilityStatusClient = CompatibilityStatusClient(),
-        installationAuthorizationClient: InstallationAuthorizationClient = InstallationAuthorizationClient()
+        installationAuthorizationClient: InstallationAuthorizationClient = InstallationAuthorizationClient(),
+        usbChangeSignal: USBChangeSignal? = nil
     ) {
         self.transport = transport
-        self.usbChangeSignal = transport is BoundedDeviceTransport
+        self.usbChangeSignal = usbChangeSignal ?? (transport is BoundedDeviceTransport
             ? GarminUSBChangeNotifier.shared?.signal
-            : nil
+            : nil)
         self.operationGate = operationGate
         self.compatibilityStatusClient = compatibilityStatusClient
         self.installationAuthorizationClient = installationAuthorizationClient
@@ -311,13 +315,22 @@ final class DeviceEngine: ObservableObject {
                     : "Still waiting for your Garmin…"
             }
 
+            let staleReadWatch = cancelReadAfterUSBChange()
+            defer { staleReadWatch?.cancel() }
             do {
                 let result = try await readNativeSnapshot(transport: transport, presence: false)
                 guard !Task.isCancelled, state == .detecting else { return }
                 completeDetection(result, elapsed: startedAt.duration(to: .now))
                 return
             } catch {
+                staleReadWatch?.cancel()
+                let wasStale = await staleReadWatch?.value ?? false
                 guard !Task.isCancelled, state == .detecting else { return }
+                if wasStale {
+                    appendLog("Detection attempt \(attempt) stopped: the Garmin reconnected during the read")
+                    detectionPolicy.reconnectedDuringRead(now: Self.uptime())
+                    continue
+                }
                 let failure = DeviceDetectionErrorClassifier.classify(error)
                 errorMessage = error.localizedDescription
                 recordConnectionFacts(failedRead: error, as: failure)
@@ -338,6 +351,22 @@ final class DeviceEngine: ObservableObject {
                     break
                 }
             }
+        }
+    }
+
+    /// A Garmin that leaves and returns during a read leaves that read waiting
+    /// on a connection that no longer exists, and nothing else is tried until
+    /// it ends. Stops such a read so the loop reads the new connection; the
+    /// task's value says whether it did.
+    private func cancelReadAfterUSBChange() -> Task<Bool, Never>? {
+        guard let usbChangeSignal else { return nil }
+        let seen = usbChangeSignal.currentGeneration
+        return Task { [weak self] in
+            await usbChangeSignal.waitForChange(after: seen)
+            try? await Task.sleep(for: Self.readGraceAfterUSBChange)
+            guard !Task.isCancelled, let read = self?.activeNativeReadTask else { return false }
+            read.cancel()
+            return true
         }
     }
 
@@ -492,6 +521,11 @@ final class DeviceEngine: ObservableObject {
                 return
             }
             self.readingStatusTask = nil
+            if let deadline = self.detectionPolicy.connectionDeadline, deadline > Self.uptime() {
+                // The policy gave a reconnected Garmin a new window.
+                self.syncConnectionClock()
+                return
+            }
             self.finishDetectionFailure(self.detectionPolicy.connectionWindowExpired())
         }
     }

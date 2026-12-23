@@ -51,6 +51,13 @@ macOS device-matching notifications (`GarminUSBChangeNotifier`, Garmin vendor
 USB probe runs sooner; the 0.5 s presence poll stays as the fallback, and is the
 only path when registration fails or a test transport is used. The notifier
 lives in the app process, opens no device and installs no background service.
+From 1.4.0 a notification during a detection read also starts a 5-second limit
+for that read: a watch that leaves and returns while it is being read (as it
+does when it switches to file transfer) leaves the read waiting on a connection
+that no longer exists. A read still running after the limit is stopped, is not
+reported as a failure, and discovery reads the new connection. The "isn't
+ready yet" hint also ends when the watch reconnects or answers a read: the
+screen returns to connecting and the 2-minute window restarts, once per plug-in.
 A Garmin that appears still settles 0.75 s before its first read, as in every
 release so far; with a notification that read starts no earlier after the
 appearance than before. The notifications need a real-device check on each
