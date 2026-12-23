@@ -1,8 +1,10 @@
 import json
+import re
 import shutil
 import subprocess
 import unittest
 
+from terento_catalog.admin_region_countries import region_country_scope
 from terento_catalog.admin import _map_statistics_script, _map_statistics_summary, _overview_map_activity_row, map_statistics_page, device_detail_page
 
 
@@ -61,7 +63,7 @@ class AdminStatisticsReconciliationTests(unittest.TestCase):
                 {**base, 'provider_id': 'freizeitkarte', 'component_kind': 'contours', 'last_occurred_at': '2026-10-06T10:00:00Z'}]
         harness = r"""
 const assert=require('node:assert/strict');
-const nodes=Object.fromEntries(['#provider-statistic-rows','#map-rows','#all-map-rows'].map(key=>[key,{innerHTML:''}]));
+const nodes=Object.fromEntries(['#provider-statistic-rows','#map-rows','#map-rows-other','#all-map-rows'].map(key=>[key,{innerHTML:''}]));
 global.document={querySelector:key=>nodes[key]||null,querySelectorAll:()=>[]};
 global.window={terentoAdminProviders:[{id:'freizeitkarte',name:'Freizeitkarte'}],terentoMapStatistics:{rows:JSON.parse(process.argv[2])},addEventListener(){}};
 eval(process.argv[1]);
@@ -74,7 +76,10 @@ window.terentoRenderProviderStream('updates');
 assert.match(nodes['#provider-statistic-rows'].innerHTML,/2026-10-03 10:00/);
 const countries=nodes['#map-rows'].innerHTML;
 assert.match(countries,/data-map-country="lt"/);
-assert.doesNotMatch(countries,/data-map-country="(fr|de|es)"/);
+// A result without a catalog package still counts for its country.
+assert.match(countries,/data-map-country="de"/);
+assert.doesNotMatch(countries,/data-map-country="(fr|es)"/);
+assert.doesNotMatch(nodes['#all-map-rows'].innerHTML,/Germany|>DE</);
 assert.doesNotMatch(nodes['#all-map-rows'].innerHTML,/2026-10-05/);
 // Top maps names are plain text; Countries keeps its buttons.
 const topMaps=nodes['#all-map-rows'].innerHTML;
@@ -83,3 +88,43 @@ assert.doesNotMatch(topMaps,/<button|region-map-link|data-map-country/);
 """
         result = subprocess.run(['node', '-e', harness, _map_statistics_script(), json.dumps(rows)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_region_codes_name_one_country_several_or_nothing(self):
+        for provider, region, expected in [
+            ('freizeitkarte', 'DEU+SOUTH', 'de'), ('freizeitkarte', 'CHE+', 'ch'),
+            ('freizeitkarte', 'FRA-NORTHEAST', 'fr'), ('freizeitkarte', 'BEL-NLD-LUX', 'several'),
+            ('freizeitkarte', 'BALKAN', 'several'), ('maprando', 'ALPES', 'several'),
+            ('maprando', 'GRANDEBRETAGNE', 'gb'), ('bbbike', 'NORTH-AMERICA-US-ALABAMA-ONTRAIL-LATIN1', 'us'),
+            ('bbbike', 'ASIA-GCC-STATES-ONTRAIL-LATIN1', 'several'), ('opentopomap', 'POLAND', 'pl'),
+            ('opentopomap', 'MALAYSIASINGAPOREBRUNEI', 'several'), ('openfietsmap', 'BENELUX', 'several'),
+            ('luckymaps', 'SOUTH-EAST-ASIA', 'several'), ('osmapa', 'PL-OGONKI', 'pl'), ('tmz', 'KANTO', 'jp'),
+            ('custom', 'custom', None), ('maprando', 'NOT-A-REGION', None), (None, None, None),
+        ]:
+            with self.subTest(provider=provider, region=region):
+                self.assertEqual(region_country_scope(provider, region), expected)
+
+    @unittest.skipUnless(shutil.which('node'), 'Node required for actual renderer')
+    def test_countries_and_other_rows_add_up_to_installs(self):
+        base = dict(component_kind='main', event_type='INSTALL_SUCCEEDED', outcome='SUCCEEDED', last_occurred_at='2026-10-01T10:00:00Z')
+        rows = [dict(base, provider_id=provider, region=region, map_package_id=package, operation_count=count,
+                     country_scope=region_country_scope(provider, region))
+                for provider, region, package, count in [
+                    ('freizeitkarte', 'LTU', 'lt', 5), ('freizeitkarte', 'DEU+SOUTH', 'de-south', 2), ('freizeitkarte', 'POL+', None, 1),
+                    ('maprando', 'ALPES', 'alps', 3), ('custom', 'custom', None, 7), ('maprando', 'NOT-A-REGION', None, 4)]]
+        harness = r"""
+const nodes=Object.fromEntries(['#map-rows','#map-rows-other'].map(key=>[key,{innerHTML:''}]));
+global.document={querySelector:key=>nodes[key]||null,querySelectorAll:()=>[]};
+global.window={terentoAdminProviders:[{id:'freizeitkarte',name:'Freizeitkarte'},{id:'maprando',name:'MapRando'}],terentoWorldMapCountryAliases:{LTU:'lt',POL:'pl'},terentoMapStatistics:{rows:JSON.parse(process.argv[2])},addEventListener(){}};
+eval(process.argv[1]);
+console.log(JSON.stringify([nodes['#map-rows'].innerHTML,nodes['#map-rows-other'].innerHTML]));
+"""
+        result = subprocess.run(['node', '-e', harness, _map_statistics_script(), json.dumps(rows)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        countries, other = json.loads(result.stdout)
+        # Shown only while some countries stay behind Show all.
+        self.assertIn('<tr id="map-rows-hidden" hidden>', other)
+        self.assertEqual(re.findall(r'data-map-country="(..)"', countries), ['lt', 'de', 'pl'])
+        self.assertEqual(re.findall(r'row-main">([^<]+)</td><td[^>]*>(\d+)<', other),
+                         [('Several countries', '3'), ('Custom .img', '7'), ('Unknown country', '4')])
+        counts = [int(value) for value in re.findall(r'row-value">(\d+)<', countries + other)]
+        self.assertEqual(sum(counts), _map_statistics_summary(rows)['completedInstalls'])

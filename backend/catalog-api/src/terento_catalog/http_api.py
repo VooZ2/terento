@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .admin_agent_view import AGENT_SESSION, agent_page, page_view
 from .admin_attention import attention_report
+from .admin_region_countries import region_country_scope
 from .admin_revisions import statistics_revisions
 from .admin import (
     ADMIN_STYLES,
@@ -1167,6 +1168,9 @@ class CatalogService:
                     row.get("canonical_region_id"),
                     row.get("region_country"),
                     row.get("region"),
+                ),
+                "country_scope": region_country_scope(
+                    row.get("provider_id"), row.get("region"), row.get("canonical_region_id"),
                 ),
             }
             for row in rows
