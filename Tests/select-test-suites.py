@@ -41,6 +41,52 @@ PATH_SUITES = {
     "scripts/infra/check-admin-boundary.py": ("ci",),
 }
 
+# Shared contract data, first matching prefix wins. Files not listed here (map
+# and device catalog, installation policy, map events) are decoded by the native
+# core as well as the API and the site, so they still select every suite.
+CONTRACT_SUITES = (
+    # Published client list for the live catalog monitor, and the dated owner
+    # decisions checked by Tests/release-documentation-tests.cjs.
+    ("contracts/released-catalog-clients.json", ("release",)),
+    ("contracts/release-hardware-gates.json", ("release",)),
+    # Map style previews: catalog API tests and the Map styles pages.
+    ("contracts/map-preview-", ("site", "backend")),
+    ("contracts/fixtures/map-preview-", ("site", "backend")),
+    # Read by the catalog API tests only.
+    ("contracts/fixtures/web-installer-", ("backend",)),
+    ("contracts/fixtures/device-display-labels.json", ("backend",)),
+    ("contracts/fixtures/compatibility-event.", ("backend",)),
+    ("contracts/fixtures/app-funnel-event.", ("backend",)),
+    # The app suite validates its own encoded payloads against these schemas.
+    ("contracts/compatibility-event.schema.json", ("app", "backend")),
+    ("contracts/app-funnel-event.schema.json", ("app", "backend")),
+    ("contracts/support-report.schema.json", ("app", "backend")),
+    ("contracts/fixtures/support-report.", ("app", "backend")),
+)
+
+# Packaging files that only the release suite reads. Everything else under
+# Packaging/ takes part in building the app or its bundled native libraries.
+RELEASE_ONLY_PACKAGING = {
+    "Packaging/release-candidate.json",
+    "Packaging/release.sh",
+    "Packaging/validate-live-map-catalog.sh",
+    "Packaging/validate-released-map-catalog.sh",
+    "Packaging/verify-github-release-source.py",
+    "Packaging/verify-release-test-isolation.py",
+}
+
+# Server validators that the macOS runners execute against freshly encoded
+# Swift payloads. Other API modules are covered by the backend suite.
+BACKEND_MAC_SUITES = {
+    "compatibility_evidence.py": ("app", "native"),
+    "map_events.py": ("native",),
+}
+
+# The one view source a native runner reads; native runners compile every
+# TerentoCore source except Views/.
+CORE_VIEWS = "app/TerentoCore/Sources/TerentoPoC/Views/"
+NATIVE_VIEWS = {CORE_VIEWS + "ConnectScreen.swift"}
+
 
 def select_suites(paths: list[str]) -> list[str]:
     if not paths:
@@ -65,9 +111,11 @@ def select_suites(paths: list[str]) -> list[str]:
             selected.update(PATH_SUITES[text])
             continue
 
-        if text == "site/updates/macos-arm64.json":
-            return list(ALL_SUITES)
-
+        if text == "Tests/test-suites.json":
+            # The inventory check rejects a missing or unassigned runner, and a
+            # new or changed macOS runner selects its suite by its own path.
+            selected.update(NON_MAC_FALLBACK)
+            continue
         if text.startswith("Tests/"):
             stem = path.name.removeprefix("run-")
             if stem.startswith(("ci-", "select-test-suites")):
@@ -84,9 +132,9 @@ def select_suites(paths: list[str]) -> list[str]:
         if text in {".github/workflows/deploy-site.yml", ".github/indexnow/site-state.json"}:
             selected.add("site")
             continue
-        if text.startswith("contracts/fixtures/web-installer-"):
-            # Web installer statistics: only the catalog API tests read these.
-            selected.add("backend")
+        contract_suites = next((suites for prefix, suites in CONTRACT_SUITES if text.startswith(prefix)), None)
+        if contract_suites:
+            selected.update(contract_suites)
             continue
         if text == ".github/workflows/swift-ci.yml" or text.startswith("contracts/"):
             return list(ALL_SUITES)
@@ -96,29 +144,28 @@ def select_suites(paths: list[str]) -> list[str]:
         if text.startswith("site-deploy/"):
             selected.add("site")
             continue
+        if text in RELEASE_ONLY_PACKAGING:
+            selected.add("release")
+            continue
         if text.startswith("Packaging/"):
             selected.update(("app", "release"))
-            if path.name not in {"verify-release-label.sh", "README.md"}:
+            if path.name != "verify-release-label.sh" and not text.startswith("Packaging/AppStore/"):
                 selected.add("native")
             continue
         if text.startswith("backend/catalog-api/"):
             selected.add("backend")
-            if path.name in {
-                "catalog.py",
-                "provider_catalog.py",
-                "compatibility_status.py",
-                "device_catalog.py",
-            }:
-                selected.add("native")
+            if text.startswith("backend/catalog-api/src/"):
+                selected.update(BACKEND_MAC_SUITES.get(path.name, ()))
             continue
         if text.startswith("site/"):
             selected.add("site")
             if text.startswith(("site/updates/", "site/releases/")):
-                selected.update(("release", "app"))
+                selected.add("release")
             continue
         if text.startswith("scripts/"):
             if "brand" in text:
-                selected.update(("site", "app"))
+                # A changed app token file selects the app suite by its own path.
+                selected.add("site")
             elif any(
                 token in text
                 for token in (
@@ -133,11 +180,28 @@ def select_suites(paths: list[str]) -> list[str]:
         if text == "app/TerentoCore/Tests/run-release-map-catalog-contract-gate-tests.sh":
             selected.add("release")
             continue
+        if text.startswith("app/TerentoCore/Tests/run-app-") or (
+            text.startswith(CORE_VIEWS) and text not in NATIVE_VIEWS
+        ):
+            selected.add("app")
+            continue
+        if text.startswith("app/TerentoCore/Tests/run-native-"):
+            selected.add("native")
+            continue
         if text.startswith("app/TerentoCore/"):
             selected.update(("app", "native"))
             continue
         if text.startswith("app/") or text.startswith("Terento.xcodeproj/"):
             selected.add("app")
+            continue
+        if text.startswith("brand/logo/"):
+            selected.update(("site", "app", "release"))
+            continue
+        if text.startswith("brand/"):
+            # Site, Admin and app outputs are generated from the tokens; the
+            # shared suite rejects stale outputs, and a changed app token file
+            # selects the app suite by its own path.
+            selected.update(("site", "backend"))
             continue
         if text.startswith("internal/") or text.endswith(".md"):
             selected.add("release")

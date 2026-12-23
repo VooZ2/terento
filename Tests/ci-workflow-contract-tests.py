@@ -488,6 +488,41 @@ def verify_quality_results():
             raise AssertionError("incomplete selected quality gate accepted")
     module.validate(["app", "ci"], dict(results, APP_RESULT="success", LIVE_RESULT="success"), True)
 
+def verify_tested_tree_reuse():
+    """macOS suites are skipped only when their own jobs passed on the same tree."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("tested_tree", REPO_ROOT / "scripts/skip-tested-mac-suites.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    every = ["site", "app", "native", "backend", "release", "shared", "ci"]
+
+    def remaining(suites=every, merged="main-sha", base="main", head_tree="tree", app="success", native="success",
+                  slug="github-actions", merged_at="2026-01-01T00:00:00Z"):
+        replies = {
+            "commits/main-sha/pulls": [{"head": {"sha": "head-sha"}, "base": {"ref": base},
+                                        "merge_commit_sha": merged, "merged_at": merged_at}],
+            "git/commits/head-sha": {"tree": {"sha": head_tree}},
+            "git/commits/main-sha": {"tree": {"sha": "tree"}},
+            "commits/head-sha/check-runs?per_page=100": {"check_runs": [
+                {"name": "macOS app tests", "conclusion": app, "app": {"slug": slug}},
+                {"name": "Native safety tests", "conclusion": native, "app": {"slug": slug}}]},
+        }
+        return module.remaining_suites(suites, "main-sha", api=replies.__getitem__)
+
+    assert remaining() == ["site", "backend", "release", "shared", "ci"]
+    assert remaining(native="skipped") == ["site", "native", "backend", "release", "shared", "ci"]
+    assert remaining(app="failure", native="cancelled") == every
+    for doubt in ({"merged": "other"}, {"base": "beta"}, {"head_tree": "other"}, {"slug": "other-app"}, {"merged_at": None}):
+        assert remaining(**doubt) == every, doubt
+    def unavailable(_path):
+        raise OSError("offline")
+    assert module.remaining_suites(every, "main-sha", api=unavailable) == every
+    # Without a macOS suite there is nothing to look up.
+    assert module.remaining_suites(["site", "ci"], "main-sha", api=unavailable) == ["site", "ci"]
+    names = (WORKFLOWS / "swift-ci.yml").read_text(encoding="utf-8")
+    for suite, job in module.MAC_JOBS.items():
+        assert f"    name: {job}\n" in names, f"{suite} job was renamed"
+
 def verify_live_manifest():
     import importlib.util
     spec = importlib.util.spec_from_file_location("live_manifest", REPO_ROOT / "scripts/check-live-release-manifest.py")
@@ -521,6 +556,14 @@ def verify_release_reporting(swift):
         root = Path(temporary)
         (root / "Tests").mkdir()
         (root / "Tests/select-test-suites.py").write_text((REPO_ROOT / "Tests/select-test-suites.py").read_text())
+        (root / "scripts").mkdir()
+        (root / "scripts/skip-tested-mac-suites.py").write_text(
+            (REPO_ROOT / "scripts/skip-tested-mac-suites.py").read_text())
+        # An unavailable GitHub API must keep every selected suite.
+        (root / "bin").mkdir()
+        (root / "bin/gh").write_text("#!/bin/sh\nexit 1\n")
+        (root / "bin/gh").chmod(0o755)
+        search_path = f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}"
         manifest = root / "site/updates/macos-arm64.json"
         manifest.parent.mkdir(parents=True)
         manifest.write_text('{"build":29}')
@@ -547,11 +590,13 @@ def verify_release_reporting(swift):
             output = root / "output"
             output.write_text("")
             subprocess.run(["bash", "-c", shell], cwd=root, check=True, capture_output=True,
-                env={**os.environ, "EVENT_NAME":event, "GITHUB_REF":ref, "BASE_SHA":base,
+                env={**os.environ, "PATH":search_path, "EVENT_NAME":event, "GITHUB_REF":ref, "BASE_SHA":base,
                      "GITHUB_SHA":after, "GITHUB_OUTPUT":str(output)})
             values = dict(line.split("=", 1) for line in output.read_text().splitlines())
             assert values["release_manifest_changed"] == expected, (event, ref, values)
             if expected == "true":
+                assert set(json.loads(values["suites"])) == {"site", "release", "shared", "ci"}
+            if ref.startswith("refs/tags/"):
                 assert set(json.loads(values["suites"])) == {"site", "app", "native", "backend", "release", "shared", "ci"}
         # A dispatch with selection_base tests only the task branch's changes.
         git("update-ref", "refs/remotes/origin/main", after)
@@ -900,6 +945,7 @@ def main() -> int:
     assert "github.event_name == 'schedule' || startsWith(github.ref" not in swift
     verify_release_reporting(swift)
     verify_quality_results()
+    verify_tested_tree_reuse()
     verify_live_manifest()
     verify_http_transport()
     verify_scoped_transport()

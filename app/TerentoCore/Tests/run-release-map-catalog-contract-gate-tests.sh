@@ -1,7 +1,7 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 set -euo pipefail
 
-repo_root="${0:A:h:h:h:h}"
+repo_root="$(CDPATH= cd -- "$(dirname "$0")/../../.." && pwd)"
 release_script="$repo_root/Packaging/release.sh"
 live_gate="$repo_root/Packaging/validate-live-map-catalog.sh"
 swift_ci="$repo_root/.github/workflows/swift-ci.yml"
@@ -23,7 +23,7 @@ grep -Fq 'v3 catalog must not expose providers unknown to beta.11 clients' "$liv
 if ! grep -Fq 'node_bin="${TERENTO_NODE_BIN:-}"' "$release_script" \
     || ! grep -Fq 'command -v node || command -v nodejs' "$release_script" \
     || ! grep -Fq 'export TERENTO_NODE_BIN="$node_bin"' "$release_script"; then
-    print -u2 "FAIL: release script does not resolve and export the shared Node.js runtime"
+    echo "FAIL: release script does not resolve and export the shared Node.js runtime" >&2
     exit 1
 fi
 grep -Fq 'require_command python3' "$release_script"
@@ -47,4 +47,4 @@ build = source.index('if ! xcodebuild', gate)
 assert gate < build, "live catalog gate must run before the release app build"
 PY
 
-print "PASS: release, deploy, and scheduled live-catalog client contract gates"
+echo "PASS: release, deploy, and scheduled live-catalog client contract gates"

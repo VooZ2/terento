@@ -283,7 +283,7 @@ Before distributing a public build:
 - publish and notarize the DMG using this existing process;
 - validate the manifest after publication and confirm its download and notes
   URLs remain official Terento destinations;
-- require the `main` manifest commit's automatic full Swift CI matrix and retained
+- require the `main` manifest commit's automatic Swift CI run and retained
   release health report to pass, then confirm System health shows matching
   release and website build numbers. A published DMG or successful site deploy
   alone does not complete this operational release gate.
@@ -340,7 +340,10 @@ need to be regenerated solely because the build number changed. If it is stale,
 the release is not documentation-complete until the image, its derivatives,
 and every reference are updated from the canonical source.
 
-Every change to the public macOS update manifest selects the full CI matrix.
+Every change to the public macOS update manifest selects the site, release and
+shared/CI suites. It changes no app code: the released source passed the full
+matrix in its own pull request and the full regression in `release.sh`, and the
+release suite checks that installed apps accept the manifest.
 A `main` push containing that change automatically retains a release
 observation, including failed gates; no separate manual dispatch or new tag is
 required. Tags run the test matrix but never send a report. Before reporting,

@@ -25,26 +25,34 @@ def expect(paths: list[str], suites: set[str]) -> None:
 def main() -> int:
     baseline = {"shared", "ci"}
     expect(["site/index.html"], baseline | {"site"})
-    expect(["site/updates/macos-arm64.json"], set(MODULE.ALL_SUITES))
+    expect(["site/updates/macos-arm64.json"], baseline | {"site", "release"})
     expect(["app/Terento/Info.plist"], baseline | {"app"})
     expect(
         ["app/TerentoCore/Sources/TerentoPoC/Installation/MapLifecycle.swift"],
         baseline | {"app", "native"},
     )
     expect(["backend/catalog-api/src/terento_catalog/admin.py"], baseline | {"backend"})
-    expect(
-        ["backend/catalog-api/src/terento_catalog/catalog.py"],
-        baseline | {"backend", "native"},
-    )
+    expect(["backend/catalog-api/src/terento_catalog/catalog.py"], baseline | {"backend"})
+    expect(["backend/catalog-api/src/terento_catalog/compatibility_evidence.py"],
+           baseline | {"backend", "app", "native"})
+    expect(["backend/catalog-api/src/terento_catalog/map_events.py"], baseline | {"backend", "native"})
     expect(["internal/PROJECT_STATE.md"], baseline)
     expect(["scripts/build-guide-pages.py"], baseline | {"site", "release"})
     expect(["scripts/generate-sitemap.py"], baseline | {"site", "release"})
     expect(["scripts/submit-indexnow.py"], baseline | {"site", "release"})
-    expect(["scripts/generate-brand-tokens.py"], baseline | {"site", "app"})
+    expect(["scripts/generate-brand-tokens.py"], baseline | {"site"})
     expect(["Tests/site-faq-content-tests.cjs"], baseline | {"site"})
     expect([".github/workflows/swift-ci.yml"], set(MODULE.ALL_SUITES))
     expect(["contracts/map-catalog.schema.json"], set(MODULE.ALL_SUITES))
     expect(["contracts/fixtures/map-event.valid.json"], set(MODULE.ALL_SUITES))
+    expect(["contracts/fixtures/installation-policy.valid.json"], set(MODULE.ALL_SUITES))
+    expect(["contracts/map-event.schema.json"], set(MODULE.ALL_SUITES))
+    expect(["contracts/map-preview-areas.json"], baseline | {"site", "backend"})
+    expect(["contracts/fixtures/map-preview-manifest.valid.json"], baseline | {"site", "backend"})
+    expect(["contracts/compatibility-event.schema.json"], baseline | {"app", "backend"})
+    expect(["contracts/fixtures/compatibility-event.valid.json"], baseline | {"backend"})
+    expect(["contracts/app-funnel-event.schema.json"], baseline | {"app", "backend"})
+    expect(["contracts/fixtures/support-report.valid.json"], baseline | {"app", "backend"})
     expect(["contracts/README.md"], baseline | {"backend"})
     expect(["contracts/fixtures/web-installer-events.valid-session.json"], baseline | {"backend"})
     expect(["app/TerentoCore/README.md"], baseline)
@@ -57,7 +65,16 @@ def main() -> int:
     expect(["legal/web/PRIVACY-PAGE-EN.md"], baseline | {"site", "release"})
     expect(["app/TerentoCore/README.md", "app/TerentoCore/Sources/Engine.swift"], baseline | {"app", "native"})
     expect(["app/TerentoCore/Package.swift"], {"app", "native", "shared", "ci"})
-    expect(["Packaging/release.sh"], baseline | {"app", "native", "release"})
+    expect(["Packaging/release.sh"], baseline | {"release"})
+    expect(["Packaging/release-config.sh"], baseline | {"app", "native", "release"})
+    expect(["Packaging/NativeDependencies/build.sh"], baseline | {"app", "native", "release"})
+    expect(["Packaging/AppStore/verify-app-store-build.sh"], baseline | {"app", "release"})
+    expect(["Packaging/release-candidate.json"], baseline | {"release"})
+    expect(["app/TerentoCore/Sources/TerentoPoC/Views/ContentView.swift"], baseline | {"app"})
+    expect(["app/TerentoCore/Sources/TerentoPoC/Views/ConnectScreen.swift"], baseline | {"app", "native"})
+    expect(["app/TerentoCore/Tests/run-app-update-tests.sh"], baseline | {"app"})
+    expect(["app/TerentoCore/Tests/run-native-tmz-tests.sh"], baseline | {"native"})
+    expect(["app/TerentoCore/Tests/TerentoPoCTests/AppUpdateTests.swift"], baseline | {"app", "native"})
     expect(["unknown-project-file.toml"], set(MODULE.ALL_SUITES))
     expect(["Packaging/verify-release-label.sh"], baseline | {"app", "release"})
     expect(["Tests/select-test-suites.py"], baseline)
@@ -72,8 +89,13 @@ def main() -> int:
     expect(["scripts/ci_http.py"], non_mac)
     expect(["scripts/infra/deploy-vps-image.sh"], non_mac)
     expect(["site-deploy/Dockerfile"], baseline | {"site"})
-    expect(["brand/DESIGN_TOKENS.json"], set(MODULE.ALL_SUITES))
-    expect(["Tests/test-suites.json"], set(MODULE.ALL_SUITES))
+    expect(["brand/DESIGN_TOKENS.json"], baseline | {"site", "backend"})
+    expect(["brand/logo/logo.svg"], baseline | {"site", "app", "release"})
+    expect(["Tests/test-suites.json"], non_mac)
+    # Publishing an app version (manifest, site, notes) changes no app code.
+    expect(["Packaging/release-candidate.json", "RELEASE_NOTES.md", "contracts/released-catalog-clients.json",
+            "scripts/generate-brand-tokens.py", "site/index.html", "site/updates/macos-arm64.json"],
+           baseline | {"site", "release"})
     expect(["backend/catalog-api/src/terento_catalog/admin.py", "Tests/site-faq-content-tests.cjs"], baseline | {"backend", "site"})
     expect([], set(MODULE.ALL_SUITES))
     # PR #753 (backend and Admin only) must not start the macOS app or native jobs.
@@ -115,8 +137,8 @@ def main() -> int:
     expect(["Tests/new-boundary-tests.py"], set(MODULE.ALL_SUITES))
     expect(pr_753 + ["Tests/new-boundary-tests.py"], set(MODULE.ALL_SUITES))
     expect(["contracts/new-contract.schema.json"], set(MODULE.ALL_SUITES))
-    expect(["contracts/released-catalog-clients.json"], set(MODULE.ALL_SUITES))
-    expect(["contracts/release-hardware-gates.json"], set(MODULE.ALL_SUITES))
+    expect(["contracts/released-catalog-clients.json"], baseline | {"release"})
+    expect(["contracts/release-hardware-gates.json"], baseline | {"release"})
     expect(pr_753 + ["contracts/installation-policy.schema.json"], set(MODULE.ALL_SUITES))
     # Every Markdown document a suite test reads selects that suite.
     root = MODULE_PATH.parent.parent
@@ -175,6 +197,32 @@ def main() -> int:
         text = code_lines(source)
         for document in contract_documents:
             assert document not in text, f"{source} reads contracts/{document}; map it to the macOS suites"
+
+    # Contract data a macOS runner or its Swift tests name must select a macOS
+    # suite; the update manifest is the one file with an equivalent Linux check.
+    swift_tests = "\n".join(source.read_text(encoding="utf-8")
+                            for source in sorted((root / "app/TerentoCore/Tests").rglob("*.swift")))
+    runner_text = {suite: "\n".join(source.read_text(encoding="utf-8") for runner in inventory[suite]
+                                    for source in runner_sources(runner)) for suite in ("app", "native")}
+    for contract in sorted((root / "contracts").rglob("*.json")):
+        selected = set(MODULE.select_suites([contract.relative_to(root).as_posix()]))
+        if re.search(rf'["/]{re.escape(contract.name.removesuffix(".json"))}(?:\.json)?"', swift_tests):
+            assert {"app", "native"} & selected, f"Swift tests read {contract.name}, which skips the macOS suites"
+        for suite, text in runner_text.items():
+            assert contract.name not in text or suite in selected, f"a {suite} runner reads {contract.name}"
+    assert "assertInstalledAppsAccept(release)" in (root / "Tests/release-documentation-tests.cjs").read_text(encoding="utf-8")
+
+    # Native runners compile every core source except Views/ and read only the
+    # listed view; server modules they execute select them.
+    for runner in inventory["native"]:
+        source = (root / runner).read_text(encoding="utf-8")
+        for view in re.findall(r"Sources/TerentoPoC/Views/[\w./-]+\.swift", source):
+            assert "native" in MODULE.select_suites([f"app/TerentoCore/{view}"]), f"{runner} reads {view}"
+    for suite, text in runner_text.items():
+        for name in re.findall(r"backend/catalog-api/src/terento_catalog/(\w+\.py)", text) + [
+                f"{name}.py" for name in re.findall(r"from terento_catalog\.(\w+) import", text)]:
+            assert suite in MODULE.select_suites([f"backend/catalog-api/src/terento_catalog/{name}"]), (
+                f"a {suite} runner reads {name}")
 
     # macOS app/native runners must not read a path whose change skips them.
     for suite in ("app", "native"):

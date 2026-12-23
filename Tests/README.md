@@ -34,12 +34,23 @@ device telemetry; the audit must pass them through API validation locally.
 | Legal web source | site, release, shared/CI |
 | App shell or presentation | app, shared/CI |
 | Native core or lifecycle | app, native, shared/CI |
-| Backend implementation | backend, shared/CI; selected catalog interfaces also native |
+| `app/TerentoCore/` `Views/` source or a `run-app-*` runner | app, shared/CI; `ConnectScreen.swift` also native |
+| `run-native-*` runner | native, shared/CI |
+| Backend implementation | backend, shared/CI; the validators the macOS runners execute (`compatibility_evidence.py`: app and native, `map_events.py`: native) also those suites |
+| Public update manifest, release candidate record, `release.sh`, published client list, hardware gate decisions | release, shared/CI; the manifest also site |
+| Contract data read by one side only (map previews, event and support-report schemas and fixtures) | the suites listed in `CONTRACT_SUITES`, shared/CI |
+| Brand tokens | site, backend, shared/CI; the regenerated app token file selects app |
 | Site deploy workflow, `site-deploy/` container files or IndexNow publication state | site, shared/CI |
 | Other `.github/` automation or non-site/release `scripts/` | all suites except macOS app and native |
-| `swift-ci.yml`, shared schema/fixture, brand source, test inventory, unmapped `Tests/` file or unknown path | all suites |
+| Test inventory | all suites except macOS app and native; a new or changed macOS runner selects its suite by its own path |
+| `swift-ci.yml`, catalog, policy and map-event schema/fixture, unmapped `Tests/` file or unknown path | all suites |
 
-The full release matrix runs on tags, manual full checks, weekly CI and release
+Only the app and native suites and the live catalog contract need a macOS runner.
+A push to `main` or a release tag does not repeat an app or native suite whose own
+job passed in the merged pull request on the identical Git tree
+(`scripts/skip-tested-mac-suites.py`); any doubt keeps the suite selected.
+
+The full release matrix runs on tags (with that one exception), manual full checks, weekly CI and release
 packaging. A manual dispatch with `selection_base` (`main`, task
 branches only) instead selects suites from the branch's changes since that
 base and skips the live catalog gate; the compatibility refresh and the site
