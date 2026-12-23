@@ -131,9 +131,15 @@ require_source 'mapEngine.recordReconnectWait(WatchReconnectWaitPolicy.funnelOut
 require_source 'mapEngine.recordReconnectWait(WatchReconnectWaitPolicy.funnelOutcome(for: decision))' 'the end of the reconnect wait is not reported'
 [[ "$(grep -c 'mapEngine.recordReconnectWait(' "$connect_screen")" == 3 ]] || { print -u2 'FAIL: the reconnect wait reports its outcome more than once'; exit 1; }
 require_source 'Text("Nothing was written to your device. Terento waits up to 5 minutes.")' 'the reconnect wait does not say that nothing was written'
-[[ "$(grep -c 'Button' <<< "$reconnect_dialog")" == 1 ]] && grep -Fq 'SecondaryButton(title: "Cancel", action: onCancel)' <<< "$reconnect_dialog" \
+# Cancel is the page's only action, in the page footer; the card has none.
+reconnect_page="$(sed -n '/private func watchReconnectWaitContent/,/private var deviceAssetTaskKey/p' "$connect_screen")"
+[[ "$(grep -c 'Button' <<< "$reconnect_dialog")" == 0 && "$(grep -c 'Button' <<< "$reconnect_page")" == 1 ]] \
+    && grep -Fq 'SecondaryButton(title: "Cancel") {' <<< "$reconnect_page" \
     || { print -u2 'FAIL: the reconnect wait offers an action other than Cancel'; exit 1; }
-grep -Fq '.keyboardShortcut(.cancelAction)' <<< "$reconnect_dialog" || { print -u2 'FAIL: Escape does not end the reconnect wait'; exit 1; }
+grep -Fq '.keyboardShortcut(.cancelAction)' <<< "$reconnect_page" || { print -u2 'FAIL: Escape does not end the reconnect wait'; exit 1; }
+grep -Fq 'Text("Waiting for your device")' <<< "$reconnect_page" && ! grep -Fq 'Text("Installing maps")' <<< "$reconnect_page" \
+    || { print -u2 'FAIL: the reconnect wait is titled as an installation'; exit 1; }
+grep -Fq 'ProgressView()' <<< "$reconnect_dialog" || { print -u2 'FAIL: the reconnect wait does not show that Terento is waiting'; exit 1; }
 # One rule for every step that cannot be cancelled (owner QA 2026-11-22):
 # Cancel is shown only while it works and is hidden in Preparing, Installing
 # and Finishing alike; no disabled Cancel anywhere.

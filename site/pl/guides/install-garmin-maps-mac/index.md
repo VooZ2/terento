@@ -29,7 +29,7 @@ Zamknij Garmin Express, jeśli jest otwarty. Odblokuj zegarek i podłącz go do 
 
 [Mac nie widzi zegarka Garmin](https://terento.app/pl/guides/troubleshooting/#connect-watch)
 
-[Terento pokazuje podłączony zegarek Garmin i stan wykrywania](https://terento.app/assets/app/optimized/your-garmin-1600.webp?v=20261122-app-screens-v4)
+[Terento pokazuje podłączony zegarek Garmin i stan wykrywania](https://terento.app/assets/app/optimized/your-garmin-1600.webp?v=20261223-app-screens-v5)
 Terento rozpoznaje podłączony zegarek Garmin przed instalacją.
 
 3. Wybierz mapę
@@ -44,15 +44,15 @@ Wybierz dostawcę i region z katalogu.
 
 Dodaj zgodną mapę .img z Maca.
 
-[Terento pokazuje dostawców, regiony map innych firm i dostępne miejsce na Garminie](https://terento.app/assets/app/optimized/map-selected-1600.webp?v=20261122-app-screens-v4)
+[Terento pokazuje dostawców, regiony map innych firm i dostępne miejsce na Garminie](https://terento.app/assets/app/optimized/map-selected-1600.webp?v=20261223-app-screens-v5)
 Wybierz mapę z katalogu albo dodaj własny zgodny plik.
 
 4. Zainstaluj
 
-Rozpocznij instalację i nie odłączaj zegarka, dopóki Terento nie poinformuje, że mapa jest gotowa. Potem odłącz zegarek.
+Rozpocznij instalację i nie odłączaj zegarka, dopóki Terento nie poinformuje, że mapa jest na Garminie. Potem wysuń zegarek i odłącz kabel.
 
-[Terento pokazuje ukończoną instalację mapy na zegarku Garmin](https://terento.app/assets/app/optimized/maps-done-1600.webp?v=20261122-app-screens-v4)
-Pozostaw zegarek podłączony do zakończenia przesyłania i sprawdzania.
+[Terento pokazuje ukończoną instalację mapy na zegarku Garmin](https://terento.app/assets/app/optimized/maps-done-1600.webp?v=20261223-app-screens-v5)
+Nie odłączaj zegarka, dopóki Terento nie poinformuje, że mapa jest na Garminie.
 
 ## Wyświetl mapę na zegarku
 

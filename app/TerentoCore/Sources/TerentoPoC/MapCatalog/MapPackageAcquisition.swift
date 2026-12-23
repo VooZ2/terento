@@ -322,6 +322,15 @@ enum MacStorageCheck {
     }
 }
 
+/// Every request to a map provider names Terento and its version, so a
+/// provider can tell who is downloading (a condition of T-MZ's permission).
+enum MapProviderUserAgent {
+    static let value: String = {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        return "Terento/\(version ?? "0") (+https://terento.app)"
+    }()
+}
+
 struct ReviewedProviderURLPolicy: Sendable {
     static let freizeitkarte = ReviewedProviderURLPolicy(
         allowedHosts: ["download.freizeitkarte-osm.de"]
@@ -340,6 +349,8 @@ struct ReviewedProviderURLPolicy: Sendable {
     static let luckyMaps = ReviewedProviderURLPolicy(allowedHosts: [LuckyMapsProviderAdapter.sourceHost])
 
     static let openFietsMap = ReviewedProviderURLPolicy(allowedHosts: [OpenFietsMapProviderAdapter.sourceHost])
+
+    static let tmz = ReviewedProviderURLPolicy(allowedHosts: [TMZProviderAdapter.sourceHost])
 
     let allowedHosts: Set<String>
 
@@ -382,6 +393,9 @@ struct ReviewedProviderURLPolicy: Sendable {
         if host == OpenFietsMapProviderAdapter.sourceHost, OpenFietsMapProviderAdapter.reviewedSource(url) == nil {
             throw MapAcquisitionError.untrustedSourceURL(url.absoluteString)
         }
+        if host == TMZProviderAdapter.sourceHost, TMZProviderAdapter.reviewedSource(url) == nil {
+            throw MapAcquisitionError.untrustedSourceURL(url.absoluteString)
+        }
     }
 }
 
@@ -397,7 +411,8 @@ struct ReviewedProviderURLPolicyRegistry: Sendable {
             "bbbike": .bbbike,
             "osmapa": .osmapa,
             "luckymaps": .luckyMaps,
-            "openfietsmap": .openFietsMap
+            "openfietsmap": .openFietsMap,
+            "tmz": .tmz
         ]
     )
 
@@ -526,6 +541,7 @@ struct FoundationMapProviderHealthChecker: MapProviderHealthChecking, Sendable {
         request.httpMethod = method
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = timeout
+        request.setValue(MapProviderUserAgent.value, forHTTPHeaderField: "User-Agent")
         if let range {
             request.setValue(range, forHTTPHeaderField: "Range")
         }
@@ -594,7 +610,8 @@ private final class ReviewedProviderRedirectDelegate: NSObject, URLSessionTaskDe
             // Other proof-bound providers are measured without redirects.
             guard !policy.allowedHosts.contains("data.bbbike.org"),
                   !policy.allowedHosts.contains(OSMapaProviderAdapter.sourceHost),
-                  !policy.allowedHosts.contains(OpenFietsMapProviderAdapter.sourceHost) else {
+                  !policy.allowedHosts.contains(OpenFietsMapProviderAdapter.sourceHost),
+                  !policy.allowedHosts.contains(TMZProviderAdapter.sourceHost) else {
                 throw MapAcquisitionError.untrustedSourceURL(url.absoluteString)
             }
             completionHandler(request)
@@ -634,6 +651,11 @@ private final class StreamingDownloadDelegate: NSObject, URLSessionDataDelegate,
     /// exactly at its end with the same validator and total size; a 200 means
     /// the server sent the whole file again and the partial is replaced.
     private let resuming: MapPartialDownload?
+    /// ADR 0035 rule 1: bytes are confirmed on disk every 64 MiB.
+    static let checkpointInterval: UInt64 = 64 * 1024 * 1024
+    private var checkpointedBytes: UInt64 = 0
+    /// Called on the delegate queue when another interval was written. Set before the request starts.
+    var onCheckpoint: (@Sendable () -> Void)?
 
     init(redirectDelegate: ReviewedProviderRedirectDelegate, fileHandle: FileHandle, maximumBytes: UInt64?,
          validateResponse: @escaping (HTTPURLResponse) throws -> Void,
@@ -648,12 +670,15 @@ private final class StreamingDownloadDelegate: NSObject, URLSessionDataDelegate,
     }
 
     /// What the server promised about this download, for keeping a partial
-    /// file after a failure or cancellation.
+    /// file after a failure, a cancellation, a checkpoint or a quit. The
+    /// file is flushed first, so the reported bytes are on disk. A resume that
+    /// got no usable response wrote nothing: its partial file is still whole.
     func resumablePartial(fileURL: URL, sourceURL: URL) -> MapPartialDownload? {
         lock.withLock {
-            guard let response,
-                  receivedBytes >= MapDownloadResumeStore.minimumResumableBytes,
-                  expectedBytes > receivedBytes else { return nil }
+            guard let response else { return resuming }
+            guard receivedBytes >= MapDownloadResumeStore.minimumResumableBytes,
+                  expectedBytes > receivedBytes,
+                  (try? fileHandle.synchronize()) != nil else { return nil }
             return MapPartialDownload.eligible(response: response, sourceURL: sourceURL, fileURL: fileURL,
                                                bytes: receivedBytes, totalBytes: expectedBytes)
         }
@@ -709,6 +734,7 @@ private final class StreamingDownloadDelegate: NSObject, URLSessionDataDelegate,
                 if let resumedAt, let resuming {
                     receivedBytes = resumedAt
                     reportedBytes = resumedAt
+                    checkpointedBytes = resumedAt
                     expectedBytes = resuming.totalBytes
                 } else {
                     expectedBytes = httpResponse.expectedContentLength > 0 ? UInt64(httpResponse.expectedContentLength) : 0
@@ -745,6 +771,12 @@ private final class StreamingDownloadDelegate: NSObject, URLSessionDataDelegate,
             dataTask.cancel()
             return
         }
+        let checkpointDue: Bool = lock.withLock {
+            guard receivedBytes - checkpointedBytes >= Self.checkpointInterval else { return false }
+            checkpointedBytes = receivedBytes
+            return true
+        }
+        if checkpointDue { onCheckpoint?() }
         if let progress { onProgress?(progress) }
     }
 
@@ -882,25 +914,389 @@ struct MapPartialDownload: Equatable, Sendable {
     }
 }
 
-/// Partial downloads kept in memory for this app session, with the same
-/// 6-hour lifetime as retained validated artifacts. Files stay in the
-/// temporary directory with the scavenged download prefix, so a crash leaves
-/// nothing behind after the next launch; quitting removes them.
+/// One kept download on disk (ADR 0035): a partial provider download or a
+/// validated artifact that survives quitting the app. A record never holds
+/// an absolute path or anything about the watch, and it is never sent
+/// anywhere.
+struct KeptDownloadRecord: Codable, Equatable, Sendable {
+    static let currentSchemaVersion = 1
+
+    struct Partial: Codable, Equatable, Sendable {
+        let totalBytes: UInt64
+        /// Bytes known to be flushed to disk; a resume continues from here.
+        let confirmedBytes: UInt64
+        let etag: String?
+        let lastModified: String?
+        let host: String
+    }
+
+    struct Validated: Codable, Equatable, Sendable {
+        /// Folder name of the acquisition workspace that holds the files.
+        let workspace: String
+        /// The IMG file, relative to the workspace.
+        let imgPath: String
+        let artifactKind: MapArtifactKind
+        let provider: String
+        let region: String
+        let canonicalRegion: String
+        let rawRelease: String
+        let version: MapVersion
+        let installSizeBytes: UInt64
+        let sha256: String
+        let targetFilename: String
+        let downloadSizeBytes: UInt64
+        let catalogDownloadSizeBytes: UInt64?
+        let downloadSizeMatchesCatalog: Bool
+        let packageFormat: MapPackageFormat
+    }
+
+    var schemaVersion = currentSchemaVersion
+    let id: String
+    let packageID: String
+    let artifactID: String
+    let sourceURL: String
+    let keptAt: Date
+    var partial: Partial?
+    var validated: Validated?
+
+    /// The record of a validated provider artifact, or nil when its file is
+    /// not inside its own workspace.
+    init?(artifact: ValidatedMapArtifact, keptAt: Date) {
+        guard let root = artifact.workspaceRootURL?.standardizedFileURL,
+              UUID(uuidString: root.lastPathComponent) != nil else { return nil }
+        let prefix = root.path.hasSuffix("/") ? root.path : root.path + "/"
+        let path = artifact.localIMGURL.standardizedFileURL.path
+        guard path.hasPrefix(prefix) else { return nil }
+        self.init(
+            id: Self.validatedID(packageID: artifact.catalogPackageID, artifactID: artifact.artifactID),
+            packageID: artifact.catalogPackageID, artifactID: artifact.artifactID,
+            sourceURL: artifact.sourcePackageURL.absoluteString, keptAt: keptAt,
+            validated: Validated(
+                workspace: root.lastPathComponent, imgPath: String(path.dropFirst(prefix.count)),
+                artifactKind: artifact.artifactKind, provider: artifact.provider, region: artifact.region,
+                canonicalRegion: artifact.canonicalRegion, rawRelease: artifact.rawRelease,
+                version: artifact.version, installSizeBytes: artifact.installSizeBytes, sha256: artifact.sha256,
+                targetFilename: artifact.targetFilename, downloadSizeBytes: artifact.downloadSizeBytes,
+                catalogDownloadSizeBytes: artifact.catalogDownloadSizeBytes,
+                downloadSizeMatchesCatalog: artifact.downloadSizeMatchesCatalog,
+                packageFormat: artifact.packageFormat))
+    }
+
+    init(id: String, packageID: String, artifactID: String, sourceURL: String, keptAt: Date,
+         partial: Partial? = nil, validated: Validated? = nil) {
+        self.id = id
+        self.packageID = packageID
+        self.artifactID = artifactID
+        self.sourceURL = sourceURL
+        self.keptAt = keptAt
+        self.partial = partial
+        self.validated = validated
+    }
+
+    /// One record per package artifact: keeping it again replaces the record.
+    static func validatedID(packageID: String, artifactID: String) -> String {
+        SHA256.hash(data: Data("\(packageID)\n\(artifactID)".utf8)).prefix(16)
+            .map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// Kept downloads under Caches (ADR 0035). Every item has its own folder
+/// with a `record.json`; there is no index file, so one damaged record costs
+/// one item. A kept file is only input to the unchanged installation path:
+/// availability, authorization and source validation run again on every
+/// installation.
+final class KeptDownloadStore: @unchecked Sendable {
+    /// 7 days, or until the map is installed.
+    static let lifetime: TimeInterval = 7 * 24 * 60 * 60
+    /// Four maps of the 4 GiB FAT32 maximum.
+    static let limitBytes: UInt64 = 16 * 1024 * 1024 * 1024
+    static let recordFilename = "record.json"
+    static let partialFilename = "download.part"
+
+    let directory: URL
+    let workspacesRoot: URL
+    private let limitBytes: UInt64
+    private let now: @Sendable () -> Date
+    private let lock = NSLock()
+    private var protectedPackageIDs: Set<String> = []
+
+    init(directory: URL, workspacesRoot: URL, limitBytes: UInt64 = KeptDownloadStore.limitBytes,
+         now: @escaping @Sendable () -> Date = { Date() }) {
+        self.directory = directory
+        self.workspacesRoot = workspacesRoot
+        self.limitBytes = limitBytes
+        self.now = now
+    }
+
+    static func live() -> KeptDownloadStore {
+        let workspaces = MapAcquisitionWorkspace.defaultRootURL()
+        return KeptDownloadStore(
+            directory: workspaces.deletingLastPathComponent().appendingPathComponent("KeptDownloads", isDirectory: true),
+            workspacesRoot: workspaces)
+    }
+
+    private static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }()
+    private static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }()
+
+    /// The limit never removes what the running operation uses.
+    func protect(packageIDs: Set<String>) {
+        lock.withLock { protectedPackageIDs = packageIDs }
+    }
+
+    func workspaceURL(_ name: String) -> URL {
+        workspacesRoot.appendingPathComponent(name, isDirectory: true)
+    }
+
+    func imgURL(_ validated: KeptDownloadRecord.Validated) -> URL {
+        workspaceURL(validated.workspace).appendingPathComponent(validated.imgPath)
+    }
+
+    func partialFileURL(id: String) -> URL {
+        folder(id).appendingPathComponent(Self.partialFilename)
+    }
+
+    /// Creates the folder and the empty file of a new partial download.
+    func makePartialFile() -> URL? {
+        let url = partialFileURL(id: UUID().uuidString)
+        guard (try? FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)) != nil,
+              FileManager.default.createFile(atPath: url.path, contents: nil) else { return nil }
+        return url
+    }
+
+    /// The record id of a partial file inside this store; nil for any other file.
+    func partialID(of fileURL: URL) -> String? {
+        let folder = fileURL.deletingLastPathComponent()
+        guard fileURL.lastPathComponent == Self.partialFilename,
+              UUID(uuidString: folder.lastPathComponent) != nil,
+              folder.deletingLastPathComponent().standardizedFileURL.path == directory.standardizedFileURL.path
+        else { return nil }
+        return folder.lastPathComponent
+    }
+
+    /// Removes a download file. A kept partial file goes with its folder and
+    /// record; any other file (the temporary directory) is removed alone.
+    static func removeDownloadFile(_ fileURL: URL) {
+        let folder = fileURL.deletingLastPathComponent()
+        let isKept = fileURL.lastPathComponent == partialFilename && UUID(uuidString: folder.lastPathComponent) != nil
+        try? FileManager.default.removeItem(at: isKept ? folder : fileURL)
+    }
+
+    /// Writes to a temporary name and renames into place.
+    func write(_ record: KeptDownloadRecord) {
+        let folder = folder(record.id)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? Self.encoder.encode(record).write(to: folder.appendingPathComponent(Self.recordFilename), options: .atomic)
+    }
+
+    /// Removes a record with its files. The workspace of a validated record
+    /// stays while another record names it.
+    func remove(_ record: KeptDownloadRecord) {
+        try? FileManager.default.removeItem(at: folder(record.id))
+        if let workspace = record.validated?.workspace, UUID(uuidString: workspace) != nil,
+           !records().contains(where: { $0.validated?.workspace == workspace }) {
+            try? FileManager.default.removeItem(at: workspaceURL(workspace))
+        }
+    }
+
+    /// Keeps exactly `records` as the validated records. Workspaces are not
+    /// touched: the engine that retains the artifacts owns them.
+    func replaceValidated(with records: [KeptDownloadRecord]) {
+        let ids = Set(records.map(\.id))
+        for stale in self.records() where stale.validated != nil && !ids.contains(stale.id) {
+            try? FileManager.default.removeItem(at: folder(stale.id))
+        }
+        let current = Dictionary(self.records().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for record in records where current[record.id] != record { write(record) }
+    }
+
+    /// Every readable record of the current schema. Removes nothing.
+    func records() -> [KeptDownloadRecord] {
+        folders().compactMap(readRecord)
+    }
+
+    /// The launch check (ADR 0035 rule 3). Local only; it reads no map
+    /// content and contacts nobody. A record is dropped with its files when
+    /// its schema is unknown, it cannot be parsed, it is expired, or its file
+    /// is missing, not a regular file, outside its folder or of the wrong
+    /// size. A folder without a record is removed once it is older than
+    /// `orphanAge`, so a download that another running copy just started is
+    /// left alone.
+    func load(orphanAge: TimeInterval = 60 * 60) -> [KeptDownloadRecord] {
+        var live: [KeptDownloadRecord] = []
+        var droppedWorkspaces: Set<String> = []
+        for folder in folders() {
+            if let record = readRecord(folder), isUsable(record) {
+                live.append(record)
+                continue
+            }
+            let recordURL = folder.appendingPathComponent(Self.recordFilename)
+            if !FileManager.default.fileExists(atPath: recordURL.path),
+               let modified = Self.newestModification(in: folder),
+               now().timeIntervalSince(modified) <= orphanAge {
+                continue
+            }
+            if let data = try? Data(contentsOf: recordURL),
+               let record = try? Self.decoder.decode(KeptDownloadRecord.self, from: data),
+               let workspace = record.validated?.workspace, UUID(uuidString: workspace) != nil {
+                droppedWorkspaces.insert(workspace)
+            }
+            try? FileManager.default.removeItem(at: folder)
+        }
+        for workspace in droppedWorkspaces.subtracting(live.compactMap(\.validated?.workspace)) {
+            try? FileManager.default.removeItem(at: workspaceURL(workspace))
+        }
+        return live
+    }
+
+    /// Whether a record may still be used: not expired, and its file is a
+    /// regular file of a plausible size inside its own folder. Checked at
+    /// launch; the size is checked again when the item is taken.
+    func isUsable(_ record: KeptDownloadRecord) -> Bool {
+        let age = now().timeIntervalSince(record.keptAt)
+        // A date more than a day in the future is a wrong clock, not a longer life.
+        guard age < Self.lifetime, age > -24 * 60 * 60 else { return false }
+        if let partial = record.partial {
+            guard UUID(uuidString: record.id) != nil,
+                  partial.confirmedBytes > 0, partial.confirmedBytes < partial.totalBytes,
+                  let size = Self.regularFileSize(partialFileURL(id: record.id)) else { return false }
+            return size >= partial.confirmedBytes
+        }
+        guard let validated = record.validated, UUID(uuidString: validated.workspace) != nil,
+              !validated.imgPath.split(separator: "/").contains("..") else { return false }
+        let root = workspaceURL(validated.workspace).resolvingSymlinksInPath().path
+        let img = imgURL(validated)
+        return img.resolvingSymlinksInPath().path.hasPrefix(root.hasSuffix("/") ? root : root + "/")
+            && Self.regularFileSize(img) == validated.installSizeBytes
+    }
+
+    /// Disk space the kept items use: partial files and whole workspaces.
+    func totalBytes() -> UInt64 {
+        let records = records()
+        let partials = records.filter { $0.partial != nil }
+            .compactMap { Self.regularFileSize(partialFileURL(id: $0.id)) }.reduce(0, +)
+        let workspaces = Set(records.compactMap(\.validated?.workspace))
+            .map { Self.directorySize(workspaceURL($0)) }.reduce(0, +)
+        return partials + workspaces
+    }
+
+    /// Over the limit the oldest items that the running operation does not
+    /// use are removed first (ADR 0035 rule 5).
+    func enforceLimit() {
+        let protected = lock.withLock { protectedPackageIDs }
+        for record in records().sorted(by: { $0.keptAt < $1.keptAt })
+        where !protected.contains(record.packageID) {
+            guard totalBytes() > limitBytes else { return }
+            remove(record)
+        }
+    }
+
+    /// Delete: every record and its files.
+    func removeAll() {
+        records().forEach(remove)
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    /// The size of a regular file that is not a symbolic link, read fresh
+    /// from disk (a URL caches resource values).
+    static func regularFileSize(_ fileURL: URL) -> UInt64? {
+        var fileURL = fileURL
+        fileURL.removeAllCachedResourceValues()
+        guard let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+              values.isRegularFile == true, values.isSymbolicLink != true else { return nil }
+        return values.fileSize.map(UInt64.init)
+    }
+
+    private static func directorySize(_ directory: URL) -> UInt64 {
+        guard let files = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil) else { return 0 }
+        return files.compactMap { ($0 as? URL).flatMap(regularFileSize) }.reduce(0, +)
+    }
+
+    private static func newestModification(in folder: URL) -> Date? {
+        let contents = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return ([folder] + contents)
+            .compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
+            .max()
+    }
+
+    private func folder(_ id: String) -> URL {
+        directory.appendingPathComponent(id, isDirectory: true)
+    }
+
+    private func folders() -> [URL] {
+        (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+    }
+
+    private func readRecord(_ folder: URL) -> KeptDownloadRecord? {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent(Self.recordFilename)),
+              let record = try? Self.decoder.decode(KeptDownloadRecord.self, from: data),
+              record.schemaVersion == KeptDownloadRecord.currentSchemaVersion,
+              record.id == folder.lastPathComponent,
+              (record.partial == nil) != (record.validated == nil) else { return nil }
+        return record
+    }
+}
+
+/// Partial downloads that Try again can continue, with the same 7-day
+/// lifetime as kept validated artifacts. In memory by default; once
+/// `enableDisk` ran, new resumable downloads are written into the kept
+/// folder with a record, so they survive quitting the app (ADR 0035).
 final class MapDownloadResumeStore: @unchecked Sendable {
     static let shared = MapDownloadResumeStore()
-    static let lifetime: TimeInterval = 6 * 60 * 60
+    static let lifetime: TimeInterval = KeptDownloadStore.lifetime
     /// Shorter downloads are cheaper to restart than to resume.
     static let minimumResumableBytes: UInt64 = 1024 * 1024
 
     private let lock = NSLock()
     private var entries: [MapDownloadResumeKey: MapPartialDownload] = [:]
+    private var disk: KeptDownloadStore?
     private let now: @Sendable () -> Date
+    /// Running downloads, so a quit can confirm their bytes on disk.
+    private let activeLock = NSLock()
+    private var activeDownloads: [UUID: @Sendable () -> Void] = [:]
 
     init(now: @escaping @Sendable () -> Date = { Date() }) {
         self.now = now
     }
 
     var count: Int { lock.withLock { entries.count } }
+
+    /// Turns on disk records and takes over the partial downloads that the
+    /// launch check accepted.
+    func enableDisk(_ store: KeptDownloadStore, restoring records: [KeptDownloadRecord] = []) {
+        let replaced: [URL] = lock.withLock {
+            disk = store
+            var replaced: [URL] = []
+            for record in records.sorted(by: { $0.keptAt < $1.keptAt }) {
+                guard let partial = record.partial else { continue }
+                let key = MapDownloadResumeKey(packageID: record.packageID, artifactID: record.artifactID,
+                                               sourceURL: record.sourceURL)
+                if let previous = entries[key] { replaced.append(previous.fileURL) }
+                entries[key] = MapPartialDownload(
+                    fileURL: store.partialFileURL(id: record.id), bytes: partial.confirmedBytes,
+                    totalBytes: partial.totalBytes,
+                    validator: MapDownloadValidator(etag: partial.etag, lastModified: partial.lastModified),
+                    host: partial.host, expiresAt: record.keptAt.addingTimeInterval(Self.lifetime))
+            }
+            return replaced
+        }
+        replaced.forEach(KeptDownloadStore.removeDownloadFile)
+    }
+
+    /// The file of a new resumable download in the kept folder; nil while
+    /// disk records are off (the caller then uses the temporary directory).
+    func makeDownloadFile() -> URL? {
+        lock.withLock { disk }?.makePartialFile()
+    }
 
     func keep(_ partial: MapPartialDownload, for key: MapDownloadResumeKey) {
         var stored = partial
@@ -911,38 +1307,79 @@ final class MapDownloadResumeStore: @unchecked Sendable {
             entries[key] = stored
             return stale
         }
-        removed.forEach { try? FileManager.default.removeItem(at: $0) }
+        removed.forEach(KeptDownloadStore.removeDownloadFile)
+        checkpoint(partial, for: key)
+        lock.withLock { disk }?.enforceLimit()
+    }
+
+    /// Records bytes that are flushed to disk. The caller flushed the file.
+    func checkpoint(_ partial: MapPartialDownload, for key: MapDownloadResumeKey) {
+        guard let disk = lock.withLock({ disk }), let id = disk.partialID(of: partial.fileURL) else { return }
+        disk.write(KeptDownloadRecord(
+            id: id, packageID: key.packageID, artifactID: key.artifactID, sourceURL: key.sourceURL, keptAt: now(),
+            partial: .init(totalBytes: partial.totalBytes, confirmedBytes: partial.bytes,
+                           etag: partial.validator.etag, lastModified: partial.validator.lastModified,
+                           host: partial.host)))
+    }
+
+    func addActiveDownload(_ checkpoint: @escaping @Sendable () -> Void) -> UUID {
+        let id = UUID()
+        activeLock.withLock { activeDownloads[id] = checkpoint }
+        return id
+    }
+
+    func removeActiveDownload(_ id: UUID) {
+        activeLock.withLock { activeDownloads[id] = nil }
+    }
+
+    /// Quitting: confirms the bytes of every running download on disk.
+    func checkpointActiveDownloads() {
+        activeLock.withLock { activeDownloads.values.forEach { $0() } }
     }
 
     /// Removes and returns the partial file for `key` when it is still fresh
-    /// and exactly as long as recorded.
+    /// and holds at least the recorded bytes. Bytes after them may not have
+    /// reached the disk before a crash, so a longer file is cut back.
     func take(_ key: MapDownloadResumeKey) -> MapPartialDownload? {
         let (entry, stale): (MapPartialDownload?, [URL]) = lock.withLock {
             let stale = expiredUnlocked()
             return (entries.removeValue(forKey: key), stale)
         }
-        stale.forEach { try? FileManager.default.removeItem(at: $0) }
+        stale.forEach(KeptDownloadStore.removeDownloadFile)
         guard let entry else { return nil }
-        // A URL caches resource values, and the same file URL is kept across
-        // resumes, so the size must be read fresh from disk.
-        var fileURL = entry.fileURL
-        fileURL.removeAllCachedResourceValues()
-        let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
-        guard values?.isRegularFile == true, values?.isSymbolicLink != true,
-              values?.fileSize.map(UInt64.init) == entry.bytes else {
-            try? FileManager.default.removeItem(at: entry.fileURL)
+        guard let size = KeptDownloadStore.regularFileSize(entry.fileURL), size >= entry.bytes,
+              size == entry.bytes || Self.truncate(entry.fileURL, to: entry.bytes) else {
+            KeptDownloadStore.removeDownloadFile(entry.fileURL)
             return nil
         }
         return entry
     }
 
-    /// Quitting removes every partial download.
+    /// Frees partial downloads of other maps when the Mac lacks space.
+    /// Returns whether any were removed.
+    func discardAll(notIn packageIDs: Set<String>) -> Bool {
+        let files: [URL] = lock.withLock {
+            let unused = entries.filter { !packageIDs.contains($0.key.packageID) }
+            for key in unused.keys { entries[key] = nil }
+            return unused.values.map(\.fileURL)
+        }
+        files.forEach(KeptDownloadStore.removeDownloadFile)
+        return !files.isEmpty
+    }
+
+    /// Removes every partial download.
     func purgeAll() {
         let files: [URL] = lock.withLock {
             defer { entries.removeAll() }
             return entries.values.map(\.fileURL)
         }
-        files.forEach { try? FileManager.default.removeItem(at: $0) }
+        files.forEach(KeptDownloadStore.removeDownloadFile)
+    }
+
+    private static func truncate(_ fileURL: URL, to bytes: UInt64) -> Bool {
+        guard let handle = try? FileHandle(forWritingTo: fileURL) else { return false }
+        defer { try? handle.close() }
+        return (try? handle.truncate(atOffset: bytes)) != nil
     }
 
     private func expiredUnlocked() -> [URL] {
@@ -1107,7 +1544,7 @@ struct FoundationMapPackageDownloadClient: MapPackageDownloadClient, Sendable {
             } catch is MapDownloadResumeRejected {
                 // 416, a changed validator or size, another host or a
                 // malformed range: restart from zero.
-                try? FileManager.default.removeItem(at: partial.fileURL)
+                KeptDownloadStore.removeDownloadFile(partial.fileURL)
             }
         }
         do {
@@ -1131,6 +1568,7 @@ struct FoundationMapPackageDownloadClient: MapPackageDownloadClient, Sendable {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         // Bound an unresponsive connection without imposing a total map-download limit.
         request.timeoutInterval = 30
+        request.setValue(MapProviderUserAgent.value, forHTTPHeaderField: "User-Agent")
         if let sourceProof {
             request.setValue(sourceProof.etag, forHTTPHeaderField: "If-Match")
             request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
@@ -1145,6 +1583,9 @@ struct FoundationMapPackageDownloadClient: MapPackageDownloadClient, Sendable {
         let temporaryURL: URL
         if let resuming {
             temporaryURL = resuming.fileURL
+        } else if resumeKey != nil, let kept = resumeStore?.makeDownloadFile() {
+            // A resumable download is written where it survives a quit (ADR 0035).
+            temporaryURL = kept
         } else {
             temporaryURL = FileManager.default.temporaryDirectory
                 .appendingPathComponent("\(MapAcquisitionWorkspace.temporaryDownloadPrefix)\(UUID().uuidString)")
@@ -1155,7 +1596,7 @@ struct FoundationMapPackageDownloadClient: MapPackageDownloadClient, Sendable {
         var keepTemporaryFile = false
         defer {
             if !keepTemporaryFile {
-                try? FileManager.default.removeItem(at: temporaryURL)
+                KeptDownloadStore.removeDownloadFile(temporaryURL)
             }
         }
 
@@ -1188,6 +1629,16 @@ struct FoundationMapPackageDownloadClient: MapPackageDownloadClient, Sendable {
                 onProgress: onProgress,
                 resuming: resuming
             )
+            var activeDownload: UUID?
+            if let resumeKey, let resumeStore {
+                let checkpoint: @Sendable () -> Void = { [weak streaming] in
+                    guard let partial = streaming?.resumablePartial(fileURL: temporaryURL, sourceURL: url) else { return }
+                    resumeStore.checkpoint(partial, for: resumeKey)
+                }
+                streaming.onCheckpoint = checkpoint
+                activeDownload = resumeStore.addActiveDownload(checkpoint)
+            }
+            defer { if let activeDownload { resumeStore?.removeActiveDownload(activeDownload) } }
             let session = URLSession(
                 configuration: sessionConfiguration(),
                 delegate: streaming,
@@ -1514,7 +1965,8 @@ struct MapAcquisitionWorkspace: Sendable {
     static func scavengeStale(
         rootURL: URL? = nil,
         olderThan age: TimeInterval = 24 * 60 * 60,
-        now: Date = Date()
+        now: Date = Date(),
+        keeping keptWorkspaces: Set<String> = []
     ) -> Int {
         let rootURL = rootURL ?? defaultRootURL()
         let fileManager = FileManager.default
@@ -1529,6 +1981,7 @@ struct MapAcquisitionWorkspace: Sendable {
         var removedCount = 0
         for entry in entries {
             guard UUID(uuidString: entry.lastPathComponent) != nil,
+                  !keptWorkspaces.contains(entry.lastPathComponent),
                   let values = try? entry.resourceValues(
                       forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .contentModificationDateKey]
                   ),
@@ -1558,7 +2011,7 @@ struct MapAcquisitionWorkspace: Sendable {
         try remove(rootURL: rootURL)
     }
 
-    private static func defaultRootURL() -> URL {
+    static func defaultRootURL() -> URL {
         let cachesURL = FileManager.default.urls(
             for: .cachesDirectory,
             in: .userDomainMask
@@ -2001,6 +2454,10 @@ struct MapPackageAcquirer: Sendable {
            OpenFietsMapProviderAdapter().expectedIMGIdentity(for: acquisitionPackage) == nil {
             throw MapAcquisitionError.invalidPackage("The OpenFietsMap source proof is incomplete. Refresh the catalog.")
         }
+        if MapIdentity.normalizeProvider(acquisitionPackage.providerId) == "tmz",
+           TMZProviderAdapter().expectedIMGIdentity(for: acquisitionPackage) == nil {
+            throw MapAcquisitionError.invalidPackage("The T-MZ source proof is incomplete. Refresh the catalog.")
+        }
         let acquisitionWorkspace: MapAcquisitionWorkspace
         do {
             if let suppliedWorkspace = requestedWorkspace {
@@ -2088,7 +2545,7 @@ struct MapPackageAcquirer: Sendable {
         defer {
             if response.temporaryFileURL.standardizedFileURL
                 != workspace.downloadURL.standardizedFileURL {
-                try? FileManager.default.removeItem(at: response.temporaryFileURL)
+                KeptDownloadStore.removeDownloadFile(response.temporaryFileURL)
             }
         }
 
@@ -2142,6 +2599,10 @@ struct MapPackageAcquirer: Sendable {
            (format != .zip || downloadSize != package.expectedDownloadSizeBytes) {
             throw MapAcquisitionError.invalidPackage("The OpenFietsMap package changed. Refresh the catalog.")
         }
+        if MapIdentity.normalizeProvider(package.providerId) == "tmz",
+           (format != .zip || downloadSize != package.expectedDownloadSizeBytes) {
+            throw MapAcquisitionError.invalidPackage("The T-MZ package changed. Refresh the catalog.")
+        }
         let imgURL: URL
         switch format {
         case .rawIMG:
@@ -2170,6 +2631,16 @@ struct MapPackageAcquirer: Sendable {
                     try OpenFietsMapArchiveSafety.validate(archiveURL: workspace.downloadURL, proof: proof)
                 } catch {
                     throw MapAcquisitionError.invalidPackage("The OpenFietsMap package changed. Refresh the catalog.")
+                }
+            }
+            if MapIdentity.normalizeProvider(package.providerId) == "tmz" {
+                guard let proof = package.mainArtifact?.tmzSourceProof else {
+                    throw MapAcquisitionError.invalidPackage("The T-MZ source proof is incomplete. Refresh the catalog.")
+                }
+                do {
+                    try OpenFietsMapArchiveSafety.validate(archiveURL: workspace.downloadURL, proof: proof)
+                } catch {
+                    throw MapAcquisitionError.invalidPackage("The T-MZ package changed. Refresh the catalog.")
                 }
             }
             try archiveExtractor.extract(
@@ -2332,6 +2803,14 @@ struct MapPackageAcquirer: Sendable {
                   candidates[0].url.standardizedFileURL == extractionDirectory.appendingPathComponent("gmapsupp.img").standardizedFileURL else {
                 throw MapAcquisitionError.ambiguousIMG
             }
+        }
+        if MapIdentity.normalizeProvider(expectedPackage.providerId) == "tmz" {
+            // The archive also holds the search IMG; only the reviewed payload is ever returned.
+            let payload = extractionDirectory.appendingPathComponent(TMZProviderAdapter.payloadPath).standardizedFileURL.path
+            guard let match = candidates.first(where: { $0.url.standardizedFileURL.path == payload }) else {
+                throw MapAcquisitionError.ambiguousIMG
+            }
+            candidates = [match]
         }
         if MapIdentity.normalizeProvider(expectedPackage.providerId) == "openfietsmap" {
             guard candidates.count == 1, let proof = expectedPackage.mainArtifact?.openFietsMapSourceProof,
@@ -2585,6 +3064,27 @@ enum OpenFietsMapArchiveSafety {
     static let sideFilePattern = #"^(?:(?:readme|leesmij|leesme)(?:\(gps_version\))?\.(?:html|txt)|setup\.exe)$"#
 
     static func validate(archiveURL: URL, proof: OpenFietsMapSourceProof) throws {
+        try validate(archiveURL: archiveURL, payloadPath: proof.payloadPath, crc32: proof.crc32,
+                     downloadSizeBytes: proof.downloadSizeBytes, installSizeBytes: proof.installSizeBytes,
+                     maximumEntries: maximumEntries) { name in
+            !name.lowercased().hasSuffix(".img")
+                && name.range(of: sideFilePattern, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+    }
+
+    /// T-MZ archives hold `gmapsupp.img`, the search IMG and the licence
+    /// text. The two side files are bounded here and never installed.
+    static func validate(archiveURL: URL, proof: TMZSourceProof) throws {
+        try validate(archiveURL: archiveURL, payloadPath: proof.payloadPath, crc32: proof.crc32,
+                     downloadSizeBytes: proof.downloadSizeBytes, installSizeBytes: proof.installSizeBytes,
+                     maximumEntries: 3) { name in
+            name == "gmapsupp_search.img" || name == "osmmap_license.txt"
+        }
+    }
+
+    private static func validate(archiveURL: URL, payloadPath: String, crc32: String,
+                                 downloadSizeBytes: UInt64, installSizeBytes: UInt64,
+                                 maximumEntries: Int, isReviewedSideFile: (String) -> Bool) throws {
         let handle = try FileHandle(forReadingFrom: archiveURL)
         defer { try? handle.close() }
         let size = try handle.seekToEnd()
@@ -2612,11 +3112,11 @@ enum OpenFietsMapArchiveSafety {
                 cursor += 4 + length
             }
         }
-        let payload = Array(proof.payloadPath.utf8)
-        let folder: [UInt8]? = proof.payloadPath.contains("/")
-            ? Array((proof.payloadPath.split(separator: "/").dropLast().joined(separator: "/") + "/").utf8) : nil
-        guard let crc = UInt64(proof.crc32, radix: 16), proof.crc32.count == 8 else { throw Failure.invalidArchive }
-        try require(size == proof.downloadSizeBytes && size >= 22)
+        let payload = Array(payloadPath.utf8)
+        let folder: [UInt8]? = payloadPath.contains("/")
+            ? Array((payloadPath.split(separator: "/").dropLast().joined(separator: "/") + "/").utf8) : nil
+        guard let crc = UInt64(crc32, radix: 16), crc32.count == 8 else { throw Failure.invalidArchive }
+        try require(size == downloadSizeBytes && size >= 22)
         // No archive comment, so the end record is the last 22 bytes.
         let tail = try read(size - 22, 22)
         let entries = try number(tail, 10, 2)
@@ -2655,13 +3155,12 @@ enum OpenFietsMapArchiveSafety {
                 && localOffset < centralOffset)
             if name == payload {
                 try require(payloadEntry == nil && method == 8 && entryCRC == crc
-                    && unpacked == proof.installSizeBytes && mode & 0xf000 != 0x4000)
+                    && unpacked == installSizeBytes && mode & 0xf000 != 0x4000)
                 payloadEntry = (flags, packed, localOffset)
             } else if let folder, name == folder {
                 try require(packed == 0 && unpacked == 0)
             } else {
-                try require(!text.contains("/") && !text.lowercased().hasSuffix(".img")
-                    && text.range(of: sideFilePattern, options: [.regularExpression, .caseInsensitive]) != nil
+                try require(!text.contains("/") && isReviewedSideFile(text)
                     && unpacked <= maximumSideFileBytes && mode & 0xf000 != 0x4000)
             }
             cursor = end
@@ -2677,7 +3176,7 @@ enum OpenFietsMapArchiveSafety {
         try requireExtraFields(try read(entry.localOffset + 30 + UInt64(payload.count), localExtra))
         if entry.flags & 8 == 0 {
             try require(try number(local, 14, 4) == crc && number(local, 18, 4) == entry.packed
-                && number(local, 22, 4) == proof.installSizeBytes)
+                && number(local, 22, 4) == installSizeBytes)
         }
         let dataOffset = entry.localOffset + 30 + UInt64(payload.count) + localExtra
         try require(dataOffset <= centralOffset && entry.packed <= centralOffset - dataOffset)

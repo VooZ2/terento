@@ -57,8 +57,6 @@ struct AppUpdateTests {
         try await testPromptWaitsForSafeIdle()
         try testTrustedURLsAreRestricted()
         testFeedbackMailCarriesOnlyVersionAndBuild()
-        testDonationLineFromThirdInstallOncePerVersion()
-        testDonationLineCountsUpdatesWithoutShowingAfterThem()
         testAppStoreFirstSuccessAsksAboutSharing()
         testAppStoreSecondSuccessAfterNotNowAsksAgainNotReview()
         testAppStoreSecondSuccessAfterShareRequestsReview()
@@ -537,35 +535,6 @@ struct AppUpdateTests {
         let suite = "terento-\(name)-\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suite) else { fail("test defaults unavailable") }
         return (defaults, suite)
-    }
-
-    private static func testDonationLineFromThirdInstallOncePerVersion() {
-        let (defaults, suite) = testDefaults("donation")
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let shown = (1...5).map { _ in
-            DonationPromptPolicy.recordSuccessfulOperation(version: "1.2.0", defaults: defaults)
-        }
-        expect(shown == [false, false, true, false, false],
-               "the Donate line shows from the third installation, once per version")
-        expect(DonationPromptPolicy.recordSuccessfulOperation(version: "1.2.1", defaults: defaults),
-               "a new app version may show the Donate line once more")
-        print("PASS: Donate line from the third installation, once per version")
-    }
-
-    private static func testDonationLineCountsUpdatesWithoutShowingAfterThem() {
-        let (defaults, suite) = testDefaults("donation-update")
-        defer { defaults.removePersistentDomain(forName: suite) }
-        // Two updates, then an installation: the installation is the third
-        // successful operation and shows the line.
-        expect(!DonationPromptPolicy.recordSuccessfulOperation(version: "1.2.3", mayShow: false, defaults: defaults)
-            && !DonationPromptPolicy.recordSuccessfulOperation(version: "1.2.3", mayShow: false, defaults: defaults)
-            && !DonationPromptPolicy.recordSuccessfulOperation(version: "1.2.3", mayShow: false, defaults: defaults),
-               "an update never shows the Donate line")
-        expect(defaults.integer(forKey: DonationPromptPolicy.successfulInstallCountKey) == 3,
-               "updates count as successful operations")
-        expect(DonationPromptPolicy.recordSuccessfulOperation(version: "1.2.3", defaults: defaults),
-               "the next installation after counted updates shows the line")
-        print("PASS: Donate line counts updates and shows only after an installation")
     }
 
     /// One success under the App Store policy. `undecided` mirrors

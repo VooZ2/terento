@@ -210,7 +210,8 @@ struct Stage42ArtifactValidator: MapInstallationArtifactValidator, Sendable {
             throw Stage42ArtifactValidationError.sourceSizeMismatch
         }
 
-        if packageProvider == "bbbike" || packageProvider == "osmapa" || packageProvider == "openfietsmap" {
+        if packageProvider == "bbbike" || packageProvider == "osmapa" || packageProvider == "openfietsmap"
+            || packageProvider == "tmz" {
             let source = try MapSourceValidator().validate(fileURL: artifact.localIMGURL, expectedPackage: package)
             guard source.sha256 == artifact.sha256 else { throw Stage42ArtifactValidationError.sourceHashMismatch }
         }

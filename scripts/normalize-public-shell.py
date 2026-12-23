@@ -11,15 +11,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SHELL_VERSION = "20261212-platform-actions-v1"
-PROVIDER_SCRIPT_VERSION = "20261205-catalog-v7"
-STYLE_VERSION = "20261212-traffic-plan-v1"
+PROVIDER_SCRIPT_VERSION = "20261223-catalog-v8"
+STYLE_VERSION = "20261222-app-design-v1"
 # Both fonts load on every page (Latin subsets, THIRD_PARTY_NOTICES.md): fetch them with the CSS,
 # not after it. Same URLs as the @font-face rules in styles.css; the web installer uses them too.
 FONT_PRELOADS = "".join(
     f'\n    <link rel="preload" href="/assets/fonts/{name}.woff2" as="font" type="font/woff2" crossorigin>'
     for name in ("inter-variable", "instrument-sans")
 )
-IMAGE_VERSION = "20261122-app-screens-v4"
+IMAGE_VERSION = "20261223-app-screens-v5"
 LANGUAGE_VERSION = "20260926-static-shell-v1"
 COMPATIBILITY_LOCALES_VERSION = "20261119-compatibility-labels-v4"
 COMPATIBILITY_VERSION = "20261119-compatibility-cards-v5"

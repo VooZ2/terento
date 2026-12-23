@@ -31,9 +31,10 @@ Connectez la montre directement à votre Mac avec un câble USB qui transfère l
 Quittez Garmin Express et les apps de transfert de fichiers comme Android File Transfer, OpenMTP ou MacDroid : une seule app à la fois peut utiliser la connexion de la montre ou de l’Edge.
 
 1. Quittez Garmin Express, Android File Transfer, OpenMTP, MacDroid et les autres apps MTP. Si Terento nomme une app, quittez-la en premier. Garmin Express continue de tourner une fois sa fenêtre fermée : quittez-le depuis son icône dans la barre des menus, ou quittez « Garmin Express Service » dans le Moniteur d’activité.
-2. Fermez aussi Transfert d’images, Photos et Aperçu s’ils sont ouverts.
-3. Si la montre apparaît dans le Finder, éjectez-la.
-4. Débranchez la montre, reconnectez-la, puis choisissez « Refresh » dans Terento.
+2. Si Garmin Express s’ouvre sans cesse tout seul, allez dans Réglages Système › Général › Ouverture et extensions et désactivez l’élément Garmin dans la liste des apps autorisées en arrière-plan.
+3. Fermez aussi Transfert d’images, Photos et Aperçu s’ils sont ouverts.
+4. Si la montre apparaît dans le Finder, éjectez-la.
+5. Débranchez la montre, reconnectez-la, puis choisissez « Refresh » dans Terento.
 
 ### Plusieurs appareils Garmin connectés
 

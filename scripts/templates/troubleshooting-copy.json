@@ -45,6 +45,7 @@
             "body": "Quit Garmin Express and file-transfer apps such as Android File Transfer, OpenMTP or MacDroid: only one app at a time can use the connection to the watch or Edge.",
             "steps": [
               "Quit Garmin Express, Android File Transfer, OpenMTP, MacDroid and other MTP apps. If Terento names an app, quit that one first. Garmin Express keeps running after its window is closed: quit it from its menu bar icon, or quit “Garmin Express Service” in Activity Monitor.",
+              "If Garmin Express keeps opening by itself, go to System Settings › General › Login Items & Extensions and turn off the Garmin entry in the list of apps that can run in the background.",
               "Also close Image Capture, Photos and Preview if they are open.",
               "If the watch appears in Finder, eject it there.",
               "Unplug the watch, connect it again, then choose “Refresh” in Terento."
@@ -260,6 +261,7 @@
             "body": "Beende Garmin Express und Dateiübertragungs-Apps wie Android File Transfer, OpenMTP oder MacDroid: Die Verbindung zur Uhr oder zum Edge kann immer nur ein Programm nutzen.",
             "steps": [
               "Beende Garmin Express, Android File Transfer, OpenMTP, MacDroid und andere MTP-Apps. Nennt Terento ein Programm, beende zuerst dieses. Garmin Express läuft weiter, wenn sein Fenster geschlossen ist: Beende es über sein Symbol in der Menüleiste oder beende „Garmin Express Service“ in der Aktivitätsanzeige.",
+              "Öffnet sich Garmin Express immer wieder von selbst, gehe zu Systemeinstellungen › Allgemein › Anmeldeobjekte & Erweiterungen und schalte den Garmin-Eintrag in der Liste der Apps aus, die im Hintergrund aktiv sein dürfen.",
               "Schließe auch Digitale Bilder, Fotos und Vorschau, falls sie geöffnet sind.",
               "Wenn die Uhr im Finder erscheint, wirf sie dort aus.",
               "Trenne die Uhr, verbinde sie erneut und wähle dann in Terento „Refresh“."
@@ -475,6 +477,7 @@
             "body": "Quittez Garmin Express et les apps de transfert de fichiers comme Android File Transfer, OpenMTP ou MacDroid : une seule app à la fois peut utiliser la connexion de la montre ou de l’Edge.",
             "steps": [
               "Quittez Garmin Express, Android File Transfer, OpenMTP, MacDroid et les autres apps MTP. Si Terento nomme une app, quittez-la en premier. Garmin Express continue de tourner une fois sa fenêtre fermée : quittez-le depuis son icône dans la barre des menus, ou quittez « Garmin Express Service » dans le Moniteur d’activité.",
+              "Si Garmin Express s’ouvre sans cesse tout seul, allez dans Réglages Système › Général › Ouverture et extensions et désactivez l’élément Garmin dans la liste des apps autorisées en arrière-plan.",
               "Fermez aussi Transfert d’images, Photos et Aperçu s’ils sont ouverts.",
               "Si la montre apparaît dans le Finder, éjectez-la.",
               "Débranchez la montre, reconnectez-la, puis choisissez « Refresh » dans Terento."
@@ -690,6 +693,7 @@
             "body": "Zamknij Garmin Express i aplikacje do przesyłania plików, takie jak Android File Transfer, OpenMTP czy MacDroid: z połączenia z zegarkiem lub Edge może korzystać tylko jedna aplikacja naraz.",
             "steps": [
               "Zamknij Garmin Express, Android File Transfer, OpenMTP, MacDroid i inne aplikacje MTP. Jeśli Terento wskaże aplikację, zamknij najpierw ją. Garmin Express działa dalej po zamknięciu okna: zamknij go ikoną na pasku menu albo zakończ „Garmin Express Service” w Monitorze aktywności.",
+              "Jeśli Garmin Express wciąż otwiera się sam, przejdź do Ustawienia systemowe › Ogólne › Rzeczy i rozszerzenia otwierane podczas logowania i wyłącz pozycję Garmin na liście aplikacji, które mogą działać w tle.",
               "Zamknij też Pobieranie obrazów, Zdjęcia i Podgląd, jeśli są otwarte.",
               "Jeśli zegarek widać w Finderze, wysuń go tam.",
               "Odłącz zegarek, podłącz go ponownie, a następnie wybierz w Terento „Refresh”."
@@ -905,6 +909,7 @@
             "body": "Ukončete Garmin Express a aplikace pro přenos souborů, jako je Android File Transfer, OpenMTP nebo MacDroid: připojení k hodinkám nebo Edge může v jednu chvíli používat jen jedna aplikace.",
             "steps": [
               "Ukončete Garmin Express, Android File Transfer, OpenMTP, MacDroid a další MTP aplikace. Pokud Terento aplikaci jmenuje, ukončete nejdřív ji. Garmin Express běží i po zavření okna: ukončete ho ikonou v řádku nabídek, nebo ukončete „Garmin Express Service“ v Monitoru aktivity.",
+              "Pokud se Garmin Express stále otevírá sám, přejděte do Nastavení systému › Obecné › Aktivace položek a rozšíření při přihlášení a vypněte položku Garmin v seznamu aplikací, které mohou běžet na pozadí.",
               "Zavřete také Přenos obrázků, Fotky a Náhled, pokud jsou otevřené.",
               "Pokud se hodinky zobrazují ve Finderu, vysuňte je tam.",
               "Hodinky odpojte, znovu připojte a v Terento zvolte „Refresh“."
@@ -1120,6 +1125,7 @@
             "body": "Chiudi Garmin Express e le app di trasferimento file come Android File Transfer, OpenMTP o MacDroid: solo un’app alla volta può usare la connessione con l’orologio o con l’Edge.",
             "steps": [
               "Chiudi Garmin Express, Android File Transfer, OpenMTP, MacDroid e le altre app MTP. Se Terento indica un’app, chiudi prima quella. Garmin Express resta attivo anche dopo la chiusura della finestra: chiudilo dall’icona nella barra dei menu, oppure chiudi “Garmin Express Service” in Monitoraggio Attività.",
+              "Se Garmin Express continua ad aprirsi da solo, vai in Impostazioni di Sistema › Generali › Elementi login ed estensioni e disattiva la voce Garmin nell’elenco delle app autorizzate in background.",
               "Chiudi anche Acquisizione Immagine, Foto e Anteprima se sono aperte.",
               "Se l’orologio appare nel Finder, espellilo da lì.",
               "Scollega l’orologio, ricollegalo e poi scegli “Refresh” in Terento."

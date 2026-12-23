@@ -15,10 +15,13 @@ struct TerentoHelpLink: View {
     /// Dialog link rows: the icon is drawn at this size with the same gap as
     /// the row's other links (`TerentoInlineLinkLabel`).
     var inlineIconSize: CGFloat? = nil
+    var showsIcon = true
 
     var body: some View {
         Link(destination: topic.url) {
-            if let inlineIconSize {
+            if !showsIcon {
+                Text(title)
+            } else if let inlineIconSize {
                 TerentoInlineLinkLabel(icon: Image(systemName: "questionmark.circle"), title: title,
                                        iconSize: inlineIconSize)
             } else {

@@ -110,9 +110,10 @@ struct MapInventoryListPresentationIndex: Sendable {
 /// state: acquisition and phase publish separately, so a finished step could
 /// otherwise still read "Waiting to download" with "Zero KB of …".
 enum InstallationDownloadStepPresentation {
-    static func detail(customOnly: Bool, stepIsComplete: Bool, isDownloading: Bool) -> String {
+    static func detail(customOnly: Bool, stepIsComplete: Bool, isDownloading: Bool,
+                       downloadedSize: String? = nil) -> String {
         if customOnly { return "Custom map is already on this Mac" }
-        if stepIsComplete { return "Download complete" }
+        if stepIsComplete { return downloadedSize.map { "\($0) downloaded" } ?? "Download complete" }
         if isDownloading { return "Downloading the map package to this Mac" }
         return "Waiting to download the selected map"
     }

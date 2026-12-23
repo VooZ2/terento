@@ -46,6 +46,8 @@ require_group_text '.accessibilityLabel("Map provider")' 'provider lacks distinc
 require_group_text '.accessibilityLabel("Geographic region")' 'geography lacks distinct accessible label'
 require_group_text '.accessibilityLabel("Search countries and regions")' 'search scope is not announced'
 require_group_text '.accessibilityLabel("Clear search")' 'search clear lacks its own accessible label'
+grep -Fq 'SecondaryButton(title: "Clear search") {' "$connect_screen" \
+    || { print -u2 'FAIL: an empty search result has no Clear search button'; exit 1; }
 require_group_text '.focused($mapSearchFieldFocused)' 'search focus binding was removed'
 require_group_text 'mapSearchFieldFocused = true' 'clearing search does not retain focus'
 reject_group_text '.accessibilityLabel("Search available maps")' 'container still overrides child control labels'

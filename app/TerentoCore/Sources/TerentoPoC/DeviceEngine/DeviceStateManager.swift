@@ -201,6 +201,10 @@ struct DeviceDetectionPolicy: Sendable {
     private var usbPresentSince: TimeInterval?
     private var lastUSBSeen: TimeInterval?
     private var needsSettle = false
+    /// The Garmin dropped off USB within `reconnectGrace` and has not been seen since.
+    private var droppedBriefly = false
+    /// The connection window is restarted at most once per plug-in.
+    private var windowExtended = false
     let readsImmediatelyOnAppearance: Bool
     /// The read in flight is the immediate one made when the Garmin appeared.
     private(set) var isImmediateFirstRead = false
@@ -241,9 +245,11 @@ struct DeviceDetectionPolicy: Sendable {
             if connectingPhase, let lastUSBSeen, now - lastUSBSeen < Self.reconnectGrace {
                 // A brief re-enumeration: keep connecting and settle again on return.
                 needsSettle = true
+                droppedBriefly = true
                 return .wait(Self.presencePollInterval)
             }
             lastUSBSeen = nil
+            droppedBriefly = false
             if usbPresentSince != nil || phase != .waitingForWatch {
                 waitingSince = now
             }
@@ -275,6 +281,11 @@ struct DeviceDetectionPolicy: Sendable {
         lastUSBSeen = now
         if connectionDeadline == nil {
             connectionDeadline = now + Self.connectionWindow
+            windowExtended = false
+        }
+        if droppedBriefly {
+            droppedBriefly = false
+            leaveNotMTPMode(now: now)
         }
         if phase == .waitingForWatch || phase == .needsAttention(.multipleDevices) {
             phase = .connecting
@@ -316,6 +327,7 @@ struct DeviceDetectionPolicy: Sendable {
             report(.multipleDevices)
             return .wait(Self.attentionPollInterval)
         case .busy:
+            leaveNotMTPMode(now: now)
             consecutiveNotEnumerated = 0
             consecutiveBusy += 1
             if consecutiveBusy >= Self.busyAfterAttempts {
@@ -334,8 +346,26 @@ struct DeviceDetectionPolicy: Sendable {
             }
             return .wait(Self.retryInterval)
         case .transient:
+            leaveNotMTPMode(now: now)
             return .wait(Self.retryInterval)
         }
+    }
+
+    /// The Garmin left and returned while a read was in flight.
+    mutating func reconnectedDuringRead(now: TimeInterval) {
+        leaveNotMTPMode(now: now)
+    }
+
+    /// The USB-mode hint no longer describes a Garmin that reconnected or
+    /// answered: connect calmly again and give it one new connection window.
+    private mutating func leaveNotMTPMode(now: TimeInterval) {
+        guard phase == .needsAttention(.notMTPMode) else { return }
+        phase = .connecting
+        consecutiveNotEnumerated = 0
+        usbPresentSince = now
+        guard !windowExtended else { return }
+        windowExtended = true
+        connectionDeadline = now + Self.connectionWindow
     }
 
     /// The connection clock fired while a read was in flight.

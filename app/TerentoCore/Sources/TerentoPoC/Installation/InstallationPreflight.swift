@@ -158,6 +158,12 @@ struct InstallationPreflightEngine: Sendable {
                 installTarget: profile.targetDirectory,
                 reason: OSMapaProviderAdapter.installedConflictMessage(for: selectedMap, conflict: conflict))
         }
+        if let conflict = TMZProviderAdapter.installedConflict(for: selectedMap, installedMaps: installedMaps, inspectedFiles: inspectedFiles) {
+            return blocked(selectedMap: selectedMap, installedMatch: installedMatch, ownership: ownership,
+                comparisonStatus: comparison.status, status: .blockedMapTypeConflict,
+                installTarget: profile.targetDirectory,
+                reason: TMZProviderAdapter.installedConflictMessage(for: selectedMap, conflict: conflict))
+        }
         let proposedFilename: String
         do {
             proposedFilename = try TerentoManagedFilenameGenerator().filename(

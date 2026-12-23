@@ -90,6 +90,69 @@ enum AppFunnelCatalogOutcome: String, CaseIterable, Sendable {
     }
 }
 
+/// What the app learned about who holds the watch (`DEVICE_CONNECT=BUSY`).
+enum AppFunnelHolderKind: String, CaseIterable, Sendable {
+    case registryOwner = "registry_owner"
+    case candidateRunning = "candidate_running"
+    case noHolder = "none"
+    case unknown
+}
+
+/// The kind of USB interfaces a Garmin offered (`DEVICE_CONNECT=NOT_MTP_MODE`).
+enum AppFunnelUSBInterfaceClass: String, CaseIterable, Sendable {
+    case massStorage = "mass_storage_08"
+    case stillImage = "still_image_06"
+    case vendor = "vendor_ff"
+    case mixed
+    case unknown
+
+    init(interfaceClasses: [Int]) {
+        let kinds = Set(interfaceClasses)
+        guard kinds.count <= 1 else { self = .mixed; return }
+        switch kinds.first {
+        case 0x08?: self = .massStorage
+        case 0x06?: self = .stillImage
+        case 0xFF?: self = .vendor
+        default: self = .unknown
+        }
+    }
+}
+
+/// Measurement fields of a connect outcome (contract "Measurement fields"):
+/// closed values from what the Mac already knows, with no request to the watch.
+struct AppFunnelConnectMeasurement: Equatable, Sendable {
+    var conflictingApps: [String]?
+    var holderKind: AppFunnelHolderKind?
+    var usbProductId: Int?
+    var usbInterfaceClass: AppFunnelUSBInterfaceClass?
+
+    /// `runningCodes` are reduced to the closed list, in list order.
+    static func busy(runningCodes: [String], devices: [GarminUSBRegistryDevice]?,
+                     ownPID: Int32 = ProcessInfo.processInfo.processIdentifier) -> Self {
+        let running = Set(runningCodes)
+        let codes = MTPConnectionConflictDiagnostics.knownCodes.filter(running.contains)
+        var holder = AppFunnelHolderKind.unknown
+        if let devices, !devices.isEmpty {
+            let owners = devices.flatMap(\.exclusiveOwners).map(GarminUSBRegistryDevice.ownerPID)
+            if owners.contains(where: { $0 != nil && $0 != ownPID }) {
+                holder = .registryOwner
+            } else if !owners.contains(nil) {
+                holder = codes.isEmpty ? .noHolder : .candidateRunning
+            }
+        }
+        return Self(conflictingApps: codes, holderKind: holder)
+    }
+
+    /// The product ID is kept only when exactly one Garmin is on USB.
+    static func notMTPMode(devices: [GarminUSBRegistryDevice]?) -> Self {
+        guard let devices, devices.count == 1, let device = devices.first else {
+            return Self(usbInterfaceClass: .unknown)
+        }
+        return Self(usbProductId: device.productID.flatMap { (0...65535).contains($0) ? $0 : nil },
+                    usbInterfaceClass: AppFunnelUSBInterfaceClass(interfaceClasses: device.interfaceClasses))
+    }
+}
+
 enum AppFunnelInstallBlockedReason: String, CaseIterable, Sendable {
     case authorization = "AUTHORIZATION"
     case deviceStorage = "DEVICE_STORAGE"
@@ -168,6 +231,12 @@ struct AppFunnelEvent: Codable, Equatable, Identifiable, Sendable {
     let outcome: String
     let baseModel: String?
     let droppedPackageCount: Int?
+    /// Measurement fields; each is kept only with the outcome it belongs to.
+    private(set) var conflictingApps: [String]?
+    private(set) var holderKind: String?
+    private(set) var usbProductId: Int?
+    private(set) var usbInterfaceClass: String?
+    private(set) var catalogFailureReason: String?
 
     private init(stage: AppFunnelStage, outcome: String, baseModel: String?, droppedPackageCount: Int?,
                  id: UUID, sessionId: UUID, occurredAt: Date, appBuild: String, releaseLabel: String) {
@@ -185,10 +254,19 @@ struct AppFunnelEvent: Codable, Equatable, Identifiable, Sendable {
 
     /// `baseModel` is kept only for a successful connection and authorization.
     static func deviceConnect(_ outcome: AppFunnelDeviceConnectOutcome, baseModel: String?,
+                              measurement: AppFunnelConnectMeasurement? = nil,
                               context: AppFunnelEventContext) -> Self {
-        Self(stage: .deviceConnect, outcome: outcome.rawValue,
+        var event = Self(stage: .deviceConnect, outcome: outcome.rawValue,
              baseModel: outcome == .connected ? sanitizedBaseModel(baseModel) : nil,
              droppedPackageCount: nil, context: context)
+        if outcome == .busy {
+            event.conflictingApps = measurement?.conflictingApps
+            event.holderKind = measurement?.holderKind?.rawValue
+        } else if outcome == .notMTPMode {
+            event.usbProductId = measurement?.usbProductId
+            event.usbInterfaceClass = measurement?.usbInterfaceClass?.rawValue
+        }
+        return event
     }
 
     static func authorization(_ outcome: AppFunnelAuthorizationOutcome, baseModel: String?,
@@ -197,12 +275,16 @@ struct AppFunnelEvent: Codable, Equatable, Identifiable, Sendable {
              droppedPackageCount: nil, context: context)
     }
 
-    /// `droppedPackageCount` is kept only for a partial remote catalog.
+    /// `droppedPackageCount` is kept only for a partial remote catalog and
+    /// `failureReason` only for the bundled fallback.
     static func catalog(_ outcome: AppFunnelCatalogOutcome, droppedPackageCount: Int?,
+                        failureReason: MapCatalogFallbackReason? = nil,
                         context: AppFunnelEventContext) -> Self {
-        Self(stage: .catalog, outcome: outcome.rawValue, baseModel: nil,
+        var event = Self(stage: .catalog, outcome: outcome.rawValue, baseModel: nil,
              droppedPackageCount: outcome == .remotePartial ? max(0, droppedPackageCount ?? 0) : nil,
              context: context)
+        if outcome == .bundledFallback { event.catalogFailureReason = failureReason?.rawValue }
+        return event
     }
 
     static func installBlocked(_ reason: AppFunnelInstallBlockedReason,
@@ -469,8 +551,9 @@ final class AppFunnelTelemetryController {
 
     /// Hook for the connect classifier (for example the device engine's
     /// `connectOutcomeHandler`). `baseModel` is used only for `.connected`.
-    func recordDeviceConnect(_ outcome: AppFunnelDeviceConnectOutcome, baseModel: String? = nil) {
-        record(.deviceConnect(outcome, baseModel: baseModel, context: context))
+    func recordDeviceConnect(_ outcome: AppFunnelDeviceConnectOutcome, baseModel: String? = nil,
+                             measurement: AppFunnelConnectMeasurement? = nil) {
+        record(.deviceConnect(outcome, baseModel: baseModel, measurement: measurement, context: context))
     }
 
     /// Records a resolved authorization; `.resolving` is ignored.
@@ -479,9 +562,11 @@ final class AppFunnelTelemetryController {
         record(.authorization(outcome, baseModel: baseModel, context: context))
     }
 
-    func recordCatalog(source: MapCatalogSource, droppedPackageCount: Int) {
+    func recordCatalog(source: MapCatalogSource, droppedPackageCount: Int,
+                       failureReason: MapCatalogFallbackReason? = nil) {
         guard let outcome = AppFunnelCatalogOutcome(source: source, droppedPackageCount: droppedPackageCount) else { return }
-        record(.catalog(outcome, droppedPackageCount: droppedPackageCount, context: context))
+        record(.catalog(outcome, droppedPackageCount: droppedPackageCount, failureReason: failureReason,
+                        context: context))
     }
 
     func recordInstallBlocked(_ reason: AppFunnelInstallBlockedReason) {
@@ -600,7 +685,17 @@ final class AppFunnelStateObserver {
                     InstallationAuthorizationClient.funnelBaseModel(for: $0.identity)
                 }
                 : nil
-            self.funnel.recordDeviceConnect(funnelOutcome, baseModel: baseModel)
+            let measurement: AppFunnelConnectMeasurement?
+            switch funnelOutcome {
+            case .busy:
+                measurement = .busy(runningCodes: MTPConnectionConflictDiagnostics.runningApplicationCodes(),
+                                    devices: GarminUSBRegistry.devices())
+            case .notMTPMode:
+                measurement = .notMTPMode(devices: GarminUSBRegistry.devices())
+            default:
+                measurement = nil
+            }
+            self.funnel.recordDeviceConnect(funnelOutcome, baseModel: baseModel, measurement: measurement)
         }
 
         // A resolved policy is assigned while the device snapshot exists; the
@@ -618,7 +713,8 @@ final class AppFunnelStateObserver {
             .sink { [weak self, weak mapEngine] source in
                 guard let self, let mapEngine, let source else { return }
                 self.funnel.recordCatalog(source: source,
-                    droppedPackageCount: mapEngine.catalogDroppedPackageCount)
+                    droppedPackageCount: mapEngine.catalogDroppedPackageCount,
+                    failureReason: mapEngine.catalogFallbackReason)
             }
             .store(in: &cancellables)
     }

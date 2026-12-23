@@ -27,7 +27,7 @@ echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="091e", MODE="0660", GROUP="plugdev", TA
 
 2. Otevřete webový instalátor a připojte
 
-[Otevřete webový instalátor](https://terento.app/cs/install/), zvolte „Připojte hodinky“ a pak položku se slovem „Garmin“ v názvu. Seznam může minutu nebo dvě zůstat prázdný, než se hodinky připraví.
+[Otevřete webový instalátor](https://terento.app/cs/install/), zvolte „Připojte Garmin“ a pak položku se slovem „Garmin“ v názvu. Seznam může minutu nebo dvě zůstat prázdný, než se hodinky připraví.
 
 3. Vyberte mapy a nainstalujte
 

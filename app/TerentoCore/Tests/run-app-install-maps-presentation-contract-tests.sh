@@ -55,6 +55,26 @@ for name in ("backgroundPrimary", "backgroundSecondary", "surfacePrimary", "surf
     assert value >= 3, f"checkbox border is {value:.2f}:1 on {name}, below 3:1"
 # The app is forced to the light appearance, so the light tokens are the dark-mode values too.
 print("PASS: Install maps checkbox border is at least 3:1 on every row background")
+# Design audit 2026-12-22: every row that cannot be ticked shows why. An
+# installed map has a check and its state in the right column, a same-provider
+# conflict has the planner's reason on line 3, and no row is faded.
+assert "0.62" not in row and ".opacity(crossProviderSelectionDisabled" not in row, "a row is still faded instead of using the secondary text colour"
+assert "titleColor: isDimmed ? TerentoColors.secondaryText : TerentoColors.graphite" in row, "a disabled row's title is not the secondary text colour"
+assert '} else if showsInstalledStatus {\n                Image(systemName: "checkmark.circle.fill")' in row, "an installed map has no check in the status column"
+# 1.4.0: a region name appears once; its maps are variant rows under it.
+assert "ForEach(MapCatalogListRow.rows(catalogRegionGroups, expandedKeys: expandedRegionKeys))" in screen, "Install maps does not group maps by region"
+assert "title: isVariant ? item.providerVersionLabel ?? item.title : item.title" in row, "a variant row is not titled by provider and release"
+region = screen[screen.index("private struct MapRegionRow: View"):]
+region = region[:region.index("\n}\n")]
+assert '.accessibilityValue(isExpanded ? "Expanded" : "Collapsed")' in region and "Button {" in region, "a region row is not a button that says whether it is open"
+trailing = row.split("} trailing: {", 1)[1]
+assert trailing.index("Text(installedStatus.title)") < trailing.index("showsSize && item.acquisitionAvailability == .available"), "the installed state is not in the right column"
+assert "} else if showsInstalledStatus {\n            baseDetail = \"\"" in row, "the installed state is still appended to the metadata line"
+assert "if let selectionConflictReason, !isAlreadyInstalledSearchResult {\n            return selectionConflictReason" in row, "a same-provider conflict row has no reason"
+assert "&& selectionConflictReason == nil" in row.split("private var crossProviderSelectionDisabled: Bool {")[1].split("}")[0], "a same-provider conflict is explained with the one-provider rule"
+notice = screen[screen.index("private var catalogSelectionNotice"):screen.index("private var catalogMapRegion")]
+assert 'Label("Choose maps from one provider at a time.", systemImage: "info.circle")\n                    .font(.terento(.caption, weight: .semibold))\n                    .foregroundStyle(TerentoColors.graphite)' in notice, "the one-provider notice has no icon or is not dark text"
+print("PASS: installed, conflicting and disabled rows show their reason without fading")
 PYBOX
 
 if ! grep -Fq 'appendSelectedProvider' "$connect_screen" \
@@ -65,7 +85,7 @@ fi
 
 for expected in \
     'Drop a third-party map (.img) here' \
-    'Button("Choose File…")' \
+    'SecondaryButton(title: "Choose File…")' \
     'Processed locally on your Mac. Not sent to Terento servers.'; do
     if ! grep -Fq "$expected" "$connect_screen"; then
         print -u2 "FAIL: missing Install maps copy: $expected"

@@ -86,9 +86,6 @@ assert "guard selectedSection != section || leavesSuccessPage else" in nav, "Ins
 assert nav.index("if leavesSuccessPage {") < nav.index("selectedSection = section"), "the success page is not left before the new page opens"
 assert "localInstallStep = .choose" in nav[nav.index("if leavesSuccessPage {"):], "Install maps does not open a new selection"
 assert "let shouldRefreshMapInventory = leavesSuccessPage" in nav, "leaving the success page does not read the watch again"
-back = screen[screen.index("private func returnToDeviceAfterSuccess() {"):]
-back = back[:back.index("\n    }\n")]
-assert "navigate(to: .device)" in back, "Back to device and the sidebar take different paths"
 rule = presentation[presentation.index("static func sidebarLeavesSuccessPage("):presentation.index("static func isActive(")]
 assert "onInstallMaps && showsSuccess && !isActive(phase)" in rule
 print("PASS: every sidebar item leaves the Map installed page")
@@ -116,7 +113,7 @@ if ! grep -Fq 'ManageActionButton' "$connect_screen" \
     || ! grep -Fq '.buttonStyle(TerentoKeyIndependentButtonStyle())' "$connect_screen" \
     || ! grep -Fq '@FocusState' "$connect_screen" \
     || ! grep -Fq '.onHover' "$connect_screen" \
-    || ! grep -Fq 'action == .update ? 72 : 68' "$connect_screen" \
+    || ! grep -Fq 'action == .update ? 84 : 76' "$connect_screen" \
     || ! grep -Fq 'ManageOperationProgress' "$connect_screen" \
     || ! grep -Fq 'TerentoProgressBar(value: progress.fractionCompleted' \
         "$project_root/Sources/TerentoPoC/Views/ConnectScreen.swift"; then
@@ -134,11 +131,14 @@ assert "configuration.label" in style and ".opacity(configuration.isPressed" in 
 action = text[text.index("private struct ManageActionButton: View"):]
 action = action[:action.index("\n}\n")]
 assert ".buttonStyle(TerentoKeyIndependentButtonStyle())" in action, "Remove/Update use the key-independent style"
+quiet = text[text.index("private struct TerentoQuietButtonChrome: View"):]
+quiet = quiet[:quiet.index("\n}\n")]
+assert "configuration.label" in quiet and ".opacity(configuration.isPressed" in quiet, "quiet header style draws the label as coloured"
 refreshes = [m.start() for m in re.finditer(r'Label\("Refresh", systemImage: "arrow.clockwise"\)', text)]
 assert len(refreshes) == 2, "two Refresh buttons"
 for start in refreshes:
     block = text[start:start + 500]
-    assert ".buttonStyle(TerentoKeyIndependentButtonStyle())" in block and ".buttonStyle(.plain)" not in block, "Refresh keeps its colour when the window is not key"
+    assert ".buttonStyle(TerentoQuietButtonStyle())" in block and ".buttonStyle(.plain)" not in block, "Refresh keeps its colour when the window is not key"
 print("PASS: Remove and Refresh are drawn without inactive-window fading")
 PYKEY
 
@@ -200,9 +200,8 @@ finish_content="$(awk '
     capture { print }
 ' "$connect_screen")"
 if [[ "$finish_content" != *'TerentoPageHeader'* \
-    || "$finish_content" != *'InstallationMapsList'* \
-    || "$finish_content" != *'InstalledMapsSectionHeader'* \
-    || "$finish_content" != *'Back to device'* \
+    || "$finish_content" != *'InstallationNextStepsCard('* \
+    || "$finish_content" != *'Eject device'* \
     || "$finish_content" != *'InstallationResultCallout('* \
     || "$finish_content" == *'Installation was verified successfully'* \
     || "$finish_content" == *'.padding(.top, 14)'* ]]; then
@@ -212,7 +211,7 @@ fi
 
 if grep -Fq 'title: "Freizeitkarte maps"' "$connect_screen" \
     || grep -Fq 'title: "Managed maps"' "$connect_screen" \
-    || ! grep -Fq 'title: group.title' "$connect_screen" \
+    || ! grep -Fq 'managedMapRow(item, provider: group.title)' "$connect_screen" \
     || ! grep -Fq 'let count = filteredAvailableSelectionItems.count' "$connect_screen" \
     || grep -Fq 'availableMapsExpanded' "$connect_screen" \
     || grep -Fq 'title: "Available maps"' "$connect_screen" \
@@ -232,11 +231,10 @@ if ! grep -Fq 'detail: item.manageRowMetadata,' "$connect_screen" \
     exit 1
 fi
 
-if ! grep -Fq 'alignment: .center' "$connect_screen" \
-    || ! grep -Fq 'tracking(-0.66)' "$connect_screen" \
+if ! grep -Fq 'tracking(-0.66)' "$connect_screen" \
     || ! grep -Fq 'Terento.windowGeometry.v2' \
         "$project_root/Sources/TerentoPoC/TerentoPoCApp.swift"; then
-    print -u2 "FAIL: centered brand lockup or window geometry migration is incomplete"
+    print -u2 "FAIL: brand lockup or window geometry migration is incomplete"
     exit 1
 fi
 
@@ -251,6 +249,10 @@ brand_lockup="$(awk '
         if (depth == 0) exit
     }
 ' "$connect_screen")"
+if [[ "$brand_lockup" != *'.frame(maxWidth: .infinity, alignment: .leading)'* ]]; then
+    print -u2 "FAIL: sidebar brand lockup does not start in the menu icon column"
+    exit 1
+fi
 if [[ "$brand_lockup" != *'Text("Terento")'* \
     || "$brand_lockup" != *'.foregroundStyle(TerentoColors.graphite)'* \
     || "$brand_lockup" == *'.foregroundStyle(TerentoColors.sky)'* ]]; then

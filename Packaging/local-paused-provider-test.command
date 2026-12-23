@@ -11,6 +11,6 @@ fi
 
 # The only supported way to install a provider the server still holds PAUSED
 # from a local test build ("-local" release label). Stable builds ignore it.
-export TERENTO_DEBUG_UNPAUSE_PROVIDERS="${TERENTO_DEBUG_UNPAUSE_PROVIDERS:-luckymaps,openfietsmap}"
+export TERENTO_DEBUG_UNPAUSE_PROVIDERS="${TERENTO_DEBUG_UNPAUSE_PROVIDERS:-luckymaps,openfietsmap,tmz}"
 
 exec "$app/Contents/MacOS/Terento"

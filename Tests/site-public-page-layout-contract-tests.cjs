@@ -8,7 +8,7 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 const styles = read("site/styles.css");
 const shellSource = read("site/site-shell.js");
 const languageSource = read("site/language.js");
-const styleVersion = "20261212-traffic-plan-v1";
+const styleVersion = "20261222-app-design-v1";
 const mobileLanguageNames = { en: "English", de: "Deutsch", fr: "Français", pl: "Polski", cs: "Čeština", it: "Italiano" };
 
 const cssBlock = (selector) => {
@@ -118,7 +118,7 @@ for (const [locale, contract] of Object.entries(locales)) {
   assert.ok(release, `${locale} release line`);
   assert.ok(release.includes(`<a class="text-link" href="${manifest.releaseNotesURL}" rel="noopener noreferrer">`), `${locale} "What's new" opens the GitHub release page`);
   assert.match(manifest.releaseNotesURL, /^https:\/\/github\.com\/VooZ2\/terento\/releases\/tag\//);
-  if (locale === "en") assert.equal(release.replace(/<[^>]+>/g, ""), "Latest version v1.3.1, December 7, 2026. What’s new Star on GitHub");
+  if (locale === "en") assert.equal(release.replace(/<[^>]+>/g, ""), "Latest version v1.4.0, December 23, 2026. What’s new Star on GitHub");
   assert.ok(release.includes(`<span class="download-release-links"><a class="text-link" href="${manifest.releaseNotesURL}"`), `${locale} "What's new" and "Star on GitHub" wrap together`);
   assert.ok(release.endsWith(`</a> <a class="text-link" href="https://github.com/VooZ2/terento" target="_blank" rel="noopener" data-umami-event="github-star-click" data-umami-event-location="download-version">${copy.star}</a></span></p>`), `${locale} "Star on GitHub" follows "What's new"`);
   const links = [...main.matchAll(/<a class="text-link( download-info-link)?" href="([^"]+)" data-umami-event="([^"]+)" data-umami-event-location="([^"]+)">/g)].map((m) => [m[2], m[3], m[4], Boolean(m[1])]);

@@ -345,6 +345,26 @@ struct Stage1ProviderNeutralTests {
             expect(offline.source == .bundledFallback
                 && offline.catalog.packages.contains { $0.downloadBlockReason == "STATUS_UNVERIFIED" },
                 "a real network failure keeps the bundled fallback and its connection guidance")
+            func fallbackReason(_ name: String,
+                                _ load: @escaping @Sendable (URLRequest) async throws -> (Data, URLResponse)) async throws
+                -> MapCatalogFallbackReason? {
+                let result = try await MapCatalogLoader(endpoint: URL(string: "https://catalog.example/\(name).json")!,
+                    dataLoader: load).loadRemoteThenFallback()
+                expect(result.source == .bundledFallback, "\(name) uses the bundled fallback")
+                return result.fallbackReason
+            }
+            func answer(_ status: Int, _ body: Data) -> @Sendable (URLRequest) async throws -> (Data, URLResponse) {
+                { request in (body, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!) }
+            }
+            let timedOut = try await fallbackReason("reason-timeout") { _ in throw URLError(.timedOut) }
+            let serverError = try await fallbackReason("reason-http", answer(503, Data("{}".utf8)))
+            let portal = try await fallbackReason("reason-portal", answer(200, Data("<html>Sign in</html>".utf8)))
+            let noHost = try await fallbackReason("reason-host") { _ in throw URLError(.cannotFindHost) }
+            let noEndpoint = try await MapCatalogLoader(endpoint: nil).loadRemoteThenFallback().fallbackReason
+            expect(offline.fallbackReason == .offline && timedOut == .timeout && serverError == .httpError
+                && portal == .invalidResponse && noHost == .unavailable && noEndpoint == .unavailable
+                && fallback.fallbackReason == nil,
+                "the bundled fallback carries one closed reason; an incompatible catalog is an update notice instead")
             expect(good.withAppUpdateRequiredDownloadAvailability().downloadBlockReason == "APP_UPDATE_REQUIRED"
                 && MapPackageAcquisitionPolicyResolver().availability(for: good.withAppUpdateRequiredDownloadAvailability()) != .available,
                 "update-required fallback catalogs keep browsing but disable downloads")
@@ -537,6 +557,21 @@ struct Stage1ProviderNeutralTests {
         } catch {
             expect(false, "provider-native release, region, tags, and artifact metadata decode neutrally")
         }
+
+        func credits(_ attribution: String?, _ license: String?) -> [String] {
+            MapProvider(id: "p", name: "P", website: nil, attribution: attribution, licenseURL: nil, licenseInformation: license).creditLines
+        }
+        let osm = "Map data © OpenStreetMap contributors"
+        expect(
+            credits("\(osm); produced map © FZK project", "\(osm) (ODbL); produced map © FZK project. Contours vary.")
+                == ["\(osm) (ODbL); produced map © FZK project. Contours vary."]
+                && credits("\(osm); produced map © OpenTopoMap", "CC BY-NC-SA 4.0; not for resale.")
+                == ["\(osm); produced map © OpenTopoMap", "CC BY-NC-SA 4.0; not for resale."]
+                && credits("\(osm); a long credit that the licence text does not repeat", "\(osm) (ODbL)").count == 2
+                && credits("T-MZ", nil) == ["T-MZ"]
+                && credits(nil, nil).isEmpty,
+            "About shows one credit line when the licence text repeats the attribution, and both otherwise"
+        )
     }
 
     private static func testCatalogAcceptsFractionalProviderTimestamps() {

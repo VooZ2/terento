@@ -31,19 +31,19 @@ Quit Garmin Express if it’s open. Connect the Edge directly to your Mac with a
 
 Choose a provider and a region from the catalog, or add your own compatible .img map file from your Mac. [Compare map styles](https://terento.app/map-styles/) to see how each map draws roads and trails.
 
-[Terento showing third-party map providers, regions and available Garmin storage](https://terento.app/assets/app/optimized/map-selected-1600.webp?v=20261122-app-screens-v4)
+[Terento showing third-party map providers, regions and available Garmin storage](https://terento.app/assets/app/optimized/map-selected-1600.webp?v=20261223-app-screens-v5)
 Choose a map from the catalog or add your own compatible file.
 
 4. Install
 
-Start the installation and keep the Edge connected until Terento says the installation is complete. Then disconnect the Edge.
+Start the installation and keep the Edge connected until Terento says the map is on your Garmin. Then eject the Edge and unplug it.
 
-[Terento showing a completed map installation](https://terento.app/assets/app/optimized/maps-done-1600.webp?v=20261122-app-screens-v4)
-Keep the Edge connected until Terento says the map is ready.
+[Terento showing a completed map installation](https://terento.app/assets/app/optimized/maps-done-1600.webp?v=20261223-app-screens-v5)
+Keep the Edge connected until Terento says the map is on your Garmin.
 
 ## Show the map on your Edge
 
-Disconnect the Edge, open its map settings and make sure the new map is enabled. If it isn’t listed, restart the Edge. If several maps cover the same area, turn off the ones you don’t want to see.
+Unplug the Edge, open its map settings and make sure the new map is enabled. If it isn’t listed, restart the Edge. If several maps cover the same area, turn off the ones you don’t want to see.
 
 ## If something doesn’t work
 

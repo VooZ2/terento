@@ -54,6 +54,9 @@ final class DeviceEngine: ObservableObject {
     /// test transports and when macOS notifications are unavailable; the poll
     /// alone then finds the Garmin, as before.
     private let usbChangeSignal: USBChangeSignal?
+    /// How long a detection read may outlive a USB change. A read on a live
+    /// connection takes 1-3 s, and a failed open resets the USB link itself.
+    private static let readGraceAfterUSBChange: Duration = .seconds(5)
 
     init(
         transport: any DeviceSnapshotReader = BoundedDeviceTransport(
@@ -62,12 +65,13 @@ final class DeviceEngine: ObservableObject {
         ),
         operationGate: MTPOperationGate = .shared,
         compatibilityStatusClient: CompatibilityStatusClient = CompatibilityStatusClient(),
-        installationAuthorizationClient: InstallationAuthorizationClient = InstallationAuthorizationClient()
+        installationAuthorizationClient: InstallationAuthorizationClient = InstallationAuthorizationClient(),
+        usbChangeSignal: USBChangeSignal? = nil
     ) {
         self.transport = transport
-        self.usbChangeSignal = transport is BoundedDeviceTransport
+        self.usbChangeSignal = usbChangeSignal ?? (transport is BoundedDeviceTransport
             ? GarminUSBChangeNotifier.shared?.signal
-            : nil
+            : nil)
         self.operationGate = operationGate
         self.compatibilityStatusClient = compatibilityStatusClient
         self.installationAuthorizationClient = installationAuthorizationClient
@@ -311,13 +315,22 @@ final class DeviceEngine: ObservableObject {
                     : "Still waiting for your Garmin…"
             }
 
+            let staleReadWatch = cancelReadAfterUSBChange()
+            defer { staleReadWatch?.cancel() }
             do {
                 let result = try await readNativeSnapshot(transport: transport, presence: false)
                 guard !Task.isCancelled, state == .detecting else { return }
                 completeDetection(result, elapsed: startedAt.duration(to: .now))
                 return
             } catch {
+                staleReadWatch?.cancel()
+                let wasStale = await staleReadWatch?.value ?? false
                 guard !Task.isCancelled, state == .detecting else { return }
+                if wasStale {
+                    appendLog("Detection attempt \(attempt) stopped: the Garmin reconnected during the read")
+                    detectionPolicy.reconnectedDuringRead(now: Self.uptime())
+                    continue
+                }
                 let failure = DeviceDetectionErrorClassifier.classify(error)
                 errorMessage = error.localizedDescription
                 recordConnectionFacts(failedRead: error, as: failure)
@@ -338,6 +351,22 @@ final class DeviceEngine: ObservableObject {
                     break
                 }
             }
+        }
+    }
+
+    /// A Garmin that leaves and returns during a read leaves that read waiting
+    /// on a connection that no longer exists, and nothing else is tried until
+    /// it ends. Stops such a read so the loop reads the new connection; the
+    /// task's value says whether it did.
+    private func cancelReadAfterUSBChange() -> Task<Bool, Never>? {
+        guard let usbChangeSignal else { return nil }
+        let seen = usbChangeSignal.currentGeneration
+        return Task { [weak self] in
+            await usbChangeSignal.waitForChange(after: seen)
+            try? await Task.sleep(for: Self.readGraceAfterUSBChange)
+            guard !Task.isCancelled, let read = self?.activeNativeReadTask else { return false }
+            read.cancel()
+            return true
         }
     }
 
@@ -397,6 +426,23 @@ final class DeviceEngine: ObservableObject {
         }
         startReplugWatch()
     }
+
+    /// One new check after a final BUSY failure, started by an event (a
+    /// known app quit, Terento became active) and never by a timer: a check
+    /// opens a session, and closing one resets USB on most watches (ADR
+    /// 0026). The same path as Try again.
+    func retryAfterBusyEvent(_ event: String) {
+        guard state == .failed, connectFailure?.outcome == .busy else { return }
+        appendLog("\(event); checking the device again")
+        readDevice()
+    }
+
+#if TERENTO_TESTING
+    /// Ends the running episode as the connection clock would.
+    func finishDetectionFailureForTesting(_ outcome: DeviceConnectOutcome) {
+        finishDetectionFailure(outcome)
+    }
+#endif
 
     private func publishDetectionProgress() {
         if detectionPhase != detectionPolicy.phase {
@@ -475,6 +521,11 @@ final class DeviceEngine: ObservableObject {
                 return
             }
             self.readingStatusTask = nil
+            if let deadline = self.detectionPolicy.connectionDeadline, deadline > Self.uptime() {
+                // The policy gave a reconnected Garmin a new window.
+                self.syncConnectionClock()
+                return
+            }
             self.finishDetectionFailure(self.detectionPolicy.connectionWindowExpired())
         }
     }
@@ -984,6 +1035,67 @@ enum DeviceDetectionErrorClassifier {
         }
         return .transient
     }
+}
+
+/// What macOS already holds about one plugged-in Garmin USB device, for the
+/// measurement fields of the first-run funnel. Kept in memory only: an owner
+/// value is reduced to "another process holds it" and is never sent or logged.
+struct GarminUSBRegistryDevice: Equatable, Sendable {
+    var productID: Int?
+    var interfaceClasses: [Int] = []
+    /// `UsbExclusiveOwner` of the device and of its interfaces ("pid 123, name").
+    var exclusiveOwners: [String] = []
+
+    /// The process ID of an owner value; `nil` when it has another form.
+    static func ownerPID(_ owner: String) -> Int32? {
+        guard owner.hasPrefix("pid ") else { return nil }
+        return Int32(owner.dropFirst(4).prefix(while: \.isNumber))
+    }
+}
+
+enum GarminUSBRegistry {
+    /// The Garmin devices on USB, or `nil` when the list could not be read.
+    /// Reads the macOS registry only: it opens no device and sends nothing to it.
+    static func devices() -> [GarminUSBRegistryDevice]? {
+#if canImport(IOKit)
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOUSBHostDevice"),
+                                           &iterator) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(iterator) }
+        var devices: [GarminUSBRegistryDevice] = []
+        while case let service = IOIteratorNext(iterator), service != 0 {
+            defer { IOObjectRelease(service) }
+            guard number(service, "idVendor") == GarminUSBChangeNotifier.garminVendorID else { continue }
+            var device = GarminUSBRegistryDevice(productID: number(service, "idProduct"))
+            if let owner = string(service, "UsbExclusiveOwner") { device.exclusiveOwners.append(owner) }
+            var children: io_iterator_t = 0
+            if IORegistryEntryCreateIterator(service, kIOServicePlane,
+                    IOOptionBits(kIORegistryIterateRecursively), &children) == KERN_SUCCESS {
+                defer { IOObjectRelease(children) }
+                while case let child = IOIteratorNext(children), child != 0 {
+                    defer { IOObjectRelease(child) }
+                    guard IOObjectConformsTo(child, "IOUSBHostInterface") != 0 else { continue }
+                    if let kind = number(child, "bInterfaceClass") { device.interfaceClasses.append(kind) }
+                    if let owner = string(child, "UsbExclusiveOwner") { device.exclusiveOwners.append(owner) }
+                }
+            }
+            devices.append(device)
+        }
+        return devices
+#else
+        return nil
+#endif
+    }
+
+#if canImport(IOKit)
+    private static func number(_ entry: io_registry_entry_t, _ key: String) -> Int? {
+        (IORegistryEntryCreateCFProperty(entry, key as CFString, nil, 0)?.takeRetainedValue() as? NSNumber)?.intValue
+    }
+
+    private static func string(_ entry: io_registry_entry_t, _ key: String) -> String? {
+        IORegistryEntryCreateCFProperty(entry, key as CFString, nil, 0)?.takeRetainedValue() as? String
+    }
+#endif
 }
 
 /// Tells the detection poll that a USB device appeared or left, using the
