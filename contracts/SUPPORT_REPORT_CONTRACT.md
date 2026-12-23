@@ -11,8 +11,9 @@ problem. The GitHub issue option stays available and unchanged.
 
 ## Consent and privacy
 
-A report is sent only after an explicit per-send action in a sheet that shows
-exactly what will be sent. That consent is independent of the automatic
+A report is sent only after an explicit per-send action in a sheet that says
+in plain words what will be sent and shows the exact content under "Show
+technical details" (open from the start when there is no plain summary). That consent is independent of the automatic
 telemetry and diagnostic-sharing toggles: a report the user chose to send is
 allowed even when automatic sharing is off, and turning sharing on never sends
 a support report.

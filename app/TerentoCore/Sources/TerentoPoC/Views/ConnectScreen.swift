@@ -37,9 +37,6 @@ struct ConnectScreen: View {
     @ObservedObject var mapStatisticsController: MapStatisticsEventController
     @ObservedObject var appUpdateController: AppUpdateController
     @State private var selectedSection: TerentoSection = .device
-    #if !TERENTO_APP_STORE
-    @State private var showsDonationLine = false
-    #endif
     @State private var localInstallStep: LocalInstallStep = .choose
     @State private var selectedMapIDs: Set<String> = []
     @State private var selectedOptionalArtifactIDs: [String: Set<String>] = [:]
@@ -47,7 +44,6 @@ struct ConnectScreen: View {
     @State private var importedMapsExpanded = false
     @State private var externalMapsExpanded = false
     @State private var garminMapsExpanded = true
-    @State private var expandedProviderMapGroups: Set<String> = []
     @State private var customMapImportExpanded = false
     @State private var customMapImportDidContinue = false
     @State private var updatePrompt: TerentoAppUpdateManifest?
@@ -59,6 +55,8 @@ struct ConnectScreen: View {
     @State private var selectedGeography: MapGeographyGroup = .all
     @State private var revealedSelectionID: String?
     @State private var filteredAvailableSelectionItems: [MapSelectionItem] = []
+    @State private var catalogRegionGroups: [MapRegionGroup] = []
+    @State private var expandedRegionKeys: Set<String> = []
     @State private var managedInventory: MapLifecycleInventory?
     @State private var managedPresentationIndex: MapInventoryListPresentationIndex?
     @State private var filteredManagedInventory: MapLifecycleInventory?
@@ -78,6 +76,7 @@ struct ConnectScreen: View {
     @State private var mapSearchText = ""
     @State private var selectedMapProviderID = ""
     @State private var isShowingCustomMapImporter = false
+    @State private var isConfirmingKeptDownloadsDelete = false
     @State private var customMapDropTargeted = false
     @FocusState private var mapSearchFieldFocused: Bool
     @State private var resolvedDeviceAsset = ResolvedDeviceAsset.fallback
@@ -96,8 +95,11 @@ struct ConnectScreen: View {
     @State private var installationFailureFollowUp: InstallationFailureFollowUp = .backToDevice
     @State private var retryInstallationAfterScan = false
     @State private var watchReconnectWait: WatchReconnectWait?
-    /// The running installation was started by the reconnect wait.
-    @State private var installationResumedAfterReconnectWait = false
+    /// The installation the reconnect wait started. Bound to that one
+    /// operation, so a later one (after Cancel too) may wait again.
+    @State private var operationResumedAfterReconnectWait: UUID?
+    /// The known apps that may hold the device, as last seen running.
+    @State private var runningConflictCodes: Set<String> = []
     @State private var watchReconnectFollowUp: WatchReconnectFollowUp?
     @State private var installationFailureOverride: InstallationFailureOverride?
     @State private var installationFailureSnapshot: InstallationFailureSnapshot?
@@ -166,6 +168,11 @@ struct ConnectScreen: View {
             providerID: selectedMapProviderID,
             geography: selectedGeography
         )
+        catalogRegionGroups = MapRegionGroup.groups(filteredAvailableSelectionItems)
+        // A search that leaves one region shows its maps at once.
+        if catalogRegionGroups.count == 1, catalogRegionGroups[0].items.count > 1 {
+            expandedRegionKeys.insert(catalogRegionGroups[0].key)
+        }
     }
 
     private func refreshDisplayedInstallationPlan() {
@@ -260,10 +267,6 @@ struct ConnectScreen: View {
                 onEject: performSafeEject
             )
 
-            Rectangle()
-                .fill(TerentoColors.sidebarBorder)
-                .frame(width: 1)
-
             mainContent
         }
         .background(TerentoColors.canvas)
@@ -354,6 +357,20 @@ struct ConnectScreen: View {
             guard let fresh else { return }
             deviceEngine.applyFreshInstallationAuthorization(fresh.state, for: fresh.identity)
         }
+        // After a final "in use" failure one event starts one new check:
+        // Terento became active, or a known app that may hold the device quit.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            deviceEngine.retryAfterBusyEvent("Terento became active")
+        }
+        // Background apps post no termination notification; the running
+        // application list changes for every app.
+        .onReceive(NSWorkspace.shared.publisher(for: \.runningApplications).receive(on: RunLoop.main)) { _ in
+            let codes = Set(MTPConnectionConflictDiagnostics.runningApplicationCodes())
+            if !runningConflictCodes.isSubset(of: codes) {
+                deviceEngine.retryAfterBusyEvent("An app that may use the device quit")
+            }
+            runningConflictCodes = codes
+        }
         .onReceive(Timer.publish(every: 300, on: .main, in: .common).autoconnect()) { _ in
             deviceEngine.retryInstallationAuthorizationIfUnavailable()
             // Never refresh (and prune selections) during review or install.
@@ -410,8 +427,7 @@ struct ConnectScreen: View {
                 // A watch still busy right after a wait continued the
                 // installation does not wait again: the failure says what
                 // to do (quit the named app, or restart the watch).
-                let resumedAfterWait = installationResumedAfterReconnectWait
-                installationResumedAfterReconnectWait = false
+                let resumedAfterWait = operationResumedAfterReconnectWait == evidenceOperationID
                 let busyAgain = resumedAfterWait && mapEngine.evidenceFailureContext?.isWatchSessionBusy == true
                 if !busyAgain, let wait = makeWatchReconnectWait() {
                     watchReconnectWait = wait
@@ -424,7 +440,6 @@ struct ConnectScreen: View {
                 diagnosticLogMessage = nil
             }
             if phase == .completed {
-                installationResumedAfterReconnectWait = false
                 selectedSection = .installMaps
                 localInstallStep = .done
                 // A partial installation is not a successful operation.
@@ -434,23 +449,14 @@ struct ConnectScreen: View {
                 } else {
                     handleSuccessfulOperation(operationID: evidenceOperationID, isUpdate: false)
                 }
-                #else
-                showsDonationLine = !hasPartialInstallation
-                    && DonationPromptPolicy.recordSuccessfulOperation(version: TerentoTelemetryMetadata.version)
                 #endif
             }
         }
+        #if TERENTO_APP_STORE
         // A verified map update counts like a completed installation.
         .onChange(of: lifecycleViewModel.lastSuccessfulUpdate) { update in
-            #if TERENTO_APP_STORE
             if let update { handleSuccessfulOperation(operationID: update.operationID, isUpdate: true) }
-            #else
-            if update != nil {
-                DonationPromptPolicy.recordSuccessfulOperation(version: TerentoTelemetryMetadata.version, mayShow: false)
-            }
-            #endif
         }
-        #if TERENTO_APP_STORE
         // The rating request runs outside any view update, once the page of
         // the operation (Map installed, or Manage maps after an update) has
         // been on screen for a moment. Navigation state is not touched here.
@@ -618,25 +624,34 @@ struct ConnectScreen: View {
     }
 
     private func watchReconnectWaitContent(_ wait: WatchReconnectWait) -> some View {
-        TerentoInstallationProgressPageShell {
+        // Nothing is being installed while Terento waits, so the title says
+        // what is happening and Cancel sits where every page has its action.
+        TerentoInstallFooterPageShell {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Installing maps")
+                Text("Waiting for your device")
                     .font(.terento(.pageTitle))
                     .foregroundStyle(TerentoColors.graphite)
 
                 WatchReconnectWaitPanel(
                     watchWasBusy: wait.watchWasBusy,
                     conflictingApps: wait.conflictingApps,
-                    isCheckingWatch: wait.watchWasDisconnected && deviceEngine.hasConnectedDevice,
-                    onCancel: {
-                        // Cancel ends the wait with the failure dialog, as before
-                        // the wait existed, so Report issue stays available.
-                        watchReconnectFollowUp = endFollowUp(for: wait, decision: .keepWaiting)
-                        mapEngine.recordReconnectWait(WatchReconnectWaitPolicy.funnelOutcome(for: .keepWaiting))
-                        endWatchReconnectWait()
-                    }
+                    isCheckingWatch: wait.watchWasDisconnected && deviceEngine.hasConnectedDevice
                 )
                 .padding(.top, 18)
+            }
+        } footer: {
+            TerentoPageFooter {
+                EmptyView()
+            } trailing: {
+                // The only action: Escape ends the wait like Cancel, as the dialog did.
+                SecondaryButton(title: "Cancel") {
+                    // Cancel ends the wait with the failure dialog, as before
+                    // the wait existed, so Report issue stays available.
+                    watchReconnectFollowUp = endFollowUp(for: wait, decision: .keepWaiting)
+                    mapEngine.recordReconnectWait(WatchReconnectWaitPolicy.funnelOutcome(for: .keepWaiting))
+                    endWatchReconnectWait()
+                }
+                .keyboardShortcut(.cancelAction)
             }
         }
     }
@@ -653,7 +668,7 @@ struct ConnectScreen: View {
 
     private func navigate(to section: TerentoSection) {
         // From "Map installed" every sidebar item, Install maps too, opens its
-        // own page; the watch is read again, as Back to device does.
+        // own page and the watch is read again; so does the page's Manage maps.
         let leavesSuccessPage = InstallationFlowPresentation.sidebarLeavesSuccessPage(
             onInstallMaps: selectedSection == .installMaps,
             showsSuccess: localInstallStep == .done,
@@ -691,7 +706,6 @@ struct ConnectScreen: View {
             importedMapsExpanded = false
             externalMapsExpanded = false
             garminMapsExpanded = true
-            expandedProviderMapGroups.formUnion(mapEngine.availableMapProviders.map(\.id))
         }
 
         selectedSection = section
@@ -940,8 +954,8 @@ struct ConnectScreen: View {
         }
         selectedInstallationPlan = plan
         localInstallStep = .install
-        installationResumedAfterReconnectWait = true
         beginInstallationAfterConsent(plan)
+        operationResumedAfterReconnectWait = evidenceOperationID
     }
 
     private func installAvailability(for plan: InstallationPlan) -> InstallReviewAvailability {
@@ -1007,7 +1021,7 @@ struct ConnectScreen: View {
                             connectHelpBox(
                                 heading: "Still not showing up?",
                                 steps: Self.noUSBHelpSteps,
-                                note: "Terento keeps looking while you try these."
+                                note: nil
                             )
                                 .padding(.top, 14)
                                 .frame(maxWidth: 460, alignment: .center)
@@ -1136,14 +1150,13 @@ struct ConnectScreen: View {
         showsConnectChecklist && deviceEngine.hasWaitedWithoutUSB
     }
 
-    private static let noUSBHelpSteps: [ConnectStep] = [
-        ConnectStep(systemImage: "cable.connector", text: "Use a USB data cable, not a charge-only cable"),
-        ConnectStep(systemImage: "desktopcomputer", text: "Plug it directly into the Mac, not into a USB hub"),
-        ConnectStep(systemImage: "cable.connector", text: "Try another USB port"),
-        ConnectStep(systemImage: "lock.open", text: "Unlock your device"),
-        ConnectStep(systemImage: "arrow.clockwise", text: "Restart your device"),
-        ConnectStep(systemImage: "xmark.app", text: "Quit Garmin Express")
-    ]
+    /// Plain lines without icons or a note (owner 2026-12-22).
+    private static let noUSBHelpSteps = [
+        "Use a data cable and plug it straight into your Mac",
+        "If your Mac asks to allow the accessory, click Allow",
+        "Unlock your Garmin, or restart it",
+        "Quit Garmin Express"
+    ].map { ConnectStep(systemImage: nil, text: $0) }
 
     /// The problem on screen: a live attention state or the final failure.
     private var shownConnectIssue: ConnectIssueMessage? {
@@ -1170,10 +1183,10 @@ struct ConnectScreen: View {
     }
 
     /// Every Connect problem uses this light box: what Terento found (or the
-    /// question it answers), the steps with icons, the guide link and what
-    /// Terento does meanwhile. VoiceOver reads the heading and steps as one
+    /// question it answers), the steps, the guide link and what Terento does
+    /// meanwhile. Steps without icons get a link without one. VoiceOver reads the heading and steps as one
     /// element, then the link, then the note.
-    private func connectHelpBox(heading: String, steps: [ConnectStep], note: String) -> some View {
+    private func connectHelpBox(heading: String, steps: [ConnectStep], note: String?) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             VStack(alignment: .leading, spacing: 7) {
                 Text(heading)
@@ -1189,14 +1202,17 @@ struct ConnectScreen: View {
             .accessibilityLabel(([heading] + steps.map(\.text)).joined(separator: ". "))
 
             if let topic = connectHelpTopic {
-                TerentoHelpLink(topic: topic, title: "More help in the troubleshooting guide", iconColumnWidth: 18)
+                TerentoHelpLink(topic: topic, title: "More help in the troubleshooting guide", iconColumnWidth: 18,
+                                showsIcon: steps.contains { $0.systemImage != nil })
             }
 
-            Text(note)
-                .font(.terento(.caption))
-                .foregroundStyle(TerentoColors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 2)
+            if let note {
+                Text(note)
+                    .font(.terento(.caption))
+                    .foregroundStyle(TerentoColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1278,17 +1294,19 @@ struct ConnectScreen: View {
     /// sits centred on the first line's capital height. `fillsWidth: false`
     /// keeps the row only as wide as its text, so a short list can be
     /// centred as one block while its rows stay left-aligned.
-    private func troubleshootingRow(_ text: String, icon: String, fillsWidth: Bool = true) -> some View {
+    private func troubleshootingRow(_ text: String, icon: String?, fillsWidth: Bool = true) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: icon)
-                .resizable()
-                .scaledToFit()
-                .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(TerentoColors.secondaryText)
-                .frame(width: 15, height: 15)
-                .frame(width: 18)
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-                .accessibilityHidden(true)
+            if let icon {
+                Image(systemName: icon)
+                    .resizable()
+                    .scaledToFit()
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(TerentoColors.secondaryText)
+                    .frame(width: 15, height: 15)
+                    .frame(width: 18)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+                    .accessibilityHidden(true)
+            }
 
             Text(text)
                 .font(.terento(.meta))
@@ -1338,7 +1356,6 @@ struct ConnectScreen: View {
         visibleGarminSummary = GarminMapsSummary.visible(managedGarminMaps,
             query: managedSearchText, providerID: managedProviderID)
         if managedFiltersAreActive, let inventory = filteredManagedInventory {
-            expandedProviderMapGroups.formUnion(inventory.providerGroups.map(\.id))
             importedMapsExpanded = true
             externalMapsExpanded = true
             garminMapsExpanded = true
@@ -1447,7 +1464,7 @@ struct ConnectScreen: View {
                             .foregroundStyle(mapManagementActionsBusy
                                 ? TerentoGeneratedTokens.Light.textDisabled : TerentoColors.secondaryText)
                     }
-                    .buttonStyle(TerentoKeyIndependentButtonStyle())
+                    .buttonStyle(TerentoQuietButtonStyle())
                     .disabled(mapManagementActionsBusy)
                     .help("Refresh map information")
                     .accessibilityLabel("Refresh map information")
@@ -1525,7 +1542,6 @@ struct ConnectScreen: View {
                 MapStatusRow(
                     title: "Couldn't read your maps",
                     detail: "Your device is connected, but its maps couldn't be read.",
-                    status: "Error",
                     note: mapEngine.userErrorMessage,
                     isError: true,
                     onRetry: refreshMapInventory
@@ -1535,18 +1551,14 @@ struct ConnectScreen: View {
                 MapStatusRow(
                     title: mapEngine.state == .loadingCatalog || mapEngine.state == .scanning
                         ? "Reading your maps"
-                        : "Map information is not available",
+                        : "Maps are not ready yet",
                     detail: deviceEngine.hasConnectedDevice
                         ? (mapEngine.state == .loadingCatalog || mapEngine.state == .scanning
                             ? "This can take a minute."
                             : "Refresh the connected Garmin device to try again.")
                         : "Connect your Garmin device first",
-                    status: deviceEngine.hasConnectedDevice
-                        ? (mapEngine.state == .loadingCatalog || mapEngine.state == .scanning
-                            ? "Checking"
-                            : "Pending")
-                        : "Pending",
-                    note: mapEngine.userErrorMessage
+                    note: mapEngine.userErrorMessage,
+                    isReading: mapEngine.state == .loadingCatalog || mapEngine.state == .scanning
                 )
                 .padding(.top, 18)
             }
@@ -1589,32 +1601,20 @@ struct ConnectScreen: View {
                     !($0.sourceKind == .custom && $0.classification == .terentoManaged)
                 }
 
-                ForEach(Array(lifecycleInventory.providerGroups.enumerated()), id: \.element.id) { index, group in
-                    TerentoMapSection(
-                        title: group.title,
-                        count: group.items.count,
-                        isExpanded: providerGroupExpansionBinding(for: group.id)
-                    ) {
-                        ForEach(providerGroupNotices(group.items), id: \.self) { notice in
-                            // Icon in the chevron column, so the text starts
-                            // where the provider name starts in the header.
-                            TerentoWarningNotice(
-                                text: notice,
-                                iconColumnWidth: TerentoPageLayout.sectionHeaderChevronWidth,
-                                spacing: TerentoPageLayout.sectionHeaderItemSpacing
-                            )
+                // One list without provider headers: every row names its
+                // provider on its second line. A provider's rows stay
+                // together, with its notice above them.
+                ForEach(lifecycleInventory.providerGroups) { group in
+                    ForEach(providerGroupNotices(group.items), id: \.self) { notice in
+                        // Icon in the rows' icon column, text at the map titles.
+                        TerentoWarningNotice(text: notice, iconColumnWidth: 24, spacing: 9)
+                            .padding(.leading, 4)
+                            .padding(.top, 8)
                             .padding(.bottom, 4)
-                        }
-                        ForEach(group.items) { item in
-                            managedMapRow(item, provider: group.title)
-                        }
                     }
-                    .padding(
-                        .top,
-                        index == 0
-                            ? TerentoPageLayout.firstSectionTopPadding
-                            : TerentoPageLayout.sectionSpacing
-                    )
+                    ForEach(group.items) { item in
+                        managedMapRow(item, provider: group.title)
+                    }
                 }
 
                 if !importedMaps.isEmpty {
@@ -1681,8 +1681,9 @@ struct ConnectScreen: View {
                             : (deviceEngine.hasConnectedDevice
                                 ? "No installed maps were found on this Garmin."
                                 : "Connect your Garmin device first"),
-                        status: deviceEngine.hasConnectedDevice ? "Ready" : "Pending",
-                        note: nil
+                        note: nil,
+                        onInstallMaps: managedFiltersAreActive || !deviceEngine.hasConnectedDevice
+                            ? nil : { navigate(to: .installMaps) }
                     )
                     .padding(.top, 30)
                 }
@@ -1717,7 +1718,9 @@ struct ConnectScreen: View {
     }
 
     private func connectedDeviceContent(_ snapshot: DeviceSnapshot) -> some View {
-        TerentoPageShell {
+        // The watch is the page's main image (262 pt); the tighter gaps keep
+        // the whole page inside the smallest window (600 pt) without scrolling.
+        TerentoPageShell(bottomPadding: 24) {
             VStack(alignment: .leading, spacing: 0) {
             let presentation = DevicePresentation(
                 identity: identity
@@ -1730,16 +1733,7 @@ struct ConnectScreen: View {
             )
 
             HStack(alignment: .top, spacing: 24) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Your Garmin")
-                        .font(.terento(.pageTitle))
-                        .foregroundStyle(TerentoColors.graphite)
-
-                    Text("Connected and ready.")
-                        .font(.terento(.lede))
-                        .foregroundStyle(TerentoColors.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                TerentoPageHeader(title: "Your Garmin", subtitle: "Connected and ready.")
 
                 Spacer(minLength: 20)
 
@@ -1752,18 +1746,17 @@ struct ConnectScreen: View {
                 authorization: DeviceAuthorizationPresentation(deviceEngine.installationAuthorization),
                 onRetryAuthorization: { deviceEngine.retryInstallationAuthorization() }
             )
-            .padding(.top, 30)
+            .padding(.top, 16)
 
             StorageCard(
                 total: formatBytes(snapshot.totalCapacity),
                 available: formatBytes(snapshot.freeSpace),
+                used: formatBytes(
+                    snapshot.totalCapacity >= snapshot.freeSpace
+                        ? snapshot.totalCapacity - snapshot.freeSpace : 0),
                 fillRatio: storageFillRatio(for: snapshot)
             )
             .padding(.top, 12)
-
-            Divider()
-                .overlay(TerentoColors.border)
-                .padding(.top, 24)
 
             HStack(spacing: 12) {
                 PrimaryButton(title: "Install maps") {
@@ -1783,23 +1776,9 @@ struct ConnectScreen: View {
 
                 Spacer()
             }
-            .padding(.top, 20)
-            .padding(.bottom, 42)
+            .padding(.top, 24)
             }
         }
-    }
-
-    private func providerGroupExpansionBinding(for providerID: String) -> Binding<Bool> {
-        Binding(
-            get: { expandedProviderMapGroups.contains(providerID) },
-            set: { isExpanded in
-                if isExpanded {
-                    expandedProviderMapGroups.insert(providerID)
-                } else {
-                    expandedProviderMapGroups.remove(providerID)
-                }
-            }
-        )
     }
 
     /// True only when the Manage row for this installed map offers Update,
@@ -1983,11 +1962,14 @@ struct ConnectScreen: View {
             let visibleIDs = Set(filteredAvailableSelectionItems.map(\.id))
             let hiddenItems = selectedProviderItems.filter { !visibleIDs.contains($0.id) }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Choose maps from one provider at a time.")
+                Label("Choose maps from one provider at a time.", systemImage: "info.circle")
+                    .font(.terento(.caption, weight: .semibold))
+                    .foregroundStyle(TerentoColors.graphite)
                 if !hiddenItems.isEmpty {
                     Text("\(hiddenItems.count) selected hidden.")
                     Button("Show selected") {
                         clearCatalogFilters()
+                        expandedRegionKeys.formUnion(selectedProviderItems.map(MapRegionGroup.key(for:)))
                         revealedSelectionID = selectedProviderItems.first?.id
                     }
                     .buttonStyle(.plain)
@@ -2033,57 +2015,47 @@ struct ConnectScreen: View {
     @ViewBuilder
     private var availableCatalogList: some View {
         if providerMapSelectionItems.isEmpty || filteredAvailableSelectionItems.isEmpty {
-            Text(availableMapsEmptyMessage)
-                .font(.terento(.meta))
-                .foregroundStyle(TerentoColors.secondaryText)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .padding(.top, 10)
+            // Centred in the list area; a search that found nothing is left
+            // with one click, like the clear button inside the search field.
+            VStack(spacing: 12) {
+                Text(availableMapsEmptyMessage)
+                    .font(.terento(.meta))
+                    .foregroundStyle(TerentoColors.secondaryText)
+                    .multilineTextAlignment(.center)
+                if !mapSearchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    SecondaryButton(title: "Clear search") {
+                        mapSearchText = ""
+                        mapSearchFieldFocused = true
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         } else {
             ScrollViewReader { scrollProxy in
                 TerentoBoundedMapSelectionRegion {
                     LazyVStack(spacing: 0) {
-                        ForEach(filteredAvailableSelectionItems) { item in
-                            MapSelectionRow(
-                                item: item,
-                                catalogSource: mapEngine.catalogSource,
-                                isSelected: Binding(
-                                    get: { selectedMapIDs.contains(item.id) },
-                                    set: { selected in
-                                        guard MapSelectionPresentationModel.isSelectionEnabled(
-                                            item,
-                                            selectedIDs: selectedMapIDs,
-                                            items: mapSelectionItems
-                                        ) else { return }
-                                        if selected {
-                                            selectedMapIDs.insert(item.id)
-                                        } else {
-                                            selectedMapIDs.remove(item.id)
-                                            selectedOptionalArtifactIDs.removeValue(forKey: item.id)
+                        ForEach(MapCatalogListRow.rows(catalogRegionGroups, expandedKeys: expandedRegionKeys)) { row in
+                            switch row {
+                            case .region(let group):
+                                MapRegionRow(
+                                    title: group.title,
+                                    summary: group.summary(selectedIDs: selectedMapIDs, formatBytes: formatBytes),
+                                    showsRecommendation: isFirstMapSelection
+                                        && group.recommendedItems.contains { isMapSelectionEnabled($0) },
+                                    isExpanded: Binding(
+                                        get: { expandedRegionKeys.contains(group.key) },
+                                        set: { expanded in
+                                            if expanded {
+                                                expandedRegionKeys.insert(group.key)
+                                            } else {
+                                                expandedRegionKeys.remove(group.key)
+                                            }
                                         }
-                                    }
-                                ),
-                                selectedOptionalArtifactIDs: Binding(
-                                    get: {
-                                        selectedOptionalArtifactIDs[item.id] ?? []
-                                    },
-                                    set: { value in
-                                        if value.isEmpty {
-                                            selectedOptionalArtifactIDs.removeValue(forKey: item.id)
-                                        } else {
-                                            selectedOptionalArtifactIDs[item.id] = value
-                                        }
-                                    }
-                                ),
-                                isAvailable: true,
-                                selectionEnabled: isMapSelectionEnabled(item),
-                                highlightsRecommendation: isFirstMapSelection,
-                                // Every install selection shows its download
-                                // size and time; the highlight stays first-map only.
-                                downloadEstimate: FirstMapGuidance.downloadEstimateText(
-                                    bytes: item.package.expectedDownloadSizeBytes,
-                                    recentBytesPerSecond: mapEngine.recentDownloadBytesPerSecond),
-                                updateOfferedInManage: isUpdateOfferedInManage(item)
-                            )
+                                    )
+                                )
+                            case .map(let item, let isVariant):
+                                catalogMapRow(item, isVariant: isVariant)
+                            }
                         }
                     }
                 }
@@ -2095,6 +2067,54 @@ struct ConnectScreen: View {
                 }
             }
         }
+    }
+
+    private func catalogMapRow(_ item: MapSelectionItem, isVariant: Bool) -> some View {
+        MapSelectionRow(
+            item: item,
+            catalogSource: mapEngine.catalogSource,
+            isSelected: Binding(
+                get: { selectedMapIDs.contains(item.id) },
+                set: { selected in
+                    guard MapSelectionPresentationModel.isSelectionEnabled(
+                        item,
+                        selectedIDs: selectedMapIDs,
+                        items: mapSelectionItems
+                    ) else { return }
+                    if selected {
+                        selectedMapIDs.insert(item.id)
+                    } else {
+                        selectedMapIDs.remove(item.id)
+                        selectedOptionalArtifactIDs.removeValue(forKey: item.id)
+                    }
+                }
+            ),
+            selectedOptionalArtifactIDs: Binding(
+                get: {
+                    selectedOptionalArtifactIDs[item.id] ?? []
+                },
+                set: { value in
+                    if value.isEmpty {
+                        selectedOptionalArtifactIDs.removeValue(forKey: item.id)
+                    } else {
+                        selectedOptionalArtifactIDs[item.id] = value
+                    }
+                }
+            ),
+            isAvailable: true,
+            selectionEnabled: isMapSelectionEnabled(item),
+            highlightsRecommendation: isFirstMapSelection,
+            // Every install selection shows its download
+            // size and time; the highlight stays first-map only.
+            downloadEstimate: FirstMapGuidance.downloadEstimateText(
+                bytes: item.package.expectedDownloadSizeBytes,
+                recentBytesPerSecond: mapEngine.recentDownloadBytesPerSecond),
+            updateOfferedInManage: isUpdateOfferedInManage(item),
+            selectionConflictReason: MapSelectionPresentationModel.selectionConflictReason(
+                item, selectedIDs: selectedMapIDs, items: mapSelectionItems
+            ),
+            isVariant: isVariant
+        )
     }
 
     private var mapsContent: some View {
@@ -2110,6 +2130,24 @@ struct ConnectScreen: View {
                         Spacer(minLength: 20)
 
                         if mapEngine.state == .scanned {
+                            // Opens the import panel under the list and closes it
+                            // again; it looks selected while the panel is open.
+                            // Left of Refresh, so Refresh keeps the same right
+                            // edge here and on Manage maps.
+                            Button {
+                                customMapImportExpanded.toggle()
+                            } label: {
+                                Label("Import map file", systemImage: customMapImportExpanded ? "arrow.down.doc.fill" : "arrow.down.doc")
+                                    .font(.terento(.meta))
+                                    .foregroundStyle(customMapImportExpanded
+                                        ? TerentoColors.interactiveHover : TerentoColors.secondaryText)
+                            }
+                            .buttonStyle(TerentoQuietButtonStyle(isSelected: customMapImportExpanded))
+                            .accessibilityLabel("Import map file")
+                            .accessibilityValue(customMapImportExpanded ? "Expanded" : "Collapsed")
+                            .accessibilityHint("Shows or hides the local Garmin IMG import controls.")
+                            .accessibilityAddTraits(customMapImportExpanded ? .isSelected : [])
+
                             Button {
                                 refreshMapInventory()
                             } label: {
@@ -2117,18 +2155,9 @@ struct ConnectScreen: View {
                                     .font(.terento(.meta))
                                     .foregroundStyle(TerentoColors.secondaryText)
                             }
-                            .buttonStyle(TerentoKeyIndependentButtonStyle())
+                            .buttonStyle(TerentoQuietButtonStyle())
                             .help("Refresh map information")
                             .accessibilityLabel("Refresh map information")
-
-                            // Opens the import panel under the list and closes it
-                            // again; it looks selected while the panel is open.
-                            SecondaryButton(title: "Import map file", isSelected: customMapImportExpanded) {
-                                customMapImportExpanded.toggle()
-                            }
-                            .accessibilityLabel("Import map file")
-                            .accessibilityValue(customMapImportExpanded ? "Expanded" : "Collapsed")
-                            .accessibilityHint("Shows or hides the local Garmin IMG import controls.")
                         }
                     }
 
@@ -2146,19 +2175,37 @@ struct ConnectScreen: View {
                             .padding(.top, 10)
                     }
 
+                    // Downloads kept on this Mac for a later install (ADR 0035).
+                    if mapEngine.keptDownloadBytes > 0 {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
+                            Text("Kept downloads: \(formatBytes(mapEngine.keptDownloadBytes))")
+                                .font(.terento(.meta))
+                                .foregroundStyle(TerentoColors.secondaryText)
+                            // The same text button as Remove in Manage maps.
+                            ManageActionButton(
+                                action: .remove,
+                                mapTitle: "kept downloads",
+                                isEnabled: mapEngine.canDeleteKeptDownloads && !lifecycleViewModel.isBusy,
+                                titleOverride: "Delete"
+                            ) { _ in
+                                isConfirmingKeptDownloadsDelete = true
+                            }
+                        }
+                        .padding(.top, 10)
+                    }
+
                     if mapEngine.state == .loadingCatalog || mapEngine.state == .scanning {
                         MapStatusRow(
                             title: "Reading your maps",
                             detail: "This can take a minute.",
-                            status: "Checking",
-                            note: nil
+                            note: nil,
+                            isReading: true
                         )
                         .padding(.top, 18)
                     } else if mapEngine.mapScanFailed && deviceEngine.hasConnectedDevice {
                         MapStatusRow(
                             title: "Couldn't read your maps",
                             detail: "Your device is connected, but its maps couldn't be read.",
-                            status: "Error",
                             note: mapEngine.userErrorMessage,
                             isError: true,
                             onRetry: refreshMapInventory
@@ -2168,7 +2215,6 @@ struct ConnectScreen: View {
                         MapStatusRow(
                             title: "Maps are not ready yet",
                             detail: "Connect your Garmin device first",
-                            status: "Pending",
                             note: mapEngine.userErrorMessage
                                 ?? "Available maps will appear here after the device is checked."
                         )
@@ -2220,6 +2266,21 @@ struct ConnectScreen: View {
                 return
             }
             mapEngine.importCustomMap(fileURL: url)
+        }
+        .sheet(isPresented: $isConfirmingKeptDownloadsDelete) {
+            TerentoConfirmationDialog(
+                icon: "trash",
+                role: .error,
+                title: "Delete kept downloads?",
+                message: "Maps you haven't installed yet will be downloaded again.",
+                primaryLabel: "Delete",
+                isDestructive: true,
+                onCancel: { isConfirmingKeptDownloadsDelete = false },
+                onConfirm: {
+                    isConfirmingKeptDownloadsDelete = false
+                    mapEngine.deleteKeptDownloads()
+                }
+            )
         }
         .sheet(
             item: Binding(
@@ -2389,11 +2450,9 @@ struct ConnectScreen: View {
             Spacer(minLength: 8)
 
             if !customMapImportIsBusy {
-                Button("Choose File…") {
+                SecondaryButton(title: "Choose File…") {
                     isShowingCustomMapImporter = true
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.regular)
                 .disabled(mapEngine.isBusy)
                 .accessibilityHint("Opens a file picker for a third-party map IMG file.")
             } else {
@@ -2550,7 +2609,7 @@ struct ConnectScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } footer: {
-            VStack(spacing: TerentoPageLayout.sectionSpacing + 18) {
+            VStack(spacing: TerentoPageLayout.sectionSpacing * 2) {
                 MapSelectionStorageSummary(
                     plan: plan,
                     totalCapacity: snapshot?.totalCapacity ?? 0,
@@ -2655,9 +2714,8 @@ struct ConnectScreen: View {
 
             installationStepRow(
                 title: "Preparing",
-                detail: planContainsOnlyCustomMaps
-                    ? "Checking the custom IMG and preparing the Garmin image"
-                    : "Verifying files and preparing the Garmin image",
+                // Preparing needs no explanation while it runs; done, it says so.
+                detail: installationStepState(for: .preparing) == .complete ? "Ready to install" : "",
                 state: installationStepState(for: .preparing),
                 progress: mapEngine.installationPhase == .preparing
                     && mapEngine.installationPhaseProgressIsMeasured
@@ -2670,7 +2728,7 @@ struct ConnectScreen: View {
 
             installationStepRow(
                 title: "Installing",
-                detail: "Writing the validated map to your Garmin device",
+                detail: "Copying the map to your Garmin",
                 state: installationStepState(for: .installing),
                 progress: mapEngine.installationProgress.flatMap {
                     $0.totalBytes > 0 ? $0.fractionCompleted : nil
@@ -2684,7 +2742,7 @@ struct ConnectScreen: View {
 
             installationStepRow(
                 title: "Finishing",
-                detail: "Checking the transferred map and completing final checks",
+                detail: "Checking that the map is complete",
                 state: installationStepState(for: .finishing),
                 // Finishing is several waits; only the read-back is measured. While
                 // the map is checked the bar follows the checked bytes, otherwise
@@ -2695,13 +2753,7 @@ struct ConnectScreen: View {
                 isLast: true
             )
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-        .overlay {
-            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                .stroke(TerentoColors.border.opacity(0.72), lineWidth: 1)
-        }
+        .terentoCard()
     }
 
     private func installationStepRow(
@@ -2719,7 +2771,7 @@ struct ConnectScreen: View {
 
                 if !isLast {
                     Rectangle()
-                        .fill(state == .complete ? TerentoColors.lichen : TerentoColors.border)
+                        .fill(state == .complete ? TerentoColors.lichenDark : TerentoColors.border)
                         .frame(width: InstallationTimelineLayout.connectorWidth)
                         .frame(maxHeight: .infinity)
                 }
@@ -2747,29 +2799,36 @@ struct ConnectScreen: View {
                     }
                 }
 
-                Text(state == .failed ? (mapEngine.installationErrorMessage ?? detail) : detail)
-                    .font(.terento(.meta))
-                    .foregroundStyle(
-                        state == .failed
-                            ? TerentoColors.error
-                            : TerentoColors.secondaryText
-                    )
-                    .fixedSize(horizontal: false, vertical: true)
+                let stepDetail = state == .failed ? (mapEngine.installationErrorMessage ?? detail) : detail
+                if !stepDetail.isEmpty {
+                    Text(stepDetail)
+                        .font(.terento(.meta))
+                        .foregroundStyle(
+                            state == .failed
+                                ? TerentoColors.error
+                                : TerentoColors.secondaryText
+                        )
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
                 if state == .active {
+                    // 12 pt from the text above, 8 pt to the line below.
                     TerentoProgressBar(value: progress, label: title)
+                        .padding(.top, 8)
+                        .padding(.bottom, 4)
 
                     if title == "Finishing" {
                         Text(finishingProgressDetail)
                             .font(.terento(.caption))
-                            .foregroundStyle(TerentoColors.secondaryText.opacity(0.82))
+                            .foregroundStyle(TerentoColors.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
 
+                // A finished step says its result in the detail line.
                 if let bytes,
                    InstallationDownloadStepPresentation.showsByteLine(current: bytes.current, total: bytes.total),
-                   state == .active || state == .complete {
+                   state == .active {
                     HStack {
                         Text("\(formatBytes(bytes.current)) of \(formatBytes(bytes.total))")
                         Spacer()
@@ -2828,7 +2887,8 @@ struct ConnectScreen: View {
     private func installationStepMarkerFill(for state: InstallationStepState) -> Color {
         switch state {
         case .complete:
-            return TerentoColors.lichen
+            // White check on Lichen Dark, 5.53:1 (on Lichen it was 2.58:1).
+            return TerentoColors.lichenDark
         case .active:
             return TerentoColors.sky.opacity(0.20)
         case .pending:
@@ -2969,7 +3029,10 @@ struct ConnectScreen: View {
             customOnly: planContainsOnlyCustomMaps,
             stepIsComplete: installationStepState(for: .downloading) == .complete
                 || mapEngine.acquisitionState == .validated,
-            isDownloading: mapEngine.acquisitionState == .downloading
+            isDownloading: mapEngine.acquisitionState == .downloading,
+            downloadedSize: mapEngine.acquisitionProgress.flatMap {
+                $0.totalBytes > 0 ? formatBytes($0.totalBytes) : nil
+            }
         )
     }
 
@@ -3251,28 +3314,38 @@ struct ConnectScreen: View {
 
         return TerentoInstallFooterPageShell {
             VStack(alignment: .leading, spacing: 0) {
+                // No subtitle: the result line under the title says what happened.
                 TerentoPageHeader(
                     title: installedCount == 1 ? "Map installed" : "Maps installed",
-                    // A complete install needs no subtitle; the title says it.
-                    subtitle: hasPartialInstallation
-                        ? "The main map is ready. An optional contour component needs attention."
-                        : ""
+                    subtitle: ""
                 )
 
                 if mapEngine.installationPhase == .completed, !installedItems.isEmpty {
-                    InstalledMapsSectionHeader(count: installedCount)
-                        .padding(.top, TerentoPageLayout.firstSectionTopPadding)
+                    // The device the maps are on, next to the result. The
+                    // image is decoration here: the result line names the device.
+                    HStack(alignment: .center, spacing: 24) {
+                        DeviceAssetImage(asset: resolvedDeviceAsset)
+                            .frame(width: 150, height: 180)
+                            .accessibilityHidden(true)
 
-                    InstallationMapsList(
-                        items: installedItems,
-                        accessibilityLabel: "Installed maps"
-                    )
-                        .padding(.top, TerentoPageLayout.sectionContentTopPadding)
+                        InstallationResultCallout(
+                            items: installedItems,
+                            plannedCount: selectedInstallationPlan?.installItems.count ?? installedCount,
+                            notInstalledTitles: (selectedInstallationPlan?.installItems ?? [])
+                                .filter { planned in !installedItems.contains { $0.id == planned.id } }
+                                .map(\.title),
+                            singleMapDetail: installedCount == 1
+                                ? [
+                                    installedItems[0].providerVersionLabel,
+                                    installedItems[0].installSizeBytes.map(formatBytes)
+                                ].compactMap { $0 }.joined(separator: " · ")
+                                : "",
+                            contoursMissing: hasPartialInstallation
+                        )
+                    }
+                    .padding(.top, TerentoPageLayout.firstSectionTopPadding)
 
-                    InstallationResultCallout(
-                        mapNames: installedItems.map(\.title),
-                        isPartial: hasPartialInstallation
-                    )
+                    InstallationNextStepsCard(mapCount: installedCount)
                         .padding(.top, TerentoPageLayout.sectionSpacing)
 
                     #if TERENTO_APP_STORE
@@ -3281,43 +3354,38 @@ struct ConnectScreen: View {
                             .padding(.top, TerentoPageLayout.sectionSpacing)
                     }
                     #endif
-
-                    #if !TERENTO_APP_STORE
-                    // One quiet line after a complete installation, from the
-                    // third one and once per version (DonationPromptPolicy).
-                    // The donation unlocks nothing; App Store builds carry no
-                    // external payment link (guideline 3.1.1).
-                    if showsDonationLine, !hasPartialInstallation {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text("Terento is free and open source. If it saved you time, you can support it.")
-                                .font(.terento(.meta))
-                                .foregroundStyle(TerentoColors.secondaryText)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Link("Donate ↗", destination: TerentoAppLinks.donate)
-                                .font(.terento(.meta))
-                                .foregroundStyle(TerentoColors.interactive)
-                        }
-                        .padding(.top, TerentoPageLayout.sectionSpacing)
-                    }
-                    #endif
                 }
             }
         } footer: {
             TerentoPageFooter {
                 EmptyView()
             } trailing: {
-                PrimaryButton(title: "Back to device") {
-                    returnToDeviceAfterSuccess()
+                // Eject is the next step the page names; Manage maps is in
+                // the sidebar.
+                HStack(spacing: 12) {
+                    #if !TERENTO_APP_STORE
+                    // After a complete installation only. The donation unlocks
+                    // nothing; App Store builds carry no external payment
+                    // link (guideline 3.1.1).
+                    if !hasPartialInstallation {
+                        Link("Donate ↗", destination: TerentoAppLinks.donate)
+                            .buttonStyle(TerentoButtonStyle())
+                    }
+                    #endif
+                    PrimaryButton(title: "Eject device", systemImage: "eject") {
+                        performSafeEject()
+                    }
+                    .disabled(!canSafelyEject)
                 }
             }
         }
     }
 
     private var successfullyInstalledItems: [MapSelectionItem] {
+        // An installation that stopped before its last map still lists the
+        // maps it finished: each one needs its own successful result below.
         guard mapEngine.installationPhase == .completed,
-              let plan = selectedInstallationPlan,
-              mapEngine.installationBatchResults.count == plan.installItems.count,
-              mapEngine.packageInstallationOutcomes.count == plan.installItems.count else {
+              let plan = selectedInstallationPlan else {
             return []
         }
 
@@ -3341,11 +3409,6 @@ struct ConnectScreen: View {
         mapEngine.packageInstallationOutcomes.contains { $0.hasWarnings }
     }
 
-    private func returnToDeviceAfterSuccess() {
-        // The same path as the sidebar from the success page.
-        navigate(to: .device)
-    }
-
     private func storageFillRatio(for snapshot: DeviceSnapshot) -> Double {
         guard snapshot.totalCapacity > 0 else {
             return 0
@@ -3358,20 +3421,6 @@ struct ConnectScreen: View {
         return min(
             1,
             max(0, Double(usedBytes) / Double(snapshot.totalCapacity))
-        )
-    }
-
-    private func formatBytes(_ bytes: UInt64) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(bytes, UInt64(Int64.max))),
-            countStyle: .decimal
-        )
-    }
-
-    private func formatBytesPerSecond(_ bytes: Double) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(max(bytes, 0), Double(Int64.max))),
-            countStyle: .decimal
         )
     }
 
@@ -3399,12 +3448,10 @@ struct TerentoSidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             TerentoBrandLockup()
-                .padding(.horizontal, 14)
+                // The 28 pt symbol is centred on the 24 pt menu icons below.
+                .padding(.horizontal, 12)
                 .padding(.top, 25)
                 .padding(.bottom, 22)
-
-            Divider()
-                .overlay(TerentoColors.sidebarBorder)
 
             VStack(alignment: .leading, spacing: 9) {
                 ForEach([
@@ -3433,7 +3480,7 @@ struct TerentoSidebar: View {
                     )
                 }
             }
-            .padding(.top, 28)
+            .padding(.top, 10)
 
             Spacer(minLength: 28)
 
@@ -3482,7 +3529,7 @@ private struct TerentoBrandLockup: View {
                 .tracking(-0.66)
                 .foregroundStyle(TerentoColors.graphite)
         }
-        .frame(maxWidth: .infinity, alignment: .center)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Terento")
     }
@@ -3645,7 +3692,6 @@ private struct WatchReconnectWaitPanel: View {
     /// The known apps running when the watch was busy (nil: not checked).
     let conflictingApps: [InstallationFailureContext.ConflictingApp]?
     let isCheckingWatch: Bool
-    let onCancel: () -> Void
 
     /// One short step; the caption says that nothing was written and how
     /// long Terento waits. Terento continues on its own once the device is back.
@@ -3686,8 +3732,8 @@ private struct WatchReconnectWaitPanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // No map name here: the wait is about the watch, not one map.
+        // No map name here: the wait is about the watch, not one map.
+        HStack(alignment: .top, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: icon)
                     .font(.system(size: 15, weight: .semibold))
@@ -3709,20 +3755,15 @@ private struct WatchReconnectWaitPanel: View {
                         .padding(.top, 4)
                 }
             }
-            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-            .overlay {
-                RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                    .stroke(TerentoColors.border.opacity(0.72), lineWidth: 1)
-            }
-            .accessibilityElement(children: .combine)
 
-            // The only action: Escape ends the wait like Cancel, as the dialog did.
-            SecondaryButton(title: "Cancel", action: onCancel)
-                .keyboardShortcut(.cancelAction)
+            // Shows that Terento is waiting; the title already says it.
+            ProgressView()
+                .controlSize(.small)
+                .accessibilityHidden(true)
         }
-        .accessibilityElement(children: .contain)
+        .terentoCard()
+        .accessibilityElement(children: .combine)
         .onAppear(perform: announceState)
         .onChange(of: isCheckingWatch) { _ in announceState() }
     }
@@ -3836,13 +3877,7 @@ private struct InstallSharingCallout: View {
                 SecondaryButton(title: "Don't share") { onDecide(.dontShare) }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-        .overlay {
-            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                .stroke(TerentoColors.border.opacity(0.72), lineWidth: 1)
-        }
+        .terentoCard()
         .accessibilityElement(children: .contain)
     }
 }
@@ -4092,8 +4127,12 @@ private struct SidebarConnectionStatus: View {
                                 ? TerentoColors.interactive
                                 : TerentoColors.inactiveBorder
                         )
-                        .frame(width: 22, height: 28)
+                        // A 44 pt target; the negative padding keeps the
+                        // row's layout at the icon's 22 by 28.
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
+                        .padding(.horizontal, -11)
+                        .padding(.vertical, -8)
                 }
                 .buttonStyle(.plain)
                 .disabled(ejectPresentation != .enabled)
@@ -4374,7 +4413,10 @@ private struct TerentoBoundedMapSelectionRegion<Content: View>: View {
         ScrollView {
             content()
                 .frame(maxWidth: .infinity, alignment: .topLeading)
-                .padding(.vertical, 2)
+                .padding(.top, 2)
+                // As in Manage maps: scrolled to the end, the last row sits
+                // above the fade.
+                .padding(.bottom, TerentoPageLayout.listBottomFade + 8)
         }
         .scrollIndicators(.automatic)
         .frame(
@@ -4383,6 +4425,14 @@ private struct TerentoBoundedMapSelectionRegion<Content: View>: View {
             maxHeight: .infinity,
             alignment: .topLeading
         )
+        // A row passing the bottom edge fades out instead of being cut.
+        .mask {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: TerentoPageLayout.listBottomFade)
+            }
+        }
         .clipped()
         .accessibilityLabel("Available maps list")
     }
@@ -4599,7 +4649,6 @@ struct PrimaryButton: View {
     let height: CGFloat
     let width: CGFloat?
     let action: () -> Void
-    @Environment(\.isEnabled) private var isEnabled
 
     init(
         title: String,
@@ -4624,18 +4673,9 @@ struct PrimaryButton: View {
 
                 Text(title)
             }
-            .font(.terento(.meta, weight: .semibold))
-            .foregroundStyle(isEnabled ? .white : TerentoColors.secondaryText)
-            .padding(.horizontal, 16)
-            .frame(width: width, height: height)
-            .background(
-                isEnabled ? TerentoColors.interactive : TerentoColors.border,
-                in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control)
-            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TerentoButtonStyle(kind: .primary, height: height, width: width))
         .keyboardShortcut(.defaultAction)
-        .opacity(isEnabled ? 1 : 0.78)
     }
 }
 
@@ -4650,9 +4690,9 @@ struct DeviceCard: View {
     var onRetryAuthorization: (() -> Void)? = nil
 
     var body: some View {
-        HStack(alignment: .center, spacing: 20) {
+        HStack(alignment: .center, spacing: 24) {
             DeviceAssetImage(asset: presentation.asset)
-                .frame(width: 178, height: 214)
+                .frame(width: 218, height: 262)
                 .accessibilityLabel("Garmin device image")
 
             VStack(alignment: .leading, spacing: 0) {
@@ -4680,27 +4720,9 @@ struct DeviceCard: View {
 
                 Button(action: onEject) {
                     Label("Eject device", systemImage: "eject")
-                        .font(.terento(.meta))
-                        .foregroundStyle(canEject ? TerentoColors.interactive : TerentoColors.secondaryText)
-                        .padding(.horizontal, 10)
-                        .frame(minHeight: 44) // page action: 44 like Install/Manage maps; 40 is for dialogs
-                        .background(
-                            canEject
-                                ? TerentoColors.canvas
-                                : TerentoColors.border.opacity(0.55),
-                            in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control)
-                        )
-                        .overlay {
-                            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control)
-                                .strokeBorder(
-                                    canEject
-                                        ? TerentoColors.border
-                                        : TerentoColors.inactiveBorder,
-                                    lineWidth: 1
-                                )
-                        }
                 }
-                .buttonStyle(.plain)
+                // A page action like Manage maps: the shared secondary button.
+                .buttonStyle(TerentoButtonStyle())
                 .disabled(!canEject)
                 .accessibilityLabel("Eject device")
                 .accessibilityHint(
@@ -4996,7 +5018,7 @@ private struct ManageActionGroup: View {
                 )
             }
         }
-        .frame(width: 152, alignment: .trailing)
+        .frame(width: 172, alignment: .trailing)
         .frame(minHeight: 36, alignment: .center)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Map actions")
@@ -5034,10 +5056,60 @@ private struct TerentoKeyIndependentButtonStyle: ButtonStyle {
     }
 }
 
+/// The quiet page-header buttons (Refresh, Import map file): the label keeps
+/// its own colour like the key-independent style, with a tint on hover, a
+/// selected tint and a keyboard focus ring. The tint is drawn outside the
+/// layout frame, so the text itself stays on the page's right edge and on
+/// the title's baseline.
+private struct TerentoQuietButtonStyle: ButtonStyle {
+    var isSelected = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        TerentoQuietButtonChrome(isSelected: isSelected, configuration: configuration)
+    }
+}
+
+private struct TerentoQuietButtonChrome: View {
+    let isSelected: Bool
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.isFocused) private var isFocused
+    @State private var isHovered = false
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control, style: .continuous)
+    }
+
+    private var fill: Color {
+        guard isEnabled else { return .clear }
+        if isSelected { return TerentoColors.selectedBackground }
+        return isHovered ? TerentoColors.interactive.opacity(0.08) : .clear
+    }
+
+    var body: some View {
+        configuration.label
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(fill, in: shape)
+            .overlay {
+                if isFocused && isEnabled {
+                    shape.strokeBorder(TerentoGeneratedTokens.Light.focusRing, lineWidth: 2)
+                }
+            }
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? 0.78 : 1)
+            .onHover { isHovered = $0 }
+            .padding(.horizontal, -8)
+            .padding(.vertical, -6)
+    }
+}
+
 private struct ManageActionButton: View {
     let action: MapLifecycleAction
     let mapTitle: String
     let isEnabled: Bool
+    /// "Delete" for kept downloads; the action's own word otherwise.
+    var titleOverride: String? = nil
     let onAction: (MapLifecycleAction) -> Void
     @Environment(\.isEnabled) private var environmentIsEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -5045,6 +5117,7 @@ private struct ManageActionButton: View {
     @State private var isHovered = false
 
     private var title: String {
+        if let titleOverride { return titleOverride }
         switch action {
         case .update:
             return "Update"
@@ -5066,11 +5139,11 @@ private struct ManageActionButton: View {
             onAction(action)
         } label: {
             Text(title)
-                .font(.terento(.caption, weight: .semibold))
+                .font(.terento(.meta, weight: .semibold))
                 .foregroundStyle(foregroundColor)
                 .lineLimit(1)
-                .padding(.horizontal, 8)
-                .frame(minWidth: action == .update ? 72 : 68, minHeight: 30)
+                .padding(.horizontal, 12)
+                .frame(minWidth: action == .update ? 84 : 76, minHeight: 36)
                 .background(
                     backgroundColor,
                     in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control, style: .continuous)
@@ -5103,13 +5176,8 @@ private struct ManageActionButton: View {
             return Color.clear
         }
         if action == .update {
-            if isFocused {
-                return TerentoColors.interactive.opacity(0.88)
-            }
-            if isHovered {
-                return TerentoColors.interactive.opacity(0.90)
-            }
-            return TerentoColors.interactive
+            // Darker on hover and focus (white text 5.43:1), never lighter.
+            return isFocused || isHovered ? TerentoColors.interactiveHover : TerentoColors.interactive
         }
         // Remove: Error Rust text, no fill, a light Error Rust tint on
         // hover and focus.
@@ -5240,20 +5308,6 @@ private struct ManageOperationProgress: View {
         }
         return value
     }
-
-    private func formatBytes(_ bytes: UInt64) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(bytes, UInt64(Int64.max))),
-            countStyle: .decimal
-        )
-    }
-
-    private func formatBytesPerSecond(_ bytes: Double) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(max(bytes, 0), Double(Int64.max))),
-            countStyle: .decimal
-        )
-    }
 }
 
 /// The third line of a map row: a blocked or warning message, never part of
@@ -5327,6 +5381,7 @@ private struct TerentoMapRow<LeadingContent: View, TrailingContent: View>: View 
     let detail: String?
     let status: TerentoMapRowStatus?
     let note: String?
+    let titleColor: Color
     let contentSpacing: CGFloat
     let rowVerticalPadding: CGFloat
     let showsDivider: Bool
@@ -5340,6 +5395,7 @@ private struct TerentoMapRow<LeadingContent: View, TrailingContent: View>: View 
         detail: String?,
         status: TerentoMapRowStatus? = nil,
         note: String? = nil,
+        titleColor: Color = TerentoColors.graphite,
         contentSpacing: CGFloat = 14,
         rowVerticalPadding: CGFloat = 13,
         showsDivider: Bool = true,
@@ -5352,6 +5408,7 @@ private struct TerentoMapRow<LeadingContent: View, TrailingContent: View>: View 
         self.detail = detail
         self.status = status
         self.note = note
+        self.titleColor = titleColor
         self.contentSpacing = contentSpacing
         self.rowVerticalPadding = rowVerticalPadding
         self.showsDivider = showsDivider
@@ -5367,7 +5424,7 @@ private struct TerentoMapRow<LeadingContent: View, TrailingContent: View>: View 
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(title)
                         .font(.terento(.rowTitle))
-                        .foregroundStyle(TerentoColors.graphite)
+                        .foregroundStyle(titleColor)
 
                     if let badge {
                         Label(badge.text, systemImage: badge.systemImage)
@@ -5436,8 +5493,9 @@ struct TerentoProgressBar: View {
                 if let value {
                     let filled = width * Self.clamped(value)
                     if selectedValue > 0 {
+                        // Graphite is the only palette colour at 3:1 or more against Lichen (5.67:1).
                         Capsule()
-                            .fill(TerentoColors.sky)
+                            .fill(TerentoColors.graphite)
                             .frame(width: min(width, filled + width * Self.clamped(selectedValue)))
                     }
                     Capsule()
@@ -5489,9 +5547,37 @@ struct TerentoProgressBar: View {
     }
 }
 
+private func formatBytes(_ bytes: UInt64) -> String {
+    ByteCountFormatter.string(
+        fromByteCount: Int64(min(bytes, UInt64(Int64.max))),
+        countStyle: .decimal
+    )
+}
+
+private func formatBytesPerSecond(_ bytes: Double) -> String {
+    ByteCountFormatter.string(
+        fromByteCount: Int64(min(max(bytes, 0), Double(Int64.max))),
+        countStyle: .decimal
+    )
+}
+
+extension View {
+    /// The one card: padding from the spacing scale, Surface, card radius and
+    /// a hairline border.
+    func terentoCard(padding: CGFloat = 16) -> some View {
+        let shape = RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
+        return self
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(TerentoColors.surface, in: shape)
+            .overlay { shape.stroke(TerentoColors.border.opacity(0.72), lineWidth: 1) }
+    }
+}
+
 struct StorageCard: View {
     let total: String
     let available: String
+    let used: String
     let fillRatio: Double
 
     var body: some View {
@@ -5500,15 +5586,22 @@ struct StorageCard: View {
                 .font(.terento(.rowTitle))
                 .foregroundStyle(TerentoColors.graphite)
 
-            Text("\(available) available of \(total)")
-                .font(.terento(.meta))
-                .foregroundStyle(TerentoColors.graphite)
-
             TerentoProgressBar(value: normalizedFillRatio, fill: TerentoColors.lichen, label: "Storage")
+
+            // The bar fills with used space, so used is named at its filled
+            // end and free space at the empty end.
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text("\(used) used")
+                Spacer(minLength: 12)
+                Text("\(available) available of \(total)")
+            }
+            .font(.terento(.meta))
+            .foregroundStyle(TerentoColors.graphite)
+            .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Storage: \(available) available of \(total)")
+        .accessibilityLabel("Storage: \(used) used, \(available) available of \(total)")
         .accessibilityValue("\(Int(normalizedFillRatio * 100)) percent used")
     }
 
@@ -5520,22 +5613,34 @@ struct StorageCard: View {
 struct MapStatusRow: View {
     let title: String
     let detail: String
-    let status: String
     let note: String?
     /// An error row uses the error icon and colour together, never colour alone.
     var isError: Bool = false
+    /// A moving indicator replaces the icon while the maps are being read.
+    var isReading: Bool = false
     var onRetry: (() -> Void)? = nil
+    var onInstallMaps: (() -> Void)? = nil
+
+    /// Icon column plus its gap: note and buttons start where the title does.
+    private static let textColumnInset: CGFloat = 33
 
     private var accent: Color { isError ? TerentoColors.error : TerentoColors.lichenDark }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: isError ? "exclamationmark.triangle.fill" : "map")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(accent)
-                    .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: 9) {
+                Group {
+                    if isReading {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: isError ? "exclamationmark.triangle.fill" : "map")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(accent)
+                    }
+                }
+                .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title)
@@ -5548,13 +5653,6 @@ struct MapStatusRow: View {
                 }
 
                 Spacer(minLength: 8)
-
-                Text(status)
-                    .font(.terento(.caption, weight: .semibold))
-                    .foregroundStyle(accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background((isError ? TerentoColors.error.opacity(0.12) : TerentoColors.lichen.opacity(0.22)), in: Capsule())
             }
 
             if let note, !note.isEmpty {
@@ -5562,20 +5660,21 @@ struct MapStatusRow: View {
                     .font(.terento(.meta))
                     .foregroundStyle(TerentoColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, Self.textColumnInset)
             }
 
             if let onRetry {
                 SecondaryButton(title: "Try again", action: onRetry)
                     .accessibilityHint("Reads the maps on your device again.")
+                    .padding(.leading, Self.textColumnInset)
+            }
+
+            if let onInstallMaps {
+                PrimaryButton(title: "Install maps", action: onInstallMaps)
+                    .padding(.leading, Self.textColumnInset)
             }
         }
-        .padding(22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-        .overlay {
-            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                .stroke(TerentoColors.border.opacity(0.72), lineWidth: 1)
-        }
+        .terentoCard(padding: 24)
     }
 }
 
@@ -5623,99 +5722,137 @@ private struct InstallationMapsSectionHeader: View {
     }
 }
 
-/// The result of a finished installation and what to do on the Garmin, in
-/// one card so the steps line up with the result.
+/// The Maps installed result: one success line, the maps when it covers
+/// several, and a separate calm notice when optional contours were not added.
 private struct InstallationResultCallout: View {
-    let mapNames: [String]
-    let isPartial: Bool
+    let items: [MapSelectionItem]
+    /// Maps the installation set out to install: more than `items` when it
+    /// stopped before the last one.
+    let plannedCount: Int
+    /// Names of the planned maps that were not installed.
+    let notInstalledTitles: [String]
+    /// Provider, release and size of the only map; empty otherwise.
+    let singleMapDetail: String
+    let contoursMissing: Bool
 
-    private static let iconSize: CGFloat = 15
-    private static let iconTextGap: CGFloat = 8
+    /// The columns of the map rows below: icons under each other, text at the
+    /// map titles.
+    private static let iconSize: CGFloat = 16
+    private static let iconColumnWidth: CGFloat = 24
+    private static let iconTextGap: CGFloat = 9
 
     private var resultTitle: String {
-        mapNames.count == 1 ? "\(mapNames[0]) is on your Garmin" : "\(mapNames.count) maps are on your Garmin"
+        if items.count < plannedCount {
+            return "\(items.count) of \(plannedCount) maps are on your Garmin"
+        }
+        return items.count == 1 ? "\(items[0].title) is on your Garmin" : "\(items.count) maps are on your Garmin"
     }
 
-    private var steps: [String] {
-        [
-            "Eject it here, then unplug it.",
-            mapNames.count == 1 ? "Open map settings and turn the new map on." : "Open map settings and turn the new maps on.",
-            "Not in the list? Restart the device."
-        ]
+    /// One complete map is named by the title; anything else lists its maps.
+    private var showsMapList: Bool {
+        items.count > 1 || items.count < plannedCount
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: Self.iconTextGap) {
-                Image(systemName: isPartial ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: Self.iconSize, weight: .semibold))
-                    .foregroundStyle(isPartial ? TerentoColors.error : TerentoColors.lichenDark)
-                    .frame(width: Self.iconSize)
+                    .foregroundStyle(TerentoColors.lichenDark)
+                    .frame(width: Self.iconColumnWidth)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(resultTitle)
-                        .font(.terento(.meta, weight: .semibold))
+                        .font(.terento(.rowTitle, weight: .semibold))
                         .foregroundStyle(TerentoColors.graphite)
-                    if isPartial {
-                        Text("The optional contours were not completed.")
-                            .font(.terento(.meta, weight: .regular))
-                            .foregroundStyle(TerentoColors.graphite)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !showsMapList, !singleMapDetail.isEmpty {
+                        Text(singleMapDetail)
+                            .font(.terento(.meta))
+                            .foregroundStyle(TerentoColors.secondaryText)
                     }
                 }
             }
+            .padding(.leading, 4)
             .accessibilityElement(children: .combine)
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("On your Garmin")
+            if showsMapList {
+                InstallationMapsList(items: items, accessibilityLabel: "Installed maps")
+                    .padding(.top, 8)
+            }
+
+            if !notInstalledTitles.isEmpty {
+                notice("Not installed: \(notInstalledTitles.joined(separator: ", "))", detail: nil)
+            }
+
+            if contoursMissing {
+                notice("Contour lines were not added", detail: "The map works without them.")
+            }
+        }
+        .terentoCard()
+    }
+
+    /// A separate calm notice under the result, never beside an installed map.
+    private func notice(_ title: String, detail: String?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Self.iconTextGap) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: Self.iconSize, weight: .semibold))
+                .foregroundStyle(TerentoColors.warning)
+                .frame(width: Self.iconColumnWidth)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
                     .font(.terento(.meta, weight: .semibold))
                     .foregroundStyle(TerentoColors.graphite)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("\(index + 1).")
-                            .monospacedDigit()
-                        Text(step)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .font(.terento(.meta, weight: .regular))
-                    .foregroundStyle(TerentoColors.graphite)
-                    .accessibilityElement(children: .combine)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail {
+                    Text(detail)
+                        .font(.terento(.meta))
+                        .foregroundStyle(TerentoColors.secondaryText)
                 }
             }
-            .padding(.leading, Self.iconSize + Self.iconTextGap)
-            .padding(.top, 14)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card))
-        .overlay {
-            RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.card)
-                .stroke(TerentoColors.border, lineWidth: 1)
-        }
+        .padding(.leading, 4)
+        .padding(.top, 16)
+        .accessibilityElement(children: .combine)
     }
 }
 
-private struct InstalledMapsSectionHeader: View {
-    let count: Int
+/// What to do on the device after an installation.
+private struct InstallationNextStepsCard: View {
+    let mapCount: Int
 
-    private var countLabel: String {
-        "\(count) \(count == 1 ? "map" : "maps")"
+    private var steps: [String] {
+        [
+            "Eject it here, then unplug it.",
+            mapCount == 1 ? "Open map settings and turn the new map on." : "Open map settings and turn the new maps on.",
+            "Not in the list? Restart the device."
+        ]
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: TerentoPageLayout.sectionHeaderItemSpacing) {
-            Text(count == 1 ? "Installed map" : "Installed maps")
-                .font(.terento(.rowTitle))
+        VStack(alignment: .leading, spacing: 10) {
+            Text("On your Garmin")
+                .font(.terento(.meta, weight: .semibold))
                 .foregroundStyle(TerentoColors.graphite)
-
-            if count > 1 {
-                Text(countLabel)
-                    .font(.terento(.caption, weight: .semibold))
-                    .foregroundStyle(TerentoColors.secondaryText)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text("\(index + 1)")
+                        .font(.terento(.caption, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(TerentoColors.interactiveHover)
+                        .frame(width: 20, height: 20)
+                        .background(TerentoColors.selectedBackground, in: Circle())
+                    Text(step)
+                        .font(.terento(.meta, weight: .regular))
+                        .foregroundStyle(TerentoColors.graphite)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(count == 1 ? "Installed map" : "Installed maps, \(countLabel)")
+        .terentoCard()
     }
 }
 
@@ -5739,17 +5876,15 @@ private struct InstallationMapsList: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                ForEach(items) { item in
                     MapSelectionRow(
                         item: item,
                         isSelected: .constant(false),
                         isAvailable: false,
                         showsSelectionControl: false,
                         showsSize: true,
-                        showsDivider: MapRowDividerPolicy.showsDivider(
-                            at: index,
-                            in: items.count
-                        )
+                        showsDivider: false,
+                        trailingInset: items.count > Self.visibleRowCapacity ? MapSelectionRow.scrollerTrailingInset : 0
                     )
                     .frame(minHeight: Self.rowHeight)
                 }
@@ -5800,30 +5935,23 @@ private struct ReadyToInstallSelectedMapsList: View {
 
     private var rows: some View {
         VStack(spacing: 0) {
-            ForEach(Array(plan.selectedPackagePlans.enumerated()), id: \.element.item.id) { packageIndex, packagePlan in
+            ForEach(plan.selectedPackagePlans, id: \.item.id) { packagePlan in
                 MapSelectionRow(
                     item: packagePlan.item,
                     isSelected: .constant(false),
                     isAvailable: false,
                     showsSelectionControl: false,
                     showsSize: true,
-                    showsDivider: packagePlan.artifactPlan.optionalArtifacts.isEmpty
-                        ? !isLastComponent(packageIndex: packageIndex, artifactIndex: nil)
-                        : true
+                    showsDivider: false,
+                    trailingInset: trailingInset
                 )
                 .frame(minHeight: Self.rowHeight)
 
-                ForEach(
-                    Array(packagePlan.artifactPlan.optionalArtifacts.enumerated()),
-                    id: \.element.id
-                ) { artifactIndex, artifact in
+                ForEach(packagePlan.artifactPlan.optionalArtifacts) { artifact in
                     SelectedMapArtifactSummaryRow(
                         artifact: artifact,
                         providerVersionLabel: packagePlan.item.providerVersionLabel,
-                        showsDivider: !isLastComponent(
-                            packageIndex: packageIndex,
-                            artifactIndex: artifactIndex
-                        )
+                        trailingInset: trailingInset
                     )
                 }
             }
@@ -5837,27 +5965,18 @@ private struct ReadyToInstallSelectedMapsList: View {
         }
     }
 
-    private func isLastComponent(packageIndex: Int, artifactIndex: Int?) -> Bool {
-        guard packageIndex == plan.selectedPackagePlans.count - 1,
-              let lastPackage = plan.selectedPackagePlans.last else {
-            return false
-        }
-
-        guard let artifactIndex else {
-            return lastPackage.artifactPlan.optionalArtifacts.isEmpty
-        }
-
-        return artifactIndex == lastPackage.artifactPlan.optionalArtifacts.count - 1
+    private var trailingInset: CGFloat {
+        componentRowCount > Self.visibleRowCapacity ? MapSelectionRow.scrollerTrailingInset : 0
     }
 }
 
 private struct SelectedMapArtifactSummaryRow: View {
     let artifact: MapArtifact
     let providerVersionLabel: String?
-    let showsDivider: Bool
+    let trailingInset: CGFloat
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: 9) {
             Image(systemName: "map")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(TerentoColors.lichenDark)
@@ -5880,14 +5999,11 @@ private struct SelectedMapArtifactSummaryRow: View {
                 .foregroundStyle(TerentoColors.secondaryText)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 190, alignment: .trailing)
+                .padding(.trailing, trailingInset)
         }
-        .padding(.leading, 38)
-        .modifier(
-            MapRowSurface(
-                verticalPadding: 10,
-                showsDivider: showsDivider
-            )
-        )
+        // Starts where the title of its map does: icon 24, gap 9.
+        .padding(.leading, 33)
+        .modifier(MapRowSurface(verticalPadding: 10, showsDivider: false))
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(artifactTitle), \(artifact.sizeBytes.map(formatBytes) ?? "size calculated before installation")")
@@ -5901,13 +6017,6 @@ private struct SelectedMapArtifactSummaryRow: View {
             return "Map"
         }
     }
-
-    private func formatBytes(_ bytes: UInt64) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(bytes, UInt64(Int64.max))),
-            countStyle: .decimal
-        )
-    }
 }
 
 /// Install maps checkbox (owner QA 2026-11-22). The native unchecked box
@@ -5920,14 +6029,17 @@ struct TerentoCheckboxToggleStyle: ToggleStyle {
     /// The native checkbox's frame, so labels and the map icon do not move.
     static let frameSize: CGFloat = 18
     static let border = TerentoGeneratedTokens.Light.textMuted
+    /// `.top` for a label of more than one line.
+    var alignment: VerticalAlignment = .center
 
     func makeBody(configuration: Configuration) -> some View {
-        TerentoCheckbox(configuration: configuration)
+        TerentoCheckbox(configuration: configuration, alignment: alignment)
     }
 }
 
 private struct TerentoCheckbox: View {
     let configuration: ToggleStyleConfiguration
+    let alignment: VerticalAlignment
     @Environment(\.isEnabled) private var isEnabled
     @FocusState private var isFocused: Bool
 
@@ -5935,7 +6047,7 @@ private struct TerentoCheckbox: View {
         Button {
             configuration.isOn.toggle()
         } label: {
-            HStack(spacing: 6) {
+            HStack(alignment: alignment, spacing: 6) {
                 box
                 configuration.label
             }
@@ -6001,8 +6113,15 @@ struct MapSelectionRow: View {
     let downloadEstimate: String?
     /// Already installed: Manage maps offers a safe Update for this map.
     let updateOfferedInManage: Bool
+    /// Why a selected map of the same provider blocks this row.
+    let selectionConflictReason: String?
     /// A reason the whole catalog shares is said once by the page notice.
     let catalogSource: MapCatalogSource?
+    /// Under a region row: titled by provider and release, with the checkbox
+    /// in the map-icon column.
+    let isVariant: Bool
+    /// 0 in a short list that never scrolls: sizes end at the list's edge.
+    let trailingInset: CGFloat
 
     init(
         item: MapSelectionItem,
@@ -6016,9 +6135,15 @@ struct MapSelectionRow: View {
         showsDivider: Bool = true,
         highlightsRecommendation: Bool = false,
         downloadEstimate: String? = nil,
-        updateOfferedInManage: Bool = false
+        updateOfferedInManage: Bool = false,
+        selectionConflictReason: String? = nil,
+        isVariant: Bool = false,
+        trailingInset: CGFloat = MapSelectionRow.scrollerTrailingInset
     ) {
+        self.isVariant = isVariant
+        self.trailingInset = trailingInset
         self.updateOfferedInManage = updateOfferedInManage
+        self.selectionConflictReason = selectionConflictReason
         self.highlightsRecommendation = highlightsRecommendation
         self.downloadEstimate = downloadEstimate
         self.item = item
@@ -6035,56 +6160,60 @@ struct MapSelectionRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             TerentoMapRow(
-                title: item.title,
+                title: isVariant ? item.providerVersionLabel ?? item.title : item.title,
                 detail: detail,
                 status: rowStatus.map { TerentoMapRowStatus(text: $0) },
                 // A blocked map keeps only the short status.
                 note: item.acquisitionAvailability.installRowNote,
+                titleColor: isDimmed ? TerentoColors.secondaryText : TerentoColors.graphite,
                 contentSpacing: 9,
                 rowVerticalPadding: 6,
-                showsDivider: !showsOptionalControl,
+                showsDivider: showsDivider && !showsOptionalControl,
                 badge: showsRecommendation
                     ? (FirstMapGuidance.recommendedLabel, "star.fill") : nil
             ) {
                 HStack(spacing: 6) {
-                    if showsSelectionControl {
-                        ZStack {
-                            // Keep the map icon and title in the same column when
-                            // an installed or unavailable row has no checkbox.
-                            Color.clear
-                                .accessibilityHidden(true)
-
-                            if isAvailable && item.isSelectable && selectionEnabled {
-                                Toggle("", isOn: $isSelected)
-                                    .toggleStyle(TerentoCheckboxToggleStyle())
-                                    .labelsHidden()
-                            } else if crossProviderSelectionDisabled {
-                                Toggle("", isOn: .constant(false))
-                                    .toggleStyle(TerentoCheckboxToggleStyle())
-                                    .labelsHidden()
-                                    .disabled(true)
-                                    .help("Choose maps from one provider at a time.")
-                            } else if item.acquisitionAvailability == .available
-                                && !isAlreadyInstalledSearchResult {
-                                Image(systemName: statusIcon)
-                                    .font(.system(size: 17, weight: .semibold))
-                                    .foregroundStyle(statusColor)
-                                    .frame(width: 18)
-                            }
+                    if isVariant {
+                        // The region row above has the chevron and the map
+                        // icon; its maps tick in the map-icon column.
+                        Color.clear
+                            .frame(width: 18, height: 18)
+                            .accessibilityHidden(true)
+                        selectionControl
+                            .frame(width: 24, height: 18)
+                    } else {
+                        if showsSelectionControl {
+                            selectionControl
+                                .frame(width: 18, height: 18)
                         }
-                        .frame(width: 18, height: 18)
-                    }
 
-                    Image(systemName: "map")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(TerentoColors.lichenDark)
-                        .frame(width: 24)
+                        Image(systemName: "map")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(isDimmed ? TerentoColors.secondaryText : TerentoColors.lichenDark)
+                            .frame(width: 24)
+                    }
                 }
             } trailing: {
                 // Size and estimate stay on one line each (a wrapped estimate
                 // grew the row and cut off the last one), clear of the overlay
                 // scroller at the list's trailing edge.
-                if showsSize && item.acquisitionAvailability == .available {
+                if showsInstalledStatus {
+                    // Installed: the state takes the size column, so line 2
+                    // stays provider and release and the row keeps its height.
+                    VStack(alignment: .trailing, spacing: 3) {
+                        Text(installedStatus.title)
+                            .font(.terento(.meta, weight: .semibold))
+                            .foregroundStyle(TerentoColors.lichenDark)
+                        if let caption = installedStatus.caption {
+                            Text(caption)
+                                .font(.terento(.caption))
+                                .foregroundStyle(TerentoColors.secondaryText)
+                        }
+                    }
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.trailing, trailingInset)
+                } else if showsSize && item.acquisitionAvailability == .available {
                     VStack(alignment: .trailing, spacing: 3) {
                         Text(item.installSizeBytes.map(formatBytes) ?? "Size calculated before installation")
                             .font(.terento(.meta))
@@ -6099,14 +6228,14 @@ struct MapSelectionRow: View {
                                 .fixedSize()
                         }
                     }
-                    .padding(.trailing, Self.scrollerTrailingInset)
+                    .padding(.trailing, trailingInset)
                 } else if item.acquisitionAvailability != .available {
                     Text("Unavailable")
                         .font(.terento(.meta))
                         .foregroundStyle(TerentoColors.secondaryText)
                         .lineLimit(1)
                         .fixedSize()
-                        .padding(.trailing, Self.scrollerTrailingInset)
+                        .padding(.trailing, trailingInset)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -6115,8 +6244,7 @@ struct MapSelectionRow: View {
                 guard isAvailable, item.isSelectable, selectionEnabled else { return }
                 isSelected.toggle()
             }
-            .opacity(crossProviderSelectionDisabled || item.acquisitionAvailability != .available ? 0.62 : 1)
-            .help(crossProviderSelectionDisabled ? "Choose maps from one provider at a time." : "")
+                .help(crossProviderSelectionDisabled ? "Choose maps from one provider at a time." : "")
             .accessibilityElement(children: .combine)
             .accessibilityLabel(accessibilityLabel)
             .accessibilityValue(isAvailable && item.isSelectable && selectionEnabled && showsSelectionControl
@@ -6160,7 +6288,10 @@ struct MapSelectionRow: View {
                         .padding(.leading, 24)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, 38)
+                // The box starts where the map title does: row inset 4,
+                // checkbox 18, gap 6, map icon 24, gap 9, less the 2 pt the
+                // box sits inside its own frame.
+                .padding(.leading, 59)
                 .padding(.bottom, 10)
                 .overlay(alignment: .bottom) {
                     if showsDivider {
@@ -6173,14 +6304,50 @@ struct MapSelectionRow: View {
         }
     }
 
-    /// Line 2: provider and release, plus "Already installed" or the size
-    /// note where it applies. Blocked and warning messages are `rowStatus`.
+    private var selectionControl: some View {
+        ZStack {
+            // Keep the map icon and title in the same column when
+            // an installed or unavailable row has no checkbox.
+            Color.clear
+                .accessibilityHidden(true)
+
+            if isAvailable && item.isSelectable && selectionEnabled {
+                Toggle("", isOn: $isSelected)
+                    .toggleStyle(TerentoCheckboxToggleStyle())
+                    .labelsHidden()
+            } else if crossProviderSelectionDisabled {
+                Toggle("", isOn: .constant(false))
+                    .toggleStyle(TerentoCheckboxToggleStyle())
+                    .labelsHidden()
+                    .disabled(true)
+                    .help("Choose maps from one provider at a time.")
+            } else if showsInstalledStatus {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(TerentoColors.lichenDark)
+                    .frame(width: 18)
+            } else if item.acquisitionAvailability == .available
+                && !isAlreadyInstalledSearchResult {
+                Image(systemName: statusIcon)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(statusColor)
+                    .frame(width: 18)
+            }
+        }
+    }
+
+    /// Line 2: provider and release, plus the size note where it applies.
+    /// A variant row has them in its title, so line 2 says what the
+    /// provider's map is for. An installed map's state is in the right
+    /// column; blocked and warning messages are `rowStatus`.
     private var detail: String {
         let baseDetail: String
 
         if item.package.sourceKind == .custom, item.acquisitionAvailability.shortStatus == nil {
             return "From this Mac"
         } else if rowStatus != nil || hidesCatalogWideReason {
+            baseDetail = ""
+        } else if showsInstalledStatus {
             baseDetail = ""
         } else if isAlreadyInstalledSearchResult {
             baseDetail = item.alreadyInstalledDetail(updateOffered: updateOfferedInManage)
@@ -6205,7 +6372,9 @@ struct MapSelectionRow: View {
             return baseDetail
         }
 
-        let providerVersion = item.providerVersionLabel
+        let providerVersion = isVariant
+            ? MapProviderDisplay.purposeLine(providerID: item.package.providerId, regionID: item.package.canonicalRegionId)
+            : item.providerVersionLabel
         let values = [providerVersion, baseDetail.isEmpty ? nil : baseDetail]
             .compactMap { $0 }
         return values.joined(separator: " · ")
@@ -6225,23 +6394,24 @@ struct MapSelectionRow: View {
         if let status = item.acquisitionAvailability.shortStatus {
             return status
         }
+        if let selectionConflictReason, !isAlreadyInstalledSearchResult {
+            return selectionConflictReason
+        }
         guard item.package.sourceKind != .custom,
               !isAlreadyInstalledSearchResult,
               item.comparison.status == .notInstalled,
               let preflightStatus = item.preflightStatus else { return nil }
         switch preflightStatus {
-        case .blockedUnsupportedDevice:
-            return "This device has no validated Terento install profile yet"
-        case .blockedUnknownTarget:
-            return "Install target is not validated for this device"
+        case .blockedUnsupportedDevice, .blockedUnknownTarget:
+            return "Installing on this device is not available yet."
         case .blockedAmbiguousMapIdentity:
-            return "Map identity needs to be checked before installation"
+            return "This map cannot be installed yet."
         case .blockedMapTypeConflict:
             return item.preflightReason ?? BBBikeProviderAdapter.unverifiedTypeConflictMessage(for: item.package)
         case .blockedInsufficientSpace:
-            return "Not enough space for a safe installation"
+            return "Not enough space for a safe installation."
         case .error:
-            return "Could not prepare this map for installation"
+            return "Could not prepare this map for installation."
         case .blockedUnknownInstallSize, .readyNewInstall, .readyWithExistingMapConflict:
             return nil
         }
@@ -6302,6 +6472,22 @@ struct MapSelectionRow: View {
         isAvailable && item.comparison.installedMap != nil
     }
 
+    /// Installed and obtainable: check in the status column, state on the right.
+    private var showsInstalledStatus: Bool {
+        isAlreadyInstalledSearchResult && item.acquisitionAvailability == .available
+    }
+
+    /// "Already installed", or the update state with the installed release under it.
+    private var installedStatus: (title: String, caption: String?) {
+        let parts = item.alreadyInstalledDetail(updateOffered: updateOfferedInManage).components(separatedBy: " · ")
+        return (parts.last ?? "", parts.count > 1 ? parts.first : nil)
+    }
+
+    /// Not selectable now: secondary text colour instead of a faded row.
+    private var isDimmed: Bool {
+        crossProviderSelectionDisabled || item.acquisitionAvailability != .available
+    }
+
     private var showsRecommendation: Bool {
         // Only rows the user can actually tick get the recommendation badge.
         highlightsRecommendation && item.isRecommended && isAvailable
@@ -6317,6 +6503,7 @@ struct MapSelectionRow: View {
             && item.package.sourceKind == .provider
             && item.acquisitionAvailability == .available
             && !isAlreadyInstalledSearchResult
+            && selectionConflictReason == nil
     }
 
     private var showsOptionalControl: Bool {
@@ -6325,13 +6512,6 @@ struct MapSelectionRow: View {
             && !crossProviderSelectionDisabled
             && !item.usableOptionalArtifacts.isEmpty
             && showsSelectionControl
-    }
-
-    private func formatBytes(_ bytes: UInt64) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(min(bytes, UInt64(Int64.max))),
-            countStyle: .decimal
-        )
     }
 }
 
@@ -6369,6 +6549,48 @@ private struct TerentoDisclosureIndicator: View {
     }
 }
 
+/// Install maps: the one row of a region that has several maps. Its maps
+/// are the variant rows under it.
+private struct MapRegionRow: View {
+    let title: String
+    let summary: String
+    let showsRecommendation: Bool
+    @Binding var isExpanded: Bool
+
+    var body: some View {
+        Button {
+            isExpanded.toggle()
+        } label: {
+            TerentoMapRow(
+                title: title,
+                detail: summary,
+                contentSpacing: 9,
+                rowVerticalPadding: 6,
+                badge: showsRecommendation
+                    ? (FirstMapGuidance.recommendedLabel, "star.fill") : nil
+            ) {
+                HStack(spacing: 6) {
+                    TerentoDisclosureIndicator(isExpanded: isExpanded)
+                        .frame(width: 18, height: 18)
+
+                    Image(systemName: "map")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(TerentoColors.lichenDark)
+                        .frame(width: 24)
+                }
+            } trailing: {
+                EmptyView()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(showsRecommendation
+            ? "\(title), \(summary), \(FirstMapGuidance.recommendedLabel)" : "\(title), \(summary)")
+        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+        .accessibilityHint("Shows or hides the maps for \(title).")
+    }
+}
+
 private struct TerentoMapSectionHeader: View {
     let title: String
     let count: Int
@@ -6384,11 +6606,11 @@ private struct TerentoMapSectionHeader: View {
         } label: {
             // The chevron is centred on the name; name and count share the
             // first text baseline (QA 1.3.0-local: the count sat ~1.5 pt high).
-            HStack(
-                alignment: .center,
-                spacing: TerentoPageLayout.sectionHeaderItemSpacing
-            ) {
+            // On the rows' grid: chevron in the 24 pt icon column, name at
+            // the map titles (row inset 4, icon 24, gap 9).
+            HStack(alignment: .center, spacing: 9) {
                 TerentoDisclosureIndicator(isExpanded: isExpanded)
+                    .frame(width: 24)
 
                 TerentoTitleCountLabel(
                     title: title,
@@ -6397,6 +6619,7 @@ private struct TerentoMapSectionHeader: View {
                 )
             }
             .frame(minHeight: TerentoPageLayout.sectionHeaderMinHeight, alignment: .leading)
+            .padding(.leading, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -6550,7 +6773,7 @@ struct MapSelectionStorageSummary: View {
         if plan.storagePlan.hasUnresolvedInstallSize {
             return "Available after size check"
         }
-        return "\(formatBytes(plan.storagePlan.projectedFreeSpace)) after installation"
+        return "\(formatBytes(plan.storagePlan.projectedFreeSpace)) available after installation"
     }
 
     private var projectedUsedFraction: CGFloat {
@@ -6674,48 +6897,11 @@ private extension View {
 
 private struct SecondaryButton: View {
     let title: String
-    /// Non-nil makes it an on/off button (Import map file). Off, its border is
-    /// Text Muted, 3.45:1 against the page (WCAG 1.4.11 needs 3:1). On, it
-    /// looks like the other selected controls: selected tint, Interactive
-    /// border (4.07:1 on the tint) and Interactive Hover text (4.63:1).
-    var isSelected: Bool? = nil
     let action: () -> Void
-    @Environment(\.isEnabled) private var isEnabled
-
-    private var selected: Bool { isEnabled && isSelected == true }
-
-    private var textColor: Color {
-        guard isEnabled else { return TerentoColors.secondaryText }
-        return selected ? TerentoColors.interactiveHover : TerentoColors.graphite
-    }
-
-    private var fillColor: Color {
-        guard isEnabled else { return TerentoColors.border.opacity(0.55) }
-        return selected ? TerentoColors.selectedBackground : TerentoColors.canvas
-    }
-
-    private var borderColor: Color {
-        guard isEnabled else { return TerentoColors.inactiveBorder }
-        if selected { return TerentoColors.interactive }
-        return isSelected == nil ? TerentoColors.border : TerentoGeneratedTokens.Light.textMuted
-    }
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.terento(.meta, weight: .semibold))
-                .foregroundStyle(textColor)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .background(fillColor, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control))
-                .overlay {
-                    RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control)
-                        .strokeBorder(borderColor, lineWidth: 1)
-                }
-        }
-        .buttonStyle(.plain)
-        .opacity(isEnabled ? 1 : 0.78)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        Button(title, action: action)
+            .buttonStyle(TerentoButtonStyle())
     }
 }
 

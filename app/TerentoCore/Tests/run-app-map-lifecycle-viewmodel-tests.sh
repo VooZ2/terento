@@ -31,6 +31,7 @@ done < <(
   find "$project_root/Sources/TerentoPoC" -name '*.swift' \
     ! -name 'TerentoPoCApp.swift' \
     ! -name 'ConnectScreen.swift' \
+    ! -name 'DiagnosticsView.swift' \
     ! -name 'ContentView.swift' \
     -print | sort
 )

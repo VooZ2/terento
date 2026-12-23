@@ -258,6 +258,59 @@ private func testNotMTPModeHintAfterRepeatedInvisibility() throws {
     try require(policy.takeNewOutcomes() == [.notMTPMode], "not-MTP-mode is reported")
 }
 
+private func policyShowingNotMTPMode() throws -> DeviceDetectionPolicy {
+    var policy = DeviceDetectionPolicy(now: 0)
+    _ = policy.usbObserved(count: 1, now: 0)
+    for attempt in 1...DeviceDetectionPolicy.notMTPModeAfterAttempts {
+        _ = policy.snapshotFailed(.notYetEnumerated, now: Double(attempt) * 10)
+    }
+    try require(policy.phase == .needsAttention(.notMTPMode), "the USB-mode hint is shown")
+    return policy
+}
+
+private func testReconnectAfterNotMTPModeConnectsAgain() throws {
+    var policy = try policyShowingNotMTPMode()
+    _ = policy.usbObserved(count: 1, now: 68)
+    _ = policy.usbObserved(count: 0, now: 70)
+    try require(policy.usbObserved(count: 1, now: 71) == .settleThenRead(DeviceDetectionPolicy.enumerationSettle),
+                "the returning watch settles before reading")
+    try require(policy.phase == .connecting, "the USB-mode hint goes away when the watch reconnects")
+    try require(policy.connectionDeadline == 191, "the reconnected watch gets a full connection window")
+    _ = policy.snapshotFailed(.notYetEnumerated, now: 80)
+    try require(policy.phase == .connecting, "the hint needs its full wait again after a reconnect")
+
+    for attempt in 0..<DeviceDetectionPolicy.notMTPModeAfterAttempts {
+        _ = policy.snapshotFailed(.notYetEnumerated, now: 120 + Double(attempt))
+    }
+    try require(policy.phase == .needsAttention(.notMTPMode), "a watch that stays invisible gets the hint again")
+    _ = policy.usbObserved(count: 1, now: 125)
+    _ = policy.usbObserved(count: 0, now: 126)
+    _ = policy.usbObserved(count: 1, now: 127)
+    try require(policy.phase == .connecting && policy.connectionDeadline == 191,
+                "a second reconnect does not extend the connection window again")
+    try require(policy.usbObserved(count: 1, now: 191) == .fail(.timeoutUSBPresent),
+                "the final outcome is not the old USB-mode hint")
+}
+
+private func testOtherSignsOfTheWatchClearNotMTPMode() throws {
+    var hung = try policyShowingNotMTPMode()
+    hung.reconnectedDuringRead(now: 76)
+    try require(hung.phase == .connecting && hung.connectionDeadline == 196,
+                "a reconnect during a read clears the hint and restarts the window once")
+    for failure in [DeviceDetectionErrorClass.transient, .busy] {
+        var answered = try policyShowingNotMTPMode()
+        _ = answered.snapshotFailed(failure, now: 60)
+        try require(answered.phase == .connecting, "a watch that answered with \(failure) is not shown the USB-mode hint")
+    }
+    var connecting = DeviceDetectionPolicy(now: 0)
+    _ = connecting.usbObserved(count: 1, now: 0)
+    connecting.reconnectedDuringRead(now: 30)
+    try require(connecting.connectionDeadline == 120, "without the hint the connection window is unchanged")
+    _ = connecting.usbObserved(count: 0, now: 50)
+    _ = connecting.usbObserved(count: 1, now: 60)
+    try require(connecting.connectionDeadline == 180, "a real unplug starts a new window as before")
+}
+
 private func testStoppedRespondingFailsImmediately() throws {
     var policy = DeviceDetectionPolicy(now: 0)
     _ = policy.usbObserved(count: 1, now: 0)
@@ -444,6 +497,8 @@ struct ConnectionLifecycleTests {
             ("multiple Garmins are shown immediately", testMultipleDevicesShownImmediately),
             ("busy is shown after a confirming retry", testBusyNeedsConfirmationThenShows),
             ("persistently invisible Garmin gets the USB-mode hint", testNotMTPModeHintAfterRepeatedInvisibility),
+            ("a reconnect after the USB-mode hint connects again", testReconnectAfterNotMTPModeConnectsAgain),
+            ("an answering watch clears the USB-mode hint", testOtherSignsOfTheWatchClearNotMTPMode),
             ("stalled read stops detection", testStoppedRespondingFailsImmediately),
             ("an appearing Garmin settles before the first read by default", testImmediateFirstReadIsOffByDefault),
             ("the optional immediate first read settles only after a failed read, once per plug-in", testImmediateFirstReadSettlesOnlyAfterFailure),

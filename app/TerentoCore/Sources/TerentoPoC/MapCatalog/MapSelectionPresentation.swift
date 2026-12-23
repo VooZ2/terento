@@ -41,6 +41,11 @@ enum MapSelectionPresentationModel: Sendable {
                    && OSMapaProviderAdapter.region(other.package.providerRegionId)?.style == style
                    && (selectedIDs.contains(other.id) || other.comparison.installedMap != nil)
            }) { return false }
+        if !selectedIDs.contains(item.id), MapIdentity.normalizeProvider(item.package.providerId) == "tmz",
+           items.contains(where: { other in
+               other.id != item.id && MapIdentity.normalizeProvider(other.package.providerId) == "tmz"
+                   && (selectedIDs.contains(other.id) || other.comparison.installedMap != nil)
+           }) { return false }
 
         let selectedProviderIDs = Set(
             items
@@ -60,6 +65,25 @@ enum MapSelectionPresentationModel: Sendable {
 
         return selectedIDs.contains(item.id)
             || MapIdentity.normalizeProvider(item.package.providerId) == selectedProviderID
+    }
+
+    /// The reason the app already gives when a selected map of the same
+    /// provider blocks this row; nil for every other disabled row.
+    static func selectionConflictReason(
+        _ item: MapSelectionItem,
+        selectedIDs: Set<String>,
+        items: [MapSelectionItem]
+    ) -> String? {
+        guard !selectedIDs.contains(item.id), item.package.sourceKind == .provider else { return nil }
+        let providerID = MapIdentity.normalizeProvider(item.package.providerId)
+        for other in items where other.id != item.id && selectedIDs.contains(other.id)
+            && MapIdentity.normalizeProvider(other.package.providerId) == providerID {
+            let pair = [item.package, other.package]
+            if BBBikeProviderAdapter.selectionConflicts(pair) { return BBBikeProviderAdapter.coexistenceReason }
+            if let reason = OSMapaProviderAdapter.selectionConflictReason(pair)
+                ?? TMZProviderAdapter.selectionConflictReason(pair) { return reason }
+        }
+        return nil
     }
 
     static func validSelectionIDs(
@@ -334,12 +358,6 @@ struct InstallReviewAvailabilityResolver: Sendable {
     }
 }
 
-enum MapRowDividerPolicy: Sendable {
-    static func showsDivider(at index: Int, in count: Int) -> Bool {
-        index >= 0 && index < count - 1
-    }
-}
-
 /// Presentation-only state rules for the native installation flow. The map
 /// engine remains the source of truth for the transaction itself; this keeps
 /// navigation, sidebar status, and the active screen in sync with that state.
@@ -349,7 +367,7 @@ enum InstallationFlowPresentation: Sendable {
     }
 
     /// On the "Map installed" page every sidebar item opens its own page
-    /// (Install maps opens a new selection), as Back to device does.
+    /// (Install maps opens a new selection); the page's Manage maps does the same.
     static func sidebarLeavesSuccessPage(
         onInstallMaps: Bool,
         showsSuccess: Bool,
@@ -403,6 +421,99 @@ enum MapGeographyGroup: String, CaseIterable, Identifiable, Sendable {
         case .oceania: return "Oceania"
         case .antarctica: return "Antarctica"
         case .other: return "Other regions"
+        }
+    }
+}
+
+/// Install maps list: a region name appears once. Several maps of one region
+/// are variants under one disclosure row. Presentation only; selection rules
+/// stay with the planner.
+struct MapRegionGroup: Identifiable, Equatable, Sendable {
+    let key: String
+    let title: String
+    let items: [MapSelectionItem]
+    var id: String { "region:" + key }
+
+    /// A provider's whole-country map beside its parts is titled
+    /// "Germany (DEU)"; in the list it belongs to "Germany".
+    static func regionName(of item: MapSelectionItem) -> String {
+        let code = " (\(item.package.regionId))"
+        return item.title.uppercased().hasSuffix(code.uppercased())
+            ? String(item.title.dropLast(code.count)) : item.title
+    }
+
+    /// Owner 2026-12-22: names that differ only in punctuation, spaces,
+    /// accents or letter case are one region ("Czech-Republic", "Czech Republic").
+    /// Different words stay apart ("Balearic Islands", "Balearics").
+    static func key(for item: MapSelectionItem) -> String {
+        regionName(of: item).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+            .filter { $0.isLetter || $0.isNumber }
+    }
+
+    /// Keeps the list order: a group sits where its first map was.
+    static func groups(_ items: [MapSelectionItem]) -> [MapRegionGroup] {
+        var order: [String] = []
+        var byKey: [String: [MapSelectionItem]] = [:]
+        for item in items {
+            let key = key(for: item)
+            if byKey[key] == nil { order.append(key) }
+            byKey[key, default: []].append(item)
+        }
+        return order.map { key in
+            let items = byKey[key] ?? []
+            return MapRegionGroup(key: key, title: title(of: items), items: items)
+        }
+    }
+
+    /// The spelling with spaces: fewest hyphens, then the most common, then the first.
+    private static func title(of items: [MapSelectionItem]) -> String {
+        let names = items.map(regionName(of:))
+        return names.min { a, b in
+            let hyphensA = a.filter { $0 == "-" }.count, hyphensB = b.filter { $0 == "-" }.count
+            if hyphensA != hyphensB { return hyphensA < hyphensB }
+            return names.filter { $0 == a }.count > names.filter { $0 == b }.count
+        } ?? ""
+    }
+
+    /// The maps whose own row can carry the first-map recommendation badge;
+    /// the region row carries it while they are folded under it.
+    var recommendedItems: [MapSelectionItem] {
+        items.filter {
+            $0.isRecommended && $0.isSelectable && $0.comparison.installedMap == nil
+                && $0.acquisitionAvailability == .available
+        }
+    }
+
+    /// "7 maps · 1 selected", else "7 maps · 1 installed", else "7 maps · from 5,7 MB".
+    func summary(selectedIDs: Set<String>, formatBytes: (UInt64) -> String) -> String {
+        let count = "\(items.count) maps"
+        let selected = items.filter { selectedIDs.contains($0.id) }.count
+        if selected > 0 { return "\(count) · \(selected) selected" }
+        let installed = items.filter { $0.comparison.installedMap != nil }.count
+        if installed > 0 { return "\(count) · \(installed) installed" }
+        guard let smallest = items.compactMap(\.installSizeBytes).min() else { return count }
+        return "\(count) · from \(formatBytes(smallest))"
+    }
+}
+
+/// One flat row list, so a map row keeps its own id for scrolling to it.
+enum MapCatalogListRow: Identifiable {
+    case region(MapRegionGroup)
+    case map(MapSelectionItem, isVariant: Bool)
+
+    var id: String {
+        switch self {
+        case .region(let group): return group.id
+        case .map(let item, _): return item.id
+        }
+    }
+
+    static func rows(_ groups: [MapRegionGroup], expandedKeys: Set<String>) -> [MapCatalogListRow] {
+        groups.flatMap { group -> [MapCatalogListRow] in
+            guard group.items.count > 1 else { return group.items.map { .map($0, isVariant: false) } }
+            let variants: [MapCatalogListRow] = expandedKeys.contains(group.key)
+                ? group.items.map { .map($0, isVariant: true) } : []
+            return [.region(group)] + variants
         }
     }
 }

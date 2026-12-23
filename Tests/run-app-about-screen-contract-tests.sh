@@ -95,9 +95,21 @@ for menu_contract in \
     'Button("About Terento")' \
     'openWindow(id: "about")' \
     'Window("About Terento", id: "about")' \
-    'AboutTerentoView(appUpdateController: appUpdateController)'; do
+    'AboutTerentoView(appUpdateController: appUpdateController, mapEngine: mapEngine)'; do
     if ! grep -Fq "$menu_contract" "$app_source"; then
         print -u2 "FAIL: canonical About menu/window wiring is missing: $menu_contract"
+        exit 1
+    fi
+done
+
+# Every offered provider is credited with a link to its own page (T-MZ's condition).
+for source_contract in \
+    'mapEngine.availableMapProviders' \
+    'Self.webLink(provider.website)' \
+    'supportLink(provider.name + " ↗", destination: url)' \
+    'supportLink("License ↗", destination: license)'; do
+    if ! grep -Fq "$source_contract" "$about_source"; then
+        print -u2 "FAIL: About map source credit is missing: $source_contract"
         exit 1
     fi
 done

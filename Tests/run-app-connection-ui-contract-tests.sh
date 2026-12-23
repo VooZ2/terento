@@ -71,8 +71,21 @@ assert_absent 'troubleshootingExpanded' "$connect_screen"
 # Two minutes with nothing on USB escalates the waiting page; detection keeps polling.
 assert_contains 'showsConnectChecklist && deviceEngine.hasWaitedWithoutUSB' "$connect_screen"
 assert_contains 'heading: "Still not showing up?"' "$connect_screen"
-assert_contains 'Plug it directly into the Mac, not into a USB hub' "$connect_screen"
+for line in 'Use a data cable and plug it straight into your Mac' 'If your Mac asks to allow the accessory, click Allow' \
+    'Unlock your Garmin, or restart it' 'Quit Garmin Express'; do
+  assert_contains "        \"$line\"" "$connect_screen"
+done
+assert_contains '.map { ConnectStep(systemImage: nil, text: $0) }' "$connect_screen"
+assert_absent 'Terento keeps looking while you try these.' "$connect_screen"
 assert_contains 'detectionPolicy.reportedOutcomes.contains(.timeoutNoUSB)' "$device_engine"
+# After a final BUSY one new check starts on an event, never on a timer.
+assert_contains 'guard state == .failed, connectFailure?.outcome == .busy else { return }' "$device_engine"
+assert_contains 'deviceEngine.retryAfterBusyEvent("Terento became active")' "$connect_screen"
+assert_contains 'NSWorkspace.shared.publisher(for: \.runningApplications)' "$connect_screen"
+assert_contains 'if !runningConflictCodes.isSubset(of: codes) {' "$connect_screen"
+# The "do not wait twice" mark belongs to the one resumed operation, so a cancelled one leaves none.
+assert_contains 'let resumedAfterWait = operationResumedAfterReconnectWait == evidenceOperationID' "$connect_screen"
+assert_contains 'operationResumedAfterReconnectWait = evidenceOperationID' "$connect_screen"
 # Every sidebar status has text and an icon; colour only supports it.
 assert_contains 'Image(systemName: statusIcon)' "$connect_screen"
 assert_contains 'return "Needs attention"' "$connect_screen"
@@ -99,8 +112,10 @@ done
 # It keeps its full width and the spacer gives way; Eject is 22 pt wide and the
 # row has no trailing inset (127 pt for text, 99 pt next to Eject; widest
 # label "Safe to disconnect" is 124 pt in Inter 14 and never shows Eject).
+# 1.4.0: the Eject target is 44 pt; negative padding keeps the 22 by 28 layout.
 for needle in '.fixedSize(horizontal: true, vertical: false)' '.layoutPriority(1)' \
-    'Spacer(minLength: 6)' '.frame(width: 22, height: 28)'; do
+    'Spacer(minLength: 6)' '.frame(width: 44, height: 44)' '.padding(.horizontal, -11)' \
+    '.padding(.vertical, -8)'; do
     if [[ "$sidebar_status" != *"$needle"* ]]; then
         print -u2 "FAIL: sidebar status text can be truncated: $needle"
         exit 1

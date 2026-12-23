@@ -7,27 +7,35 @@ struct SupportReportSheet: View {
     @StateObject private var controller: SupportReportController
     /// What failed and when, in plain words, above the JSON.
     let summary: String?
-    /// The Send report window aligns with About and Diagnostics (28).
-    let padding: CGFloat
+    /// In its own window the title bar names it and `TerentoUtilityWindow`
+    /// gives the width and margins, as for About and Diagnostics.
+    let isWindow: Bool
     let onClose: () -> Void
+    /// The exact content is one click away; it starts open when no plain
+    /// summary stands in for it.
+    @State private var showsTechnicalDetails: Bool
 
     init(controller: @autoclosure @escaping () -> SupportReportController, summary: String? = nil,
-         padding: CGFloat = TerentoDialogMetrics.padding, onClose: @escaping () -> Void) {
+         isWindow: Bool = false, onClose: @escaping () -> Void) {
         _controller = StateObject(wrappedValue: controller())
         self.summary = summary
-        self.padding = padding
+        _showsTechnicalDetails = State(initialValue: summary == nil)
+        self.isWindow = isWindow
         self.onClose = onClose
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // The wide variant of the shared dialog standard.
-            TerentoDialogHeader(icon: "paperplane", role: .info, title: "Send report")
-            Text("Terento receives only what is shown below, and only when you press Send.")
-                .font(.terento(TerentoDialogMetrics.bodyRole, weight: .regular))
-                .foregroundStyle(TerentoColors.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
+        VStack(alignment: .leading, spacing: TerentoDialogMetrics.sectionGap) {
+            VStack(alignment: .leading, spacing: 12) {
+                // The wide variant of the shared dialog standard.
+                if !isWindow {
+                    TerentoDialogHeader(icon: "paperplane", role: .info, title: "Send report")
+                }
+                Text("Terento receives only what is shown below, and only when you press Send.")
+                    .font(.terento(TerentoDialogMetrics.bodyRole, weight: .regular))
+                    .foregroundStyle(TerentoColors.graphite)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if controller.allowsCategoryChoice {
                 Picker("What is this about?", selection: $controller.category) {
@@ -37,60 +45,57 @@ struct SupportReportSheet: View {
                 .pickerStyle(.menu)
                 .font(.terento(.meta))
                 .frame(maxWidth: 320)
-                .padding(.top, 16)
                 .disabled(!controller.canSend)
             }
 
-            Text("Description (optional)")
-                .font(.terento(.meta, weight: .semibold))
-                .foregroundStyle(TerentoColors.graphite)
-                .padding(.top, 16)
-            TextEditor(text: $controller.userMessage)
-                .font(.terento(.meta, weight: .regular))
-                .frame(height: 70)
-                .overlay { RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control).stroke(TerentoColors.border, lineWidth: 1) }
-                .disabled(!controller.canSend)
-                .accessibilityLabel("Description, optional")
-                .accessibilityHint("Don't include personal information.")
-                .padding(.top, 6)
-            HStack {
-                Text("Don't include personal information.")
-                Spacer()
-                Text("\(controller.userMessage.unicodeScalars.count)/\(SupportReportController.maximumDescriptionLength)")
-                    .monospacedDigit()
-            }
-            // Help-text level shared with About and Diagnostics: 12, secondary.
-            .font(.terento(.caption, weight: .regular))
-            .foregroundStyle(TerentoColors.secondaryText)
-            .padding(.top, 4)
-
-            Text("What will be sent")
-                .font(.terento(.meta, weight: .semibold))
-                .foregroundStyle(TerentoColors.graphite)
-                .padding(.top, 14)
-            if let summary {
-                Text(summary)
+            TerentoWindowSection(title: "Description (optional)") {
+                TextEditor(text: $controller.userMessage)
                     .font(.terento(.meta, weight: .regular))
-                    .foregroundStyle(TerentoColors.graphite)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(height: 70)
+                    // The editor's square white corners stay inside the border.
+                    .clipShape(RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control))
+                    .overlay { RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control).stroke(TerentoColors.border, lineWidth: 1) }
+                    .disabled(!controller.canSend)
+                    .accessibilityLabel("Description, optional")
+                    .accessibilityHint("Don't include personal information.")
+                HStack {
+                    Text("Don't include personal information.")
+                    Spacer()
+                    Text("\(controller.userMessage.unicodeScalars.count)/\(SupportReportController.maximumDescriptionLength)")
+                        .monospacedDigit()
+                }
+                // Help-text level shared with About and Diagnostics: 12, secondary.
+                .font(.terento(.caption, weight: .regular))
+                .foregroundStyle(TerentoColors.secondaryText)
+            }
+
+            TerentoWindowSection(title: "What will be sent") {
+                if let summary {
+                    Text(summary)
+                        .font(.terento(.meta, weight: .regular))
+                        .foregroundStyle(TerentoColors.graphite)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                DisclosureGroup("Show technical details", isExpanded: $showsTechnicalDetails) {
+                    ScrollView {
+                        Text(controller.payload.previewText)
+                            .font(Self.diagnosticFont)
+                            .foregroundStyle(TerentoColors.graphite)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(10)
+                    }
+                    .frame(height: 200)
+                    .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control))
+                    .overlay { RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control).stroke(TerentoColors.border, lineWidth: 1) }
+                    .accessibilityLabel("Report content that will be sent")
                     .padding(.top, 6)
+                }
+                .font(.terento(.meta, weight: .semibold))
+                .foregroundStyle(TerentoColors.graphite)
             }
-            ScrollView {
-                Text(controller.payload.previewText)
-                    .font(Self.diagnosticFont)
-                    .foregroundStyle(TerentoColors.graphite)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-            }
-            .frame(height: 200)
-            .background(TerentoColors.surface, in: RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control))
-            .overlay { RoundedRectangle(cornerRadius: TerentoGeneratedTokens.Radius.control).stroke(TerentoColors.border, lineWidth: 1) }
-            .accessibilityLabel("Report content that will be sent")
-            .padding(.top, 6)
 
             statusView
-                .padding(.top, 12)
 
             HStack(spacing: TerentoDialogMetrics.buttonGap) {
                 Spacer(minLength: 0)
@@ -108,10 +113,9 @@ struct SupportReportSheet: View {
                     .disabled(!controller.canSend)
                 }
             }
-            .padding(.top, 14)
         }
-        .padding(padding)
-        .frame(width: TerentoDialogMetrics.wideWidth)
+        .padding(isWindow ? 0 : TerentoDialogMetrics.padding)
+        .frame(width: isWindow ? nil : TerentoDialogMetrics.wideWidth)
         .background(TerentoColors.canvas)
         .preferredColorScheme(.light)
     }
@@ -189,14 +193,16 @@ struct SupportReportWindow: View {
 
     var body: some View {
         let source = SupportReportSource.latest()
-        SupportReportSheet(controller: SupportReportController(payload: source.payload,
-                                                               allowsCategoryChoice: source.allowsCategoryChoice,
-                                                               connectionReport: source.connectionReport),
-                           summary: source.summary,
-                           padding: 28,
-                           onClose: { dismiss() })
-            .id(session)
-            .onAppear { session = UUID() }
+        TerentoUtilityWindow {
+            SupportReportSheet(controller: SupportReportController(payload: source.payload,
+                                                                   allowsCategoryChoice: source.allowsCategoryChoice,
+                                                                   connectionReport: source.connectionReport),
+                               summary: source.summary,
+                               isWindow: true,
+                               onClose: { dismiss() })
+                .id(session)
+        }
+        .onAppear { session = UUID() }
     }
 }
 
@@ -222,8 +228,52 @@ enum TerentoDialogMetrics {
     /// Buttons share one height and never wrap; short labels keep equal widths.
     static let buttonMinWidth: CGFloat = 96
     static let buttonGap: CGFloat = 8
+    /// Between the sections of About, Diagnostics and Send report.
+    static let sectionGap: CGFloat = 20
     static let sheetRadius: CGFloat = TerentoGeneratedTokens.Radius.large
     static let buttonRadius: CGFloat = TerentoGeneratedTokens.Radius.control
+}
+
+/// The one template of the About, Diagnostics and Send Report windows: the same
+/// width, margins and section gap. The height fits the content; it scrolls only
+/// on a screen too short for it.
+struct TerentoUtilityWindow<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var contentHeight: CGFloat?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: TerentoDialogMetrics.sectionGap) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(TerentoDialogMetrics.padding)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .frame(width: TerentoDialogMetrics.wideWidth)
+        .frame(minHeight: fittedHeight, idealHeight: fittedHeight, maxHeight: fittedHeight)
+        .background(TerentoColors.canvas)
+        .preferredColorScheme(.light)
+    }
+
+    private var fittedHeight: CGFloat? {
+        // 28 pt leaves room for the title bar.
+        contentHeight.map { min($0, (NSScreen.main?.visibleFrame.height ?? $0 + 28) - 28) }
+    }
+}
+
+/// A titled block in those windows.
+struct TerentoWindowSection<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.terento(.rowTitle))
+                .foregroundStyle(TerentoColors.graphite)
+                .accessibilityAddTraits(.isHeader)
+            content
+        }
+    }
 }
 
 /// The icon colour follows what the dialog is about, never the screen it is on.
@@ -322,28 +372,16 @@ struct TerentoDialogButton: View {
                     .lineLimit(1)
                     .fixedSize()
             }
-            .foregroundStyle(kind == .secondary ? TerentoColors.graphite : .white)
-            .padding(.horizontal, 16)
-            .frame(minWidth: TerentoDialogMetrics.buttonMinWidth)
-            .frame(height: TerentoDialogMetrics.buttonHeight)
-            .background(background, in: RoundedRectangle(cornerRadius: TerentoDialogMetrics.buttonRadius, style: .continuous))
-            .overlay {
-                if kind == .secondary {
-                    RoundedRectangle(cornerRadius: TerentoDialogMetrics.buttonRadius, style: .continuous)
-                        .strokeBorder(TerentoColors.border, lineWidth: 1)
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: TerentoDialogMetrics.buttonRadius, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TerentoButtonStyle(kind: styleKind, height: TerentoDialogMetrics.buttonHeight, minWidth: TerentoDialogMetrics.buttonMinWidth))
         .accessibilityLabel(label)
     }
 
-    private var background: Color {
+    private var styleKind: TerentoButtonStyle.Kind {
         switch kind {
-        case .primary: return TerentoColors.interactive
-        case .destructive: return TerentoColors.error
-        case .secondary: return TerentoColors.canvas
+        case .primary: return .primary
+        case .destructive: return .destructive
+        case .secondary: return .secondary
         }
     }
 }

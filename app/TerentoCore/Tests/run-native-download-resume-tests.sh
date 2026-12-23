@@ -40,9 +40,14 @@ require() {
     fi
 }
 require "$acquisition" 'let key = sourceProof == nil ? resumeKey : nil' 'BBBike source-proof downloads must not be resumed'
-require "$map_engine" 'nonisolated static let retainedArtifactLifetime: TimeInterval = 6 * 60 * 60' 'retained-artifact lifetime changed without the partial-download lifetime'
-require "$acquisition" 'static let lifetime: TimeInterval = 6 * 60 * 60' 'partial-download lifetime changed without the retained-artifact lifetime'
-require "$map_engine" 'MapDownloadResumeStore.shared.purgeAll()' 'quitting does not remove partial downloads'
+# One lifetime for partial and validated kept downloads (ADR 0035).
+require "$map_engine" 'nonisolated static let retainedArtifactLifetime: TimeInterval = KeptDownloadStore.lifetime' 'retained-artifact lifetime is not the kept-download lifetime'
+require "$acquisition" 'static let lifetime: TimeInterval = KeptDownloadStore.lifetime' 'partial-download lifetime is not the kept-download lifetime'
+require "$acquisition" 'static let lifetime: TimeInterval = 7 * 24 * 60 * 60' 'kept downloads no longer last 7 days'
+require "$map_engine" 'MapDownloadResumeStore.shared.checkpointActiveDownloads()' 'quitting does not confirm the bytes of a running download'
+app_entry="$project_root/Sources/TerentoPoC/TerentoPoCApp.swift"
+require "$app_entry" 'mapEngine?.keepDownloadsForNextLaunch()' 'quitting does not keep downloads for the next launch'
+require "$app_entry" 'MapAcquisitionWorkspace.scavengeStale(keeping:' 'the launch cleanup may remove the workspace of a kept download'
 # Final validation stays on the completed file: the acquirer path is unchanged.
 require "$acquisition" 'validatedSource = try MapSourceValidator().validate(' 'final source validation is missing'
 if [[ $(grep -c 'downloadClient.download' "$acquisition") -ne 1 ]]; then

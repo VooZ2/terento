@@ -9,7 +9,7 @@ enum TerentoTypography {
     enum Role: CaseIterable, Sendable {
         /// Page titles: "Your Garmin", "Install maps", "Manage maps".
         case pageTitle
-        /// The connected watch name, and the About and Diagnostics window titles.
+        /// The connected watch name, and the app name in About.
         case deviceName
         /// Page subtitles and dialog titles.
         case lede

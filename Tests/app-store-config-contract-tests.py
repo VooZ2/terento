@@ -564,7 +564,7 @@ class AppStoreConfigurationContract(unittest.TestCase):
         links = (SWIFT_SOURCES / "Views" / "AppLinks.swift").read_text(encoding="utf-8")
         self.assertIn("static let requestDelay: Duration = .seconds(1)", links)
         self.assertIn("if hasPartialInstallation {\n                    sharingQuestion = nil\n                } else {\n                    handleSuccessfulOperation(operationID: evidenceOperationID, isUpdate: false)", app_store)
-        self.assertIn(".onChange(of: lifecycleViewModel.lastSuccessfulUpdate) { update in\n            #if TERENTO_APP_STORE\n            if let update { handleSuccessfulOperation(operationID: update.operationID, isUpdate: true) }", source)
+        self.assertIn("#if TERENTO_APP_STORE\n        // A verified map update counts like a completed installation.\n        .onChange(of: lifecycleViewModel.lastSuccessfulUpdate) { update in\n            if let update { handleSuccessfulOperation(operationID: update.operationID, isUpdate: true) }", source)
         # The definition and its two callers: installation and update.
         self.assertEqual(app_store.count("handleSuccessfulOperation(operationID:"), 3)
         # Only a verified update is published; a failed one never counts.

@@ -106,8 +106,8 @@ button = sources['SupportReportSheet.swift']
 button = button[button.index('struct TerentoDialogButton: View {'):]
 button = button[:button.index('\n}\n')]
 assert '.lineLimit(1)' in button and '.fixedSize()' in button, 'a dialog button label can wrap'
-assert '.frame(minWidth: TerentoDialogMetrics.buttonMinWidth)' in button \
-    and '.frame(height: TerentoDialogMetrics.buttonHeight)' in button, 'dialog buttons differ in height or width'
+assert 'height: TerentoDialogMetrics.buttonHeight, minWidth: TerentoDialogMetrics.buttonMinWidth' in button, \
+    'dialog buttons differ in height or width'
 # Button labels are one or two words.
 for label in re.findall(r'(?:primaryLabel|secondaryLabel|actionTitle): [^\n]*', everything):
     for word in re.findall(r'"([^"]+)"', label):
@@ -144,6 +144,7 @@ POPUP_ALLOWLIST = {
     'MapLifecycleConfirmationSheet',      # confirmation: Remove / Update
     'CustomMapImportConfirmationSheet',   # confirmation: import an unrecognized file
     'Map file not recognized',            # error (shared dialog, by title)
+    'Delete kept downloads?',             # confirmation: delete downloads kept on this Mac
 }
 popups = []
 for view in presented:

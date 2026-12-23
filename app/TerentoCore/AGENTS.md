@@ -92,9 +92,17 @@ any change to their boundaries requires its own UI/UX and safety decision.
   the logo lockup. `run-app-typography-tests.sh` fails on any other text size;
   SF Symbol sizes are icon metrics and stay as they are. This native scale is
   narrower than the website scale in `brand/DESIGN_TOKENS.json` on purpose.
+- Text buttons draw with `TerentoButtonStyle` (primary, secondary, destructive;
+  44 pt on pages, 40 pt in dialogs), which owns the hover, pressed, focus and
+  disabled states. Hover and pressed states get darker, never lighter. Do not
+  restyle a button at the call site.
+- Cards draw with `.terentoCard()` (Surface, card radius, hairline border,
+  padding from the spacing scale). Do not build a card at the call site.
 - Map rows: line 1 title, line 2 metadata, line 3 only for a blocked or
   warning message (meta semibold, the row status colour). Never append a status
-  to the metadata line.
+  to the metadata line. In Install maps an installed map has a check in the
+  status column and its state in the right column; a row that cannot be
+  selected uses the secondary text colour, never opacity, and shows its reason.
 - Preserve `.preferredColorScheme(.light)`. Do not add partial dark-mode
   support, isolated system-appearance overrides, or appearance-dependent
   styling.
@@ -112,8 +120,8 @@ any change to their boundaries requires its own UI/UX and safety decision.
 - Allowed today: `InstallationFailureDialog` and the Send report sheet it
   opens (errors), "Map file not recognized" (error),
   `MapLifecycleConfirmationSheet` (Remove / Update confirmation),
-  `CustomMapImportConfirmationSheet` (import confirmation), and the
-  quit-while-writing `NSAlert`.
+  `CustomMapImportConfirmationSheet` (import confirmation), "Delete kept
+  downloads?" (confirmation), and the quit-while-writing `NSAlert`.
 - `app/TerentoCore/Tests/run-app-dialog-standard-contract-tests.sh` holds the
   same allowlist and fails on any other popup. A new error or confirmation
   popup is added to both on purpose; anything else goes on the page.

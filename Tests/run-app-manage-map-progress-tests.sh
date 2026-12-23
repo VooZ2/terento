@@ -37,7 +37,7 @@ bar_block="$(awk '
 ' "$connect_screen")"
 for needle in '.frame(height: InstallationTimelineLayout.progressBarHeight)' 'Capsule()' \
     '.fill(TerentoColors.border)' 'var fill: Color = TerentoColors.interactive' \
-    '.fill(TerentoColors.sky)' '.accessibilityValue(' '.accessibilityLabel(label)'; do
+    '.fill(TerentoColors.graphite)' '.accessibilityValue(' '.accessibilityLabel(label)'; do
     [[ "$bar_block" == *"$needle"* ]] || { print -u2 "FAIL: TerentoProgressBar lost $needle"; exit 1; }
 done
 if rg -q 'ProgressView\(value:|progressViewStyle\(\.linear\)' "$repo_root/app/TerentoCore/Sources"; then

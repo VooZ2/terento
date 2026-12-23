@@ -71,6 +71,12 @@ for url in 'https://terento.app' 'https://github.com/VooZ2/terento#readme' 'http
     rg -Fq "$url" "$links_source"
 done
 
+# The title stays set (Window menu, VoiceOver) and is hidden in the title bar only.
+rg -Fq 'Window("Terento", id: "main")' "$app_source"
+rg -Fq 'window.titleVisibility = .hidden' "$app_source"
+rg -Fq '.toolbarBackgroundVisibility(.hidden, for: .windowToolbar)' "$app_source"
+rg -Fq '.toolbar(removing: .title)' "$app_source"
+
 if rg -Fq "Help isn't available for Terento." "$repo_root/app/TerentoCore/Sources"; then
     print -u2 "The default unavailable Help message is still present"
     exit 1
