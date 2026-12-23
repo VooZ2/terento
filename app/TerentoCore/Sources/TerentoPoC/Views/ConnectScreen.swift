@@ -2041,7 +2041,7 @@ struct ConnectScreen: View {
                                     title: group.title,
                                     summary: group.summary(selectedIDs: selectedMapIDs, formatBytes: formatBytes),
                                     showsRecommendation: isFirstMapSelection
-                                        && group.recommendedItems.contains(where: isMapSelectionEnabled),
+                                        && group.recommendedItems.contains { isMapSelectionEnabled($0) },
                                     isExpanded: Binding(
                                         get: { expandedRegionKeys.contains(group.key) },
                                         set: { expanded in
