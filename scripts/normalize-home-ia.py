@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES = ("en", "de", "fr", "pl", "cs", "it")
-PROVIDER_SCRIPT_VERSION = "20261205-catalog-v7"
+PROVIDER_SCRIPT_VERSION = "20261223-catalog-v8"
 FEATURE_SCRIPT_VERSION = "20261212-home-map-switch-v5"
 NUMBERS_SCRIPT_VERSION = "20261119-home-numbers-v2"
 ASSET_VERSION = "20261223-orange-watch"
