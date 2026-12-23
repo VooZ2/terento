@@ -29,7 +29,11 @@ final class ResumableServerProtocol: URLProtocol {
         var redirectRangeRequestsTo: String? = nil
         /// Answer a request without Range for this URL with a 302 to the mapped URL.
         var redirects: [String: String] = [:]
+        /// Range requests get no response: the connection fails, or nothing comes.
+        var unansweredRanges: Unanswered? = nil
     }
+
+    enum Unanswered { case offline, silent }
 
     enum RangeBehaviour { case honour, ignore, wrongStart, notSatisfiable }
 
@@ -60,6 +64,10 @@ final class ResumableServerProtocol: URLProtocol {
             return (Self.scenario, next)
         }
         let url = request.url!
+        if range != nil, let unanswered = scenario.unansweredRanges {
+            if unanswered == .offline { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)) }
+            return
+        }
         if range == nil, let location = scenario.redirects[url.absoluteString], let next = URL(string: location) {
             let redirect = HTTPURLResponse(url: url, statusCode: 302, httpVersion: "HTTP/1.1",
                                            headerFields: ["Location": location, "Content-Length": "0"])!
@@ -160,6 +168,9 @@ struct DownloadResumeTests {
         await testWeakETagAndLastModified()
         await testDroppedConnectionResumesAutomatically()
         await testAutomaticRetriesStopAfterTheLastDelay()
+        await testResumeWithoutResponseKeepsThePartial()
+        await testResumeCancelledBeforeResponseKeepsThePartial()
+        await testOfflineResumeAfterRelaunchKeepsThePartial()
         testOnlyConnectionFailuresRetryAutomatically()
         testStoreLifetimeAndPurge()
         testContentRangeParsing()
@@ -391,6 +402,64 @@ struct DownloadResumeTests {
             "every automatic retry resumes, and the partial file stays for a manual Try again")
         guard case .success(let data) = await attempt(store) else { return fail("Try again after retries") }
         expect(data == body, "Try again after exhausted retries completes the exact file")
+    }
+
+    static func testResumeWithoutResponseKeepsThePartial() async {
+        let store = MapDownloadResumeStore()
+        let sleeps = SleepLog()
+        ResumableServerProtocol.configure(.init(body: body, failAfter: [6 * 1024 * 1024], unansweredRanges: .offline))
+        guard case .failure(let error) = await attempt(store, retryDelays: [1, 2], sleeps: sleeps) else {
+            return fail("a download without a connection fails")
+        }
+        let offline = ResumableServerProtocol.requests
+        expect((error as? URLError)?.code == .notConnectedToInternet && store.count == 1
+            && offline.count == 3 && offline[1].range != nil && offline[1].range == offline[2].range,
+            "a resume that gets no response keeps the partial file for every retry and for Try again")
+        ResumableServerProtocol.update { $0.unansweredRanges = nil }
+        guard case .success(let data) = await attempt(store) else { return fail("Try again once online") }
+        expect(data == body && ResumableServerProtocol.requests.last?.range == offline[1].range && store.count == 0,
+            "Try again continues from the same byte and completes the exact file")
+    }
+
+    static func testResumeCancelledBeforeResponseKeepsThePartial() async {
+        let store = MapDownloadResumeStore()
+        ResumableServerProtocol.configure(.init(body: body, failAfter: [6 * 1024 * 1024], unansweredRanges: .silent))
+        _ = await attempt(store)
+        let resuming = Task { await attempt(store) }
+        let deadline = Date().addingTimeInterval(10)
+        while ResumableServerProtocol.requests.count < 2, Date() < deadline {
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
+        resuming.cancel()
+        guard case .failure = await resuming.value else { return fail("a cancelled resume fails") }
+        expect(store.count == 1, "Cancel before the server answers keeps the partial file")
+        ResumableServerProtocol.update { $0.unansweredRanges = nil }
+        guard case .success(let data) = await attempt(store) else { return fail("resume after Cancel") }
+        expect(data == body && ResumableServerProtocol.requests.last?.range != nil,
+            "the next attempt after that Cancel sends Range and completes the exact file")
+    }
+
+    static func testOfflineResumeAfterRelaunchKeepsThePartial() async {
+        let clock = Clock()
+        let disk = keptStore(clock)
+        defer { try? FileManager.default.removeItem(at: disk.directory.deletingLastPathComponent()) }
+        let first = MapDownloadResumeStore(now: { clock.now })
+        first.enableDisk(disk)
+        ResumableServerProtocol.configure(.init(body: body, failAfter: [6 * 1024 * 1024], unansweredRanges: .offline))
+        _ = await attempt(first)
+        let kept = disk.load().first?.partial?.confirmedBytes
+        let second = MapDownloadResumeStore(now: { clock.now })
+        second.enableDisk(disk, restoring: disk.load())
+        _ = await attempt(second)
+        let records = disk.load()
+        expect(kept != nil && second.count == 1 && records.count == 1 && records[0].partial?.confirmedBytes == kept,
+            "an offline attempt after a relaunch keeps the file and its record")
+        ResumableServerProtocol.update { $0.unansweredRanges = nil }
+        let third = MapDownloadResumeStore(now: { clock.now })
+        third.enableDisk(disk, restoring: records)
+        guard case .success(let data) = await attempt(third) else { return fail("the download continues once online") }
+        expect(data == body && ResumableServerProtocol.requests.last?.range == kept.map { "bytes=\($0)-" },
+            "the next launch continues from the kept bytes")
     }
 
     static func testOnlyConnectionFailuresRetryAutomatically() {

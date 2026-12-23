@@ -671,11 +671,12 @@ private final class StreamingDownloadDelegate: NSObject, URLSessionDataDelegate,
 
     /// What the server promised about this download, for keeping a partial
     /// file after a failure, a cancellation, a checkpoint or a quit. The
-    /// file is flushed first, so the reported bytes are on disk.
+    /// file is flushed first, so the reported bytes are on disk. A resume that
+    /// got no usable response wrote nothing: its partial file is still whole.
     func resumablePartial(fileURL: URL, sourceURL: URL) -> MapPartialDownload? {
         lock.withLock {
-            guard let response,
-                  receivedBytes >= MapDownloadResumeStore.minimumResumableBytes,
+            guard let response else { return resuming }
+            guard receivedBytes >= MapDownloadResumeStore.minimumResumableBytes,
                   expectedBytes > receivedBytes,
                   (try? fileHandle.synchronize()) != nil else { return nil }
             return MapPartialDownload.eligible(response: response, sourceURL: sourceURL, fileURL: fileURL,
