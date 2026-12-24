@@ -22,7 +22,7 @@ FONT_PRELOADS = "".join(
 IMAGE_VERSION = "20261223-app-screens-v5"
 LANGUAGE_VERSION = "20260926-static-shell-v1"
 COMPATIBILITY_LOCALES_VERSION = "20261119-compatibility-labels-v4"
-COMPATIBILITY_VERSION = "20261119-compatibility-cards-v5"
+COMPATIBILITY_VERSION = "20261224-compatibility-cards-v6"
 UMAMI_SCRIPT_VERSION = "20261114-umami-monitoring"
 PAGE_LANGUAGE_VERSION = "20261015-shared-page-language-v3"
 # Footer Web installer link: the public installer (launch 2026-10-29) on the
