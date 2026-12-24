@@ -184,6 +184,20 @@ def _overview_time_zone(value: str) -> ZoneInfo:
         return ZoneInfo("UTC")
 
 
+_BUNDLE_IMAGE = re.compile(r"/products/(?:BUNDLE|BNDL)", re.IGNORECASE)
+
+
+def collected_image_url(collected: str | None, stored: str | None) -> str | None:
+    """The photo a catalog collection stores for a model.
+
+    Garmin's category page sometimes shows a model by a sales bundle (watch
+    with extra bands). Such a photo never replaces a photo of the device alone.
+    """
+    if collected and stored and _BUNDLE_IMAGE.search(collected) and not _BUNDLE_IMAGE.search(stored):
+        return stored
+    return collected
+
+
 def usb_code_models(mappings: list[dict[str, Any]], learned: list[dict[str, Any]]) -> dict[str, set[str]]:
     """Every catalog model each USB model code may name: each catalog mapping
     that is not rejected, and each model a confirmed watch reported the code with."""
@@ -7677,6 +7691,7 @@ class Database:
             updated_ids: list[str] = []
             for record in records:
                 existing = existing_rows.get(record.id)
+                image_url = collected_image_url(record.source_image_url, existing and existing["source_image_url"])
                 if existing is None:
                     added_ids.append(record.id)
                 else:
@@ -7692,7 +7707,7 @@ class Database:
                         incoming_part_number,
                         record.product_url,
                         record.source_url,
-                        record.source_image_url,
+                        image_url,
                     )
                     existing_values = tuple(existing[key] for key in (
                         "family_id", "manufacturer", "model", "canonical_model", "variant",
@@ -7736,7 +7751,7 @@ class Database:
                         record.part_number,
                         record.product_url,
                         record.source_url,
-                        record.source_image_url,
+                        image_url,
                         # Owner rule 2026-10-06: a new model's Maps value comes
                         # only from official specification evidence (True or
                         # False); without it the model stays Unknown (NULL,

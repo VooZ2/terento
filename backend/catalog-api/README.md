@@ -641,7 +641,8 @@ specifications, a server-only identifier registry, immutable ingestion
 assessments, and audited correction/review records. Original metadata and old
 assignments remain intact. Retail SKUs (`010-…`) and XML/Connect IQ codes
 (`006-B…`) have distinct kinds; USB and XML mappings can identify multiple
-variants. Unknown feature values are not negative evidence.
+variants. Unknown feature values are not negative evidence, except for the
+reviewed models in `SELF_NAMED_FEATURES` below.
 
 Five checks evaluate model/variant, case size, screen, XML code and USB.
 Automatic assignment takes one of two paths. `resolution: EXACT`: exactly one
@@ -656,7 +657,12 @@ real catalog row carries the alias name), and no pending mapping of a reported c
 candidate set. Since version 6 a reviewed ambiguous name
 (`AMBIGUOUS_REPORTED_BASE_MODELS`: reported `epix` is the original epix or
 epix (Gen 2)) matches every generation it lists while a real catalog row
-carries the name, so the name alone never assigns one of them. A reported code alone, or a client `canonicalDeviceId` alone,
+carries the name, so the name alone never assigns one of them. Since version 7
+the plain product name of a model in `SELF_NAMED_FEATURES` (fēnix 9 Pro,
+Edge 540, 840 and 1040) prefers the row without the feature, because those
+watches state inReach (MTP or XML name) and Solar (XML description only) in
+their name; "Edge 840" from MTP alone, or a name without its case size, still
+leaves both rows. A reported code alone, or a client `canonicalDeviceId` alone,
 never assigns. Only approved mappings are positive evidence. Pending
 alternative targets prevent a partially reviewed shared code from appearing
 unique. Shared mappings only prove a property when all targets agree. Two or
