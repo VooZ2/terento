@@ -7,7 +7,7 @@ canonical: https://terento.app/compatibility/
 
 Terento works with Garmin watches and Edge bike computers that can show maps. Below are the exact models where people have already installed a map with Terento. The list grows as more installs are shared.
 
-657 successful installs on 54 models. Latest install December 23, 2026.
+668 successful installs on 57 models. Latest install December 24, 2026.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Download .dmg](https://terento.app/download/) [Install from your browser](https://terento.app/install/)
 [Install from your browser](https://terento.app/install/) [Check compatibility](https://terento.app/compatibility/)
@@ -18,7 +18,7 @@ Terento doesn’t work on Windows yet. Use a Mac, or Chrome on a Linux computer.
 
 ## Models with successful installs
 
-54 models
+57 models
 
 ### fēnix 8 47 mm, AMOLED
 
@@ -62,11 +62,11 @@ Last install Dec 20, 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
-27 successful installs
+30 successful installs
 
-App 25 Web 2
+App 28 Web 2
 
-Last install Dec 13, 2026
+Last install Dec 19, 2026
 
 ### fēnix 7X Pro Solar
 
@@ -156,14 +156,6 @@ App 13
 
 Last install Nov 12, 2026
 
-### Edge 840 Solar
-
-12 successful installs
-
-App 12
-
-Last install Dec 20, 2026
-
 ### fēnix 8 Pro 51 mm, AMOLED, inReach
 
 11 successful installs
@@ -195,6 +187,14 @@ Last install Nov 3, 2026
 App 10
 
 Last install Nov 29, 2026
+
+### Edge 840
+
+9 successful installs
+
+App 9
+
+Last install Dec 20, 2026
 
 ### fēnix 9 47 mm, AMOLED
 
@@ -244,6 +244,14 @@ App 6
 
 Last install Nov 11, 2026
 
+### fēnix 9 51 mm, AMOLED
+
+6 successful installs
+
+App 6
+
+Last install Dec 24, 2026
+
 ### fēnix 7S Pro Solar
 
 4 successful installs
@@ -267,6 +275,14 @@ Last install Dec 6, 2026
 App 3
 
 Last install Nov 22, 2026
+
+### Edge 840 Solar
+
+3 successful installs
+
+App 3
+
+Last install Dec 9, 2026
 
 ### fēnix 5 Plus
 
@@ -347,6 +363,14 @@ Last install Nov 24, 2026
 App 2
 
 Last install Oct 13, 2026
+
+### fēnix 6 47 mm
+
+2 successful installs
+
+App 2
+
+Last install Dec 24, 2026
 
 ### fēnix 6X 51 mm
 

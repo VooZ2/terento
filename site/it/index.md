@@ -18,9 +18,9 @@ Terento non funziona ancora su Windows. Usa un Mac, oppure Chrome su un computer
 
 Orologio Garmin con la mappa OpenTopoMap del lago Königssee, nelle Alpi bavaresi
 
-- **54** modelli con installazioni riuscite
-- **657** installazioni riuscite
-- **23 dicembre 202623 dic 2026** Ultima installazione riuscita
+- **57** modelli con installazioni riuscite
+- **668** installazioni riuscite
+- **24 dicembre 202624 dic 2026** Ultima installazione riuscita
 
 ## Come funziona
 
