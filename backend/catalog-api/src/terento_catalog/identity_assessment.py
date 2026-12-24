@@ -8,7 +8,7 @@ from typing import Any
 
 from .installation_policy import AMBIGUOUS_REPORTED_BASE_MODELS, GENERATION_LABEL_BASE_MODEL_ALIASES
 
-VERSION = 6
+VERSION = 7
 
 # Historical review statuses are not observations of a device model. Match
 # only the legacy model field; original MTP/XML values remain evidence.
@@ -16,6 +16,23 @@ LEGACY_MODEL_PLACEHOLDERS = frozenset({
     'identity pending', 'identity unresolved',
     'identity not identifiable', 'identity resolved',
 })
+
+# Garmin watches of these models state the feature in their own product name, so
+# the plain name is the model without it. Reports up to 2026-12-24: all 43
+# fēnix 9 Pro inReach reports say "fenix 9 Pro - inReach, 51mm" (Garmin's
+# device list has both names for one code), in the MTP name and in the
+# GarminDevice.xml description. Solar appears only in the description: 12 Edge
+# 840 Solar reports say "Edge 840 Solar" there and "Edge 840" over MTP. Edge
+# 540 and 1040 follow the same naming; no Solar report exists yet.
+# Reviewed exact model names only: elsewhere a missing word proves nothing.
+SELF_NAMED_FEATURES: dict[str, frozenset[str]] = {
+    'fenix 9 pro': frozenset({'inreach', 'solar'}),
+    'edge 540': frozenset({'solar'}),
+    'edge 840': frozenset({'solar'}),
+    'edge 1040': frozenset({'solar'}),
+}
+REPORTED_NAME_FIELDS = ('rawMTPModel', 'garminModelDescription', 'model')
+FEATURE_NAME_FIELDS = {'inreach': REPORTED_NAME_FIELDS, 'solar': ('garminModelDescription',)}
 
 CORRECTABLE_FIELDS = {'model', 'variant', 'rawMTPModel', 'garminModelDescription',
                       'garminModelPartNumber', 'caseSizeMm', 'displayType', 'usbVendorID', 'usbProductID'}
@@ -104,7 +121,7 @@ def _identity_observations(event: dict) -> dict[str, Any]:
     """
     sources = event.get('_sourceOverrides', {})
     labels = [(sources.get(key, key), event.get(key))
-              for key in ('rawMTPModel', 'garminModelDescription', 'model')
+              for key in REPORTED_NAME_FIELDS
               if event.get(key) and not (
                   key == 'model' and normalized(event[key]) in LEGACY_MODEL_PLACEHOLDERS)]
     texts = [(key, normalized(value)) for key, value in labels]
@@ -228,11 +245,30 @@ def hard_identity_conflicts(conflicts: list[dict[str, Any]]) -> list[dict[str, A
     return [conflict for conflict in conflicts if conflict.get('hard')]
 
 
+def _unstated_self_named_feature(candidate: dict, feature_name: str) -> bool:
+    """The row has a feature its watch would state in its name, and it did not.
+
+    Only a name from a field that states the feature counts. A sized model
+    also needs the size in that name: a bare "fēnix 9 Pro" is a shortened
+    name, not Garmin's full product name.
+    """
+    if feature_name not in SELF_NAMED_FEATURES.get(model_label(candidate.get('model')), ()):
+        return False
+    checks = {check.get('name'): check for check in candidate['checks']}
+    size, model = checks.get('size') or {}, checks.get('model') or {}
+    named = model if size.get('expected') is None else size
+    if not any(evidence.get('source') in FEATURE_NAME_FIELDS[feature_name] for evidence in named.get('evidence', [])):
+        return False
+    return any(feature.get('name') == feature_name and feature.get('expected') is True
+               for feature in model.get('features', []))
+
+
 def preferred_candidates(assessment: dict) -> list[dict]:
     """Prefer explicitly observed features over less-specific catalog rows.
 
     The assessment retains every candidate and never treats an unknown
-    feature as a negative fact; this only narrows the choice among them.
+    feature as a negative fact; this only narrows the choice among them. A
+    missing feature word narrows it only for ``SELF_NAMED_FEATURES``.
     """
     candidates = [c for c in assessment.get('candidates', [])
                   if not c.get('conflict') and c.get('checks')
@@ -244,6 +280,8 @@ def preferred_candidates(assessment: dict) -> list[dict]:
             for k in c['checks'] for f in k.get('features', []))]
         if explicit:
             candidates = explicit
+        else:
+            candidates = [c for c in candidates if not _unstated_self_named_feature(c, feature_name)] or candidates
     # A reported case size prefers the rows that state that size over a
     # same-name row whose size the catalog does not know (the unsized legacy
     # epix Pro (Gen 2) row next to its 42, 47 and 51 mm rows). A row with a

@@ -282,6 +282,24 @@ class IdentityAssessmentTests(unittest.TestCase):
             f'  {{ "Garmin", 0x091e, "{name}", {pid}, DEVICE_FLAGS_ANDROID_BUGS }},\n' for name, pid in entries)
         return sorted((r['value'], r['device_model_id']) for r in prepare_mappings(kind, content, devices))
 
+    def test_full_product_name_without_inreach_or_solar_is_the_plain_model(self):
+        # Reports 2026-12: "fenix 9 Pro - 51mm" and "fenix 9 Pro - inReach, 51mm" share one code.
+        code = '006-B4954-00'
+        rows = [dict(id='pro-51', model='fēnix 9 Pro', case_size_mm=51, screen_technology='AMOLED', solar=None, inreach=None),
+                dict(id='pro-51-inreach', model='fēnix 9 Pro', case_size_mm=51, screen_technology='AMOLED', solar=None, inreach=True)]
+        links = [dict(kind='XML_PART_NUMBER', value=code, device_model_id=row['id'], status='APPROVED',
+                      source_url='x', source_version='x') for row in rows]
+
+        def resolve(name, devices=rows):
+            return assess_identity({'rawMTPModel': name, 'garminModelDescription': name, 'garminModelPartNumber': code},
+                                   devices, links)['canonicalDeviceId']
+
+        self.assertEqual(resolve('fenix 9 Pro - 51mm'), 'pro-51')
+        self.assertEqual(resolve('fenix 9 Pro - inReach, 51mm'), 'pro-51-inreach')
+        # A shortened name is no full product name, and other models keep both rows.
+        self.assertIsNone(resolve('fenix 9 Pro'))
+        self.assertIsNone(resolve('fenix 10 Pro - 51mm', [dict(row, model='fēnix 10 Pro') for row in rows]))
+
     def test_import_stated_screen_or_solar_variant_names_only_that_variant(self):
         # Garmin's device list, 2026-10-19: one code per screen/power variant.
         devices = [dict(id='amoled-47', model='fēnix 8', case_size_mm=47, screen_technology='AMOLED', solar=None),

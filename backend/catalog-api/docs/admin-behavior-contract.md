@@ -924,7 +924,9 @@ leading aligned; numbers and dates are trailing aligned where practical.
 `/admin/review/identity` is the one Identity review queue (owner decision
 2026-10-06) and the Dashboard Identity review destination. A result whose
 assessment leaves exactly one catalog model matching the reported name is
-assigned automatically and leaves the queue (owner decision 2026-10-11). It
+assigned automatically and leaves the queue (owner decision 2026-10-11). For
+fēnix 9 Pro and Edge 540, 840 and 1040, whose watches state inReach or Solar in
+their own name, the plain full name counts as the model without that feature. It
 lists every
 active install operation with at least one identity-pending result, across all
 reported identities, newest first, grouped by reported identity (one card per

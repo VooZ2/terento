@@ -71,7 +71,10 @@ class IdentityVariantTests(unittest.TestCase):
                    self.device(id='inreach', solar=None),
                    self.device(id='generic-solar', inreach=None, solar=True, screen_technology='MIP'),
                    self.device(id='inreach-solar', solar=True, screen_technology='MIP')]
-        assessment = assess_identity(self.event(), devices, [])
+        # The full name in the watch's XML states Solar; without the word it is the AMOLED row.
+        self.assertEqual(assess_identity(self.event(), devices, [])['canonicalDeviceId'], 'inreach')
+        # The MTP name never states Solar, so alone it keeps both rows.
+        assessment = assess_identity(self.event(garminModelDescription=None), devices, [])
         result = dict(identity_assessment=assessment, identity_resolution_state='UNRESOLVED',
                       operation_id='preview', phase_outcome='SUCCEEDED', provider='custom')
         self.assertIsNone(_identity_recommendation([result]))

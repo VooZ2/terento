@@ -141,7 +141,9 @@ display evidence cannot claim an AMOLED-only exact variant.
 
 Garmin image URLs may appear in the official category response. The weekly
 collector preserves only an HTTPS URL hosted by `res.garmin.com` as source
-metadata; it does not download, mirror, or proxy the image. A production API
+metadata; it does not download, mirror, or proxy the image. A bundle photo
+(`/products/BUNDLE…` or `BNDL…`) never replaces a stored photo of the device
+alone. A production API
 response can contain a Terento-controlled `asset` only when a separate,
 explicit `AVAILABLE` record exists in `device_asset`
 with the necessary source, license, checksum, storage, and scope metadata, and
@@ -356,3 +358,14 @@ The migration updates only `source_image_url` and the `source_image` evidence
 object when the URL is empty. It preserves model IDs, display and size
 specifications, approval state, assignments and installation statistics. The
 photos remain remote Garmin assets; Terento does not mirror or repackage them.
+
+### Photo review of the whole catalog (2026-12-24)
+
+Every catalog photo was compared with Garmin's product pages and device list.
+Migration 105 gives the 15 models without a photo a Garmin-hosted one and
+replaces 5 photos: Forerunner 945 and tactix 8 51 mm AMOLED (bundles), quatix 7
+Pro (badge), Edge Explore 820 (showed Edge 820) and fēnix 7 Pro without Wi-Fi
+(showed the Sapphire edition). Dual Power editions use the photo of the Solar
+watch with the same case, fēnix 6X uses fēnix 6X Pro, and quatix 8 Pro 51 mm
+uses the 47 mm watch. Garmin hosts Edge Explore only at 150 px. After the
+migration no catalog model needs the generic fallback image.
