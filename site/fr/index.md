@@ -19,7 +19,7 @@ Terento ne fonctionne pas encore sous Windows. Utilisez un Mac, ou Chrome sur un
 Montre Garmin affichant la carte OpenTopoMap du lac Königssee, dans les Alpes bavaroises
 
 - **57** modèles avec des installations réussies
-- **668** installations réussies
+- **671** installations réussies
 - **24 décembre 202624 déc. 2026** Dernière installation réussie
 
 ## Comment ça marche
