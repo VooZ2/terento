@@ -21,7 +21,7 @@ LOCALES = ("en", "de", "fr", "pl", "cs", "it")
 SHELL = runpy.run_path(str(ROOT / "scripts/normalize-public-shell.py"))
 ASSET_VERSION = SHELL["COMPATIBILITY_VERSION"]
 LOCALES_ASSET_VERSION = SHELL["COMPATIBILITY_LOCALES_VERSION"]
-FALLBACK_IMAGE_URL = "/assets/generic-garmin-watch.png?v=20260826-1"
+FALLBACK_IMAGE_URL = "/assets/generic-garmin-watch.png?v=20261224-1"
 # Same artwork and cache version as the Home hero (normalize-home-ia.py ASSET_VERSION).
 
 

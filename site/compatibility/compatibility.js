@@ -5,7 +5,7 @@
   if (!locale) throw new Error("compatibility_locale_unavailable");
 
   const API_ORIGIN = "https://api.terento.app";
-  const FALLBACK_IMAGE_URL = "/assets/generic-garmin-watch.png?v=20260826-1";
+  const FALLBACK_IMAGE_URL = "/assets/generic-garmin-watch.png?v=20261224-1";
   // Lucide 0.460.0 `laptop` and `globe` (ISC, see THIRD_PARTY_NOTICES.md): original paths,
   // 24 px outline at the brand 1.75 px stroke. Keep in sync with scripts/build-compatibility-pages.py.
   const SOURCE_ICONS = {
