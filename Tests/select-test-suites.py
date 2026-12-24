@@ -33,6 +33,7 @@ DOCUMENT_SUITES = {
 # listed suites. Each entry is checked against the runners in
 # Tests/test-suites.json by Tests/ci-test-selection-tests.py.
 PATH_SUITES = {
+    "Tests/backend-python-runtime.sh": ("app", "native", "backend", "release", "ci"),
     # Run by Tests/run-ci-workflow-contract-tests.sh (and by the separate
     # deploy-catalog-api.yml workflow, which has its own path trigger).
     "Tests/admin-access-boundary-tests.py": ("ci",),
@@ -41,9 +42,10 @@ PATH_SUITES = {
     "scripts/infra/check-admin-boundary.py": ("ci",),
 }
 
-# Shared contract data, first matching prefix wins. Files not listed here (map
-# and device catalog, installation policy, map events) are decoded by the native
-# core as well as the API and the site, so they still select every suite.
+# Shared contract data, first matching prefix wins. Files not listed here are
+# fixtures that Swift tests decode, so they select every suite. Schema and
+# server changes are checked against the retained event fixtures on
+# Linux; the macOS suites run when the app side changes.
 CONTRACT_SUITES = (
     # Published client list for the live catalog monitor, and the dated owner
     # decisions checked by Tests/release-documentation-tests.cjs.
@@ -57,11 +59,14 @@ CONTRACT_SUITES = (
     ("contracts/fixtures/device-display-labels.json", ("backend",)),
     ("contracts/fixtures/compatibility-event.", ("backend",)),
     ("contracts/fixtures/app-funnel-event.", ("backend",)),
-    # The app suite validates its own encoded payloads against these schemas.
-    ("contracts/compatibility-event.schema.json", ("app", "backend")),
-    ("contracts/app-funnel-event.schema.json", ("app", "backend")),
-    ("contracts/support-report.schema.json", ("app", "backend")),
-    ("contracts/fixtures/support-report.", ("app", "backend")),
+    ("contracts/fixtures/support-report.", ("backend",)),
+    ("contracts/compatibility-event.schema.json", ("backend",)),
+    ("contracts/app-funnel-event.schema.json", ("backend",)),
+    ("contracts/support-report.schema.json", ("backend",)),
+    ("contracts/map-event.schema.json", ("backend",)),
+    ("contracts/device-catalog.schema.json", ("backend",)),
+    ("contracts/installation-policy.schema.json", ("backend",)),
+    ("contracts/map-catalog.schema.json", ("site", "backend")),
 )
 
 # Packaging files that only the release suite reads. Everything else under
@@ -73,13 +78,6 @@ RELEASE_ONLY_PACKAGING = {
     "Packaging/validate-released-map-catalog.sh",
     "Packaging/verify-github-release-source.py",
     "Packaging/verify-release-test-isolation.py",
-}
-
-# Server validators that the macOS runners execute against freshly encoded
-# Swift payloads. Other API modules are covered by the backend suite.
-BACKEND_MAC_SUITES = {
-    "compatibility_evidence.py": ("app", "native"),
-    "map_events.py": ("native",),
 }
 
 # The one view source a native runner reads; native runners compile every
@@ -125,6 +123,10 @@ def select_suites(paths: list[str]) -> list[str]:
             if suite:
                 selected.add(suite)
                 continue
+            # The macOS runners read only app-, native- and shared runtime files.
+            if path.suffix in {".py", ".cjs"}:
+                selected.update(NON_MAC_FALLBACK)
+                continue
             return list(ALL_SUITES)
         if text in {".github/workflows/deploy-catalog-api.yml", ".github/workflows/reusable-catalog-api-quality.yml"}:
             selected.add("backend")
@@ -154,8 +156,6 @@ def select_suites(paths: list[str]) -> list[str]:
             continue
         if text.startswith("backend/catalog-api/"):
             selected.add("backend")
-            if text.startswith("backend/catalog-api/src/"):
-                selected.update(BACKEND_MAC_SUITES.get(path.name, ()))
             continue
         if text.startswith("site/"):
             selected.add("site")
@@ -206,7 +206,7 @@ def select_suites(paths: list[str]) -> list[str]:
         if text.startswith("internal/") or text.endswith(".md"):
             selected.add("release")
             continue
-        if text in {"AGENTS.md", ".gitignore", "LICENSE"}:
+        if text in {"AGENTS.md", ".gitattributes", ".gitignore", "LICENSE"}:
             selected.add("release")
             continue
         return list(ALL_SUITES)

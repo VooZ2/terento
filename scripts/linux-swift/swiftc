@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# swiftc for the map catalog checks on Linux: compiles the unchanged Mac sources
+# against the small stand-ins in this directory. Put this directory first on PATH.
+set -euo pipefail
+here="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+real="${TERENTO_LINUX_SWIFTC:-$(type -aP swiftc | grep -Fxv "$here/swiftc" | head -n 1)}"
+: "${real:?swiftc is not installed}"
+modules="${TERENTO_LINUX_SWIFT_MODULES:-${TMPDIR:-/tmp}/terento-linux-swift-$(cat "$here"/* | sha256sum | cut -c1-16)}"
+
+if [[ ! -e "$modules/ready" ]]; then
+  mkdir -p "$modules"
+  for module in CryptoKit Darwin os; do
+    "$real" -parse-as-library -emit-module -emit-library -static -module-name "$module" \
+      -I "$here" "$here/$module.swift" \
+      -emit-module-path "$modules/$module.swiftmodule" -o "$modules/lib$module.a"
+  done
+  touch "$modules/ready"
+fi
+
+exec "$real" -Xfrontend -import-module -Xfrontend FoundationNetworking \
+  -I "$here" -I "$modules" -L "$modules" "$@" -lCryptoKit -lDarwin -los

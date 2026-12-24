@@ -36,16 +36,21 @@ device telemetry; the audit must pass them through API validation locally.
 | Native core or lifecycle | app, native, shared/CI |
 | `app/TerentoCore/` `Views/` source or a `run-app-*` runner | app, shared/CI; `ConnectScreen.swift` also native |
 | `run-native-*` runner | native, shared/CI |
-| Backend implementation | backend, shared/CI; the validators the macOS runners execute (`compatibility_evidence.py`: app and native, `map_events.py`: native) also those suites |
+| Backend implementation | backend, shared/CI |
 | Public update manifest, release candidate record, `release.sh`, published client list, hardware gate decisions | release, shared/CI; the manifest also site |
-| Contract data read by one side only (map previews, event and support-report schemas and fixtures) | the suites listed in `CONTRACT_SUITES`, shared/CI |
+| Contract schemas, and fixtures no Swift test decodes | the suites listed in `CONTRACT_SUITES`, shared/CI |
+| Unprefixed `Tests/` script | all suites except macOS app and native |
 | Brand tokens | site, backend, shared/CI; the regenerated app token file selects app |
 | Site deploy workflow, `site-deploy/` container files or IndexNow publication state | site, shared/CI |
 | Other `.github/` automation or non-site/release `scripts/` | all suites except macOS app and native |
 | Test inventory | all suites except macOS app and native; a new or changed macOS runner selects its suite by its own path |
-| `swift-ci.yml`, catalog, policy and map-event schema/fixture, unmapped `Tests/` file or unknown path | all suites |
+| `swift-ci.yml`, a contract fixture Swift tests decode, shared test runtime or unknown path | all suites |
 
-Only the app and native suites and the live catalog contract need a macOS runner.
+A server or schema change does not run the macOS suites: the backend suite checks
+it against the retained event fixtures, and the macOS suites check the
+current app against it on the next app change, weekly and in `release.sh`.
+
+Only the app and native suites need a macOS runner. The catalog checks run on Linux.
 A push to `main` or a release tag does not repeat an app or native suite whose own
 job passed in the merged pull request on the identical Git tree
 (`scripts/skip-tested-mac-suites.py`); any doubt keeps the suite selected.
@@ -111,7 +116,10 @@ suite.
 `validate-live-map-catalog.sh` tests the current checkout decoder against live
 routes for a candidate. Daily monitoring and API deployment additionally use
 `validate-released-map-catalog.sh` with immutable published source commits from
-`contracts/released-catalog-clients.json`. Those tests execute source decoders,
+`contracts/released-catalog-clients.json`. In CI both run on Linux: the
+unchanged Swift sources compile against the stand-ins in `scripts/linux-swift/`
+(OpenSSL hashing, no logging). `release.sh` runs the live check on macOS.
+Those tests execute source decoders,
 not the downloaded application or Garmin hardware. The known historical
 Freizeitkarte synthetic IMG fixture is adapted in the temporary test file to
 use each catalog row's release instead of a fixed May 2026 date. Historical

@@ -33,9 +33,8 @@ def main() -> int:
     )
     expect(["backend/catalog-api/src/terento_catalog/admin.py"], baseline | {"backend"})
     expect(["backend/catalog-api/src/terento_catalog/catalog.py"], baseline | {"backend"})
-    expect(["backend/catalog-api/src/terento_catalog/compatibility_evidence.py"],
-           baseline | {"backend", "app", "native"})
-    expect(["backend/catalog-api/src/terento_catalog/map_events.py"], baseline | {"backend", "native"})
+    expect(["backend/catalog-api/src/terento_catalog/compatibility_evidence.py"], baseline | {"backend"})
+    expect(["backend/catalog-api/src/terento_catalog/map_events.py"], baseline | {"backend"})
     expect(["internal/PROJECT_STATE.md"], baseline)
     expect(["scripts/build-guide-pages.py"], baseline | {"site", "release"})
     expect(["scripts/generate-sitemap.py"], baseline | {"site", "release"})
@@ -43,16 +42,19 @@ def main() -> int:
     expect(["scripts/generate-brand-tokens.py"], baseline | {"site"})
     expect(["Tests/site-faq-content-tests.cjs"], baseline | {"site"})
     expect([".github/workflows/swift-ci.yml"], set(MODULE.ALL_SUITES))
-    expect(["contracts/map-catalog.schema.json"], set(MODULE.ALL_SUITES))
+    expect(["contracts/map-catalog.schema.json"], baseline | {"site", "backend"})
+    expect(["contracts/fixtures/map-catalog.valid.json"], set(MODULE.ALL_SUITES))
+    expect(["contracts/fixtures/map-event.valid-acquisition.json"], set(MODULE.ALL_SUITES))
     expect(["contracts/fixtures/map-event.valid.json"], set(MODULE.ALL_SUITES))
     expect(["contracts/fixtures/installation-policy.valid.json"], set(MODULE.ALL_SUITES))
-    expect(["contracts/map-event.schema.json"], set(MODULE.ALL_SUITES))
+    expect(["contracts/map-event.schema.json"], baseline | {"backend"})
     expect(["contracts/map-preview-areas.json"], baseline | {"site", "backend"})
     expect(["contracts/fixtures/map-preview-manifest.valid.json"], baseline | {"site", "backend"})
-    expect(["contracts/compatibility-event.schema.json"], baseline | {"app", "backend"})
+    expect(["contracts/compatibility-event.schema.json"], baseline | {"backend"})
     expect(["contracts/fixtures/compatibility-event.valid.json"], baseline | {"backend"})
-    expect(["contracts/app-funnel-event.schema.json"], baseline | {"app", "backend"})
-    expect(["contracts/fixtures/support-report.valid.json"], baseline | {"app", "backend"})
+    expect(["contracts/app-funnel-event.schema.json"], baseline | {"backend"})
+    expect(["contracts/fixtures/support-report.valid.json"], baseline | {"backend"})
+    expect([".gitattributes"], baseline | {"release"})
     expect(["contracts/README.md"], baseline | {"backend"})
     expect(["contracts/fixtures/web-installer-events.valid-session.json"], baseline | {"backend"})
     expect(["app/TerentoCore/README.md"], baseline)
@@ -128,18 +130,19 @@ def main() -> int:
     expect(["Tests/admin-access-boundary-tests.py"], baseline)
     expect(["scripts/infra/check-admin-boundary.py"], baseline)
     expect(["contracts/STATISTICS_CONTRACT.md"], baseline | {"backend"})
-    # App code still starts the app suite; unknown test files and contract
-    # data still fail open to every suite.
+    # App code still starts the app suite; an unknown test script runs every
+    # suite except macOS, unknown contract data runs every suite.
     expect(["app/Terento/TerentoAppResourceCompatibility.swift"], baseline | {"app"})
     expect(pr_753 + ["app/Terento/TerentoAppResourceCompatibility.swift"], baseline | {"backend", "release", "app"})
     expect(pr_753 + ["app/TerentoCore/Sources/TerentoPoC/Installation/MapLifecycle.swift"],
            baseline | {"backend", "release", "app", "native"})
-    expect(["Tests/new-boundary-tests.py"], set(MODULE.ALL_SUITES))
-    expect(pr_753 + ["Tests/new-boundary-tests.py"], set(MODULE.ALL_SUITES))
+    expect(["Tests/new-boundary-tests.py"], non_mac)
+    expect(["Tests/compatibility-snapshot-growth-tests.cjs"], non_mac)
+    expect(["Tests/backend-python-runtime.sh"], baseline | {"app", "native", "backend", "release"})
     expect(["contracts/new-contract.schema.json"], set(MODULE.ALL_SUITES))
     expect(["contracts/released-catalog-clients.json"], baseline | {"release"})
     expect(["contracts/release-hardware-gates.json"], baseline | {"release"})
-    expect(pr_753 + ["contracts/installation-policy.schema.json"], set(MODULE.ALL_SUITES))
+    expect(pr_753 + ["contracts/installation-policy.schema.json"], baseline | {"backend", "release"})
     # Every Markdown document a suite test reads selects that suite.
     root = MODULE_PATH.parent.parent
     readers = {
@@ -198,39 +201,35 @@ def main() -> int:
         for document in contract_documents:
             assert document not in text, f"{source} reads contracts/{document}; map it to the macOS suites"
 
-    # Contract data a macOS runner or its Swift tests name must select a macOS
-    # suite; the update manifest is the one file with an equivalent Linux check.
+    # A contract fixture that Swift tests decode as an input selects the macOS
+    # suites. Support-report fixtures are the server's side of that contract;
+    # the app suite runs when the app's own report changes.
     swift_tests = "\n".join(source.read_text(encoding="utf-8")
                             for source in sorted((root / "app/TerentoCore/Tests").rglob("*.swift")))
-    runner_text = {suite: "\n".join(source.read_text(encoding="utf-8") for runner in inventory[suite]
-                                    for source in runner_sources(runner)) for suite in ("app", "native")}
-    for contract in sorted((root / "contracts").rglob("*.json")):
-        selected = set(MODULE.select_suites([contract.relative_to(root).as_posix()]))
-        if re.search(rf'["/]{re.escape(contract.name.removesuffix(".json"))}(?:\.json)?"', swift_tests):
-            assert {"app", "native"} & selected, f"Swift tests read {contract.name}, which skips the macOS suites"
-        for suite, text in runner_text.items():
-            assert contract.name not in text or suite in selected, f"a {suite} runner reads {contract.name}"
+    for fixture in sorted((root / "contracts/fixtures").glob("*.json")):
+        decoded = re.search(rf'["/]{re.escape(fixture.stem)}(?:\.json)?"', swift_tests)
+        if decoded and not fixture.name.startswith("support-report."):
+            assert {"app", "native"} <= set(MODULE.select_suites([fixture.relative_to(root).as_posix()])), (
+                f"Swift tests decode {fixture.name}, which skips the macOS suites")
     assert "assertInstalledAppsAccept(release)" in (root / "Tests/release-documentation-tests.cjs").read_text(encoding="utf-8")
 
     # Native runners compile every core source except Views/ and read only the
-    # listed view; server modules they execute select them.
+    # listed view.
     for runner in inventory["native"]:
         source = (root / runner).read_text(encoding="utf-8")
         for view in re.findall(r"Sources/TerentoPoC/Views/[\w./-]+\.swift", source):
             assert "native" in MODULE.select_suites([f"app/TerentoCore/{view}"]), f"{runner} reads {view}"
-    for suite, text in runner_text.items():
-        for name in re.findall(r"backend/catalog-api/src/terento_catalog/(\w+\.py)", text) + [
-                f"{name}.py" for name in re.findall(r"from terento_catalog\.(\w+) import", text)]:
-            assert suite in MODULE.select_suites([f"backend/catalog-api/src/terento_catalog/{name}"]), (
-                f"a {suite} runner reads {name}")
 
     # macOS app/native runners must not read a path whose change skips them.
     for suite in ("app", "native"):
         for runner in inventory[suite]:
             for source in runner_sources(runner):
                 assert "web-installer-" not in source.read_text(encoding="utf-8"), f"{source} reads web installer fixtures, which skip {suite}"
-                for ref in re.findall(r"(?:\.github|scripts|site-deploy)/[\w./-]+",
+                for ref in re.findall(r"(?:\.github|scripts|site-deploy|Tests)/[\w./-]+\.\w+",
                                       source.read_text(encoding="utf-8")):
+                    # A Tests/ path can also be relative to app/TerentoCore.
+                    if ref.startswith("Tests/") and not (root / ref).is_file():
+                        ref = f"app/TerentoCore/{ref}"
                     assert suite in MODULE.select_suites([ref]), f"{source} reads {ref}, which skips {suite}"
     process = subprocess.run(
         [str(MODULE_PATH), "--json", "--stdin"],

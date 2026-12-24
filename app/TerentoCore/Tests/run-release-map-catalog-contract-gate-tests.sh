@@ -36,6 +36,14 @@ grep -Fq 'Packaging/validate-released-map-catalog.sh' "$deploy_workflow"
 grep -Fq 'schedule:' "$monitor_workflow"
 grep -Fq 'workflow_dispatch:' "$monitor_workflow"
 grep -Fq 'Packaging/validate-released-map-catalog.sh' "$monitor_workflow"
+# The catalog checks decode data only, so they never wait for a macOS runner.
+if grep -Eq 'runs-on:.*macos' "$monitor_workflow" "$deploy_workflow"; then
+    echo "FAIL: catalog monitoring and deployment checks must run on Linux" >&2
+    exit 1
+fi
+for stand_in in swiftc CryptoKit.swift Darwin.swift os.swift module.modulemap openssl.h; do
+    [[ -f "$repo_root/scripts/linux-swift/$stand_in" ]]
+done
 
 python3 - "$release_script" <<'PY'
 from pathlib import Path
