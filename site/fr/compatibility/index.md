@@ -7,7 +7,7 @@ canonical: https://terento.app/fr/compatibility/
 
 Terento fonctionne avec les montres Garmin et les compteurs vélo Edge qui peuvent afficher des cartes. Voici les modèles exacts sur lesquels quelqu’un a déjà installé une carte avec Terento. La liste s’allonge à chaque installation partagée.
 
-657 installations réussies sur 54 modèles. Dernière installation le 23 décembre 2026.
+668 installations réussies sur 57 modèles. Dernière installation le 24 décembre 2026.
 
 [Télécharger dans le Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Télécharger le .dmg](https://terento.app/fr/download/) [Installer depuis votre navigateur](https://terento.app/fr/install/)
 [Installer depuis votre navigateur](https://terento.app/fr/install/) [Vérifier la compatibilité](https://terento.app/fr/compatibility/)
@@ -18,7 +18,7 @@ Terento ne fonctionne pas encore sous Windows. Utilisez un Mac, ou Chrome sur un
 
 ## Modèles avec des installations réussies
 
-54 modèles
+57 modèles
 
 ### fēnix 8 47 mm, AMOLED
 
@@ -62,11 +62,11 @@ Dernière installation 20 déc. 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
-27 installations réussies
+30 installations réussies
 
-App 25 Web 2
+App 28 Web 2
 
-Dernière installation 13 déc. 2026
+Dernière installation 19 déc. 2026
 
 ### fēnix 7X Pro Solar
 
@@ -156,14 +156,6 @@ App 13
 
 Dernière installation 12 nov. 2026
 
-### Edge 840 Solar
-
-12 installations réussies
-
-App 12
-
-Dernière installation 20 déc. 2026
-
 ### fēnix 8 Pro 51 mm, AMOLED, inReach
 
 11 installations réussies
@@ -195,6 +187,14 @@ Dernière installation 3 nov. 2026
 App 10
 
 Dernière installation 29 nov. 2026
+
+### Edge 840
+
+9 installations réussies
+
+App 9
+
+Dernière installation 20 déc. 2026
 
 ### fēnix 9 47 mm, AMOLED
 
@@ -244,6 +244,14 @@ App 6
 
 Dernière installation 11 nov. 2026
 
+### fēnix 9 51 mm, AMOLED
+
+6 installations réussies
+
+App 6
+
+Dernière installation 24 déc. 2026
+
 ### fēnix 7S Pro Solar
 
 4 installations réussies
@@ -267,6 +275,14 @@ Dernière installation 6 déc. 2026
 App 3
 
 Dernière installation 22 nov. 2026
+
+### Edge 840 Solar
+
+3 installations réussies
+
+App 3
+
+Dernière installation 9 déc. 2026
 
 ### fēnix 5 Plus
 
@@ -347,6 +363,14 @@ Dernière installation 24 nov. 2026
 App 2
 
 Dernière installation 13 oct. 2026
+
+### fēnix 6 47 mm
+
+2 installations réussies
+
+App 2
+
+Dernière installation 24 déc. 2026
 
 ### fēnix 6X 51 mm
 

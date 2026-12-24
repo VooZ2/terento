@@ -7,7 +7,7 @@ canonical: https://terento.app/cs/compatibility/
 
 Terento funguje s hodinkami Garmin a cyklopočítači Edge, které umí zobrazit mapy. Níže jsou přesné modely, do kterých už někdo nainstaloval mapu přes Terento. Seznam roste s každou sdílenou instalací.
 
-Úspěšné instalace: 657 na 54 modelech. Poslední instalace: 23. prosince 2026.
+Úspěšné instalace: 668 na 57 modelech. Poslední instalace: 24. prosince 2026.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Stáhnout .dmg](https://terento.app/cs/download/) [Instalovat z prohlížeče](https://terento.app/cs/install/)
 [Instalovat z prohlížeče](https://terento.app/cs/install/) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
@@ -18,7 +18,7 @@ Terento zatím ve Windows nefunguje. Použijte Mac nebo Chrome na počítači s 
 
 ## Modely s úspěšnými instalacemi
 
-54 modelů
+57 modelů
 
 ### fēnix 8 47 mm, AMOLED
 
@@ -62,11 +62,11 @@ Poslední instalace 20. 12. 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
-27 úspěšných instalací
+30 úspěšných instalací
 
-App 25 Web 2
+App 28 Web 2
 
-Poslední instalace 13. 12. 2026
+Poslední instalace 19. 12. 2026
 
 ### fēnix 7X Pro Solar
 
@@ -156,14 +156,6 @@ App 13
 
 Poslední instalace 12. 11. 2026
 
-### Edge 840 Solar
-
-12 úspěšných instalací
-
-App 12
-
-Poslední instalace 20. 12. 2026
-
 ### fēnix 8 Pro 51 mm, AMOLED, inReach
 
 11 úspěšných instalací
@@ -195,6 +187,14 @@ Poslední instalace 3. 11. 2026
 App 10
 
 Poslední instalace 29. 11. 2026
+
+### Edge 840
+
+9 úspěšných instalací
+
+App 9
+
+Poslední instalace 20. 12. 2026
 
 ### fēnix 9 47 mm, AMOLED
 
@@ -244,6 +244,14 @@ App 6
 
 Poslední instalace 11. 11. 2026
 
+### fēnix 9 51 mm, AMOLED
+
+6 úspěšných instalací
+
+App 6
+
+Poslední instalace 24. 12. 2026
+
 ### fēnix 7S Pro Solar
 
 4 úspěšných instalací
@@ -267,6 +275,14 @@ Poslední instalace 6. 12. 2026
 App 3
 
 Poslední instalace 22. 11. 2026
+
+### Edge 840 Solar
+
+3 úspěšných instalací
+
+App 3
+
+Poslední instalace 9. 12. 2026
 
 ### fēnix 5 Plus
 
@@ -347,6 +363,14 @@ Poslední instalace 24. 11. 2026
 App 2
 
 Poslední instalace 13. 10. 2026
+
+### fēnix 6 47 mm
+
+2 úspěšných instalací
+
+App 2
+
+Poslední instalace 24. 12. 2026
 
 ### fēnix 6X 51 mm
 
