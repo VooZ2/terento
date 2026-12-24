@@ -79,8 +79,6 @@ HISTORICAL = {
     "garmin-edge-305": "Edge 305",
     "garmin-edge-205": "Edge 205",
 }
-# Garmin has no product image left for these models.
-NO_IMAGE = {"garmin-edge-explore", "garmin-edge-25", "garmin-edge-20"}
 
 
 class MigrationSourceTests(unittest.TestCase):
@@ -136,10 +134,7 @@ class MigratedCatalogTests(PGliteTestCase):
                 self.assertEqual(row["canonical_model"], model.lower())
                 self.assertIs(row["active"], True)
                 self.assertEqual(row["support_status"], "NOT_EVALUATED")
-                if device_id in NO_IMAGE:
-                    self.assertIsNone(row["source_image_url"])
-                else:
-                    self.assertRegex(row["source_image_url"], r"^https://res\.garmin\.com/")
+                self.assertRegex(row["source_image_url"], r"^https://res\.garmin\.com/")
                 if device_id in HISTORICAL:
                     self.assertEqual((row["record_source"], row["collector_managed"]),
                                      ("HISTORICAL_REVIEWED", False))

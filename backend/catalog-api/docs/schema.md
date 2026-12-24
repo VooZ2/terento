@@ -974,3 +974,18 @@ the one stage/outcome pair it belongs to.
 or device identifier is stored. The previous revision never writes or reads
 the columns, so its rows stay valid during the migration and after a rollback.
 Meaning: `contracts/APP_FUNNEL_CONTRACT.md`.
+
+### Migration105: model photos and source review
+
+Data only and rollback-compatible (review of 2026-12-24). It sets
+`source_image_url` and `specification_evidence.source_image` for 20 models
+(see `docs/device-api.md`), clears a wrong `part_number` (010-01758-10 is the
+standard Edge 1030, not the Bontrager edition), states `solar = TRUE` for the
+Edge 540, 840 and 1040 Solar rows and adds or approves the identity codes that
+had no reviewed link. Sources are Garmin's device list, the Garmin FIT SDK,
+Connect IQ compatible devices, libmtp and 737 production reports. A row changes
+only while it holds the reviewed photo, and only undecided links change. Every
+catalog model that can carry a shared code gets a link, so a completed review
+never rules out a real watch. No report, assignment, permission, Maps value or
+statistic changes. Edge 205 stays without a source; the unsized epix Pro (Gen 2)
+row keeps only rejected links, because each size has its own row and code.
