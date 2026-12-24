@@ -162,6 +162,10 @@ def select_suites(paths: list[str]) -> list[str]:
             if text.startswith(("site/updates/", "site/releases/")):
                 selected.add("release")
             continue
+        if text.startswith("ci_scripts/"):
+            # Read only by Xcode Cloud, which runs them itself.
+            selected.add("ci")
+            continue
         if text.startswith("scripts/"):
             if "brand" in text:
                 # A changed app token file selects the app suite by its own path.

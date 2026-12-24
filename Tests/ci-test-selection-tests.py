@@ -55,6 +55,8 @@ def main() -> int:
     expect(["contracts/app-funnel-event.schema.json"], baseline | {"backend"})
     expect(["contracts/fixtures/support-report.valid.json"], baseline | {"backend"})
     expect([".gitattributes"], baseline | {"release"})
+    expect(["ci_scripts/ci_post_clone.sh"], baseline)
+    expect(["Terento.xcodeproj/xcshareddata/xcschemes/Terento.xcscheme"], baseline | {"app"})
     expect(["contracts/README.md"], baseline | {"backend"})
     expect(["contracts/fixtures/web-installer-events.valid-session.json"], baseline | {"backend"})
     expect(["app/TerentoCore/README.md"], baseline)

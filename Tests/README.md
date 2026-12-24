@@ -51,6 +51,8 @@ it against the retained event fixtures, and the macOS suites check the
 current app against it on the next app change, weekly and in `release.sh`.
 
 Only the app and native suites need a macOS runner. The catalog checks run on Linux.
+Xcode Cloud can run the same two suites: `ci_scripts/ci_post_clone.sh` selects one by
+the workflow name, `App tests` or `Native tests`. GitHub Actions stays the required check.
 A push to `main` or a release tag does not repeat an app or native suite whose own
 job passed in the merged pull request on the identical Git tree
 (`scripts/skip-tested-mac-suites.py`); any doubt keeps the suite selected.
