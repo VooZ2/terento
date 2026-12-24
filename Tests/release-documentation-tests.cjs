@@ -212,6 +212,31 @@ assert.equal(
 );
 const publicLabel = versionMatch[4] || label;
 
+// Installed apps reject a manifest that fails TerentoAppUpdateService.validate
+// (AppLinks.swift). The app suite checks the same file with the real Swift
+// validator; these rules let a metadata-only change be checked without a Mac.
+// URLs, version, build, label and channel are asserted exactly elsewhere here.
+function assertInstalledAppsAccept(manifest) {
+  assert.equal(manifest.schemaVersion, 1);
+  assert.equal(manifest.product, "Terento");
+  assert.equal(manifest.platform, "macOS");
+  assert.equal(manifest.architecture, "arm64");
+  assert.match(manifest.sha256, /^[0-9a-f]{64}$/, "manifest checksum must be a SHA-256");
+  if (manifest.minimumMacOS != null) assert.match(manifest.minimumMacOS, /^\d+(?:\.\d+){0,2}$/);
+  if (manifest.publishedAt != null) assert.equal(typeof manifest.publishedAt, "string");
+  if (manifest.summary != null) {
+    assert.equal(typeof manifest.summary, "string");
+    assert.ok([...manifest.summary.trim()].length <= 512, "manifest summary must fit 512 characters");
+    assert.doesNotMatch(manifest.summary, /[<>]|(?![\r\n])[\p{Cc}\p{Cf}]/u, "manifest summary must be plain text");
+  }
+}
+assertInstalledAppsAccept(release);
+for (const change of [{ schemaVersion: 2 }, { schemaVersion: "1" }, { product: "Other" }, { platform: "Windows" },
+  { architecture: "x86_64" }, { sha256: null }, { sha256: "abc" }, { minimumMacOS: "macOS 14" }, { minimumMacOS: 13 },
+  { summary: "a".repeat(513) }, { summary: "<b>new</b>" }, { summary: "new\u0007" }, { publishedAt: 20261223 }]) {
+  assert.throws(() => assertInstalledAppsAccept({ ...release, ...change }), JSON.stringify(change));
+}
+
 const readme = read("README.md");
 assert.ok(readme.includes(publicLabel), "README must identify the public beta label");
 assert.match(readme, new RegExp(`build\\s+${release.build}\\b`, "i"), "README must identify the public build");

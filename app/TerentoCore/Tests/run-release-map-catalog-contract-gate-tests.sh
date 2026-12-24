@@ -1,7 +1,7 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 set -euo pipefail
 
-repo_root="${0:A:h:h:h:h}"
+repo_root="$(CDPATH= cd -- "$(dirname "$0")/../../.." && pwd)"
 release_script="$repo_root/Packaging/release.sh"
 live_gate="$repo_root/Packaging/validate-live-map-catalog.sh"
 swift_ci="$repo_root/.github/workflows/swift-ci.yml"
@@ -23,7 +23,7 @@ grep -Fq 'v3 catalog must not expose providers unknown to beta.11 clients' "$liv
 if ! grep -Fq 'node_bin="${TERENTO_NODE_BIN:-}"' "$release_script" \
     || ! grep -Fq 'command -v node || command -v nodejs' "$release_script" \
     || ! grep -Fq 'export TERENTO_NODE_BIN="$node_bin"' "$release_script"; then
-    print -u2 "FAIL: release script does not resolve and export the shared Node.js runtime"
+    echo "FAIL: release script does not resolve and export the shared Node.js runtime" >&2
     exit 1
 fi
 grep -Fq 'require_command python3' "$release_script"
@@ -36,6 +36,14 @@ grep -Fq 'Packaging/validate-released-map-catalog.sh' "$deploy_workflow"
 grep -Fq 'schedule:' "$monitor_workflow"
 grep -Fq 'workflow_dispatch:' "$monitor_workflow"
 grep -Fq 'Packaging/validate-released-map-catalog.sh' "$monitor_workflow"
+# The catalog checks decode data only, so they never wait for a macOS runner.
+if grep -Eq 'runs-on:.*macos' "$monitor_workflow" "$deploy_workflow"; then
+    echo "FAIL: catalog monitoring and deployment checks must run on Linux" >&2
+    exit 1
+fi
+for stand_in in swiftc CryptoKit.swift Darwin.swift os.swift module.modulemap openssl.h; do
+    [[ -f "$repo_root/scripts/linux-swift/$stand_in" ]]
+done
 
 python3 - "$release_script" <<'PY'
 from pathlib import Path
@@ -47,4 +55,4 @@ build = source.index('if ! xcodebuild', gate)
 assert gate < build, "live catalog gate must run before the release app build"
 PY
 
-print "PASS: release, deploy, and scheduled live-catalog client contract gates"
+echo "PASS: release, deploy, and scheduled live-catalog client contract gates"

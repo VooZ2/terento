@@ -2,8 +2,11 @@
 # Execute each published client's actual source decoder, pinned independently of beta.
 set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-work_dir="$(mktemp -d /private/tmp/terento-released-catalog.XXXXXX)"
+work_dir="$(mktemp -d "${TMPDIR:-/tmp}/terento-released-catalog.XXXXXX")"
 trap 'rm -rf -- "$work_dir"' EXIT
+if [[ "$(uname -s)" == Linux ]]; then
+  export PATH="$repo_root/scripts/linux-swift:$PATH"
+fi
 python3 - "$repo_root/contracts/released-catalog-clients.json" > "$work_dir/clients" <<'PYCLIENT'
 import json,re,sys
 for row in json.load(open(sys.argv[1])):

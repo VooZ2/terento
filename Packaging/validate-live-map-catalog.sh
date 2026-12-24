@@ -8,13 +8,16 @@ catalog_urls=("https://api.terento.app/maps/catalog.json" "https://api.terento.a
 if [[ -n "${TERENTO_CATALOG_CONTRACT_URL:-}" ]]; then
     catalog_urls=("$TERENTO_CATALOG_CONTRACT_URL")
 fi
-work_dir="$(/usr/bin/mktemp -d /private/tmp/terento-live-catalog-contract.XXXXXX)"
+work_dir="$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/terento-live-catalog-contract.XXXXXX")"
 catalog_path="$work_dir/catalog.json"
 
 cleanup() {
     /bin/rm -rf -- "$work_dir"
 }
 trap cleanup EXIT
+if [[ "$(uname -s)" == Linux ]]; then
+    export PATH="$repo_root/scripts/linux-swift:$PATH"
+fi
 
 for catalog_url in "${catalog_urls[@]}"; do
 /usr/bin/python3 "$repo_root/scripts/ci_http.py" live-catalog \
