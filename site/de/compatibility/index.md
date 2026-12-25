@@ -7,7 +7,7 @@ canonical: https://terento.app/de/compatibility/
 
 Terento funktioniert mit Garmin-Uhren und Edge Fahrradcomputern, die Karten anzeigen können. Unten stehen die genauen Modelle, auf denen schon jemand eine Karte mit Terento installiert hat. Die Liste wächst mit jeder geteilten Installation.
 
-671 erfolgreiche Installationen auf 57 Modellen. Letzte Installation am 24. Dezember 2026.
+675 erfolgreiche Installationen auf 57 Modellen. Letzte Installation am 25. Dezember 2026.
 
 [Laden im Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [.dmg herunterladen](https://terento.app/de/download/) [Direkt aus dem Browser installieren](https://terento.app/de/install/)
 [Direkt aus dem Browser installieren](https://terento.app/de/install/) [Kompatibilität prüfen](https://terento.app/de/compatibility/)
@@ -22,11 +22,11 @@ Terento funktioniert noch nicht unter Windows. Nutze einen Mac oder Chrome auf e
 
 ### fēnix 8 47 mm, AMOLED
 
-85 erfolgreiche Installationen
+86 erfolgreiche Installationen
 
-App 80 Web 5
+App 81 Web 5
 
-Letzte Installation 24.12.2026
+Letzte Installation 25.12.2026
 
 ### Forerunner 970 AMOLED
 
@@ -108,6 +108,14 @@ App 18
 
 Letzte Installation 05.12.2026
 
+### fēnix 9 Pro 51 mm, AMOLED, inReach
+
+18 erfolgreiche Installationen
+
+App 17 Web 1
+
+Letzte Installation 25.12.2026
+
 ### Forerunner 955 Solar
 
 17 erfolgreiche Installationen
@@ -123,14 +131,6 @@ Letzte Installation 20.12.2026
 App 17
 
 Letzte Installation 02.12.2026
-
-### fēnix 9 Pro 51 mm, AMOLED, inReach
-
-17 erfolgreiche Installationen
-
-App 16 Web 1
-
-Letzte Installation 01.12.2026
 
 ### fēnix 7 47 mm, Solar
 
@@ -300,6 +300,14 @@ App 3
 
 Letzte Installation 14.11.2026
 
+### fēnix 7S 42 mm
+
+3 erfolgreiche Installationen
+
+App 3
+
+Letzte Installation 25.12.2026
+
 ### fēnix 9 Pro 43 mm, AMOLED
 
 3 erfolgreiche Installationen
@@ -443,14 +451,6 @@ Letzte Installation 12.12.2026
 App 1
 
 Letzte Installation 09.12.2026
-
-### fēnix 7S 42 mm
-
-1 erfolgreiche Installation
-
-App 1
-
-Letzte Installation 13.12.2026
 
 ### quatix 7
 
