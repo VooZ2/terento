@@ -7,7 +7,7 @@ canonical: https://terento.app/fr/compatibility/
 
 Terento fonctionne avec les montres Garmin et les compteurs vélo Edge qui peuvent afficher des cartes. Voici les modèles exacts sur lesquels quelqu’un a déjà installé une carte avec Terento. La liste s’allonge à chaque installation partagée.
 
-671 installations réussies sur 57 modèles. Dernière installation le 24 décembre 2026.
+675 installations réussies sur 57 modèles. Dernière installation le 25 décembre 2026.
 
 [Télécharger dans le Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Télécharger le .dmg](https://terento.app/fr/download/) [Installer depuis votre navigateur](https://terento.app/fr/install/)
 [Installer depuis votre navigateur](https://terento.app/fr/install/) [Vérifier la compatibilité](https://terento.app/fr/compatibility/)
@@ -22,11 +22,11 @@ Terento ne fonctionne pas encore sous Windows. Utilisez un Mac, ou Chrome sur un
 
 ### fēnix 8 47 mm, AMOLED
 
-85 installations réussies
+86 installations réussies
 
-App 80 Web 5
+App 81 Web 5
 
-Dernière installation 24 déc. 2026
+Dernière installation 25 déc. 2026
 
 ### Forerunner 970 AMOLED
 
@@ -108,6 +108,14 @@ App 18
 
 Dernière installation 5 déc. 2026
 
+### fēnix 9 Pro 51 mm, AMOLED, inReach
+
+18 installations réussies
+
+App 17 Web 1
+
+Dernière installation 25 déc. 2026
+
 ### Forerunner 955 Solar
 
 17 installations réussies
@@ -123,14 +131,6 @@ Dernière installation 20 déc. 2026
 App 17
 
 Dernière installation 2 déc. 2026
-
-### fēnix 9 Pro 51 mm, AMOLED, inReach
-
-17 installations réussies
-
-App 16 Web 1
-
-Dernière installation 1 déc. 2026
 
 ### fēnix 7 47 mm, Solar
 
@@ -300,6 +300,14 @@ App 3
 
 Dernière installation 14 nov. 2026
 
+### fēnix 7S 42 mm
+
+3 installations réussies
+
+App 3
+
+Dernière installation 25 déc. 2026
+
 ### fēnix 9 Pro 43 mm, AMOLED
 
 3 installations réussies
@@ -443,14 +451,6 @@ Dernière installation 12 déc. 2026
 App 1
 
 Dernière installation 9 déc. 2026
-
-### fēnix 7S 42 mm
-
-1 installation réussie
-
-App 1
-
-Dernière installation 13 déc. 2026
 
 ### quatix 7
 

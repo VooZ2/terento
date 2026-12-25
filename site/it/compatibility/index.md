@@ -7,7 +7,7 @@ canonical: https://terento.app/it/compatibility/
 
 Terento funziona con gli orologi Garmin e i ciclocomputer Edge che possono mostrare mappe. Qui sotto trovi i modelli esatti su cui qualcuno ha già installato una mappa con Terento. L’elenco cresce con ogni installazione condivisa.
 
-671 installazioni riuscite su 57 modelli. Ultima installazione: 24 dicembre 2026.
+675 installazioni riuscite su 57 modelli. Ultima installazione: 25 dicembre 2026.
 
 [Scarica su Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Scarica il .dmg](https://terento.app/it/download/) [Installa dal browser](https://terento.app/it/install/)
 [Installa dal browser](https://terento.app/it/install/) [Verifica la compatibilità](https://terento.app/it/compatibility/)
@@ -22,11 +22,11 @@ Terento non funziona ancora su Windows. Usa un Mac, oppure Chrome su un computer
 
 ### fēnix 8 47 mm, AMOLED
 
-85 installazioni riuscite
+86 installazioni riuscite
 
-App 80 Web 5
+App 81 Web 5
 
-Ultima installazione 24 dic 2026
+Ultima installazione 25 dic 2026
 
 ### Forerunner 970 AMOLED
 
@@ -108,6 +108,14 @@ App 18
 
 Ultima installazione 5 dic 2026
 
+### fēnix 9 Pro 51 mm, AMOLED, inReach
+
+18 installazioni riuscite
+
+App 17 Web 1
+
+Ultima installazione 25 dic 2026
+
 ### Forerunner 955 Solar
 
 17 installazioni riuscite
@@ -123,14 +131,6 @@ Ultima installazione 20 dic 2026
 App 17
 
 Ultima installazione 2 dic 2026
-
-### fēnix 9 Pro 51 mm, AMOLED, inReach
-
-17 installazioni riuscite
-
-App 16 Web 1
-
-Ultima installazione 1 dic 2026
 
 ### fēnix 7 47 mm, Solar
 
@@ -300,6 +300,14 @@ App 3
 
 Ultima installazione 14 nov 2026
 
+### fēnix 7S 42 mm
+
+3 installazioni riuscite
+
+App 3
+
+Ultima installazione 25 dic 2026
+
 ### fēnix 9 Pro 43 mm, AMOLED
 
 3 installazioni riuscite
@@ -443,14 +451,6 @@ Ultima installazione 12 dic 2026
 App 1
 
 Ultima installazione 9 dic 2026
-
-### fēnix 7S 42 mm
-
-1 installazione riuscita
-
-App 1
-
-Ultima installazione 13 dic 2026
 
 ### quatix 7
 
