@@ -223,6 +223,10 @@ function testViewerHeight() {
   const rule = css.match(/\.map-styles-viewer \{[^}]*\}/);
   assert.ok(rule, "map viewer rule is missing");
   assert.match(rule[0], /height: clamp\(540px, 80vh, 840px\);/);
+  // On a phone the selectors name the maps: no wide arrow gap, and a long name ends with an ellipsis.
+  const phone = css.match(/@media \(max-width: 720px\) \{\n  \.map-styles-frame[\s\S]*?\n\}/);
+  assert.ok(phone, "phone map viewer rules are missing");
+  assert.match(phone[0], /\.map-styles-compare select \{[^}]*padding: 8px 2px 8px 8px;[^}]*text-overflow: ellipsis;/);
 }
 
 testHelpers();
