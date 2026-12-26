@@ -70,6 +70,7 @@ def apply_closed_issue(connection, number: int, reason: str | None) -> int:
                 SET diagnostic_status = 'RESOLVED', resolution_code = %s,
                     resolution_reason = %s, resolution_note = %s,
                     diagnostic_workflow_status = 'OPEN',
+                    planned_version = NULL, planned_note = NULL,
                     resolved_at = now(), resolved_by = NULL
                 WHERE event_id = %s
             """, (code, code, note, row["event_id"]))
@@ -89,7 +90,7 @@ def apply_closed_update_issue(connection, number: int, reason: str | None) -> in
     """Resolve exact linked update UUIDs without touching update outcomes."""
     reference = f"#{number}"
     rows = connection.execute("""SELECT event_id,diagnostic_status,diagnostic_workflow_status,
-        linked_github_issue,resolution_code,resolution_note
+        linked_github_issue,resolution_code,resolution_note,planned_version,planned_note
         FROM map_update_diagnostic WHERE linked_github_issue=%s
           AND diagnostic_status='ACTIVE' AND is_local_test IS FALSE
         ORDER BY event_id FOR UPDATE""", (reference,)).fetchall()
@@ -99,11 +100,13 @@ def apply_closed_update_issue(connection, number: int, reason: str | None) -> in
     for row in rows:
         if row.get('linked_github_issue') != reference or row.get('diagnostic_status') != 'ACTIVE':
             continue
-        previous = {key:row.get(key) for key in ('diagnostic_status','diagnostic_workflow_status','linked_github_issue','resolution_code','resolution_note')}
+        previous = {key:row.get(key) for key in ('diagnostic_status','diagnostic_workflow_status','linked_github_issue',
+                                                 'resolution_code','resolution_note','planned_version','planned_note')}
         next_state = {**previous,'diagnostic_status':'RESOLVED','diagnostic_workflow_status':'OPEN',
-                      'resolution_code':code,'resolution_note':note}
+                      'resolution_code':code,'resolution_note':note,'planned_version':None,'planned_note':None}
         connection.execute("""UPDATE map_update_diagnostic SET diagnostic_status='RESOLVED',
-            diagnostic_workflow_status='OPEN',resolution_code=%s,resolution_note=%s,resolved_at=now(),resolved_by=NULL
+            diagnostic_workflow_status='OPEN',resolution_code=%s,resolution_note=%s,
+            planned_version=NULL,planned_note=NULL,resolved_at=now(),resolved_by=NULL
             WHERE event_id=%s""", (code,note,row['event_id']))
         connection.execute("""INSERT INTO map_update_diagnostic_audit(event_id,action,previous_state,next_state,changed_by)
             VALUES(%s,'github.closed',%s::jsonb,%s::jsonb,NULL)""", (row['event_id'],json.dumps(previous),json.dumps(next_state)))

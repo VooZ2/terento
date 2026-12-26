@@ -55,7 +55,7 @@ class UpdateDiagnosticsTests(unittest.TestCase):
         connection = sqlite3.connect(':memory:')
         connection.row_factory = sqlite3.Row
         connection.execute('CREATE TABLE map_download_event(event_id TEXT, operation_id TEXT, provider_id TEXT, region TEXT, event_type TEXT, outcome TEXT, occurred_at TEXT, app_build TEXT, release_label TEXT, is_local_test BOOLEAN DEFAULT FALSE)')
-        connection.execute("CREATE TABLE map_update_diagnostic(event_id TEXT, operation_id TEXT, provider TEXT, region TEXT, outcome TEXT, occurred_at TEXT, payload TEXT, is_local_test BOOLEAN DEFAULT FALSE,canonical_device_model_id TEXT,diagnostic_status TEXT DEFAULT 'ACTIVE')")
+        connection.execute("CREATE TABLE map_update_diagnostic(event_id TEXT, operation_id TEXT, provider TEXT, region TEXT, outcome TEXT, occurred_at TEXT, payload TEXT, is_local_test BOOLEAN DEFAULT FALSE,canonical_device_model_id TEXT,diagnostic_status TEXT DEFAULT 'ACTIVE',diagnostic_workflow_status TEXT DEFAULT 'OPEN')")
         connection.execute('CREATE TABLE device_model(id TEXT,model TEXT,variant TEXT,case_size_mm INTEGER,screen_technology TEXT)')
         connection.execute('CREATE TABLE map_update_diagnostic_audit(id INTEGER,event_id TEXT,action TEXT,previous_state TEXT,next_state TEXT,changed_by INTEGER,changed_at TEXT)')
         connection.execute('INSERT INTO map_download_event(event_id,operation_id,provider_id,region,event_type,outcome,occurred_at,app_build,release_label) VALUES(?,?,?,?,?,?,?,?,?)',

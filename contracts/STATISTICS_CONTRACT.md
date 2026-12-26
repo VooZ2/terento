@@ -182,8 +182,9 @@ preliminary and appear only in the chart.
 ## Open problems and review work
 
 An open installation problem is one operation with an active `FAILED` report that
-Terento can fix, without a linked GitHub issue. Dashboard, Installations and model
-pages use the same definition.
+Terento can fix and that waits for a decision: it is not planned for an app version and
+the operation has no linked GitHub issue. Dashboard, Installations and model pages use
+the same definition.
 
 These failures are not open problems, because the download, the device, its USB link or
 the person's setup caused them:
@@ -201,12 +202,17 @@ problem.
 
 Other review work has its own rows: failed updates, identity review, publication
 review, linked GitHub issues, and a failed map event without a device report. One
-operation is one installation task, and linking an issue moves it to another row.
+operation is one installation task, and planning its fix or linking an issue moves it to
+another row.
+
+Planned fixes counts operations with at least one planned report and no failed report
+that waits for a decision, and planned update reports. They are in no other row, and
+they are not part of the pending review total.
 
 Provider problems have three numbers: affected packages, broken sources and the last
 health check. One broken source with two packages is two packages and one source.
 
-Resolve, Reopen, Archive and closing a GitHub issue change only the review. They never
+Plan, Resolve, Reopen, Archive and closing a GitHub issue change only the review. They never
 change a result.
 
 ## Zero, unknown and unavailable
