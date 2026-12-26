@@ -99,7 +99,8 @@ identity, or `device:<model ID>` for a model that has web installer results only
 
 `web_installer_event` holds page events and `web_installer_relay_job` holds server jobs,
 both for 24 months. The view `web_installer_map_result` lists the results that count.
-`web_installer_identity_audit` holds model decisions. See the
+`web_installer_identity_audit` holds model decisions. `installer_version` is the web
+installer's own version, or null when the record did not say. See the
 [contract](../../../contracts/WEB_INSTALLER_STATISTICS_CONTRACT.md).
 
 ## Downloads of the app

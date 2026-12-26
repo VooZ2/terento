@@ -53,12 +53,16 @@ RELAY_REASONS = frozenset({
 _MODEL = re.compile(r"[a-z0-9 .+\-–/()]{1,80}")
 _PROVIDER = re.compile(r"[a-z0-9-]{1,40}")
 _PACKAGE = re.compile(r"[A-Za-z0-9._-]{1,120}")
+# The web installer's own version (1.1, 1.10, 1.1.1), never the app's. The same
+# rule is in migration 107 and in the installer.
+_INSTALLER_VERSION = re.compile(r"(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2}))?")
 _UUID_TEXT = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _SYSTEM = {
     "osFamily": frozenset({"macOS", "Windows", "Linux", "ChromeOS", "Android", "iOS", "Other"}),
     "osMajor": (0, 99),
     "browserFamily": frozenset({"Chrome", "Edge", "Opera", "Brave", "Chromium", "Firefox", "Safari", "Other"}),
     "browserMajor": (1, 999),
+    "installerVersion": _INSTALLER_VERSION,
 }
 _DIAGNOSTIC = {"errorName": ERROR_NAMES, "httpStatus": (100, 599), "mtpResponse": (0x2000, 0xA8FF)}
 _WATCH = {"model": _MODEL, "firmware": re.compile(r"\d{1,5}(\.\d{1,3})?")}
@@ -83,6 +87,7 @@ EVENT_COLUMNS = {
     "reason": "reason", "writeStarted": "write_started", "writeS": "write_s", "verifyS": "verify_s",
     "errorName": "error_name", "httpStatus": "http_status", "mtpResponse": "mtp_response",
     "usbVendorId": "usb_vendor_id", "usbProductId": "usb_product_id",
+    "installerVersion": "installer_version",
 }
 # Outcomes that carry no failure diagnostics.
 _SUCCESS_OUTCOMES = frozenset({"PASSED", "PASSED_TESTING_PLATFORM", "CONNECTED", "SUCCEEDED", "FINISHED"})
@@ -235,6 +240,11 @@ def validate_relay_job(raw: bytes, *, now: datetime | None = None) -> dict[str, 
             reason is not None and (not isinstance(reason, str) or reason not in RELAY_REASONS)):
         raise WebInstallerValidationError("invalid_reason")
     row["reason"] = reason
+    if "installerVersion" in body:
+        version = body.pop("installerVersion")
+        if not _allowed(_INSTALLER_VERSION, version):
+            raise WebInstallerValidationError("invalid_installerVersion")
+        row["installer_version"] = version
     if "servedVia" in body:
         via = body.pop("servedVia")
         if via not in SERVED_VIA:
@@ -263,6 +273,13 @@ def joined(*values: Any) -> str | None:
     return " ".join(str(v) for v in values if v is not None) or None
 
 
+def version_list(versions: Any) -> list[str | None]:
+    """Distinct installer versions, newest first by number (1.10 before 1.9);
+    None, a record without a version, comes last."""
+    return [*sorted((v for v in set(versions) if v), key=lambda v: tuple(map(int, v.split("."))), reverse=True),
+            *([None] if None in versions else [])]
+
+
 def _system(row: dict[str, Any]) -> str | None:
     return joined(row.get("os_family"), row.get("os_major"))
 
@@ -271,16 +288,17 @@ def _grouped(rows: list[dict[str, Any]], keys: tuple[str, ...]) -> list[dict[str
     groups: dict[tuple[Any, ...], dict[str, Any]] = {}
     for row in rows:
         group = groups.setdefault(tuple(row.get(k) for k in keys), {**{k: row.get(k) for k in keys}, "count": 0,
-                                  "sessions": set(), "writeStarted": 0, "models": [], "last": row["occurred_at"]})
+                                  "sessions": set(), "writeStarted": 0, "models": [], "versions": set(), "last": row["occurred_at"]})
         group["count"] += 1
         group["sessions"].add(row["session_id"])
+        group["versions"].add(row.get("installer_version"))
         group["writeStarted"] += bool(row.get("write_started"))
         group["last"] = max(group["last"], row["occurred_at"])
         model = row.get("model") or row.get("device_name")
         if model and model not in group["models"] and len(group["models"]) < 5:
             group["models"].append(model)
     # sessions: distinct page loads, so one person's retries read as one visit.
-    return sorted(({**g, "sessions": len(g["sessions"])} for g in groups.values()),
+    return sorted(({**g, "sessions": len(g["sessions"]), "versions": version_list(g["versions"])} for g in groups.values()),
                   key=lambda g: (-g["count"], -g["last"].timestamp()))
 
 
@@ -357,7 +375,8 @@ def summarize(events: list[dict[str, Any]], jobs: list[dict[str, Any]]) -> dict[
             continue
         key = (job["outcome"], job["reason"], job.get("provider_http_status"), job["provider"])
         item = server_problems.setdefault(key, {"outcome": key[0], "reason": key[1], "providerHttpStatus": key[2],
-                                                "provider": key[3], "count": 0, "last": job["requested_at"]})
+                                                "provider": key[3], "count": 0, "versions": set(), "last": job["requested_at"]})
+        item["versions"].add(job.get("installer_version"))
         item["count"] += 1
         item["last"] = max(item["last"], job["requested_at"])
     watch_failures = [row for row in events if row["stage"] in ("MAP_RESULT", "REMOVE") and row["outcome"] == "FAILED"]
@@ -394,7 +413,7 @@ def summarize(events: list[dict[str, Any]], jobs: list[dict[str, Any]]) -> dict[
             "medianReadyS": _median([_seconds(job["requested_at"], job.get("ready_at")) for job in requests]),
             "medianSendS": _median([_seconds(job.get("ready_at"), job["finished_at"]) for job in delivered]),
             "providers": sorted(providers.values(), key=lambda p: (-p["requests"], p["provider"])),
-            "problems": sorted(server_problems.values(), key=lambda p: (-p["count"], -p["last"].timestamp())),
+            "problems": sorted(({**p, "versions": version_list(p["versions"])} for p in server_problems.values()), key=lambda p: (-p["count"], -p["last"].timestamp())),
             "recent": jobs[:50],
         },
     }

@@ -18,7 +18,7 @@ from pglite_support import PGliteTestCase
 from statistics_fixtures import StatisticsRows
 from test_compatibility_evidence import event as compatibility_event
 from terento_catalog.admin import (
-    _admin_device_payload, _admin_timezone_script, _overview_activity_device, dashboard_page, device_detail_page,
+    _admin_device_payload, _admin_timezone_script, _overview_activity_device, _web_history_row, dashboard_page, device_detail_page,
     hash_password, map_statistics_page,
 )
 from terento_catalog.map_events import MapEventValidationError, validate_map_event
@@ -27,12 +27,15 @@ from terento_catalog.compatibility_evidence import validate_event as validate_co
 from terento_catalog.http_api import CatalogService, _public_install_counts, make_handler
 from terento_catalog.migrate import _statements
 from terento_catalog.web_installer import (
+    RELAY_OUTCOMES,
+    RELAY_REASON_OUTCOMES,
     STAGES,
     WebInstallerValidationError,
     counted_result,
     summarize,
     validate_event,
     validate_relay_job,
+    version_list,
 )
 
 FIXTURES = Path(__file__).resolve().parents[3] / "contracts" / "fixtures"
@@ -106,6 +109,25 @@ class ValidationTests(unittest.TestCase):
         self.invalid(event(stage=["GATE"]), "invalid_stage")
         self.invalid(event(outcome={}), "invalid_outcome")
         self.invalid(event(occurredAt="2026-10-10T20:00:00"), "invalid_occurredAt")
+
+    def test_installer_version_is_optional_everywhere_and_closed(self):
+        bad = (1.1, "", " 1.1", "1.1\n", "v1.1", "1", "1.1.1.1", "01.1", "1.01", "\u0661.\u0661", "unknown", "20261227-bc",
+               "=1+1", "1" * 200, True, [])
+        for stage, outcomes in STAGES.items():
+            for outcome in outcomes:
+                body = event(stage=stage, outcome=outcome, **({"operation": "install"} if stage == "MAP_RESULT" else {}))
+                self.assertNotIn("installer_version", validate_event(encode(body)))
+                self.assertNotIn("installer_version", validate_event(encode({**body, "installerVersion": None})))
+                for version in ("1.0", "1.1", "1.10", "1.1.1"):
+                    self.assertEqual(validate_event(encode({**body, "installerVersion": version}))["installer_version"], version)
+        for outcome in RELAY_OUTCOMES:
+            body = relay_job(outcome=outcome, reason="OTHER" if outcome in RELAY_REASON_OUTCOMES else None, providerHttpStatus=...)
+            self.assertNotIn("installer_version", validate_relay_job(encode({**body, "installerVersion": None})))
+            self.assertEqual(validate_relay_job(encode({**body, "installerVersion": "1.10"}))["installer_version"], "1.10")
+        for value in bad:
+            with self.subTest(value=value):
+                self.invalid(event(installerVersion=value), "invalid_installerVersion")
+                self.invalid(relay_job(installerVersion=value), "invalid_installerVersion", validate_relay_job)
 
     def test_far_future_time_uses_receipt_time(self):
         row = validate_event(encode(event(occurredAt="2026-10-10T22:00:00Z")), now=NOW)
@@ -265,6 +287,44 @@ class PageTests(unittest.TestCase):
         self.assertIn("VERIFY · CONNECTION_LOST", panel("REMOVE"))
         self.assertIn("<small>After writing started</small><strong>2</strong>", panel("WRITE"))
 
+    def test_a_problem_stays_one_row_and_names_every_installer_version(self):
+        self.assertEqual(version_list(["1.9", None, "1.10", "1.1.1", "1.1", "1.10", "2.0", "1.2"]),
+                         ["2.0", "1.10", "1.9", "1.2", "1.1.1", "1.1", None])
+        self.assertEqual(version_list([]), [])
+        seen = (("1.1", "a"), ("1.1", "a"), ("1.1", "b"), ("1.2", "c"), (None, "d"), (None, "d"))
+        events = [self.row(*kind, session=session, **fields, **({"installer_version": version} if version else {}))
+                  for kind, fields in ((("CONNECT", "TIMEOUT"), {}),
+                                       (("MAP_RESULT", "FAILED"), {"failure_stage": "WRITE", "reason": "WATCH_FULL"}))
+                  for version, session in seen]
+        # The newest version may have only successes: the problem's own version still reads 1.2.
+        events.append(self.row("MAP_RESULT", "SUCCEEDED", installer_version="1.10", session="e", operation="install"))
+        jobs = [{"job_id": f"{n:016x}", "requested_at": NOW, "finished_at": NOW, "ready_at": None, "provider": "bbbike",
+                 "package_id": "x", "release": "2026-09", "outcome": "FAILED", "reason": "DISK_FULL", "served_bytes": 0,
+                 "installer_version": version} for n, (version, _) in enumerate(seen)]
+        data = summarize(events, jobs)
+        watch = data["watch"]
+        for group in (watch["connectProblems"], watch["mapProblems"], *watch["connectGroups"].values()):
+            self.assertEqual([(g["count"], g["sessions"], g["versions"]) for g in group], [(6, 4, ["1.2", "1.1", None])])
+        self.assertEqual([(p["count"], p["versions"]) for p in data["server"]["problems"]], [(6, ["1.2", "1.1", None])])
+        page = self.page(events, jobs)
+        self.assertEqual(page.count("<dt>Installer version</dt><dd>1.2, 1.1, —</dd>"), 2)  # map and server problems
+        self.assertIn("<span>BBBike · installer 1.2, 1.1, —</span>", page)  # readable without opening the record
+        self.assertIn("web-installer-col-installer-cell'>1.2, 1.1, —</td>", page)
+        self.assertIn("installer 1.2, 1.1, — · ", page)  # phones
+        self.assertIn("installer 1.10</code>", page.split("id='web-installer-recent'", 1)[1])
+        self.assertIn("<dt>Release</dt><dd>2026-09</dd></div><div><dt>Installer version</dt><dd>1.1</dd>", page)
+
+    def test_records_without_an_installer_version_read_as_a_dash(self):
+        page = self.page([self.row("CONNECT", "TIMEOUT"), self.row("MAP_RESULT", "FAILED", reason="OTHER")])
+        self.assertIn("<dt>Installer version</dt><dd>—</dd>", page)
+        self.assertNotIn("installer —", page)
+        self.assertNotIn("None", page.split("<main", 1)[1].split("</main>", 1)[0])
+
+    def test_model_history_shows_the_installer_version_of_a_web_result(self):
+        item = {"result": "SUCCEEDED", "occurred_at": NOW, "installer_version": "1.1"}
+        self.assertIn("</svg>Web 1.1</span>", _web_history_row(item))
+        self.assertIn("</svg>Web</span>", _web_history_row({**item, "installer_version": None}))
+
     def test_phone_records_show_results_at_once_and_support_is_text(self):
         events = [self.row("GATE", "PASSED"), self.row("CONNECT", "CONNECTED", model="fenix 8", firmware="23.39"),
                   self.row("MAP_RESULT", "FAILED", failure_stage="WRITE", reason="CONNECTION_LOST", write_started=True,
@@ -369,6 +429,10 @@ class ExportAndActivityTests(unittest.TestCase):
         header, row = rows
         self.assertEqual(row[header.index("Region")], "'=HYPERLINK(1)")
         self.assertEqual((row[header.index("Preparing s")], row[header.index("Sending s")]), ("", ""))
+        # Last column; v keeps a spreadsheet from reading 1.10 as 1.1 or a date.
+        self.assertEqual((header[-1], row[-1]), ("Installer version", ""))
+        rows = list(csv.reader(io.StringIO(web_installer_csv([], [{**job, "installer_version": "1.10", "release": "1.1"}], "UTC").decode())))
+        self.assertEqual((rows[1][-1], rows[1][header.index("Release")]), ("v1.10", "1.1"))
 
     def test_web_activity_without_one_catalog_model_shows_the_reported_name_unlinked(self):
         web = {"source": "web", "canonical_device_model_id": None, "model": None, "reported_model": "fenix 7x pro"}
@@ -434,6 +498,37 @@ class WebInstallerEndToEndTests(PGliteTestCase):
         self.assertEqual(self.forward(relay_job(), "relay-jobs"), 200)
         self.assertEqual(self.sql("SELECT count(*) AS n FROM web_installer_event")[0]["n"], 1)
         self.assertEqual(self.sql("SELECT count(*) AS n FROM web_installer_relay_job")[0]["n"], 1)
+
+    def test_installer_version_is_stored_and_never_filled_in(self):
+        first, second = event(installerVersion="1.1"), event()
+        self.assertEqual([self.forward(body) for body in (first, second, {**first, "installerVersion": "1.2"})], [201, 201, 200])
+        self.assertEqual(self.forward(event(installerVersion="v1.1")), 400)
+        self.assertEqual(self.forward(relay_job(installerVersion="1.10"), "relay-jobs"), 201)
+        self.assertEqual(self.sql("SELECT installer_version AS v FROM web_installer_event ORDER BY 1"), [{"v": "1.1"}, {"v": None}])
+        self.assertEqual(self.sql("SELECT installer_version AS v FROM web_installer_relay_job"), [{"v": "1.10"}])
+
+    def test_the_database_refuses_what_the_api_refuses(self):
+        for number, version in enumerate(("1.0", "1.10", "1.1.1", "1.01", "1", "v1.1", "1.1\n", "unknown")):
+            with self.subTest(version=version):
+                valid = self.sql("SELECT %s ~ (SELECT substring(pg_get_constraintdef(oid) FROM $re$~ '([^']+)'$re$) FROM pg_constraint "
+                                 "WHERE conrelid = 'web_installer_event'::regclass AND conname LIKE '%%installer_version%%') AS ok",
+                                 (version,))[0]["ok"]
+                self.assertIs(valid, number < 3)
+
+    def test_the_installer_version_changes_no_count(self):
+        def numbers(version):
+            self.sql("DELETE FROM web_installer_event")
+            for body in session_events():
+                self.assertEqual(self.forward({**self.recent(body), "id": str(uuid4()), **version}), 201)
+            self.forward(event(isTest=True, stage="MAP_RESULT", outcome="SUCCEEDED", operation="install", **version))
+            overview = self.service.admin_overview("24h")
+            watch = self.service.web_installer({"period": "24h"})["watch"]
+            devices, _ = self.db.admin_device_snapshot()
+            return (overview["web"]["completedInstallCount"], overview["web"]["failedInstallCount"],
+                    self.service.map_statistics({"period": "24h"})["summary"],
+                    [(d["device_id"], d["web_attempted_install_count"]) for d in devices if d.get("web_attempted_install_count")],
+                    {key: watch[key] for key in ("visits", "connectedSessions", "installed", "updated", "failed")})
+        self.assertEqual(numbers({}), numbers({"installerVersion": "1.1"}))
 
     def test_unconfigured_secret_refuses_everything(self):
         self.service.web_installer_ingest_secret = None
