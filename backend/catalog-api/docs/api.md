@@ -296,7 +296,7 @@ The Admin key is used for that run only and is not stored.
 Each adapter module documents its source, accepted files and proof. The common limits:
 
 - Only the reviewed host and path shape are accepted. BBBike, OSMapaPL, OpenFietsMap,
-  Lucky Maps and T-MZ requests refuse every redirect. Requests to the other providers
+  Lucky Maps and T-MZ requests refuse every redirect. File requests to the other providers
   may be redirected only within the same host. The download for a map preview also
   refuses redirects, except one Lucky Maps redirect to the same file name.
 - Byte-range answers must be `206` with the exact range, a strong `ETag` and
