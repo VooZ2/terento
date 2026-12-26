@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "status": "published",
   "published": {
-    "commit": "b2a19fa4d5cab513071f43af87c21ce2040292ca",
+    "commit": "fcb9f336d4c319cf8d5a93c448c5ebd52dd12e5d",
     "pages": [
       {
         "path": "/",
@@ -10,7 +10,7 @@
         "file": "site/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "8182612b27ae2b339e6b67a00de43bddf6911278c79eea2cf52aeddc4a4c65e6",
+        "fingerprint": "1dc443234d8045e120f4fba701424ab2dcb085b3bb6e28028fa903c373445276",
         "lastmod": "2026-12-26"
       },
       {
@@ -28,7 +28,7 @@
         "file": "site/compatibility/index.html",
         "locale": "en",
         "indexable": true,
-        "fingerprint": "e913f2eb6405778db4fe9d39145dd28c24b4b549aebcd4ab5566f9d6ebea31da",
+        "fingerprint": "db398a6fd9adf94e9f0787043e210544f58bb57c1237d294db815f4fd7be1201",
         "lastmod": "2026-12-26"
       },
       {
@@ -37,7 +37,7 @@
         "file": "site/cs/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "8235976e2ca85632b7301b18797a8de1a35209ae65608f5301b31601f19b257f",
+        "fingerprint": "9a7989bcfd1a1a5a12a24e9a6c25952b44a1dfb62252c67a4cff93238a3654b2",
         "lastmod": "2026-12-26"
       },
       {
@@ -55,7 +55,7 @@
         "file": "site/cs/compatibility/index.html",
         "locale": "cs",
         "indexable": true,
-        "fingerprint": "164cc2840cb34aa80df684fa1c7704802aa7c2b3fef5b73de569e49d0aa8c032",
+        "fingerprint": "910ce84bdafbe2dec273fd299496965f2b97323f9db8e832d7d1149c814895b9",
         "lastmod": "2026-12-26"
       },
       {
@@ -126,7 +126,7 @@
         "file": "site/de/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "063f2dfed61170f7fd1d223db3923d4604d49c6bd9dd57f49b6c60ac3959ea73",
+        "fingerprint": "2c932a7ee65d3e3de24379f917f0c530211a4fa64af625f0e238d05163d4ae4f",
         "lastmod": "2026-12-26"
       },
       {
@@ -144,7 +144,7 @@
         "file": "site/de/compatibility/index.html",
         "locale": "de",
         "indexable": true,
-        "fingerprint": "f675c43ddb37cd736c1681178599e4cef0d2b321af36cf7ab7e6f142b1203bec",
+        "fingerprint": "eaeb5ed2e2767c81d720f17765d1f8dbb5fb6a5d1d7ddce0caef68bda92b55cd",
         "lastmod": "2026-12-26"
       },
       {
@@ -224,7 +224,7 @@
         "file": "site/fr/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "ee939344be72713baae9bdd35f65df4615a6040536562b581d48f1bd5bbee79f",
+        "fingerprint": "10c2fa32849c45e57f37c24efb8afb283d1b28bf536c778440dc00bfc14aa630",
         "lastmod": "2026-12-26"
       },
       {
@@ -242,7 +242,7 @@
         "file": "site/fr/compatibility/index.html",
         "locale": "fr",
         "indexable": true,
-        "fingerprint": "e60d3e238e8c48b866ca0e59ce4094596ceb8651b80d5a88a0099ac7959062a9",
+        "fingerprint": "a78339861439b2745316a587177721281f760025827f51355fd5c930f363cce4",
         "lastmod": "2026-12-26"
       },
       {
@@ -357,7 +357,7 @@
         "file": "site/it/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "6738f971782e6f8b636eaab6844e0d2c506590ca55d5be9d81b689b3e62fe40f",
+        "fingerprint": "f2bc0b4297afc3a9a63d5ae54be7e6b173579843bfc93e148830ab49646831a1",
         "lastmod": "2026-12-26"
       },
       {
@@ -375,7 +375,7 @@
         "file": "site/it/compatibility/index.html",
         "locale": "it",
         "indexable": true,
-        "fingerprint": "37b483fe777cacaeb713e97a09ec6ab89f0d234d7958c6fbae467ff78e8e4ae9",
+        "fingerprint": "fac7c42c36cec8f13cd4d51ea3a1c12e30d78158f9f479032e62db91c77b2d51",
         "lastmod": "2026-12-26"
       },
       {
@@ -464,7 +464,7 @@
         "file": "site/pl/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "09ec7294ba63db815101382a6322a2b6b6aaaa4c7fe8d43a810e9acf1076e3ff",
+        "fingerprint": "b23fd056292dff9888f510bb8dcb5e08b627e490afacef25f7ddf05144c8e92a",
         "lastmod": "2026-12-26"
       },
       {
@@ -482,7 +482,7 @@
         "file": "site/pl/compatibility/index.html",
         "locale": "pl",
         "indexable": true,
-        "fingerprint": "b3af65192bb9990d5170aca23e4d43e66e637dd4dc5191ab2345b391c31a72a9",
+        "fingerprint": "dfdad5274c8b7cd96e30c3249c26163529c6afdc8c5df5e5f175b19239c098c9",
         "lastmod": "2026-12-26"
       },
       {
@@ -12247,21 +12247,93 @@
         "fingerprint": "b3af65192bb9990d5170aca23e4d43e66e637dd4dc5191ab2345b391c31a72a9",
         "status": 200,
         "acceptedAt": "2026-12-26T05:33:12Z"
+      },
+      {
+        "url": "https://terento.app/",
+        "fingerprint": "1dc443234d8045e120f4fba701424ab2dcb085b3bb6e28028fa903c373445276",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
+      },
+      {
+        "url": "https://terento.app/compatibility/",
+        "fingerprint": "db398a6fd9adf94e9f0787043e210544f58bb57c1237d294db815f4fd7be1201",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
+      },
+      {
+        "url": "https://terento.app/cs/",
+        "fingerprint": "9a7989bcfd1a1a5a12a24e9a6c25952b44a1dfb62252c67a4cff93238a3654b2",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
+      },
+      {
+        "url": "https://terento.app/cs/compatibility/",
+        "fingerprint": "910ce84bdafbe2dec273fd299496965f2b97323f9db8e832d7d1149c814895b9",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
+      },
+      {
+        "url": "https://terento.app/de/",
+        "fingerprint": "2c932a7ee65d3e3de24379f917f0c530211a4fa64af625f0e238d05163d4ae4f",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
+      },
+      {
+        "url": "https://terento.app/de/compatibility/",
+        "fingerprint": "eaeb5ed2e2767c81d720f17765d1f8dbb5fb6a5d1d7ddce0caef68bda92b55cd",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
+      },
+      {
+        "url": "https://terento.app/fr/",
+        "fingerprint": "10c2fa32849c45e57f37c24efb8afb283d1b28bf536c778440dc00bfc14aa630",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
+      },
+      {
+        "url": "https://terento.app/fr/compatibility/",
+        "fingerprint": "a78339861439b2745316a587177721281f760025827f51355fd5c930f363cce4",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
+      },
+      {
+        "url": "https://terento.app/it/",
+        "fingerprint": "f2bc0b4297afc3a9a63d5ae54be7e6b173579843bfc93e148830ab49646831a1",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
+      },
+      {
+        "url": "https://terento.app/it/compatibility/",
+        "fingerprint": "fac7c42c36cec8f13cd4d51ea3a1c12e30d78158f9f479032e62db91c77b2d51",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
+      },
+      {
+        "url": "https://terento.app/pl/",
+        "fingerprint": "b23fd056292dff9888f510bb8dcb5e08b627e490afacef25f7ddf05144c8e92a",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
+      },
+      {
+        "url": "https://terento.app/pl/compatibility/",
+        "fingerprint": "dfdad5274c8b7cd96e30c3249c26163529c6afdc8c5df5e5f175b19239c098c9",
+        "status": 200,
+        "acceptedAt": "2026-12-26T12:51:12Z"
       }
     ],
     "pending": [],
-    "lastSubmissionAt": "2026-12-26T05:33:10Z",
-    "lastSuccessfulSubmissionAt": "2026-12-26T05:33:10Z",
+    "lastSubmissionAt": "2026-12-26T12:51:12Z",
+    "lastSuccessfulSubmissionAt": "2026-12-26T12:51:12Z",
     "lastResult": "submitted",
     "lastErrorCode": null
   },
   "lastRun": {
-    "at": "2026-12-26T05:33:12Z",
+    "at": "2026-12-26T12:51:12Z",
     "status": "accepted",
     "bootstrap": false,
     "planned": 12,
     "accepted": 12,
     "pending": 0,
-    "previousAccepted": 1936
+    "previousAccepted": 1948
   }
 }
