@@ -40,8 +40,8 @@
 ## Why Terento
 
 - **All the free maps in one place.** Search a country or region and choose
-  from Freizeitkarte, OpenTopoMap, MapRando, BBBike, OSMapaPL, OpenFietsMap
-  and Lucky Maps. Each map downloads from its own source.
+  from Freizeitkarte, OpenTopoMap, MapRando, BBBike, OSMapaPL, OpenFietsMap,
+  Lucky Maps and T-MZ. Each map downloads from its own source.
 - **No Garmin Express or BaseCamp needed.** Plug in your Garmin, pick a map,
   install. Terento does the rest on your Mac.
 - **Safe for your Garmin.** Terento checks the space first, checks each map
@@ -99,6 +99,7 @@ data by independent map projects.
 | [OSMapaPL](https://osmapa-garmin.las.org.pl/) | Hiking and cycling in Poland | Poland |
 | [OpenFietsMap](https://www.openfietsmap.nl/) | Cycling with numbered node networks | Europe |
 | [Lucky Maps](https://luckymaps.ch/) | Walks, bike rides and driving, in high contrast | Worldwide |
+| [T-MZ](https://tmz.skr.jp/data/gmap.html) | Trips to Japan, with names in English or romaji (Mac app only) | Japan |
 
 Not sure which one? The
 [map style comparison](https://terento.app/map-styles/?utm_source=github&utm_medium=referral&utm_campaign=repository&utm_content=readme_map_styles)
@@ -227,19 +228,19 @@ if detection or map listing stalls.
 
 ### Web installer details
 
-1. Plug in your watch with a USB data cable and unlock it. Quit Garmin
+1. Plug in your Garmin with a USB data cable and unlock it. Quit Garmin
    Express and the Terento app.
-2. Choose **Connect your watch**. In the browser's list, first you may see
-   "GPS (various models)". Don't choose it. After a minute or two an entry
-   with "Garmin" in its name appears. Choose that one.
+2. Choose **Connect your Garmin**. The browser's list may stay empty for a
+   minute or two. Leave it open until an entry with "Garmin" in its name
+   appears, then choose it.
 3. Choose maps and install them.
 
 Firefox and Safari can't connect to USB devices. The web installer does not
 work on Windows: with Windows' own watch driver, no browser can open the
-watch. On Linux, where the web installer is still being tested, the browser
-may first need USB access to the watch; the page shows a one-time command for
-that. The web installer cannot add your own `.img` maps. Successful web
-installations appear on the Compatibility page for each exact model.
+watch. On Linux, the browser may first need USB access to the watch; the page
+shows a one-time command for that. The web installer cannot add your own
+`.img` maps and does not offer T-MZ. Successful web installations appear on
+the Compatibility page for each exact model.
 
 In the web installer, Terento's server downloads each map from its provider
 and passes it to your browser; the copy is deleted once your browser has it.
@@ -249,7 +250,7 @@ it worked or not.
 
 <p align="center">
   <img src="site/assets/app/masters/web-installer-connect.png"
-       alt="Terento web installer asking you to plug in your Garmin, with the Connect your watch button and help for finding the watch in the browser's list"
+       alt="Terento web installer asking you to plug in your Garmin, with the Connect your Garmin button and help for finding the Garmin in the browser's list"
        width="100%">
 </p>
 

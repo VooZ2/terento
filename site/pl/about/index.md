@@ -13,7 +13,7 @@ Darmowa aplikacja do map, stworzona przez turystę z Garminem.
 
 - Bezpłatną aplikacją dla Maców z Apple Silicon i macOS 13 lub nowszym.
 
-- [Instalatorem webowym](https://terento.app/pl/install/) dla Chrome, Microsoft Edge, Opery lub Brave na Macu; Linux jest jeszcze testowany.
+- [Instalatorem webowym](https://terento.app/pl/install/) dla Chrome, Microsoft Edge, Opery lub Brave na Macu i na Linuksie.
 
 - Sposobem na instalowanie, aktualizowanie i usuwanie darmowych map na zegarkach Garmin i nowszych licznikach rowerowych Edge obsługujących mapy.
 

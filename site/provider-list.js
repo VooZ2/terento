@@ -30,7 +30,7 @@
   }
 
   const API_URL = 'https://api.terento.app/maps/catalog-v8.json';
-  const PUBLIC_PROVIDER_IDS = new Set(["freizeitkarte", "opentopomap", "maprando", "bbbike", "osmapa", "openfietsmap", "luckymaps"]);
+  const PUBLIC_PROVIDER_IDS = new Set(["freizeitkarte", "opentopomap", "maprando", "bbbike", "osmapa", "openfietsmap", "luckymaps", "tmz"]);
   const render = (providers) => {
     const activeProviders = new Map(providers
       .filter((provider) => PUBLIC_PROVIDER_IDS.has(String(provider?.id || '').trim().toLowerCase()))

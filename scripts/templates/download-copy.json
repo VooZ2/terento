@@ -8,9 +8,7 @@
     "release_beta": "Beta {version}, {date}.",
     "notes": "What’s new",
     "star": "Star on GitHub",
-    "web_text": "No Apple Silicon Mac? {web} in Chrome, Microsoft Edge, Opera or Brave on a Mac. Linux is still in testing: read the {linux}.",
     "web_label": "Use the web installer",
-    "linux_label": "Linux guide",
     "shot_alt": "Terento showing a connected Garmin watch on macOS",
     "needs_title": "What you need",
     "needs": [
@@ -48,9 +46,7 @@
     "release_beta": "Beta {version}, {date}.",
     "notes": "Was ist neu",
     "star": "Auf GitHub einen Stern geben",
-    "web_text": "Kein Mac mit Apple Silicon? {web} in Chrome, Microsoft Edge, Opera oder Brave auf dem Mac. Linux ist noch im Test: siehe {linux}.",
     "web_label": "Nutze den Web-Installer",
-    "linux_label": "Linux-Anleitung",
     "shot_alt": "Terento zeigt eine verbundene Garmin-Uhr unter macOS",
     "needs_title": "Das brauchst du",
     "needs": [
@@ -88,9 +84,7 @@
     "release_beta": "Bêta {version}, {date}.",
     "notes": "Nouveautés",
     "star": "Ajoutez une étoile sur GitHub",
-    "web_text": "Pas de Mac Apple Silicon ? {web} dans Chrome, Microsoft Edge, Opera ou Brave sur Mac. Linux est encore en test : voir le {linux}.",
     "web_label": "Utilisez l’installateur web",
-    "linux_label": "guide Linux",
     "shot_alt": "Terento affiche une montre Garmin connectée sur macOS",
     "needs_title": "Ce qu’il vous faut",
     "needs": [
@@ -128,9 +122,7 @@
     "release_beta": "Beta {version}, {date}.",
     "notes": "Co nowego",
     "star": "Daj gwiazdkę na GitHubie",
-    "web_text": "Nie masz Maca z Apple Silicon? {web} w Chrome, Microsoft Edge, Operze lub Brave na Macu. Linux jest jeszcze w fazie testów: zobacz {linux}.",
     "web_label": "Użyj instalatora webowego",
-    "linux_label": "przewodnik dla Linuksa",
     "shot_alt": "Terento pokazuje podłączony zegarek Garmin w macOS",
     "needs_title": "Czego potrzebujesz",
     "needs": [
@@ -168,9 +160,7 @@
     "release_beta": "Beta {version}, {date}.",
     "notes": "Co je nového",
     "star": "Dejte hvězdičku na GitHubu",
-    "web_text": "Nemáte Mac s Apple Silicon? {web} v Chrome, Microsoft Edge, Opeře nebo Brave na Macu. Linux je zatím ve zkušebním provozu: viz {linux}.",
     "web_label": "Použijte webový instalátor",
-    "linux_label": "návod pro Linux",
     "shot_alt": "Terento zobrazuje připojené hodinky Garmin v macOS",
     "needs_title": "Co budete potřebovat",
     "needs": [
@@ -208,9 +198,7 @@
     "release_beta": "Beta {version}, {date}.",
     "notes": "Novità",
     "star": "Metti una stella su GitHub",
-    "web_text": "Niente Mac con Apple Silicon? {web} in Chrome, Microsoft Edge, Opera o Brave su Mac. Linux è ancora in fase di test: vedi la {linux}.",
     "web_label": "Usa l’installer web",
-    "linux_label": "guida per Linux",
     "shot_alt": "Terento mostra uno smartwatch Garmin collegato su macOS",
     "needs_title": "Cosa ti serve",
     "needs": [

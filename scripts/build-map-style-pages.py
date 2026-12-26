@@ -36,6 +36,7 @@ GUIDE_MAPS = (
     ("osmapa", "osmapa", "osmapa-podstawowa"),
     ("openfietsmap", "openfietsmap", "openfietsmap"),
     ("luckymaps", "luckymaps", "luckymaps"),
+    ("tmz", "tmz", "tmz"),
 )
 LEAFLET_VERSION = "1.9.4"
 SCRIPT_VERSION = "20261117-map-styles-v17"
@@ -492,7 +493,7 @@ def map_sections(locale: str) -> str:
         )
         sections.append(
             f'<section class="map-styles-v2-map" id="{map_id}" aria-labelledby="{map_id}-title">'
-            f'<img class="map-styles-v2-map-image" src="/assets/home/maps-{thumb}.webp?v={HOME["ASSET_VERSION"]}" width="640" height="400" alt="{esc(v2["image_alt"].replace("{name}", name))}" loading="lazy" decoding="async">'
+            f'<img class="map-styles-v2-map-image" src="/assets/home/maps-{thumb}.webp?v={HOME["ASSET_VERSION"]}" width="640" height="400" alt="{esc(facts.get("image_alt", v2["image_alt"]).replace("{name}", name))}" loading="lazy" decoding="async">'
             f'<div class="map-styles-v2-map-copy"><h2 id="{map_id}-title">{esc(name)}</h2>'
             f'<p class="map-styles-v2-map-summary">{esc(PROVIDER_COPY[locale][card]["summary"])}</p>'
             + (f'<p class="map-styles-v2-app-note">{esc(HOME["PROVIDER_APP_NOTES"][card][locale])}</p>' if card in HOME["PROVIDER_APP_NOTES"] else "")

@@ -194,8 +194,8 @@ are never counted.
    accepted fields.
 4. Update the schema, its `required` list, the fixtures and the document in the same
    change.
-5. Run all suites with `Tests/run-all-tests.sh`. A change of a schema or fixture selects
-   all of them in CI.
+5. Run all suites with `Tests/run-all-tests.sh`. [Tests/README.md](../Tests/README.md)
+   lists the suites that CI selects for each contract file.
 
 Fixtures in `fixtures/` are read by the Python, Swift and Node tests. They contain
 synthetic data only. The name of an invalid fixture says which error it must give.

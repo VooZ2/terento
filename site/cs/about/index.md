@@ -13,7 +13,7 @@ Bezplatná aplikace na mapy od jednoho turisty s Garminem.
 
 - Bezplatná aplikace pro Macy s Apple Silicon a macOS 13 nebo novějším.
 
-- [Webový instalátor](https://terento.app/cs/install/) pro Chrome, Microsoft Edge, Operu nebo Brave na Macu; Linux se ještě testuje.
+- [Webový instalátor](https://terento.app/cs/install/) pro Chrome, Microsoft Edge, Operu nebo Brave na Macu a na Linuxu.
 
 - Způsob, jak instalovat, aktualizovat a odebírat bezplatné mapy v hodinkách Garmin a novějších cyklopočítačích Edge s podporou map.
 

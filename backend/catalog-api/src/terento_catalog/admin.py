@@ -3614,19 +3614,6 @@ def _system_health_card(
     )
 
 
-def _health_details(observation: dict[str, Any] | None) -> dict[str, Any]:
-    details = (observation or {}).get("details")
-    if isinstance(details, dict):
-        return details
-    if isinstance(details, str):
-        try:
-            decoded = json.loads(details)
-        except json.JSONDecodeError:
-            return {}
-        return decoded if isinstance(decoded, dict) else {}
-    return {}
-
-
 def _system_health_cards(health: dict[str, Any]) -> tuple[list[dict[str, Any]], Any, dict[str, Any]]:
     now = datetime.now(timezone.utc)
     providers = [

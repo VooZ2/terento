@@ -92,8 +92,8 @@ runners use the same override and do not depend on a machine-specific path.
 
 Shared API contracts and fixtures live in [contracts/](contracts/README.md).
 Read the fixtures directly; do not copy them into individual language packages.
-Schema and fixture changes select all suites; prose-only contract documentation
-uses the documentation checks. See [CI policy](Tests/README.md).
+[CI policy](Tests/README.md) lists the suites that a schema, fixture or
+documentation change selects.
 
 Hardware tests require an explicitly authorised personal Garmin device. They are not a substitute for automated tests and should not be run against a device containing irreplaceable data.
 
@@ -143,7 +143,7 @@ Do not commit map binaries or redistribute provider data unless the applicable l
 
 ## Questions
 
-Use GitHub Issues for reproducible bugs and scoped feature requests. Use GitHub Discussions if it is enabled for the repository. For security issues, follow SECURITY.md.
+Use GitHub Issues for reproducible bugs and scoped feature requests. For security issues, follow SECURITY.md.
 
 ## CI dependency updates
 
