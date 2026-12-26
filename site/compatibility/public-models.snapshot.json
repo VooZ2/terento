@@ -92,10 +92,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-04336-05/g/cf-lg.jpg",
-      "successfulInstallations": 30,
-      "appSuccessfulInstallations": 28,
+      "successfulInstallations": 31,
+      "appSuccessfulInstallations": 29,
       "webSuccessfulInstallations": 2,
-      "lastSuccessfulInstallation": "2026-12-19T13:22:02+00:00"
+      "lastSuccessfulInstallation": "2026-12-26T02:31:57+00:00"
     },
     {
       "model": "fēnix 7X Pro · Historical",
@@ -914,5 +914,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-25T22:39:42.895109+00:00"
+  "generatedAt": "2026-12-26T05:26:29.056084+00:00"
 }
