@@ -257,7 +257,7 @@ or Go dependency or source code is incorporated. Reference:
   `copy` and `check` (Linux guide command copy, in
   `scripts/build-guide-pages.py`) and the Map styles controls (`search`,
   `x`, `map-pin`, `square`, `columns-2`, `chevrons-left-right`, `link`,
-  `arrow-left-right`, `plus`, `minus`, `info`, `chevron-right`, `star`,
+  `arrow-left-right`, `plus`, `minus`, `info`, `chevron-right`, `check`,
   `circle-minus`, `clock`, in `scripts/build-map-style-pages.py` and
   `site/map-styles/map-styles.js`) and `heart` (footer Support link, in
   `scripts/normalize-public-shell.py`) and the shared page components

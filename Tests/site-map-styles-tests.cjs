@@ -77,7 +77,9 @@ function testHelpers() {
   assert.equal(data.layerStatus(manifest, "zermatt", "opentopomap"), "AVAILABLE");
   assert.equal(data.layerStatus(manifest, "zermatt", "maprando"), "PENDING");
   assert.equal(data.layerStatus(null, "zermatt", "opentopomap"), "PENDING");
-  assert.equal(data.coveredCount(manifest, "zermatt", ["opentopomap", "bbbike", "maprando"]), 2);
+  // Only styles that are drawn count: not a missing map and not a preview in preparation.
+  assert.equal(data.availableCount(manifest, "zermatt", ["opentopomap", "bbbike", "maprando"]), 1);
+  assert.equal(data.availableCount(null, "zermatt", ["opentopomap"]), 0);
   // A place joins the list once one style is drawn; without a manifest every place is offered.
   assert.ok(data.hasPreview(manifest, "zermatt"));
   assert.ok(data.hasPreview(null, "bieszczady-polonina-wetlinska"));
@@ -85,13 +87,6 @@ function testHelpers() {
   assert.ok(!data.hasPreview({areas: [{id: "x", layers: [{style: "opentopomap", status: "PENDING"}, {style: "bbbike", status: "NOT_COVERED"}]}]}, "x"));
   assert.equal(data.tileUrl(manifest, "zermatt", "opentopomap"), "https://api.terento.app/assets/previews/20261006T010000Z/zermatt/opentopomap/{z}/{x}/{y}.webp");
   assert.equal(data.tileUrl({tileUrlTemplate: "https://example.com/{area}/{style}/{z}/{x}/{y}.webp"}, "zermatt", "opentopomap"), null);
-
-  const areas = Array.from({length: 12}, (_, index) => ({id: `a${index}`, featured: index === 0}));
-  assert.deepEqual([...data.bestAreas(areas, manifest)], ["a0"]);
-  const scored = {areas: areas.map((item, index) => ({id: item.id, diffScore: index / 10}))};
-  const best = data.bestAreas(areas, scored);
-  assert.equal(best.size, 10);
-  assert.ok(best.has("a11") && !best.has("a0") && !best.has("a1"));
 
 }
 
@@ -104,7 +99,9 @@ function testPages() {
     assert.equal(page.locale, locale);
     assert.equal(page.manifestUrl, "https://api.terento.app/maps/previews/manifest.json");
     assert.equal(page.areas.length, contract.areas.length, `${locale}: every contract area is offered`);
-    assert.deepEqual(page.areas.map((area) => area.id), contract.areas.map((area) => area.id));
+    // The list keeps the contract order (most opened first) after the place the page opens on.
+    assert.equal(page.areas[0].id, page.defaults.area, `${locale}: the default place leads the list`);
+    assert.deepEqual(page.areas.slice(1).map((area) => area.id), contract.areas.map((area) => area.id).filter((id) => id !== page.defaults.area));
     assert.ok(page.areas.some((area) => area.id === page.defaults.area), `${locale}: default area exists`);
     // BBBike no longer publishes its classic style for regular regions, so the
     // page compares its Ontrail and OpenTopoMap styles and opens on one that has previews.
@@ -115,8 +112,12 @@ function testPages() {
     assert.ok(page.styles.every((style) => style.name && style.summary), `${locale}: every style has a name and summary`);
     assert.ok(!("styles_of" in page.copy) && !("details" in page.copy), `${locale}: no place details copy left`);
     assert.ok(page.copy.change, `${locale}: the place card names its action`);
-    // Each language opens on a well-known place near its audience, OpenTopoMap beside Freizeitkarte.
-    const defaultArea = {en: "cinque-terre", de: "berchtesgaden-koenigssee", fr: "chamonix-mont-blanc", pl: "high-tatras", cs: "krkonose", it: "dolomites-tre-cime"}[locale];
+    assert.deepEqual([...source.matchAll(/role="tab" aria-selected="(true|false)" data-tab="([^"]+)"/g)].map((item) => `${item[2]}:${item[1]}`),
+      ["all:true", "routes:false", "cities:false", "country:false"], `${locale}: the list opens on every place`);
+    for (const count of [1, 3, 5, 7]) assert.match(data.plural(locale, page.copy.count.style, count), new RegExp(`^${count} \\S+$`), `${locale}: style count`);
+    // Each language opens on the most opened place of its own country, OpenTopoMap beside Freizeitkarte.
+    const country = {de: "DE", fr: "FR", pl: "PL", cs: "CZ", it: "IT"}[locale];
+    const defaultArea = contract.areas.find((area) => !country || area.countryCodes.includes(country)).id;
     assert.deepEqual(page.defaults, {area: defaultArea, a: "opentopomap", b: "freizeitkarte"}, `${locale}: default view`);
     const always = page.styles.filter((style) => !style.optional);
     assert.ok(always.some((style) => style.id === page.defaults.a) && always.some((style) => style.id === page.defaults.b), `${locale}: default styles are always on the page`);
@@ -201,6 +202,8 @@ function testController() {
   // By country lists a border place under every country it covers, not only the first.
   assert.match(controller, /D\.groupByCountry\(inContinent, countryName\)/);
   assert.doesNotMatch(controller, /countryCodes\[0\]/);
+  // The list order is the page data order in every tab: nothing is moved to the top.
+  assert.doesNotMatch(controller, /featured|diffScore|\.concat\(/);
   // Places without a drawn style stay out of the list; the selected place (a shared link) stays.
   assert.match(controller, /item\.id === state\.area \|\| D\.hasPreview\(manifest, item\.id\)/);
   // Optional styles (OSMapaPL) are listed only when a fetched manifest lists them, on first load and on every recheck.
