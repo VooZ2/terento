@@ -12,7 +12,7 @@ runner that is missing, duplicate, not executable or in no suite. Run one suite 
 | --- | --- |
 | Ordinary Markdown, including component READMEs | shared/CI documentation and inventory checks |
 | Root README, release notes, `VERSIONING.md`, packaging/native dependency docs, third-party notices | release plus shared/CI; the root README also site |
-| Markdown read as a contract by a suite test (`contracts/README.md`, `site-deploy/README.md`) or owned by one (`contracts/STATISTICS_CONTRACT.md`: backend) | that suite plus shared/CI |
+| Markdown read as a contract by a suite test (`contracts/README.md`) or owned by one (`contracts/STATISTICS_CONTRACT.md`: backend) | that suite plus shared/CI |
 | Admin boundary check and its test (`scripts/infra/check-admin-boundary.py`, `Tests/admin-access-boundary-tests.py`) | shared/CI |
 | Legal web source | site, release, shared/CI |
 | App shell or presentation | app, shared/CI |
@@ -24,7 +24,7 @@ runner that is missing, duplicate, not executable or in no suite. Run one suite 
 | Contract schemas, and fixtures no Swift test decodes | the suites listed in `CONTRACT_SUITES`, shared/CI |
 | Unprefixed `Tests/` script | all suites except macOS app and native |
 | Brand tokens | site, backend, shared/CI; the regenerated app token file selects app |
-| Site deploy workflow, `site-deploy/` container files or IndexNow publication state | site, shared/CI |
+| Site deploy workflow or `site-deploy/` container files | site, shared/CI |
 | Other `.github/` automation or non-site/release `scripts/` | all suites except macOS app and native |
 | Test inventory | all suites except macOS app and native; a new or changed macOS runner selects its suite by its own path |
 | `ci_scripts/` | app, native, shared/CI |
