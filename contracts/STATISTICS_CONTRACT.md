@@ -564,18 +564,19 @@ the current counts, and the full current catalog population is counted before
 any display pagination.
 
 The private Needs attention read model counts active actionable tasks, not unique incidents.
-Installation failure-diagnostic review and GitHub handling for one operation are alternative
-states of one task; linking an issue moves that task between categories and
-does not add a second task. Identity review is an independent task, and
+Installation failure-diagnostic review, a planned fix and GitHub handling for one operation are
+alternative states of one task; planning a fix or linking an issue moves that task between
+categories and does not add a second task. Identity review is an independent task, and
 publication review is counted per exact model (an unpublished model with an
 app status of `Tested` or higher, or with counted web installer successes,
 including a model with web successes only). Installation queue entries use
 operation-level grouping. This installation task is the single definition of an
 open installation problem: one operation with an active, nonlocal, non-excluded
 `phaseOutcome=FAILED` diagnostic that is neither a provider download/pre-install
-failure nor a watch-side failure and has no linked GitHub issue. Open problems
-hold only work to fix in Terento (its code, catalog or install policy; owner
-decision 2026-12-21). A watch-side failure is one whose stored facts show that
+failure nor a watch-side failure, is not planned for an app version and has no
+linked GitHub issue. Open problems hold only failures of Terento (its code,
+catalog or install policy) that still wait for a decision: plan the fix for an
+app version, or resolve. A watch-side failure is one whose stored facts show that
 the watch, its USB link or the user's setup failed: the watch did not open its
 file session or was not found before writing (`writeStarted=false`,
 `INSTALL_FAILED_PREFLIGHT_MTP_READ`, failure context `nativeCategory`
@@ -597,7 +598,10 @@ the rows sum to the total, and Dashboard `Installation problems` equals
 Installations `Open problems` for the same population. Linked update review adds one entry per active,
 nonlocal diagnostic UUID; the GitHub badge includes those same entries. Active failed
 nonlocal update reports without a linked issue are the separate `Failed updates`
-row (unit: one update report) and do not enter installation issue counts. Both scopes exclude
+row (unit: one update report) and do not enter installation issue counts. `Planned fixes`
+counts work already decided: one entry per installation operation whose failed results are all
+decided and at least one is planned, plus one per planned update report. Planned work is in no
+other row, and `pendingReviewTasks` and `total` leave it out. All scopes exclude
 resolved work and are not labelled as a count of unique GitHub issues. A failed queue query is
 `unavailable`, never an empty zero queue.
 Needs attention actions use the operation-level diagnostic scope when a batch contains

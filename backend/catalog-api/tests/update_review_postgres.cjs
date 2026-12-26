@@ -8,8 +8,11 @@ const input=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
  CREATE TABLE admin_audit_log(admin_user_id BIGINT,action TEXT,provider_id TEXT,old_status TEXT,new_status TEXT,reason TEXT,target TEXT,request_id TEXT,details JSONB);`);
  await db.exec(`CREATE TABLE compatibility_evidence_event(event_id UUID,operation_id UUID,phase_outcome TEXT,write_started BOOLEAN,
  failure_stage TEXT,failure_code TEXT,linked_github_issue TEXT,canonical_device_model_id TEXT,identity_resolution_state TEXT,
- diagnostic_status TEXT,is_local_test BOOLEAN,statistics_exclusion_code TEXT,map_result_index INT,provider TEXT,region TEXT,
+ diagnostic_status TEXT,diagnostic_workflow_status TEXT NOT NULL DEFAULT 'OPEN'
+ CONSTRAINT compatibility_evidence_workflow_status_check CHECK(diagnostic_workflow_status IN ('OPEN','IN_PROGRESS','UNDER_REVIEW')),
+ is_local_test BOOLEAN,statistics_exclusion_code TEXT,map_result_index INT,provider TEXT,region TEXT,
  compatibility_identity TEXT,model TEXT,release_label TEXT,native_failure_code TEXT,failure_context JSONB);
+ CREATE TABLE compatibility_diagnostic_lifecycle_audit(event_id UUID);
  CREATE TABLE compatibility_model_statistics(canonical_device_model_id TEXT,calculated_status TEXT,successful_install_count INT,
  review_status TEXT,public_statistics_enabled BOOLEAN);
  CREATE TABLE map_download_event(event_id UUID,operation_id UUID,is_local_test BOOLEAN,statistics_exclusion_code TEXT,
@@ -51,16 +54,17 @@ const input=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
  assert.deepEqual(before['exact-47'],{canonical_device_model_id:'exact-47',successful:1,failed:3,not_started:1,ambiguous:5,app_store_successful:0,app_store_failed:0,app_store_not_started:0});
  assert.deepEqual(before['exact-51'],{canonical_device_model_id:'exact-51',successful:0,failed:1,not_started:0,ambiguous:1,app_store_successful:0,app_store_failed:0,app_store_not_started:0});
  const evidenceBefore=(await db.query('SELECT event_id,outcome,payload,canonical_device_model_id FROM map_update_diagnostic ORDER BY event_id')).rows;
- const reviewCounts=[];
+ const reviewCounts=[],plannedCounts=[];
  for(const[sql,args]of input.mutations){
   let index=0;await db.query(sql.replace(/%s/g,()=>'$'+(++index)),args||[]);
   if(sql.includes('UPDATE map_update_diagnostic')){
    const summary=(await db.query(input.summary)).rows[0];
    assert.equal(summary.installation_issues,1);assert.equal(summary.identity_pending,0);assert.equal(summary.ready_to_publish,0);
-   reviewCounts.push(summary.github_issues_in_progress);
+   reviewCounts.push(summary.github_issues_in_progress);plannedCounts.push(summary.planned_fixes);
   }
  }
- assert.deepEqual(reviewCounts,[1,1,0,1,0]);
+ assert.deepEqual(reviewCounts,[1,0,0,1,0]);
+ assert.deepEqual(plannedCounts,[0,1,0,0,0]); // planned leaves the issue count until it is resolved
  assert.deepEqual(await stats(),before);
  assert.deepEqual((await db.query('SELECT event_id,outcome,payload,canonical_device_model_id FROM map_update_diagnostic ORDER BY event_id')).rows,evidenceBefore);
  assert.equal((await db.query('SELECT count(*) n FROM map_update_diagnostic_audit')).rows[0].n,5);

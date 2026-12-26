@@ -39,14 +39,15 @@ This describes the local implementation, not deployed route availability.
   the list usable with unavailable tiles.
   Invalid filters return 400 as an HTML page; unavailable storage returns 503. No matching
   or ambiguous diagnostic renders an explicit availability message.
-- `POST /admin/update-diagnostics/issue|resolve|reopen|workflow`: authenticated,
+- `POST /admin/update-diagnostics/issue|plan|resolve|reopen`: authenticated,
   CSRF-protected form actions targeting one `diagnostic_id` UUID. Issue actions
   link a validated repository issue number (`#1` or higher; `#0` is `400`) or
   unlink it; they do not create
-  GitHub issues. Resolve requires an allowed `resolution_reason` and accepts
-  an optional note up to 2,000 characters. Workflow accepts the existing
-  `OPEN`, `IN_PROGRESS`, `UNDER_REVIEW` states and rejects changes to resolved
-  reports or `OPEN` with a linked issue. A missing report returns 404, invalid
+  GitHub issues. Resolve requires a `resolution_reason` (`FIXED`,
+  `NOT_TERENTO_ISSUE` or `OTHER`) and accepts
+  an optional note up to 2,000 characters. Plan requires `planned_version`
+  (`X.Y.Z`) and `planned_note` (what it fixes, up to 500 characters), or
+  `plan_action=remove`, and accepts only an active failed report. A missing report returns 404, invalid
   input 400. Reopen of an active report and resolve of a resolved report are
   no-op successes (redirect, no write, no audit). Review changes are audited
   without changing original outcome facts. Closed linked GitHub issues resolve
@@ -574,7 +575,8 @@ tiles are Attempts, Successful, Failed, Success rate (all time) and Open problem
 (now), without scope chips under the numbers. `Failed`
 includes resolved historical failures. `Open problems` counts installs
 (operations) with an active, nonlocal, non-excluded failed diagnostic that is not a
-provider download/pre-install failure and has no linked GitHub issue — the
+provider download/pre-install or watch-side failure, is not planned for an app
+version and has no linked GitHub issue — the
 Dashboard Needs attention `Installation problems` predicate and unit, read from
 `Database.installation_problem_counts()`. Each operation is attributed to one
 identity, the KPI is the sum of the rendered rows, and an identity with an open
@@ -624,10 +626,10 @@ scope chips), a `Review all pending identities` link, and an Installation
 history with quick filters (All, Failed, Open problems, Identity review,
 Resolved, With issue, Successful; `?state=` preselects one) over the columns
 Date, Map, Result, GitHub issue, Review and Action, covering active and
-resolved history. A linked issue is shown as `In progress` or `Under review`,
-rather than `Open`. A URL fragment `#diagnostic-detail-…` opens that result's
+resolved history. Review shows `Open`, `Planned · X.Y.Z`, `In progress` (linked
+issue) or `Resolved`; a watch-side failure has no review state. A URL fragment `#diagnostic-detail-…` opens that result's
 dialog. An Inspect action opens the
-detail dialog with the separate evidence/lifecycle summary, Resolve/Reopen,
+detail dialog with the separate evidence/lifecycle summary, Plan/Resolve/Reopen,
 auditable identity selector, GitHub issue link/create actions, and collapsed
 technical fields. Successful normal evidence remains historical evidence and
 does not appear as an open problem. Identity-pending success is a separate
@@ -653,9 +655,8 @@ form (`csrf_token`, `operation_key`, `return_to=/admin/review/identity`,
 `POST /admin/diagnostics/identity`; an assignment still redirects to the
 device page, which the queue's script does not follow, and the other identity
 actions accept `/admin/review/identity` as `return_to`. Repeating a result's
-identical latest identity decision succeeds without a second audit record;
-`POST /admin/diagnostics/workflow` on only resolved results returns 400
-(`invalid_diagnostic_workflow`). A failed read renders
+identical latest identity decision succeeds without a second audit record.
+A failed read renders
 an Unavailable card inside the admin chrome. No write route, form field or
 schema changes.
 
@@ -664,12 +665,21 @@ schema changes.
 Returns the authenticated active GitHub issue queue. Linked installation work is
 listed once per installation operation; linked update work is listed per exact
 diagnostic UUID and opens update detail directly. Each entry shows its device,
-map/region, result, workflow state and last activity. The GitHub badge uses those
-same scopes and excludes local-test and resolved reports. Linking an active diagnostic automatically
-sets its workflow to `IN_PROGRESS`; the detail dialog also allows
-`UNDER_REVIEW`. The diagnostic remains active and the issue remains in this
+map/region, result, review state and last activity. The GitHub badge uses those
+same scopes and excludes local-test, planned and resolved reports. Linking an active diagnostic automatically
+sets it to `In progress`, unless it is planned. The diagnostic remains active and the issue remains in this
 queue until the read-only GitHub synchronizer observes the issue as closed;
 closure then moves the diagnostic to resolved history.
+
+## `GET https://api.terento.app/admin/review/planned`
+
+Returns the authenticated list of planned fixes: one row per installation
+operation whose failed results are all decided and at least one is planned, and
+one per planned update report, with its app version, device, map/region, result,
+what the fix solves and last activity. `POST /admin/diagnostics/plan`
+(`operation_key`, `planned_version`, `planned_note`, or `plan_action=remove`)
+plans the active failed results of that exact scope; `404` when it has none and
+`400 invalid_diagnostic_plan` for a wrong version or note.
 
 The device detail history keeps the exact model/variant scope, supports All,
 Successful, Failed, Open problems, and Resolved errors filters, and uses a
@@ -718,8 +728,8 @@ Neither mutation changes installation evidence or native authorization.
 
 The primary navigation has no duplicate Review item. Dashboard Needs attention
 is the queue entry point. Missing-diagnostic dismiss/undo changes only the exact
-operator review state. Diagnostic resolve/reopen changes lifecycle only;
-workflow state and exact-model assignment retain their existing bounded,
+operator review state. Diagnostic plan/resolve/reopen changes review state only;
+planned fixes and exact-model assignment retain their existing bounded,
 audited actions.
 
 ## `GET /compatibility/public/top-models.json`
@@ -1558,18 +1568,18 @@ page as text instead ([below](#admin-page-text-get-internalattentionpageadmin)).
 route answers `401 {"error":"unauthorized"}`. At most 12 requests per client
 per minute are counted before authorization (`429` above that). The token
 grants no Admin login, form or CSRF token and only the diagnostic review writes
-([below](#resolve-or-reopen-one-diagnostic-post-internalattention)): Resolve
-one installation or update diagnostic, Reopen one the agent resolved, or approve
-or reject one Model sources link; it is
+([below](#plan-resolve-or-reopen-one-diagnostic-post-internalattention)): Plan or
+Resolve one installation or update diagnostic, Reopen one the agent resolved, or
+approve or reject one Model sources link; it is
 independent of the Admin login, `OPERATIONS_INGEST_SECRET` and
 `WEB_INSTALLER_INGEST_SECRET`. Rotating or removing the digest and redeploying
 revokes it.
 
-`schemaVersion: 1` returns `generatedAt` and eight sections. A section whose
+`schemaVersion: 1` returns `generatedAt` and nine sections. A section whose
 read fails is `{"available": false}`, never a shorter list:
 
 - `counts`: the Dashboard Needs attention counts (`installationIssues`,
-  `githubIssuesInProgress`, `identityPending`, `readyToPublish`,
+  `plannedFixes`, `githubIssuesInProgress`, `identityPending`, `readyToPublish`,
   `missingDiagnostics`, `supportReports`) and `identityConflicts` (the
   `identityConflicts` total, `null` when that read fails).
 - `identityConflicts`: `total` and up to 50 newest `items`, one per assigned
@@ -1594,6 +1604,10 @@ read fails is `{"available": false}`, never a shorter list:
 - `updateProblems`: `total` (the Update reports Open tile: failed, active) and
   up to 50 newest `items` with `diagnosticId`, identity, `appVersion`,
   `linkedGithubIssue`, `adminUrl` and the sanitised update issue report.
+- `plannedFixes`: `total` and up to 50 newest `items`, one per planned failed
+  result, each with `kind` (`INSTALL`/`UPDATE`), `diagnosticId`, `version`,
+  `note` (what the fix solves), `occurredAt` and `adminUrl`. Unit: one result,
+  while `counts.plannedFixes` counts installation operations.
 - `supportReports`: `total` open public reports and up to 50 newest `items`
   with `reference`, `receivedAt`, `category`, `appVersion`, `operationId`,
   `linkedGithubIssue`, `adminUrl`, the stored allowlisted `report` and the
@@ -1631,12 +1645,10 @@ statistic or audit state. Linking, handling, Archive, Reopen of a resolution
 the agent did not make and every other action stay authenticated Admin
 actions.
 
-### Resolve or reopen one diagnostic: `POST /internal/attention`
+### Plan, resolve or reopen one diagnostic: `POST /internal/attention`
 
-Owner decisions 2026-11-20 (installation Resolve) and 2026-11-26 (update
-Resolve and Reopen of the agent's own resolution): the agent may close an
-installation or update problem it has diagnosed, and undo its own mistake, so
-the owner does not have to click in Admin. The same token and route accept one
+The agent may plan the fix of an installation or update problem it has
+diagnosed, close the problem, and undo its own resolution. The same token and route accept one
 JSON body (`Content-Type: application/json`, no query string) with exactly the
 fields of one of these diagnostic actions, or of the Model sources action
 below:
@@ -1650,19 +1662,26 @@ below:
 
 | `action` | `diagnosticId` | Fields |
 | --- | --- | --- |
+| `plan_installation_diagnostic` | the same key as Resolve | `action`, `diagnosticId`, `version`, `note` |
 | `resolve_installation_diagnostic` | one `result:<lowercase operation UUID>:<index>` key from `installationProblems.items[].diagnosticIds` | `action`, `diagnosticId`, `reason`, `note` |
 | `reopen_installation_diagnostic` | the same key | `action`, `diagnosticId`, `note` |
+| `plan_update_diagnostic` | the same UUID as Resolve | `action`, `diagnosticId`, `version`, `note` |
 | `resolve_update_diagnostic` | one lowercase update diagnostic UUID from `updateProblems.items[].diagnosticId` | `action`, `diagnosticId`, `reason`, `note` |
 | `reopen_update_diagnostic` | the same UUID | `action`, `diagnosticId`, `note` |
 
 - An installation operation UUID, `web:`, `legacy:`, an uppercase or braced
   UUID, or a key of the other kind is refused, so one call never changes a
   batch.
-- `reason` (Resolve only) is `NOT_TERENTO_ISSUE`, `DUPLICATE`,
-  `HISTORICAL_SUPERSEDED` or `FIXED` (the Admin reasons without
-  `IDENTITY_CORRECTED` and `OTHER`).
+- `version` (Plan only) is an app version `X.Y.Z`; its `note` says what the fix
+  solves.
+- `reason` (Resolve only) is `NOT_TERENTO_ISSUE` or `FIXED`.
 - `note` is required, 1 to 486 characters after trimming, and is stored as
   `Claude agent: <note>` (Admin's 500-character note limit).
+
+Plan runs the same change as Admin Plan the fix: the active failure leaves Open
+problems for Planned fixes, stays active and is audited. A result that did not
+fail or is already resolved answers `404` (installation) or `400` (update). A
+new plan replaces the earlier one.
 
 Resolve runs the same lifecycle change as Admin Resolve: the result becomes
 `RESOLVED` with that reason and note, one lifecycle audit row is written
@@ -1702,13 +1721,13 @@ answers `409` with its own code (for example
 {"status":"approved"|"rejected","mappingId":…}`, or `404 mapping_not_found`.
 
 Answers of the diagnostic actions: `200
-{"status":"resolved"|"reopened","diagnosticId":…}`, `400
+{"status":"planned"|"resolved"|"reopened","diagnosticId":…}`, `400
 invalid_action` (any other action, field, value or shape), `401
 unauthorized`, `404 diagnostic_not_found`, `409 not_agent_resolution`,
 `413`/`415` for a body of the wrong size or type, `429 rate_limited` (10 per
 client per minute for all actions together, counted before
 authorization, own budget) and `503 action_unavailable`. All answers are
-`no-store` and `noindex`. Link issue, workflow, Archive, Handle, support
+`no-store` and `noindex`. Link issue, Remove plan, Archive, Handle, support
 reports, identity assignments, policy, catalog and provider changes have no
 agent write,
 and nothing is deleted.

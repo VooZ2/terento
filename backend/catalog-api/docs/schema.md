@@ -989,3 +989,13 @@ catalog model that can carry a shared code gets a link, so a completed review
 never rules out a real watch. No report, assignment, permission, Maps value or
 statistic changes. Edge 205 stays without a source; the unsized epix Pro (Gen 2)
 row keeps only rejected links, because each size has its own row and code.
+
+### Migration106: planned diagnostics
+
+Additive and rollback-compatible: nullable `planned_version` and `planned_note`
+on `compatibility_evidence_event` and `map_update_diagnostic`, and
+`planned_version` on `compatibility_diagnostic_lifecycle_audit`.
+`diagnostic_workflow_status` also accepts `PLANNED`, which requires a
+`planned_version`. No existing row changes. The previous revision keeps reading
+and resolving a planned row; until then it lists the row as an open problem.
+Meaning: `docs/admin-behavior-contract.md`, Diagnostics.

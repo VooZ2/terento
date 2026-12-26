@@ -20,7 +20,7 @@ from .identity_assessment import (
     validate_correction,
 )
 from .failure_context import validate_event_contexts
-from .installation_problems import WATCH_SIDE_FAILURE_SQL
+from .installation_problems import RESOLUTION_REASONS, WATCH_SIDE_FAILURE_SQL, plan_target
 from .compatibility_status import calculate_compatibility_status
 from .models import RETAIL_RETIREMENT_MISSED_RUNS, CollectedDevice, CollectedMap
 from .asset_attribution import normalize_asset_source
@@ -135,7 +135,9 @@ INSTALLATION_PROBLEM_OPERATIONS_CTE = """
                     )
                 )
                 AND NOT COALESCE(""" + WATCH_SIDE_FAILURE_SQL + """, FALSE)
+                AND diagnostic_workflow_status <> 'PLANNED'
             ) AS is_failure,
+            diagnostic_workflow_status = 'PLANNED' AS is_planned,
             NULLIF(btrim(linked_github_issue), '') IS NOT NULL AS has_github_issue,
             (
                 canonical_device_model_id IS NULL
@@ -157,8 +159,11 @@ INSTALLATION_PROBLEM_OPERATIONS_CTE = """
     ), operation_reviews AS (
         SELECT
             operation_key,
-            bool_or(is_failure) AS has_failure,
             bool_or(has_github_issue) AS has_github_issue,
+            -- One state per operation: open while any failed result waits for a
+            -- decision, else planned, else followed in its GitHub issue.
+            bool_or(is_failure) AND NOT bool_or(has_github_issue) AS is_open_problem,
+            bool_or(is_planned) AND NOT (bool_or(is_failure) AND NOT bool_or(has_github_issue)) AS is_planned,
             bool_or(identity_pending) AS identity_pending,
             min(identity_key) FILTER (WHERE is_failure) AS problem_identity_key,
             bool_or(app_store) AS app_store
@@ -1656,7 +1661,7 @@ class Database:
             scope_values = [identity]
         statistics_clause = " AND statistics_exclusion_code IS NULL" if exclude_statistics else ""
         if issue_only:
-            statistics_clause += " AND linked_github_issue IS NOT NULL"
+            statistics_clause += " AND linked_github_issue IS NOT NULL AND diagnostic_workflow_status <> 'PLANNED'"
         query = """
             SELECT
                 CASE
@@ -1682,7 +1687,7 @@ class Database:
                 (SELECT a.assessment FROM compatibility_identity_resolution_audit a
                  WHERE a.event_id=compatibility_evidence_event.event_id ORDER BY a.id DESC LIMIT 1) AS identity_decision,
                 usb_vendor_id, usb_product_id, case_size_mm, display_type,
-                diagnostic_status, diagnostic_workflow_status,
+                diagnostic_status, diagnostic_workflow_status, planned_version, planned_note,
                 resolution_code, resolution_reason,
                 resolution_note, resolved_at, resolved_by, linked_github_issue,
                 admin_user.username AS resolved_by_username,
@@ -1934,12 +1939,17 @@ class Database:
                 WHERE """ + MISSING_DIAGNOSTIC_GAP_WHERE + """
             )
             SELECT
-                count(*) FILTER (WHERE has_failure AND NOT has_github_issue)
-                    AS installation_issues,
-                count(*) FILTER (WHERE has_github_issue) + (
+                count(*) FILTER (WHERE is_open_problem) AS installation_issues,
+                count(*) FILTER (WHERE is_planned) + (
+                    SELECT count(*) FROM map_update_diagnostic
+                    WHERE diagnostic_status='ACTIVE' AND is_local_test IS FALSE
+                      AND diagnostic_workflow_status = 'PLANNED'
+                ) AS planned_fixes,
+                count(*) FILTER (WHERE has_github_issue AND NOT is_planned) + (
                     SELECT count(*) FROM map_update_diagnostic
                     WHERE diagnostic_status='ACTIVE' AND is_local_test IS FALSE
                       AND linked_github_issue IS NOT NULL
+                      AND diagnostic_workflow_status <> 'PLANNED'
                 ) AS github_issues_in_progress,
                 count(*) FILTER (WHERE identity_pending) + (
                     -- Counted web installs with no catalog model (Identity review web items).
@@ -1959,6 +1969,7 @@ class Database:
         summary = {
             "available": row is not None,
             "installationIssues": int(values["installation_issues"]) if values.get("installation_issues") is not None else None,
+            "plannedFixes": int(values["planned_fixes"]) if values.get("planned_fixes") is not None else None,
             "githubIssuesInProgress": int(values["github_issues_in_progress"]) if values.get("github_issues_in_progress") is not None else None,
             "identityPending": int(values["identity_pending"]) if values.get("identity_pending") is not None else None,
             "readyToPublish": int(values["ready_to_publish"]) if values.get("ready_to_publish") is not None else None,
@@ -2032,7 +2043,7 @@ class Database:
             WITH """ + INSTALLATION_PROBLEM_OPERATIONS_CTE + """
             SELECT problem_identity_key AS identity_key, count(*) AS problem_count
             FROM operation_reviews
-            WHERE has_failure AND NOT has_github_issue
+            WHERE is_open_problem
         """ + ("  AND problem_identity_key = %s" if identity_key is not None else "") + (
             "" if distribution is None else "  AND app_store" if distribution == "appstore" else "  AND NOT app_store"
         ) + """
@@ -2080,11 +2091,17 @@ class Database:
         The operations are exactly those ``installation_problem_counts``
         counts; each keeps all its active results, as the Admin dialog does.
         """
+        return self._reviewed_operation_details("is_open_problem")
+
+    def planned_installation_details(self) -> list[dict[str, Any]]:
+        """Active result rows of every operation planned for an app version."""
+        return self._reviewed_operation_details("is_planned")
+
+    def _reviewed_operation_details(self, state: str) -> list[dict[str, Any]]:
         query = """
             WITH """ + INSTALLATION_PROBLEM_OPERATIONS_CTE + """
             SELECT operation_key FROM operation_reviews
-            WHERE has_failure AND NOT has_github_issue
-        """
+            WHERE """ + state
         with self.connection() as connection:
             keys = [str(row["operation_key"]) for row in connection.execute(query).fetchall()]
         if not keys:
@@ -2988,29 +3005,35 @@ class Database:
                          'notStartedCount': int(row['app_store_not_started'] or 0)},
         } for row in rows}
 
-    def update_issue_queue_diagnostics(self) -> list[dict[str, Any]]:
+    def update_issue_queue_diagnostics(self, *, planned: bool = False) -> list[dict[str, Any]]:
+        """Active update reports followed in a GitHub issue, or the planned ones."""
+        state = ("d.diagnostic_workflow_status = 'PLANNED'" if planned else
+                 "d.linked_github_issue IS NOT NULL AND d.diagnostic_workflow_status <> 'PLANNED'")
         with self.connection() as connection:
             return list(connection.execute("""
                 SELECT d.*, 'update' AS source, m.model AS canonical_device_model_name, m.variant AS canonical_device_variant
                 FROM map_update_diagnostic d LEFT JOIN device_model m ON m.id=d.canonical_device_model_id
                 WHERE d.is_local_test IS FALSE AND d.diagnostic_status='ACTIVE'
-                  AND d.linked_github_issue IS NOT NULL
+                  AND """ + state + """
                 ORDER BY d.occurred_at DESC,d.event_id
             """).fetchall())
 
     def review_update_diagnostic(self, diagnostic_id: str, *, action: str,
                                  admin_user_id: int | None, linked_github_issue: str | None = None,
-                                 workflow_status: str | None = None, resolution_reason: str | None = None,
+                                 planned_version: str | None = None, resolution_reason: str | None = None,
                                  resolution_note: str | None = None,
                                  reopen_only_note_prefix: str | None = None) -> bool:
         """Change exactly one report's review state; evidence remains immutable.
+
+        ``plan`` puts a failed report on the list of ``planned_version`` with a
+        required note; without a version it takes the report off that list.
 
         With ``reopen_only_note_prefix`` a reopen is refused (``PermissionError``)
         unless the resolution has no Admin user and its note starts with that
         prefix: the operator agent may undo only its own resolution.
         """
         identifier = str(UUID(diagnostic_id))
-        if action not in {'issue','workflow','resolve','reopen'}:
+        if action not in {'issue','plan','resolve','reopen'}:
             raise ValueError('invalid_update_action')
         issue = (linked_github_issue or '').strip() or None
         if issue and not re.fullmatch(r'#[1-9][0-9]{0,9}', issue):
@@ -3018,14 +3041,14 @@ class Database:
         note = (resolution_note or '').strip() or None
         if note and len(note) > 2000:
             raise ValueError('resolution_note_too_long')
-        reasons = {'FIXED','HISTORICAL_SUPERSEDED','DUPLICATE','IDENTITY_CORRECTED','NOT_TERENTO_ISSUE','OTHER'}
-        if action == 'resolve' and resolution_reason not in reasons:
+        if action == 'resolve' and resolution_reason not in RESOLUTION_REASONS:
             raise ValueError('resolution_reason_required')
-        if action == 'workflow' and workflow_status not in {'OPEN','IN_PROGRESS','UNDER_REVIEW'}:
-            raise ValueError('invalid_diagnostic_workflow')
+        if action == 'plan':
+            planned_version, note = plan_target(planned_version, note)
         with self.connection() as connection:
             row = connection.execute("""SELECT event_id,diagnostic_status,diagnostic_workflow_status,
-                linked_github_issue,resolution_code,resolution_note,resolved_at,resolved_by
+                linked_github_issue,resolution_code,resolution_note,planned_version,planned_note,
+                resolved_at,resolved_by,outcome
                 FROM map_update_diagnostic WHERE event_id=%s AND is_local_test IS FALSE FOR UPDATE""", (identifier,)).fetchone()
             if not row:
                 return False
@@ -3038,32 +3061,36 @@ class Database:
                 or not str(row.get('resolution_note') or '').startswith(reopen_only_note_prefix)
             ):
                 raise PermissionError('not_agent_resolution')
-            previous = {key:row.get(key) for key in ('diagnostic_status','diagnostic_workflow_status','linked_github_issue','resolution_code','resolution_note')}
+            previous = {key:row.get(key) for key in ('diagnostic_status','diagnostic_workflow_status','linked_github_issue',
+                                                     'resolution_code','resolution_note','planned_version','planned_note')}
             next_state = dict(previous)
             if action == 'issue':
                 next_state['linked_github_issue'] = issue
-                if row['diagnostic_status'] == 'ACTIVE':
+                if row['diagnostic_status'] == 'ACTIVE' and row['diagnostic_workflow_status'] != 'PLANNED':
                     next_state['diagnostic_workflow_status'] = 'IN_PROGRESS' if issue else 'OPEN'
-            elif action == 'workflow':
-                if row['diagnostic_status'] != 'ACTIVE':
-                    raise ValueError('resolved_diagnostic_cannot_change_workflow')
-                if workflow_status == 'OPEN' and row.get('linked_github_issue'):
-                    raise ValueError('linked_issue_requires_in_progress_or_under_review')
-                next_state['diagnostic_workflow_status'] = workflow_status
+            elif action == 'plan':
+                if row['diagnostic_status'] != 'ACTIVE' or row['outcome'] != 'FAILED':
+                    raise ValueError('only_an_active_failure_can_be_planned')
+                next_state.update(
+                    diagnostic_workflow_status='PLANNED' if planned_version else
+                    'IN_PROGRESS' if row.get('linked_github_issue') else 'OPEN',
+                    planned_version=planned_version,planned_note=note)
             elif action == 'resolve':
                 next_state.update(diagnostic_status='RESOLVED',diagnostic_workflow_status='OPEN',
-                                  resolution_code=resolution_reason,resolution_note=note)
+                                  resolution_code=resolution_reason,resolution_note=note,
+                                  planned_version=None,planned_note=None)
             else:
                 next_state.update(diagnostic_status='ACTIVE',diagnostic_workflow_status='IN_PROGRESS' if row.get('linked_github_issue') else 'OPEN',
                                   resolution_code=None,resolution_note=None)
             if next_state == previous:
                 return True
             connection.execute("""UPDATE map_update_diagnostic SET diagnostic_status=%s,diagnostic_workflow_status=%s,
-                linked_github_issue=%s,resolution_code=%s,resolution_note=%s,
+                linked_github_issue=%s,resolution_code=%s,resolution_note=%s,planned_version=%s,planned_note=%s,
                 resolved_at=CASE WHEN %s='RESOLVED' THEN COALESCE(resolved_at,now()) ELSE NULL END,
                 resolved_by=CASE WHEN %s='RESOLVED' THEN %s::bigint ELSE NULL END
                 WHERE event_id=%s""", (next_state['diagnostic_status'],next_state['diagnostic_workflow_status'],
                 next_state['linked_github_issue'],next_state['resolution_code'],next_state['resolution_note'],
+                next_state['planned_version'],next_state['planned_note'],
                 next_state['diagnostic_status'],next_state['diagnostic_status'],
                 admin_user_id if action == 'resolve' else row.get('resolved_by'),identifier))
             connection.execute("""INSERT INTO map_update_diagnostic_audit(event_id,action,previous_state,next_state,changed_by)
@@ -3096,14 +3123,10 @@ class Database:
         without that prefix: the operator agent may undo only its own resolution.
         """
         allowed_statuses = {"ACTIVE", "RESOLVED"}
-        allowed_reasons = {
-            "FIXED", "HISTORICAL_SUPERSEDED", "DUPLICATE",
-            "IDENTITY_CORRECTED", "NOT_TERENTO_ISSUE", "OTHER",
-        }
         status = new_status.strip().upper()
         if status not in allowed_statuses:
             raise ValueError("unsupported diagnostic status")
-        if status == "RESOLVED" and resolution_reason not in allowed_reasons:
+        if status == "RESOLVED" and resolution_reason not in RESOLUTION_REASONS:
             raise ValueError("a resolution reason is required")
         operation_key = operation_key.strip()
         if not operation_key or len(operation_key) > 160:
@@ -3160,6 +3183,8 @@ class Database:
                             resolution_note = %s,
                             linked_github_issue = COALESCE(%s, linked_github_issue),
                             diagnostic_workflow_status = %s,
+                            planned_version = NULL,
+                            planned_note = NULL,
                             resolved_at = now(),
                             resolved_by = %s
                         WHERE event_id = %s
@@ -3230,7 +3255,9 @@ class Database:
                 previous_workflow = str(row.get("diagnostic_workflow_status") or "OPEN")
                 current_issue = str(row.get("linked_github_issue") or "").strip() or None
                 next_workflow = (
-                    "IN_PROGRESS"
+                    "PLANNED"
+                    if previous_workflow == "PLANNED"
+                    else "IN_PROGRESS"
                     if linked_github_issue and str(row.get("diagnostic_status")) == "ACTIVE"
                     else "OPEN"
                     if not linked_github_issue and previous_workflow in {"IN_PROGRESS", "UNDER_REVIEW"}
@@ -3261,18 +3288,21 @@ class Database:
                 )
             return len(rows)
 
-    def update_diagnostic_workflow(
+    def plan_diagnostic(
         self,
         operation_key: str,
         *,
-        workflow_status: str,
+        planned_version: str | None,
+        note: str | None = None,
         admin_user_id: int | None = None,
     ) -> int:
-        """Move an active diagnostic through its non-terminal review states."""
-        allowed_statuses = {"OPEN", "IN_PROGRESS", "UNDER_REVIEW"}
-        status = workflow_status.strip().upper()
-        if status not in allowed_statuses:
-            raise ValueError("unsupported diagnostic workflow status")
+        """Plan the fix of active failed results for one app version, or undo it.
+
+        Only failed results in the exact scope change; without a version they
+        return to the review queue. Evidence and statistics stay unchanged.
+        Returns 0 when the scope has no active failed result.
+        """
+        planned_version, note = plan_target(planned_version, note)
         operation_key = operation_key.strip()
         if not operation_key or len(operation_key) > 160:
             raise ValueError("invalid diagnostic record")
@@ -3280,45 +3310,39 @@ class Database:
         with self.connection() as connection:
             rows = connection.execute(
                 f"""
-                SELECT event_id, diagnostic_status, diagnostic_workflow_status,
-                       linked_github_issue
+                SELECT event_id, diagnostic_workflow_status, linked_github_issue,
+                       planned_version, planned_note
                 FROM compatibility_evidence_event
                 WHERE {scope_sql}
+                  AND diagnostic_status = 'ACTIVE' AND phase_outcome = 'FAILED'
                 ORDER BY event_id
                 FOR UPDATE
                 """,
                 scope_parameters,
             ).fetchall()
-            if rows and all(str(row.get("diagnostic_status") or "ACTIVE") != "ACTIVE" for row in rows):
-                raise ValueError("a resolved diagnostic cannot change workflow")
             for row in rows:
-                if str(row.get("diagnostic_status") or "ACTIVE") != "ACTIVE":
-                    continue
                 issue = str(row.get("linked_github_issue") or "").strip() or None
-                if status == "OPEN" and issue:
-                    raise ValueError("a linked GitHub issue must remain in progress or under review")
                 previous = str(row.get("diagnostic_workflow_status") or "OPEN")
-                if previous == status:
+                status = "PLANNED" if planned_version else "IN_PROGRESS" if issue else "OPEN"
+                if (previous, row.get("planned_version"), row.get("planned_note")) == (status, planned_version, note):
                     continue
                 connection.execute(
                     """
                     UPDATE compatibility_evidence_event
-                    SET diagnostic_workflow_status = %s
+                    SET diagnostic_workflow_status = %s, planned_version = %s, planned_note = %s
                     WHERE event_id = %s
                     """,
-                    (status, row["event_id"]),
+                    (status, planned_version, note, row["event_id"]),
                 )
-                diagnostic_status = str(row.get("diagnostic_status") or "ACTIVE")
                 connection.execute(
                     """
                     INSERT INTO compatibility_diagnostic_lifecycle_audit (
-                        event_id, previous_status, new_status,
+                        event_id, previous_status, new_status, resolution_note,
                         linked_github_issue, changed_by,
-                        previous_workflow_status, new_workflow_status
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s)
+                        previous_workflow_status, new_workflow_status, planned_version
+                    ) VALUES (%s, 'ACTIVE', 'ACTIVE', %s, %s, %s, %s, %s, %s)
                     """,
-                    (row["event_id"], diagnostic_status, diagnostic_status, issue,
-                     admin_user_id, previous, status),
+                    (row["event_id"], note, issue, admin_user_id, previous, status, planned_version),
                 )
             return len(rows)
 
@@ -5201,13 +5225,15 @@ class Database:
 
     def open_failed_update_count(self) -> int:
         """Needs attention: open failed update reports from public builds. A
-        report with a linked GitHub issue is counted as that issue instead."""
+        planned report is a planned fix, and a report with a linked GitHub issue
+        is counted as that issue."""
         with self.connection() as connection:
             row = connection.execute(
                 """
                 SELECT count(*) AS n FROM map_update_diagnostic
                 WHERE outcome = 'FAILED' AND diagnostic_status = 'ACTIVE'
                   AND is_local_test IS FALSE AND linked_github_issue IS NULL
+                  AND diagnostic_workflow_status <> 'PLANNED'
                 """
             ).fetchone() or {}
         return int(row.get("n") or 0)

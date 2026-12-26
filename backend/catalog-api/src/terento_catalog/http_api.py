@@ -38,6 +38,7 @@ from .admin import (
     device_detail_page,
     device_identification_page,
     diagnostics_page,
+    PLANNED_FIXES_PATH,
     github_issue_queue_page,
     identity_review_page,
     admin_error_page,
@@ -83,6 +84,7 @@ from .device_catalog import (
     device_catalog_etag,
     serialize_device_catalog,
 )
+from .installation_problems import PLANNED_VERSION_PATTERN
 from .installation_policy import (
     build_installation_policy,
     installation_policy_etag,
@@ -175,14 +177,16 @@ ATTENTION_INSTALLATION_DIAGNOSTIC = r"result:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}
 ATTENTION_UPDATE_DIAGNOSTIC = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 # action -> (diagnosticId pattern, exact field set)
 ATTENTION_ACTIONS = {
+    "plan_installation_diagnostic": (ATTENTION_INSTALLATION_DIAGNOSTIC, frozenset({"action", "diagnosticId", "version", "note"})),
     "resolve_installation_diagnostic": (ATTENTION_INSTALLATION_DIAGNOSTIC, frozenset({"action", "diagnosticId", "reason", "note"})),
     "reopen_installation_diagnostic": (ATTENTION_INSTALLATION_DIAGNOSTIC, frozenset({"action", "diagnosticId", "note"})),
+    "plan_update_diagnostic": (ATTENTION_UPDATE_DIAGNOSTIC, frozenset({"action", "diagnosticId", "version", "note"})),
     "resolve_update_diagnostic": (ATTENTION_UPDATE_DIAGNOSTIC, frozenset({"action", "diagnosticId", "reason", "note"})),
     "reopen_update_diagnostic": (ATTENTION_UPDATE_DIAGNOSTIC, frozenset({"action", "diagnosticId", "note"})),
 }
 ATTENTION_MODEL_SOURCE_ACTION = "review_model_source"
 ATTENTION_MODEL_SOURCE_FIELDS = frozenset({"action", "mappingId", "status", "note"})
-ATTENTION_ACTION_REASONS = frozenset({"NOT_TERENTO_ISSUE", "DUPLICATE", "HISTORICAL_SUPERSEDED", "FIXED"})
+ATTENTION_ACTION_REASONS = frozenset({"NOT_TERENTO_ISSUE", "FIXED"})
 ATTENTION_ACTION_NOTE_PREFIX = "Claude agent: "
 ATTENTION_ACTION_NOTE_MAX = 500 - len(ATTENTION_ACTION_NOTE_PREFIX)
 # Socket timeout for one blocking read or write. A stalled or slow-loris client
@@ -1483,8 +1487,8 @@ class CatalogService:
         rows, sync = self.database.admin_device_snapshot()
         return _admin_device_payload(rows, sync)
 
-    def update_issue_queue_diagnostics(self):
-        return self.database.update_issue_queue_diagnostics()
+    def update_issue_queue_diagnostics(self, *, planned: bool = False):
+        return self.database.update_issue_queue_diagnostics(planned=planned)
 
     def update_device_authorization(
         self,
@@ -1541,18 +1545,8 @@ class CatalogService:
             admin_user_id=admin_user_id,
         )
 
-    def update_diagnostic_workflow(
-        self,
-        operation_key: str,
-        *,
-        workflow_status: str,
-        admin_user_id: int | None,
-    ) -> int:
-        return self.database.update_diagnostic_workflow(
-            operation_key,
-            workflow_status=workflow_status,
-            admin_user_id=admin_user_id,
-        )
+    def plan_diagnostic(self, operation_key: str, **kwargs: Any) -> int:
+        return self.database.plan_diagnostic(operation_key, **kwargs)
 
     def resolve_compatibility_identity(
         self,
@@ -1901,10 +1895,10 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
             self._send_json(HTTPStatus.OK, attention_report(service), send_body=send_body, cache_control="no-store", noindex=True)
 
         def _handle_attention_action(self) -> None:
-            """Resolve or Reopen one installation or update diagnostic for the operator agent.
+            """Plan, Resolve or Reopen one installation or update diagnostic for the operator agent.
 
-            One exact diagnostic per call, a closed reason list for Resolve and a
-            required note. Reopen undoes only the agent's own resolution. Evidence
+            One exact diagnostic per call, an app version for Plan, a closed
+            reason list for Resolve and a required note. Reopen undoes only the agent's own resolution. Evidence
             and statistics stay unchanged; the audit has no Admin user and the
             note names the agent.
             """
@@ -1926,12 +1920,17 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
             diagnostic_id = document.get("diagnosticId")
             note = document.get("note")
             resolve = isinstance(action, str) and action.startswith("resolve_")
+            plan = isinstance(action, str) and action.startswith("plan_")
             if (
                 spec is None
                 or set(document) != spec[1]
                 or (resolve and (
                     not isinstance(document.get("reason"), str)
                     or document.get("reason") not in ATTENTION_ACTION_REASONS
+                ))
+                or (plan and (
+                    not isinstance(document.get("version"), str)
+                    or not re.fullmatch(PLANNED_VERSION_PATTERN, document["version"])
                 ))
                 or not isinstance(diagnostic_id, str)
                 or not re.fullmatch(spec[0], diagnostic_id)
@@ -1941,7 +1940,16 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                 return reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_action"})
             marked_note = ATTENTION_ACTION_NOTE_PREFIX + note.strip()
             try:
-                if action.endswith("_installation_diagnostic"):
+                if action == "plan_installation_diagnostic":
+                    changed = service.plan_diagnostic(
+                        diagnostic_id, planned_version=document["version"], note=marked_note, admin_user_id=None,
+                    )
+                elif action == "plan_update_diagnostic":
+                    changed = service.review_update_diagnostic(
+                        diagnostic_id, action="plan", admin_user_id=None,
+                        planned_version=document["version"], resolution_note=marked_note,
+                    )
+                elif action.endswith("_installation_diagnostic"):
                     changed = service.update_diagnostic_lifecycle(
                         diagnostic_id,
                         new_status="RESOLVED" if resolve else "ACTIVE",
@@ -1969,7 +1977,7 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
             if not changed:
                 return reply(HTTPStatus.NOT_FOUND, {"error": "diagnostic_not_found"})
             LOGGER.info("attention action served action=%s", action)
-            reply(HTTPStatus.OK, {"status": "resolved" if resolve else "reopened", "diagnosticId": diagnostic_id})
+            reply(HTTPStatus.OK, {"status": "planned" if plan else "resolved" if resolve else "reopened", "diagnosticId": diagnostic_id})
 
         def _handle_model_source_action(self, document: dict[str, Any], reply: Any) -> None:
             """Approve or reject one Garmin code link for the operator agent.
@@ -2534,6 +2542,7 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                     session = {**session, "admin_review_summary": {
                         "available": False,
                         "installationIssues": None,
+                        "plannedFixes": None,
                         "githubIssuesInProgress": None,
                         "identityPending": None,
                         "readyToPublish": None,
@@ -2561,19 +2570,22 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                     review_event_id=query.get("eventId", [""])[-1],
                 ), send_body=send_body)
                 return
-            if request_path in {"/admin/review/github-issues", "/admin/review/github-issues/"}:
+            if request_path.rstrip("/") in {"/admin/review/github-issues", PLANNED_FIXES_PATH}:
+                planned = request_path.rstrip("/") == PLANNED_FIXES_PATH
                 try:
                     payload = service.admin_devices()
                     body = github_issue_queue_page(
-                        service.compatibility_issue_queue_operations(),
+                        service.database.planned_installation_details() if planned
+                        else service.compatibility_issue_queue_operations(),
                         payload.get("devices", []),
                         session,
                         csrf_token,
-                        update_diagnostics=service.update_issue_queue_diagnostics(),
+                        update_diagnostics=service.update_issue_queue_diagnostics(planned=planned),
+                        planned=planned,
                     )
                 except Exception:
-                    LOGGER.exception("GitHub issue review queue failed")
-                    self._send_admin_error(HTTPStatus.SERVICE_UNAVAILABLE, "The GitHub issue list could not be loaded.", session, csrf_token, send_body=send_body)
+                    LOGGER.exception("review queue failed planned=%s", planned)
+                    self._send_admin_error(HTTPStatus.SERVICE_UNAVAILABLE, "The planned fixes could not be loaded." if planned else "The GitHub issue list could not be loaded.", session, csrf_token, send_body=send_body)
                     return
                 self._send_admin_html(body, send_body=send_body)
                 return
@@ -3379,16 +3391,16 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                     send_body=True,
                 )
                 return
-            if request_path in {f'/admin/update-diagnostics/{action}' for action in ('issue','resolve','reopen','workflow')}:
+            if request_path in {f'/admin/update-diagnostics/{action}' for action in ('issue','plan','resolve','reopen')}:
                 try:
                     diagnostic_id = str(UUID(form.get('diagnostic_id','')))
                     action = request_path.rsplit('/',1)[-1]
                     issue = _normalise_github_issue_reference(form.get('linked_github_issue',''))
                     changed = service.database.review_update_diagnostic(
                         diagnostic_id, action=action, admin_user_id=int(session['id']), linked_github_issue=issue,
-                        workflow_status=form.get('diagnostic_workflow_status','').strip() or None,
+                        planned_version=self._planned_version(form) if action == 'plan' else None,
                         resolution_reason=form.get('resolution_reason','').strip() or None,
-                        resolution_note=form.get('resolution_note','').strip() or None)
+                        resolution_note=form.get('planned_note' if action == 'plan' else 'resolution_note','').strip() or None)
                     if not changed:
                         self._send_json(HTTPStatus.NOT_FOUND, {'error':'update_diagnostic_not_found'},send_body=True,cache_control='no-store')
                         return
@@ -3434,18 +3446,19 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                     return
                 self._redirect(self._safe_admin_return(form.get("return_to"), "/admin"), send_body=True)
                 return
-            if request_path == "/admin/diagnostics/workflow":
+            if request_path == "/admin/diagnostics/plan":
                 try:
-                    changed = service.update_diagnostic_workflow(
+                    changed = service.plan_diagnostic(
                         form.get("operation_key", "").strip(),
-                        workflow_status=form.get("diagnostic_workflow_status", "").strip(),
+                        planned_version=self._planned_version(form),
+                        note=form.get("planned_note", ""),
                         admin_user_id=int(session["id"]),
                     )
                     if not changed:
                         self._send_json(HTTPStatus.NOT_FOUND, {"error": "diagnostic_not_found"}, send_body=True, cache_control="no-store")
                         return
                 except ValueError:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid_diagnostic_workflow"}, send_body=True, cache_control="no-store")
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid_diagnostic_plan"}, send_body=True, cache_control="no-store")
                     return
                 self._redirect(self._safe_admin_return(form.get("return_to"), "/admin"), send_body=True)
                 return
@@ -3523,6 +3536,16 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "not_found"}, send_body=True, cache_control="no-store")
 
         @staticmethod
+        def _planned_version(form: dict[str, str]) -> str | None:
+            """The submitted app version, or None only for the Remove plan button."""
+            if form.get("plan_action") == "remove":
+                return None
+            version = form.get("planned_version", "").strip()
+            if not version:
+                raise ValueError("planned_version_required")
+            return version
+
+        @staticmethod
         def _safe_admin_return(value: str | None, default: str) -> str:
             target = (value or "").strip()
             if (
@@ -3530,6 +3553,7 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                 or re.fullmatch(r"/admin/update-diagnostics(?:\?[^#\s]*)?", target)
                 or re.fullmatch(r"/admin/device-identification(?:\?[^#\s]*)?", target)
                 or target.startswith("/admin/review/github-issues")
+                or target == PLANNED_FIXES_PATH
                 or re.fullmatch(r"/admin/review/identity(?:#[-A-Za-z0-9._~]+)?", target)
                 or re.fullmatch(
                     r"/admin/devices/[A-Za-z0-9._~-]+(?:\?[^#\s]*)?(?:#[-A-Za-z0-9._~]+)?",

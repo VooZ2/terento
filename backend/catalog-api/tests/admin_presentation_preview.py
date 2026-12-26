@@ -712,6 +712,22 @@ def create(root: Path) -> None:
     (root / "error.html").write_bytes(admin_error_page(503, "The Dashboard could not be loaded.", user, "fixture"))
     (root / "first-run.html").write_bytes(first_run_page(_first_run_funnel(), user, "fixture", period="7d"))
     (root / "github-issues.html").write_bytes(github_issue_queue_page([], [], user, "fixture"))
+    (root / "planned-fixes.html").write_bytes(github_issue_queue_page([{
+        "operation_key": "result:00000000-0000-4000-8000-000000000141:0",
+        "event_id": "00000000-0000-4000-8000-000000000142",
+        "occurred_at": "2026-09-24T16:04:00+00:00", "compatibility_identity": "fēnix 8 · 51 mm, AMOLED",
+        "model": "fēnix 8", "variant": "51 mm, AMOLED", "canonical_device_model_id": "garmin-fenix-8-51-amoled",
+        "identity_resolution_state": "RESOLVED", "region": "Germany", "provider": "opentopomap",
+        "phase_outcome": "FAILED", "write_started": True, "failure_stage": "write", "failure_code": "INSTALL_FAILED_WRITE",
+        "map_result_index": 0, "release_label": "1.4.0", "app_build": "52", "diagnostic_status": "ACTIVE",
+        "diagnostic_workflow_status": "PLANNED", "planned_version": "1.4.1",
+        "planned_note": "Terento sends the map again when the watch refuses the first attempt.",
+    }], [], user, "fixture", update_diagnostics=[{
+        "event_id": "00000000-0000-4000-8000-000000000143", "occurred_at": "2026-09-23T09:12:00+00:00",
+        "region": "France", "provider": "maprando", "outcome": "FAILED", "diagnostic_status": "ACTIVE",
+        "diagnostic_workflow_status": "PLANNED", "planned_version": "1.4.1", "payload": {"model": "Edge 1050"},
+        "planned_note": "The update keeps the previous map when the new file name is already on the device.",
+    }], planned=True))
     (root / "local-test-data.html").write_bytes(local_test_data_page({"activity": [{
         "stream": "Map usage", "release_label": "1.0.0-beta.10-local", "outcome": "FAILED",
         "event_count": 2, "last_occurred_at": "2026-09-07T16:43:00Z"}]}, user, "fixture"))

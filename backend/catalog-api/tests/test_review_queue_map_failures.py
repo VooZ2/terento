@@ -8,7 +8,7 @@ from terento_catalog.admin import (
     _identity_is_pending,
     _is_preinstall_download_failure,
     _operation_result,
-    _operation_is_problematic,
+    _result_is_open_problem,
     dashboard_page,
     device_detail_page,
     diagnostics_page,
@@ -36,7 +36,7 @@ class MissingDiagnosticReviewTests(unittest.TestCase):
         }
 
         self.assertTrue(_is_preinstall_download_failure(operation))
-        self.assertFalse(_operation_is_problematic([operation]))
+        self.assertFalse(_result_is_open_problem([operation]))
         self.assertFalse(_identity_is_pending([operation]))
 
         body = overview_page({
@@ -214,7 +214,7 @@ class PreinstallDownloadFailureTests(unittest.TestCase):
             "identity_pending": True,
         }
         self.assertTrue(_is_preinstall_download_failure(operation))
-        self.assertFalse(_operation_is_problematic([operation]))
+        self.assertFalse(_result_is_open_problem([operation]))
         self.assertFalse(_identity_is_pending([operation]))
 
 

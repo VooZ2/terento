@@ -278,7 +278,8 @@ compatibility status, identity assignment, sharing or device safety.
 | Success | SUCCEEDED with VERIFIED finishing; no success inferred from download completion or missing errors. |
 | Failed result | Recorded final failure; never a compatibility promotion. Preserve historical failed/attempt totals after resolution. |
 | Not started / cancellation | Not a successful or failed completed install merely because a later map was skipped or the user cancelled. Preserve the recorded distinction. |
-| Open problem | One install operation with an active, nonlocal, non-excluded failed diagnostic that is neither a provider download/pre-install failure nor a watch-side failure (STATISTICS_CONTRACT) and has no linked GitHub issue: only work to fix in Terento. This is the single Needs attention installation-task predicate and unit; resolution or linking an issue removes it from open problems, never from historical failure totals. A watch-side failure stays in history and in every count. |
+| Open problem | One install operation with an active, nonlocal, non-excluded failed diagnostic that is neither a provider download/pre-install failure nor a watch-side failure (STATISTICS_CONTRACT), is not planned for an app version and has no linked GitHub issue: only failures of Terento that wait for a decision. This is the single Needs attention installation-task predicate and unit; planning the fix, resolving or linking an issue removes it from open problems, never from historical failure totals. A watch-side failure stays in history and in every count, with no review state. |
+| Planned fix | A failure of Terento whose fix is planned for one app version, with one note that says what it fixes. One unit per installation operation (every failed result decided, at least one planned) or per update report. It stays active until it is resolved. |
 | Identity review | Device identity requires a decision; distinct from an installation failure and from publication approval. |
 | Missing diagnostic | Map event lacks matching device diagnostic evidence. It cannot supply model-specific counts or public compatibility evidence by guessing. |
 | Public compatibility | Exact approved model/variant, retained verified app successes or counted web installer successes, and the operator publication decision. No family-wide inference or promotion from map statistics. A catalog of reviewed successful installs, not an authorization whitelist. |
@@ -769,16 +770,18 @@ edge-anchored label would collide, the step widens instead of dropping one
 label, so the labelled gaps stay even.
 
 Needs attention covers unresolved work across all dates, in this order, each
-row with an icon, label, count and arrow: Open problems, GitHub issues,
-Identity review, Publication review, Missing reports, Failed updates and
-Support reports, followed by System checks and Providers (owner decisions
-2026-10-06 and 2026-12-22). Row counts are neutral; System checks and Providers
+row with an icon, label, count and arrow: Open problems, Planned fixes, GitHub
+issues, Identity review, Publication review, Missing reports, Failed updates and
+Support reports, followed by System checks and Providers. Row counts are neutral; System checks and Providers
 are the urgent rows, with icon and count in the danger tone. The card shows no
 total; its freshness revision still covers every count.
 
-- **Failed updates** counts active failed update reports from public builds
-  without a linked GitHub issue (a linked one is counted in GitHub issues) and
-  links to the open failed Update reports.
+- **Planned fixes** counts planned installation operations and update reports and
+  links to `/admin/review/planned`: Version, device, map, result, What it fixes,
+  last activity and Inspect.
+- **Failed updates** counts active failed update reports from public builds that
+  are neither planned nor linked to a GitHub issue and links to the open failed
+  Update reports.
 - **System checks** appears only when Health has Failed or Degraded checks; its
   count is those checks (the same states Health lists under Issues) without the
   Catalogs check, because provider problems have their own row. It links to
@@ -1204,6 +1207,21 @@ without opening a disclosure in both installation and update failure views.
 Resolve marks a diagnostic reviewed; it is secondary to investigating the
 failure.
 
+A failure has one review state:
+
+| State | Meaning |
+| --- | --- |
+| Open | Waits for a decision |
+| Planned · X.Y.Z | Terento has to fix it; the fix is planned for that app version, with a note that says what it fixes |
+| In progress | Followed in its linked GitHub issue |
+| Resolved | Closed as Fixed, Not a Terento issue or Other |
+
+An operation with several results is Open while any failed result waits for a
+decision, then Planned, then In progress. A failure from the watch side and a
+result that never started have no review state. Records closed earlier as
+Historical / superseded, Duplicate or Identity corrected keep that reason; it
+cannot be chosen any more. A record stored as Under review reads In progress.
+
 The installation detail dialog (opened from Inspect) reads, below the record
 summary, in one section rhythm with one heading style (owner decision
 2026-10-06): What happened, with its Next action sentence as a labelled line in
@@ -1214,9 +1232,10 @@ disclosures); Review administration; Technical details; and Device identity
 last. Every `<details>` in the dialog, including the per-result Technical
 details, uses the one `admin-disclosure diagnostic-disclosure` presentation
 (white surface, border, card radius, Lucide chevron, same summary font).
-Review administration holds the resolve/reopen and workflow forms in one
-collapsed disclosure, each form a compact row with its button aligned to its
-fields; it is omitted when no lifecycle or workflow action applies. There is no
+Review administration holds the Plan the fix and Resolve forms, or Reopen, in
+one collapsed disclosure, each form a compact row with its button aligned to its
+fields; it is omitted when no action applies. Plan the fix takes an app version
+(`X.Y.Z`) and what it fixes; a planned record offers Save plan and Remove plan. There is no
 separate "Identity incomplete" notice; the Review state badge and Next action
 point to Device identity. The update report page uses the same sections in
 the same order, disclosure presentation and review-form layout, and also ends
@@ -1294,9 +1313,10 @@ posted automatically. Update issue links and lifecycle actions target one exact
 diagnostic UUID, require authentication/CSRF and record an audit. Every issue
 link, relink or unlink that changes a result is audited, including on resolved
 results; an identical link is a no-op. Reopening an active result or resolving
-a resolved one is a no-op success that keeps its workflow, resolution and
-resolver; a workflow change on resolved results is rejected. Resolving,
-reopening or linking never changes the received outcome, write fact or counts.
+a resolved one is a no-op success that keeps its review state, resolution and
+resolver. Only an active failure can be planned. Linking an issue keeps the
+plan; resolving, or the closure of the linked issue, clears it, and the audit
+keeps the version. Planning, resolving, reopening or linking never changes the received outcome, write fact or counts.
 The bounded issue synchronizer reads GitHub before locking any diagnostic,
 resolves active linked diagnostics when GitHub confirms closure and audits each
 one's actual previous workflow state; reopening remains an explicit
@@ -1359,7 +1379,7 @@ It answers one question: which Garmin code (part number or USB code) belongs to
 which catalog model, and has that link been reviewed. Claude reviews these
 links (owner decision 2026-12-22): the operator agent approves or rejects them
 on its own through `review_model_source`
-([API](api.md#resolve-or-reopen-one-diagnostic-post-internalattention)), each
+([API](api.md#plan-resolve-or-reopen-one-diagnostic-post-internalattention)), each
 decision with a written reason, audited and reversible. The page is the plain
 list where the owner can see and change them.
 
@@ -1539,11 +1559,11 @@ population and deduplication rule in this contract applies unchanged; only the
 transport differs (sanitised plain text or JSON instead of HTML). A change to a
 page changes its agent text with it, without a second implementation. The view
 never offers a write. The token's only writes are a separate JSON call with
-closed actions: it resolves one exact installation or update diagnostic with a
-closed reason and a note marked `Claude agent:`, reopens one that the agent
+closed actions: it plans one exact installation or update diagnostic for an app
+version, resolves one with a closed reason, both with a note marked
+`Claude agent:`, reopens one that the agent
 itself resolved, or approves or rejects one Garmin code link of Model sources
-with a written reason (owner decisions 2026-11-20, 2026-11-26 and 2026-12-22,
-[API](api.md#resolve-or-reopen-one-diagnostic-post-internalattention)). Each is
+with a written reason ([API](api.md#plan-resolve-or-reopen-one-diagnostic-post-internalattention)). Each is
 the same change and audit as the Admin action and changes no
 installation or update result or statistic. Admin shows an agent resolution as
 `by Claude agent` (installation; no Admin user, note marked `Claude agent:`)

@@ -74,7 +74,7 @@ def _provider_detail_fixture(summary):
 
 
 def build(root):
-    root=Path(root); user={'username':'Preview', 'admin_review_summary':{'available':True,'installationIssues':20,'githubIssuesInProgress':5,'identityPending':12,'readyToPublish':3,'missingDiagnostics':8,'total':48}}
+    root=Path(root); user={'username':'Preview', 'admin_review_summary':{'available':True,'installationIssues':20,'plannedFixes':2,'githubIssuesInProgress':5,'identityPending':12,'readyToPublish':3,'missingDiagnostics':8,'total':48}}
     rows=[{'model':f'fēnix {i+1} Very Long Authentic Model Name', 'compatibility_identity':f'model-{i}', 'canonical_device_model_id':f'model-{i}',
        'variant': '51 mm, AMOLED, Solar, inReach' if i%2 else '', 'calculated_status':'VERIFIED',
        'attempted_install_count':i+10,'successful_install_count':i+10-(1 if i<10 else 0),'failed_install_count':1 if i<10 else 0,

@@ -1,7 +1,7 @@
 """Read-only Needs attention projection for an authorized operator agent.
 
 The populations are the Dashboard Needs attention ones (open installation
-problems, open failed update reports, open support reports, failed or degraded
+problems, planned fixes, open failed update reports, open support reports, failed or degraded
 Health checks), plus watch-side failures per release, which are not open
 problems, and the Model sources links that wait for a decision. Issue titles and bodies are the sanitised reports Admin already
 prepares for GitHub issues; every other text value, including stored support
@@ -17,6 +17,7 @@ from typing import Any
 
 from .admin import (
     IDENTITY_REVIEW_PATH,
+    PLANNED_FIXES_PATH,
     _HEALTH_ISSUE_STATES,
     _admin_app_version_label,
     _diagnostic_error_reason,
@@ -25,6 +26,7 @@ from .admin import (
     _group_operation_tasks,
     _identification_label,
     _identity_parts,
+    _is_planned,
     _model_detail_url,
     _result_key,
     _sanitised_issue_value,
@@ -41,7 +43,7 @@ LIST_LIMIT = 50
 MODEL_SOURCE_LIMIT = 500
 WATCH_SIDE_DAYS = 7
 REVIEW_COUNT_KEYS = (
-    "installationIssues", "githubIssuesInProgress", "identityPending",
+    "installationIssues", "plannedFixes", "githubIssuesInProgress", "identityPending",
     "readyToPublish", "missingDiagnostics",
 )
 
@@ -69,6 +71,7 @@ def attention_report(service: Any) -> dict[str, Any]:
         "identityConflicts": identity_conflicts,
         "installationProblems": section("installationProblems", lambda: _installation_problems(service, admin_url)),
         "updateProblems": section("updateProblems", lambda: _update_problems(service.database, admin_url)),
+        "plannedFixes": section("plannedFixes", lambda: _planned_fixes(service, admin_url)),
         "supportReports": section("supportReports", lambda: _support_reports(service.database, admin_url)),
         "systemChecks": section("systemChecks", lambda: _system_checks(service, admin_url)),
         "modelSources": section("modelSources", lambda: _model_sources(service, admin_url)),
@@ -106,6 +109,22 @@ def _optional(value: Any) -> str | None:
     return text if text and text not in {"—", "Unknown"} else None
 
 
+def _planned_fixes(service: Any, admin_url: str) -> dict[str, Any]:
+    """Failures planned for an app version, so its release can close them."""
+    rows = [("INSTALL", _result_key(row), row) for row in service.database.planned_installation_details() if _is_planned(row)]
+    rows += [("UPDATE", str(row["event_id"]), row) for row in service.database.update_issue_queue_diagnostics(planned=True)]
+    items = [{
+        "kind": kind,
+        "diagnosticId": key,
+        "version": row.get("planned_version"),
+        "note": row.get("planned_note"),
+        "occurredAt": _timestamp_iso(row.get("occurred_at")) or None,
+        "adminUrl": _absolute(admin_url, PLANNED_FIXES_PATH),
+    } for kind, key, row in rows]
+    items.sort(key=lambda item: item["occurredAt"] or "", reverse=True)
+    return {"total": len(items), "items": items[:LIST_LIMIT]}
+
+
 def _installation_problems(service: Any, admin_url: str) -> dict[str, Any]:
     devices = {
         str(device.get("id") or device.get("device_id") or ""): device
@@ -123,8 +142,8 @@ def _installation_problems(service: Any, admin_url: str) -> dict[str, Any]:
         latest = max(results, key=lambda result: _timestamp_iso(result.get("occurred_at")))
         items.append({
             "operationKey": operation_key,
-            # Exact open results; POST /internal/attention resolves one of these.
-            "diagnosticIds": [key for key in (_result_key(result) for result in results) if key.startswith("result:")],
+            # Exact open results; POST /internal/attention plans or resolves one of these.
+            "diagnosticIds": [key for key in (_result_key(result) for result in results if not _is_planned(result)) if key.startswith("result:")],
             "occurredAt": _timestamp_iso(latest.get("occurred_at")) or None,
             "model": model,
             "variant": _optional(variant),
