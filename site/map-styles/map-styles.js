@@ -215,11 +215,110 @@
     $("map-styles-open-places").setAttribute("aria-label", `${copy.change}: ${current.name}`);
   }
 
-  function styleOption(styleId, selected, other) {
-    const covered = status(styleId) !== "NOT_COVERED";
-    const label = styleById[styleId].name + (covered ? "" : ` (${copy.not_here})`);
-    return `<option value="${styleId}"${styleId === selected ? " selected" : ""}${covered && styleId !== other ? "" : " disabled"}>${escapeHtml(label)}</option>`;
+  // Style selectors: a button with its own list. The list always opens upward,
+  // because the selectors sit at the bottom of the map. Focus stays on the button.
+  function styleMenu(side, other, onPick) {
+    const button = $(`map-styles-style-${side}`);
+    const list = $(`map-styles-style-${side}-list`);
+    const optionId = (id) => `map-styles-style-${side}-${id}`;
+    const usable = () => styleIds.filter((id) => status(id) !== "NOT_COVERED" && id !== state[other]);
+    let active = null;
+    let typed = "";
+    let typedTimer = 0;
+
+    function setActive(id, scroll) {
+      active = id;
+      list.querySelectorAll("[role=option]").forEach((option) => option.classList.toggle("is-active", option.dataset.style === id));
+      const option = id && $(optionId(id));
+      if (!option) {
+        button.removeAttribute("aria-activedescendant");
+        return;
+      }
+      button.setAttribute("aria-activedescendant", option.id);
+      // Scroll only the list, never the clipped viewer.
+      if (scroll) list.scrollTop = Math.min(option.offsetTop, Math.max(list.scrollTop, option.offsetTop + option.offsetHeight - list.clientHeight));
+    }
+
+    function render() {
+      $(`map-styles-style-${side}-value`).textContent = styleById[state[side]].name;
+      const canUse = usable();
+      list.innerHTML = styleIds.map((id) => {
+        const covered = status(id) !== "NOT_COVERED";
+        const selected = id === state[side];
+        return `<li class="map-styles-option" role="option" id="${optionId(id)}" data-style="${id}" aria-selected="${selected}"${canUse.includes(id) ? "" : ' aria-disabled="true"'}><span>${escapeHtml(styleById[id].name)}${covered ? "" : ` (${escapeHtml(copy.not_here)})`}</span>${selected ? ICON_CHECK : ""}</li>`;
+      }).join("");
+      if (!list.hidden) setActive(canUse.includes(active) ? active : canUse[0], true);
+    }
+
+    function setOpen(open) {
+      if (open === !list.hidden) return;
+      list.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      if (!open) {
+        setActive(null);
+        return;
+      }
+      button.focus({preventScroll: true});
+      setActive(usable().includes(state[side]) ? state[side] : usable()[0], true);
+      // Bring the top of the list on screen when the page is scrolled past it.
+      const hidden = list.getBoundingClientRect().top - 8;
+      if (hidden < 0) window.scrollBy(0, hidden);
+    }
+
+    function pick(id) {
+      if (!usable().includes(id)) return;
+      setOpen(false);
+      if (id === state[side]) return;
+      state[side] = id;
+      onPick();
+    }
+
+    button.addEventListener("click", () => setOpen(list.hidden));
+    button.addEventListener("keydown", (event) => {
+      if (event.ctrlKey || event.metaKey) return;
+      const move = ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key);
+      const letter = event.key.length === 1 && (event.key !== " " || typed);
+      if (list.hidden) {
+        // Enter and Space open the list as a click.
+        if (!move && (!letter || event.key === " ")) return;
+        setOpen(true);
+        if (event.key === "Home" || event.key === "End") setActive(D.menuMove(usable(), active, event.key), true);
+      } else if (event.key === "Tab") {
+        setOpen(false);
+        return;
+      } else if (event.key === "Escape") {
+        setOpen(false);
+      } else if (event.key === "Enter" || (event.key === " " && !typed)) {
+        pick(active);
+      } else if (move) {
+        setActive(D.menuMove(usable(), active, event.key), true);
+      } else if (!letter) {
+        return;
+      }
+      if (letter) {
+        clearTimeout(typedTimer);
+        typedTimer = setTimeout(() => { typed = ""; }, 600);
+        typed += event.key;
+        setActive(D.menuFind(usable().map((id) => ({id, name: styleById[id].name})), active, typed), true);
+      }
+      event.preventDefault();
+    });
+    // A press in the list keeps the focus on the button.
+    list.addEventListener("mousedown", (event) => event.preventDefault());
+    list.addEventListener("mousemove", (event) => {
+      const option = event.target.closest("[role=option]");
+      if (option && option.dataset.style !== active && usable().includes(option.dataset.style)) setActive(option.dataset.style);
+    });
+    list.addEventListener("click", (event) => {
+      const option = event.target.closest("[role=option]");
+      if (option) pick(option.dataset.style);
+    });
+    document.addEventListener("click", (event) => {
+      if (!list.hidden && !button.contains(event.target) && !list.contains(event.target)) setOpen(false);
+    });
+    return {render};
   }
+  const styleMenus = [styleMenu("a", "b", () => changed("style")), styleMenu("b", "a", () => changed("compare"))];
 
   function renderStyles() {
     const pills = $("map-styles-pills");
@@ -228,8 +327,7 @@
       const checked = style.id === state.a;
       return `<button type="button" class="map-styles-pill" role="radio" data-style="${style.id}" aria-checked="${checked}" tabindex="${checked ? 0 : -1}"${covered ? "" : ' aria-disabled="true"'} title="${escapeHtml(covered ? style.summary : copy.not_here)}">${covered ? "" : ICON_MINUS}${escapeHtml(style.name)}${covered ? "" : `<span class="sr-only"> (${escapeHtml(copy.not_here)})</span>`}</button>`;
     }).join("");
-    $("map-styles-style-a").innerHTML = styleIds.map((id) => styleOption(id, state.a, state.b)).join("");
-    $("map-styles-style-b").innerHTML = styleIds.map((id) => styleOption(id, state.b, state.a)).join("");
+    styleMenus.forEach((menu) => menu.render());
     pills.hidden = state.mode !== "single";
     $("map-styles-compare").hidden = state.mode === "single";
     $("map-styles-label-a").textContent = styleById[state.a].name;
@@ -484,8 +582,6 @@
     const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
     selectStyle(usable[(index + step + usable.length) % usable.length], true);
   });
-  $("map-styles-style-a").addEventListener("change", (event) => { state.a = event.target.value; changed("style"); });
-  $("map-styles-style-b").addEventListener("change", (event) => { state.b = event.target.value; changed("compare"); });
   $("map-styles-swap").addEventListener("click", () => {
     [state.a, state.b] = [state.b, state.a];
     changed("swap");

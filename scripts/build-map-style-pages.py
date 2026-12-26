@@ -39,7 +39,7 @@ GUIDE_MAPS = (
     ("tmz", "tmz", "tmz"),
 )
 LEAFLET_VERSION = "1.9.4"
-SCRIPT_VERSION = "20261227-map-styles-v18"
+SCRIPT_VERSION = "20261227-map-styles-v19"
 MANIFEST_URL = "https://api.terento.app/maps/previews/manifest.json"
 # Each language opens on the first place of the area list (most opened first) in
 # its own country; English opens on the first place. That place also leads the
@@ -379,6 +379,14 @@ def esc(value: object) -> str:
     return html.escape(str(value), quote=True)
 
 
+def style_menu(side: str, label: str) -> str:
+    """A style selector whose list always opens upward: a native one can open past the bottom of the screen."""
+    ref = f"map-styles-style-{side}"
+    return (f'<div class="map-styles-select" data-side="{side}"><span class="sr-only" id="{ref}-label">{esc(label)}</span>'
+            f'<button type="button" class="map-styles-select-button" id="{ref}" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="{ref}-list" aria-labelledby="{ref}-label"><span class="map-styles-select-value" id="{ref}-value"></span>{icon("chevron")}</button>'
+            f'<ul class="map-styles-select-list" id="{ref}-list" role="listbox" aria-labelledby="{ref}-label" hidden></ul></div>')
+
+
 def icon(name: str) -> str:
     return f'<svg class="map-styles-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><!-- @license lucide-static v0.460.0 - ISC -->{ICONS[name]}</svg>'
 
@@ -668,11 +676,9 @@ def render(locale: str) -> str:
           <div class="map-styles-overlay map-styles-dock" id="map-styles-dock">
             <div class="map-styles-pills" role="radiogroup" aria-label="{esc(copy["style_group"])}" id="map-styles-pills" hidden></div>
             <div class="map-styles-compare" id="map-styles-compare">
-              <label class="sr-only" for="map-styles-style-a">{esc(copy["left_style"])}</label>
-              <select id="map-styles-style-a"></select>
+              {style_menu("a", copy["left_style"])}
               <button type="button" class="map-styles-icon-button" id="map-styles-swap" aria-label="{esc(copy["swap"])}">{icon("swap")}</button>
-              <label class="sr-only" for="map-styles-style-b">{esc(copy["right_style"])}</label>
-              <select id="map-styles-style-b"></select>
+              {style_menu("b", copy["right_style"])}
             </div>
           </div>
 
