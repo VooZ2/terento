@@ -7,7 +7,7 @@ canonical: https://terento.app/de/compatibility/
 
 Terento funktioniert mit Garmin-Uhren und Edge Fahrradcomputern, die Karten anzeigen können. Unten stehen die genauen Modelle, auf denen schon jemand eine Karte mit Terento installiert hat. Die Liste wächst mit jeder geteilten Installation.
 
-678 erfolgreiche Installationen auf 57 Modellen. Letzte Installation am 26. Dezember 2026.
+688 erfolgreiche Installationen auf 57 Modellen. Letzte Installation am 26. Dezember 2026.
 
 [Laden im Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [.dmg herunterladen](https://terento.app/de/download/) [Direkt aus dem Browser installieren](https://terento.app/de/install/)
 [Direkt aus dem Browser installieren](https://terento.app/de/install/) [Kompatibilität prüfen](https://terento.app/de/compatibility/)
@@ -22,11 +22,11 @@ Terento funktioniert noch nicht unter Windows. Nutze einen Mac oder Chrome auf e
 
 ### fēnix 8 47 mm, AMOLED
 
-86 erfolgreiche Installationen
+88 erfolgreiche Installationen
 
-App 81 Web 5
+App 81 Web 7
 
-Letzte Installation 25.12.2026
+Letzte Installation 26.12.2026
 
 ### Forerunner 970 AMOLED
 
@@ -62,9 +62,17 @@ Letzte Installation 20.12.2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
-31 erfolgreiche Installationen
+32 erfolgreiche Installationen
 
-App 29 Web 2
+App 30 Web 2
+
+Letzte Installation 26.12.2026
+
+### Edge 1050
+
+29 erfolgreiche Installationen
+
+App 24 Web 5
 
 Letzte Installation 26.12.2026
 
@@ -75,14 +83,6 @@ Letzte Installation 26.12.2026
 App 19 Web 6
 
 Letzte Installation 20.12.2026
-
-### Edge 1050
-
-24 erfolgreiche Installationen
-
-App 19 Web 5
-
-Letzte Installation 29.11.2026
 
 ### fēnix 8 47 mm, MIP, Solar
 
@@ -172,6 +172,14 @@ App 10
 
 Letzte Installation 15.12.2026
 
+### Enduro 4 MIP, Solar
+
+10 erfolgreiche Installationen
+
+App 10
+
+Letzte Installation 26.12.2026
+
 ### epix Pro (Gen 2) 47 mm, AMOLED
 
 10 erfolgreiche Installationen
@@ -203,14 +211,6 @@ Letzte Installation 20.12.2026
 App 4 Web 5
 
 Letzte Installation 23.12.2026
-
-### Enduro 4 MIP, Solar
-
-8 erfolgreiche Installationen
-
-App 8
-
-Letzte Installation 11.12.2026
 
 ### epix (Gen 2) 47 mm
 
