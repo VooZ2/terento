@@ -6,6 +6,7 @@ import hashlib
 import json
 import threading
 import unittest
+from datetime import datetime, timezone
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from unittest.mock import patch
@@ -16,6 +17,7 @@ from terento_catalog import http_api
 from terento_catalog.admin import ADMIN_STYLESHEET_PATH
 from terento_catalog.admin_agent_view import agent_page, html_text
 from terento_catalog.http_api import ATTENTION_PAGE_RATE_LIMIT, CatalogService, make_handler
+from terento_catalog.map_preview.store import PreviewDatabase
 
 TOKEN = "agent-page-test-token-" + "x" * 32
 COOKIE = "terento_admin_session=session; terento_admin_csrf=csrf"
@@ -112,6 +114,22 @@ class AgentPageRouteTests(unittest.TestCase):
         self.assertEqual(document["text"], html_text(owner_body.decode())["text"])
         self.assertIn("/admin/installations", document["links"])
         self.assertNotIn("csrf", body.decode())
+
+    def test_provider_json_tells_why_a_preview_failed(self):
+        layer = {"area_id": "tokyo", "style_id": "tmz", "status": "FAILED", "error_code": "render_failed",
+                 "error_message": "Renderer exited with 3: error: "
+                                  "/var/lib/terento/preview-work/0f3c9a/main/tokyo.img: Invalid IMG file",
+                 "retry_not_before": datetime(2026, 12, 29, 21, tzinfo=timezone.utc)}
+        with patch.object(PreviewDatabase, "provider_layers", return_value=[layer]), \
+                patch.object(PreviewDatabase, "provider_preview_states", return_value={"tmz": True}):
+            response, body = self.page("/admin/providers/tmz.json")
+        self.assertEqual(response.status, 200)
+        previews = json.loads(body)["json"]["provider"]["previews"]
+        self.assertTrue(previews["enabled"])
+        self.assertEqual(previews["layers"], [{
+            **layer, "retry_not_before": "2026-12-29T21:00:00Z",
+            "error_message": "Renderer exited with 3: error: [redacted path] Invalid IMG file",
+        }])
 
     def test_token_is_required_and_other_routes_stay_closed(self):
         for token in (None, "wrong-token-" + "y" * 32):

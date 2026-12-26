@@ -2460,6 +2460,8 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                 provider_id = provider_json_match.group(1)
                 try:
                     payload = service.admin_provider_detail(provider_id)
+                    if payload is not None:
+                        service.attach_provider_previews(payload, provider_id)
                 except Exception:
                     LOGGER.exception("admin provider detail API failed")
                     self._send_json(

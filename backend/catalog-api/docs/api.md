@@ -213,6 +213,7 @@ zone, the cookie `terento_admin_tz` is used, then UTC.
 | `/admin/device-identification` | Model sources |
 | `/admin/map-statistics`, `/admin/map-statistics.json` | Maps |
 | `/admin/providers`, `/admin/providers.json`, `/admin/providers/<id>` | Providers |
+| `/admin/providers/<id>.json` | One provider, with its preview layers and their last problem |
 | `/admin/update-diagnostics` | Update reports |
 | `/admin/support-reports`, `/admin/support-reports/<reference>` | Support reports |
 | `/admin/review/identity`, `/planned`, `/github-issues`, `/missing-reports` | Review queues |

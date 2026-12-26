@@ -6576,7 +6576,7 @@ def _sanitised_issue_value(value: Any, *, max_length: int | None = None) -> str:
     )
     text = re.sub(r"(?i)/Users/[^/\s]+(?:/[^\s]*)?", "/Users/<redacted>/[redacted]", text)
     text = re.sub(
-        r"(?i)(?:/private|/var/folders|/home|/Volumes)/(?:[^\s]+)",
+        r"(?i)(?:/private|/var/folders|/var/lib|/home|/Volumes)/(?:[^\s]+)",
         "[redacted path]",
         text,
     )
