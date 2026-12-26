@@ -1011,7 +1011,7 @@ g[class^='web-visits-series-'],circle[class*='web-visits-series-']{background:no
 @media(max-width:760px){.web-installer-record>summary{flex-wrap:wrap;gap:8px}.web-installer-record-stats{width:100%;padding-left:22px;justify-content:space-between}.web-installer-record-stats>span{display:flex;align-items:baseline;gap:6px}.web-installer-record-details{grid-template-columns:repeat(2,minmax(0,1fr));padding-left:34px}.web-installer-grouped-table th{white-space:normal}}
 .web-installer-card-filter{margin-bottom:12px}
 .admin-table.web-installer-grouped-table{table-layout:fixed;width:100%;min-width:0}
-.web-installer-col-visits,.web-installer-col-count{width:5.5rem}.web-installer-col-blocked{width:9.5rem}.web-installer-col-models{width:24%}.web-installer-col-last{width:9rem}
+.web-installer-col-visits,.web-installer-col-count{width:5.5rem}.web-installer-col-blocked{width:9.5rem}.web-installer-col-models{width:22%}.web-installer-col-installer{width:8.5rem}.web-installer-col-last{width:9rem}
 .web-installer-group-toggle{display:inline-flex;align-items:center;gap:8px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:650;cursor:pointer;text-align:left}
 .web-installer-group-toggle:focus-visible{outline:var(--admin-focus-ring);outline-offset:2px}
 .web-installer-group-toggle>.admin-icon{flex:0 0 auto;width:16px;height:16px;transform:rotate(-90deg);transition:transform .15s ease}
@@ -1024,8 +1024,8 @@ g[class^='web-visits-series-'],circle[class*='web-visits-series-']{background:no
 .web-installer-group-rows .web-installer-grouped-table td{font-weight:400}
 .web-installer-version{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .web-installer-phone-line{display:none}
-@media(max-width:760px){.web-installer-col-visits,.web-installer-col-count{width:3.75rem}.web-installer-col-blocked{width:5.5rem}.web-installer-col-models,.web-installer-col-last{width:0}
-.web-installer-grouped-table .web-installer-col-models-cell,.web-installer-grouped-table .web-installer-col-last-cell{padding:0!important;border:0;visibility:hidden;font-size:0;line-height:0;white-space:nowrap}.web-installer-grouped-table .web-installer-col-models-cell>*,.web-installer-grouped-table .web-installer-col-last-cell>*{display:none}
+@media(max-width:760px){.web-installer-col-visits,.web-installer-col-count{width:3.75rem}.web-installer-col-blocked{width:5.5rem}.web-installer-col-models,.web-installer-col-installer,.web-installer-col-last{width:0}
+.web-installer-grouped-table :is(.web-installer-col-models-cell,.web-installer-col-installer-cell,.web-installer-col-last-cell){padding:0!important;border:0;visibility:hidden;font-size:0;line-height:0;white-space:nowrap}.web-installer-grouped-table :is(.web-installer-col-models-cell,.web-installer-col-installer-cell,.web-installer-col-last-cell)>*{display:none}
 .web-installer-phone-line{display:block;margin-top:3px;color:var(--secondary);font-size:12px;font-weight:400}
 .web-installer-group-toggle+.web-installer-code,.web-installer-group-toggle~.web-installer-phone-line{margin-left:24px}
 .web-installer-group-rows .web-installer-grouped-table td:first-child{padding-left:18px}}

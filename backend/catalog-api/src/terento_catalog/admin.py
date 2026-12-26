@@ -7114,7 +7114,8 @@ def _device_information_markup(device: dict[str, Any]) -> str:
 
 def _web_history_row(item: dict[str, Any], *, csrf_token: str = "", return_to: str = "") -> str:
     """One counted web installer result in the model page Installation history,
-    marked with the Web icon; it has no app version, issue or Inspect dialog.
+    marked with the Web icon and the installer version; it has no app version,
+    issue or Inspect dialog.
     A model assigned in Identity review can be removed again (Unassign)."""
     from .admin_web_installer import WORDS
 
@@ -7128,6 +7129,7 @@ def _web_history_row(item: dict[str, Any], *, csrf_token: str = "", return_to: s
     else:
         error_markup = "<span class='muted-value'>No error</span>"
     action = "<span class='muted-value'>—</span>"
+    version = html.escape(f" {item['installer_version']}") if item.get("installer_version") else ""
     if item.get("identity_resolution") == "MANUAL" and csrf_token:
         action = (
             "<form method='post' action='/admin/diagnostics/identity' class='web-identity-unassign'>"
@@ -7145,7 +7147,7 @@ def _web_history_row(item: dict[str, Any], *, csrf_token: str = "", return_to: s
         f"<td class='column-status' data-label='Result'>{_diagnostic_result(result)}</td>"
         f"<td class='history-error' data-label='Error'>{error_markup}</td>"
         f"<td data-label='GitHub issue'>{_github_issue_link(None)}</td>"
-        f"<td data-label='App version'><span class='history-source-web'>{_admin_icon('source-web')}Web</span></td>"
+        f"<td data-label='App version'><span class='history-source-web'>{_admin_icon('source-web')}Web{version}</span></td>"
         f"<td class='column-status' data-label='Action'>{action}</td>"
         "</tr>"
     )
