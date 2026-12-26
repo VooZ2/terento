@@ -135,7 +135,7 @@ class RecordingDatabase(Database):
         class Connection:
             def execute(self, query, parameters=None):
                 database.calls.append((query, parameters))
-                if "SELECT event_id, diagnostic_status" in query:
+                if "SELECT event_id, diagnostic_status" in query or "SELECT event_id, diagnostic_workflow_status" in query:
                     return RecordingResult(rows=database.diagnostic_rows)
                 if "SELECT * FROM device_model" in query or query == IDENTITY_DEVICE_QUERY:
                     return RecordingResult(rows=database.catalog_devices)
@@ -164,6 +164,7 @@ class ReviewSummaryDatabase(Database):
             def execute(self, query, parameters=None):
                 return RecordingResult(row={
                     "installation_issues": 1,
+                    "planned_fixes": 0,
                     "github_issues_in_progress": 0,
                     "identity_pending": 2,
                     "missing_diagnostics": 0,
@@ -1894,6 +1895,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertEqual(summary, {
             "available": True,
             "installationIssues": 1,
+            "plannedFixes": 0,
             "githubIssuesInProgress": 0,
             "identityPending": 2,
             "missingDiagnostics": 0,
@@ -2352,7 +2354,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertIn("SEND_OBJECT_FAILED", dialog)
         self.assertIn("action='/admin/diagnostics/resolve'", dialog)
         self.assertIn("data-status='IN_PROGRESS'", dialog)
-        self.assertIn("GitHub issue workflow", dialog)
+        self.assertIn("action='/admin/diagnostics/plan'", dialog)
 
     def test_dashboard_is_model_summary_only_and_errors_link_to_exact_drilldown(self):
         identity = "fēnix 8 · 51 mm, AMOLED"
@@ -2661,7 +2663,9 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertNotIn("aria-label='Review diagnostic", body)
         self.assertIn("Resolve diagnostic", body)
         self.assertIn("Reopen diagnostic", body)
-        self.assertIn("HISTORICAL_SUPERSEDED", body)
+        self.assertIn("<option value='NOT_TERENTO_ISSUE'>Not a Terento issue</option>", body)
+        for removed in ("HISTORICAL_SUPERSEDED", "DUPLICATE", "IDENTITY_CORRECTED"):
+            self.assertNotIn(removed, body)
         self.assertIn("aria-label='Quick history filters'", body)
         self.assertIn("<dt>Selected model</dt><dd data-identity-selection>", body)
         self.assertIn("Prepare GitHub issue", body)
@@ -3594,7 +3598,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertIn("<h1>GitHub issues</h1>", body)
         self.assertIn("#157", body)
         self.assertIn("In progress", body)
-        self.assertIn("action='/admin/diagnostics/workflow'", body)
+        self.assertIn("action='/admin/diagnostics/plan'", body)
         self.assertNotIn("Other device", body)
 
         database.calls.clear()
@@ -3605,15 +3609,15 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             "linked_github_issue": "#157",
         }]
         self.assertEqual(
-            database.update_diagnostic_workflow(
-                "operation-1", workflow_status="UNDER_REVIEW", admin_user_id=7,
+            database.plan_diagnostic(
+                "operation-1", planned_version="1.4.1", note="Retry the transfer", admin_user_id=7,
             ),
             1,
         )
         self.assertTrue(any("SET diagnostic_workflow_status = %s" in query for query, _ in database.calls))
         with self.assertRaises(ValueError):
-            database.update_diagnostic_workflow(
-                "operation-1", workflow_status="OPEN", admin_user_id=7,
+            database.plan_diagnostic(
+                "operation-1", planned_version="1.4", note="Retry the transfer", admin_user_id=7,
             )
 
     def test_github_review_queue_groups_multiple_results_into_one_operation_task(self):

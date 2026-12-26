@@ -150,9 +150,10 @@ The token reads open work and Admin pages as text, and can make three kinds of r
 decisions. It is not an Admin login. Changing or removing the digest revokes it.
 
 `GET /internal/attention` (12 per minute) returns `schemaVersion: 1` with the sections
-`counts`, `identityConflicts`, `installationProblems`, `updateProblems`,
+`counts`, `identityConflicts`, `installationProblems`, `updateProblems`, `plannedFixes`,
 `supportReports`, `modelSources`, `systemChecks` and `watchSideFailures`. A section that
-cannot be read is `{"available": false}`.
+cannot be read is `{"available": false}`. `plannedFixes` has one item per planned result
+(`kind`, `diagnosticId`, `version`, `note`), while its count is in operations.
 
 `GET /internal/attention?page=/admin/...` (60 per minute) returns one Admin page as
 text with its links, or the JSON of an Admin JSON route. `page` must be URL-encoded.
@@ -166,18 +167,22 @@ IDs, secrets and local paths. Reading changes nothing.
 
 | `action` | Other fields |
 | --- | --- |
+| `plan_installation_diagnostic` | `diagnosticId`, `version`, `note` |
 | `resolve_installation_diagnostic` | `diagnosticId`, `reason`, `note` |
 | `reopen_installation_diagnostic` | `diagnosticId`, `note` |
+| `plan_update_diagnostic` | `diagnosticId`, `version`, `note` |
 | `resolve_update_diagnostic` | `diagnosticId`, `reason`, `note` |
 | `reopen_update_diagnostic` | `diagnosticId`, `note` |
 | `review_model_source` | `mappingId`, `status` (`APPROVED` or `REJECTED`), `note` |
 
 - `diagnosticId` is one exact key from the read. An installation key has the form
   `result:<operation UUID>:<index>`.
-- `reason` is `NOT_TERENTO_ISSUE`, `DUPLICATE`, `HISTORICAL_SUPERSEDED` or `FIXED`.
+- `version` is an app version `X.Y.Z`. The `note` of a plan says what the fix solves, and
+  a new plan replaces the earlier one. Only an active failure can be planned.
+- `reason` is `NOT_TERENTO_ISSUE` or `FIXED`.
 - `note` has 1 to 486 characters and is stored as `Claude agent: <note>`.
-- The agent can change only its own earlier decisions. Any other gives
-  `409 not_agent_resolution` or `409 not_agent_decision`.
+- The agent can reopen only its own resolution and change only its own code review. Any
+  other gives `409 not_agent_resolution` or `409 not_agent_decision`.
 - The action runs the same change and audit as Admin. It never changes a result, a
   statistic, a permission or public compatibility, and deletes nothing.
 
@@ -210,7 +215,7 @@ zone, the cookie `terento_admin_tz` is used, then UTC.
 | `/admin/providers`, `/admin/providers.json`, `/admin/providers/<id>` | Providers |
 | `/admin/update-diagnostics` | Update reports |
 | `/admin/support-reports`, `/admin/support-reports/<reference>` | Support reports |
-| `/admin/review/identity`, `/github-issues`, `/missing-reports` | Review queues |
+| `/admin/review/identity`, `/planned`, `/github-issues`, `/missing-reports` | Review queues |
 | `/admin/system-health` | Health |
 | `/admin/inventory-metrics.json` | Read times per model |
 | `/admin/test-data` | Local test data and its removal |
@@ -220,9 +225,9 @@ zone, the cookie `terento_admin_tz` is used, then UTC.
 
 | Route | Effect |
 | --- | --- |
-| `POST /admin/diagnostics/resolve`, `/reopen`, `/workflow`, `/issue` | Review an installation result |
+| `POST /admin/diagnostics/plan`, `/resolve`, `/reopen`, `/issue` | Review an installation result |
 | `POST /admin/diagnostics/identity`, `/identity-source` | Assign the model or correct a reported value |
-| `POST /admin/update-diagnostics/resolve`, `/reopen`, `/workflow`, `/issue` | Review an update report |
+| `POST /admin/update-diagnostics/plan`, `/resolve`, `/reopen`, `/issue` | Review an update report |
 | `POST /admin/support-reports/handle`, `/reopen`, `/issue` | Review a support report |
 | `POST /admin/review/missing-diagnostics/dismiss`, `/undo` | Hide a failed map event without a device report |
 | `POST /admin/devices/public-compatibility` | Publish or withdraw a model |

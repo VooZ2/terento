@@ -102,12 +102,10 @@ class AdminReviewIdempotencyTests(PGliteTestCase):
                           " WHERE event_id = %s", (resolved,))[0]
         self.assertEqual((stored["phase_outcome"], stored["diagnostic_status"]), ("FAILED", "RESOLVED"))
 
-    def test_workflow_change_on_resolved_diagnostic_is_rejected(self):
+    def test_a_resolved_diagnostic_cannot_be_planned(self):
         resolved = self.legacy_diagnostic(phase_outcome="FAILED", diagnostic_status="RESOLVED")
-        with self.assertRaises(ValueError):
-            self.db.update_diagnostic_workflow(
-                f"legacy:{resolved}", workflow_status="UNDER_REVIEW", admin_user_id=self.admin,
-            )
+        self.assertEqual(self.db.plan_diagnostic(
+            f"legacy:{resolved}", planned_version="1.4.1", note="Retry the transfer", admin_user_id=self.admin), 0)
         self.assertEqual(self.lifecycle_audits(resolved), [])
 
     def test_github_close_audits_the_real_previous_workflow(self):

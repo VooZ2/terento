@@ -76,6 +76,9 @@ Important columns of `device_model`:
   with a closed shape ([contract](../../../contracts/README.md#failure-context)). Absent
   is SQL null.
 - `diagnostic_status` (`ACTIVE` or `RESOLVED`) is about the review, not about the result.
+  `diagnostic_workflow_status` is `OPEN`, `IN_PROGRESS` or `PLANNED` (`UNDER_REVIEW` only
+  in old rows). `PLANNED` needs `planned_version`, and `planned_note` says what the fix
+  solves.
 - `statistics_exclusion_code` marks a result outside the scope. It stays stored.
 - `is_local_test` rows are left out of all statistics and can be deleted in Admin.
 - `reported_map_id` keeps a map ID that was not in the catalog when the event arrived.

@@ -28,6 +28,8 @@ VALID = {
 REOPEN = {"action": "reopen_installation_diagnostic", "diagnosticId": DIAGNOSTIC, "note": "Closed too early; same error came back."}
 UPDATE_DIAGNOSTIC = "754cfd1d-8913-4274-8e03-fab6a4c84fe8"
 UPDATE_RESOLVE = {**VALID, "action": "resolve_update_diagnostic", "diagnosticId": UPDATE_DIAGNOSTIC}
+PLAN = {"action": "plan_installation_diagnostic", "diagnosticId": DIAGNOSTIC, "version": "1.4.1", "note": "Read the map again when the check after copying fails."}
+UPDATE_PLAN = {**PLAN, "action": "plan_update_diagnostic", "diagnosticId": UPDATE_DIAGNOSTIC}
 UPDATE_REOPEN = {**REOPEN, "action": "reopen_update_diagnostic", "diagnosticId": UPDATE_DIAGNOSTIC}
 
 
@@ -46,6 +48,9 @@ class ActionServer:
 
         patcher = patch.object(self.service, "update_diagnostic_lifecycle", side_effect=lifecycle)
         self.lifecycle = patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = patch.object(self.service, "plan_diagnostic", side_effect=lifecycle)
+        self.plan = patcher.start()
         self.addCleanup(patcher.stop)
         patcher = patch.object(self.service, "review_update_diagnostic", side_effect=review)
         self.review = patcher.start()
@@ -102,6 +107,18 @@ class AttentionActionTests(ActionServer, unittest.TestCase):
                                  "resolution_note": "Claude agent: " + REOPEN["note"], "reopen_only_note_prefix": "Claude agent: "}),
         ])
 
+    def test_plans_one_diagnostic_for_an_app_version(self):
+        for document in (PLAN, UPDATE_PLAN):
+            response, body = self.post(document)
+            self.assertEqual((response.status, body), (200, {
+                "status": "planned", "diagnosticId": document["diagnosticId"]}))
+        note = "Claude agent: " + PLAN["note"]
+        self.assertEqual(self.calls, [
+            (DIAGNOSTIC, {"planned_version": "1.4.1", "admin_user_id": None, "note": note}),
+            (UPDATE_DIAGNOSTIC, {"action": "plan", "planned_version": "1.4.1", "admin_user_id": None,
+                                 "resolution_note": note}),
+        ])
+
     def test_reopen_of_an_owner_resolution_is_a_conflict(self):
         self.lifecycle.side_effect = PermissionError("not_agent_resolution")
         self.review.side_effect = PermissionError("not_agent_resolution")
@@ -131,6 +148,15 @@ class AttentionActionTests(ActionServer, unittest.TestCase):
             {**UPDATE_REOPEN, "reason": "FIXED"},
             {**UPDATE_REOPEN, "diagnosticId": DIAGNOSTIC},
             {**VALID, "reason": "IDENTITY_CORRECTED"},
+            {**VALID, "reason": "DUPLICATE"},
+            {**VALID, "reason": "HISTORICAL_SUPERSEDED"},
+            {**VALID, "version": "1.4.1"},
+            *({**PLAN, "version": version} for version in ("", "1.4", "v1.4.1", "1.4.1 ", "1.4.1-beta", "next", None, 141, ["1.4.1"])),
+            {**PLAN, "reason": "FIXED"},
+            {**PLAN, "note": " "},
+            {**PLAN, "diagnosticId": UPDATE_DIAGNOSTIC},
+            {**UPDATE_PLAN, "diagnosticId": DIAGNOSTIC},
+            {key: value for key, value in PLAN.items() if key != "version"},
             {**VALID, "reason": "OTHER"},
             {**VALID, "reason": "not_terento_issue"},
             {**VALID, "reason": []},
@@ -163,8 +189,9 @@ class AttentionActionTests(ActionServer, unittest.TestCase):
 
     def test_unknown_diagnostic_is_not_found(self):
         self.lifecycle.side_effect = lambda *args, **kwargs: 0
+        self.plan.side_effect = lambda *args, **kwargs: 0
         self.review.side_effect = lambda *args, **kwargs: False
-        for document in (VALID, REOPEN, UPDATE_RESOLVE, UPDATE_REOPEN):
+        for document in (VALID, REOPEN, PLAN, UPDATE_RESOLVE, UPDATE_REOPEN):
             response, body = self.post(document)
             self.assertEqual((response.status, body), (404, {"error": "diagnostic_not_found"}))
 
