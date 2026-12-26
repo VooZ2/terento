@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Generate Terento's deterministic sitemap and public-page content manifest.
+"""Generate Terento's deterministic sitemap.
 
 The page inventory comes from site/metadata.json.  Its externalPages are
 public pages served by another service on this host (the web installer at
-/install/): listed with their reviewed lastmod, fingerprinted from their entry
-because their HTML is not in this repository.  A page fingerprint keeps
-IndexNow and sitemap lastmod decisions aligned: visible text, SEO metadata,
-structured data, embedded JSON and local JavaScript dependencies are included;
-presentation-only HTML attributes, comments and asset cache versions are not.
+/install/): listed with their reviewed lastmod, because their HTML is not in
+this repository.  The lastmod of every other page is the date of the last
+commit that changed its content: visible text, SEO metadata, structured data,
+embedded JSON and local JavaScript dependencies count; presentation-only HTML
+attributes, comments and asset cache versions do not.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ import json
 import re
 import subprocess
 import sys
+from functools import lru_cache
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -27,9 +28,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "site" / "metadata.json"
 SITEMAP_PATH = ROOT / "site" / "sitemap.xml"
-DEFAULT_STATE_PATH = ROOT / ".github" / "indexnow" / "site-state.json"
 BASE_URL = "https://terento.app"
-SCHEMA_VERSION = 1
 
 _COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 _JS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
@@ -242,45 +241,14 @@ def validate_external_page(page: object, pages: list[dict[str, object]]) -> None
         raise ValueError(f"external page {path} lastmod must be YYYY-MM-DD")
 
 
-def external_fingerprint(page: dict[str, object]) -> str:
-    material = json.dumps({key: page[key] for key in ("path", "locale", "title", "description", "lastmod")}, ensure_ascii=False, sort_keys=True)
-    return hashlib.sha256(("external\n" + material).encode("utf-8")).hexdigest()
+def git_paths(*arguments: str) -> set[str]:
+    result = run_git(*arguments, "-z", "--", "site")
+    return set(result.stdout.split("\0")) if result.returncode == 0 else set()
 
 
-def read_state(path: Path) -> dict[str, object] | None:
-    if not path.is_file():
-        return None
-    try:
-        state = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    if not isinstance(state, dict) or state.get("schemaVersion") != SCHEMA_VERSION:
-        return None
-    published = state.get("published")
-    if state.get("status") != "published" or not isinstance(published, dict):
-        return None
-    pages = published.get("pages")
-    if not isinstance(pages, list):
-        return None
-    result: dict[str, object] = {}
-    for page in pages:
-        if isinstance(page, dict) and isinstance(page.get("path"), str):
-            result[page["path"]] = page
-    return result
-
-
-def git_dirty(paths: list[str]) -> bool:
-    if not paths:
-        return True
-    for path in paths:
-        if run_git("ls-files", "--error-unmatch", "--", path).returncode != 0:
-            return True
-    result = run_git("diff", "--quiet", "HEAD", "--", *paths)
-    return result.returncode != 0
-
-
+@lru_cache(maxsize=None)  # a revision never changes, and pages share scripts
 def git_text(revision: str, relative: str) -> str | None:
-    result = run_git("show", f"{revision}:{relative}")
+    result = run_git("cat-file", "blob", f"{revision}:{relative}")
     return result.stdout if result.returncode == 0 else None
 
 
@@ -323,7 +291,7 @@ def git_last_semantic_change(relative: str, dependencies: list[str]) -> str | No
     return None
 
 
-def build_manifest(state_path: Path) -> dict[str, object]:
+def build_manifest() -> dict[str, object]:
     config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     if config.get("baseUrl", "").rstrip("/") != BASE_URL:
         raise ValueError("site/metadata.json must use https://terento.app as baseUrl")
@@ -341,25 +309,20 @@ def build_manifest(state_path: Path) -> dict[str, object]:
     for page in external:
         validate_external_page(page, [*pages, *external])
 
-    previous = read_state(state_path)
+    committed = git_paths("ls-files", "--cached") - git_paths("diff", "--name-only", "HEAD")
     result_pages: list[dict[str, object]] = []
     for page in pages:
         source_path = page_path(page)
         relative = source_path.relative_to(ROOT).as_posix()
         source = source_path.read_text(encoding="utf-8")
-        fingerprint, dependencies = content_fingerprint(source)
-        old = previous.get(str(page["path"])) if previous else None
-        old_fingerprint = old.get("fingerprint") if isinstance(old, dict) else None
-        lastmod = old.get("lastmod") if isinstance(old, dict) and old_fingerprint == fingerprint else None
-        lastmod_reason = None
-        if lastmod is None:
-            tracked_paths = [relative, *dependencies]
-            if git_dirty(tracked_paths):
-                lastmod_reason = "uncommitted content has no reliable Git date"
-            else:
-                lastmod = git_last_semantic_change(relative, dependencies)
-                if lastmod is None:
-                    lastmod_reason = "no reliable semantic Git change was found"
+        _, dependencies = content_fingerprint(source)
+        lastmod = lastmod_reason = None
+        if not {relative, *dependencies} <= committed:
+            lastmod_reason = "uncommitted content has no reliable Git date"
+        else:
+            lastmod = git_last_semantic_change(relative, dependencies)
+            if lastmod is None:
+                lastmod_reason = "no reliable semantic Git change was found"
         result_pages.append(
             {
                 "path": str(page["path"]),
@@ -367,8 +330,6 @@ def build_manifest(state_path: Path) -> dict[str, object]:
                 "file": relative,
                 "locale": str(page.get("locale", "")),
                 "indexable": page.get("indexable", True) is not False,
-                "fingerprint": fingerprint,
-                "dependencies": dependencies,
                 **({"lastmod": lastmod} if lastmod else {}),
                 **({"lastmodOmittedReason": lastmod_reason} if lastmod_reason else {}),
             }
@@ -382,13 +343,11 @@ def build_manifest(state_path: Path) -> dict[str, object]:
                 "external": True,
                 "locale": page["locale"],
                 "indexable": True,
-                "fingerprint": external_fingerprint(page),
-                "dependencies": [],
                 "lastmod": page["lastmod"],
             }
         )
 
-    return {"schemaVersion": SCHEMA_VERSION, "baseUrl": BASE_URL, "pages": result_pages}
+    return {"pages": result_pages}
 
 
 def render_sitemap(manifest: dict[str, object]) -> str:
@@ -408,22 +367,15 @@ def render_sitemap(manifest: dict[str, object]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_json(path: Path, value: object) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true", help="write site/sitemap.xml")
     mode.add_argument("--check", action="store_true", help="fail if site/sitemap.xml is stale")
-    parser.add_argument("--state", type=Path, default=DEFAULT_STATE_PATH, help="last confirmed public-site state")
-    parser.add_argument("--manifest-out", type=Path, help="write the content manifest to this path")
     args = parser.parse_args()
 
     try:
-        manifest = build_manifest(args.state if args.state.is_absolute() else ROOT / args.state)
+        manifest = build_manifest()
         rendered = render_sitemap(manifest)
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"sitemap generation failed: {error}", file=sys.stderr)
@@ -434,10 +386,6 @@ def main() -> int:
     elif SITEMAP_PATH.read_text(encoding="utf-8") != rendered:
         print("site/sitemap.xml is stale; run scripts/generate-sitemap.py --write", file=sys.stderr)
         return 1
-
-    if args.manifest_out:
-        output = args.manifest_out if args.manifest_out.is_absolute() else ROOT / args.manifest_out
-        write_json(output, manifest)
 
     omitted = [page for page in manifest["pages"] if page.get("indexable") and page.get("lastmodOmittedReason")]
     for page in omitted:

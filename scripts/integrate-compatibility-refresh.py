@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Workflow-owned snapshot PR. Never push main or bypass required checks.
-
-``--indexnow-state`` reuses the same owned-branch, exact-head CI and merge
-gates for the IndexNow publication state written by deploy-site.yml.
-"""
+"""Workflow-owned snapshot PR. Never push main or bypass required checks."""
 import json
 import os
 import subprocess
@@ -22,10 +18,6 @@ FACT_FILES += [path.replace("index.html", "index.md") for path in FACT_FILES if 
 GENERATED_METADATA_FILES = ["site/sitemap.xml"]
 OWNED_FILES = FACT_FILES + GENERATED_METADATA_FILES
 BODY = MARKER + "\nGenerated public compatibility facts only. Required exact-head CI gates merge."
-INDEXNOW_BRANCH = "terento/indexnow-state"
-INDEXNOW_MARKER = "<!-- terento-indexnow-state -->"
-INDEXNOW_TITLE = "chore: retain IndexNow publication state"
-INDEXNOW_FILES = [".github/indexnow/site-state.json"]
 
 
 def run(*args, timeout=120):
@@ -166,13 +158,8 @@ def prepare_refresh_commits():
     return run("git", "rev-parse", "HEAD")
 
 
-def prepare_indexnow_commit():
-    commit_files(INDEXNOW_FILES, INDEXNOW_TITLE, INDEXNOW_MARKER)
-    return run("git", "rev-parse", "HEAD")
-
-
 def integrate(branch, marker, title, body, changed_files, owned_files, prepare,
-              ci_inputs=(), deploy=True):
+              ci_inputs=()):
     paths = run("git", "diff", "--name-only", "HEAD").splitlines()
     allowed(paths, changed_files)
     if run("git", "ls-files", "--others", "--exclude-standard"):
@@ -225,42 +212,25 @@ def integrate(branch, marker, title, body, changed_files, owned_files, prepare,
     merged = gh("pr", "view", number, "--repo", REPO, "--json", "state,mergeCommit")
     if merged["state"] != "MERGED":
         raise RuntimeError("PR not merged")
-    main_sha = None
-    if deploy:
-        main_sha = run("git", "ls-remote", "origin", "refs/heads/main").split()[0]
-        if main_sha != merged["mergeCommit"]["oid"]:
-            raise RuntimeError("Main advanced concurrently; do not deploy unrelated source")
-        # Reuse an automatic exact-SHA deployment if present; never double deploy.
-        dispatch_and_wait("deploy-site.yml", "main", main_sha, reuse=True)
+    main_sha = run("git", "ls-remote", "origin", "refs/heads/main").split()[0]
+    if main_sha != merged["mergeCommit"]["oid"]:
+        raise RuntimeError("Main advanced concurrently; do not deploy unrelated source")
+    # Reuse an automatic exact-SHA deployment if present; never double deploy.
+    dispatch_and_wait("deploy-site.yml", "main", main_sha, reuse=True)
     remaining = gh("pr", "list", "--repo", REPO, "--head", branch,
                    "--base", "main", "--state", "open", "--json", "number")
     if remaining:
         raise RuntimeError("Unexpected open refresh PR remains")
     delete_merged_branch(sha, branch)
-    if deploy:
-        print(f"Merged refresh PR {number}; exact main {main_sha} deployment passed")
-    else:
-        print(f"Merged PR {number} for {', '.join(changed_files)}")
+    print(f"Merged refresh PR {number}; exact main {main_sha} deployment passed")
 
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
     if os.environ.get("GITHUB_REPOSITORY") != REPO:
         raise RuntimeError("Unexpected repository")
-    if args == ["--indexnow-state"]:
-        run_url = "{}/{}/actions/runs/{}".format(
-            os.environ.get("GITHUB_SERVER_URL", "https://github.com"), REPO,
-            os.environ.get("GITHUB_RUN_ID", "unknown"))
-        body = (f"{INDEXNOW_MARKER}\nAutomated publication-state update from {run_url}.\n\n"
-                "Only .github/indexnow/site-state.json is changed. The site deployment has already "
-                "completed and no IndexNow request is made by this state update.")
-        # The state file is outside the deploy-site path filter: merge only, no deploy.
-        integrate(INDEXNOW_BRANCH, INDEXNOW_MARKER, INDEXNOW_TITLE, body, INDEXNOW_FILES,
-                  INDEXNOW_FILES, prepare_indexnow_commit,
-                  ci_inputs=("-f", "selection_base=main"), deploy=False)
-        return
     if args:
-        raise SystemExit("usage: integrate-compatibility-refresh.py [--indexnow-state]")
+        raise SystemExit("usage: integrate-compatibility-refresh.py")
     # Site-only facts: test what the branch changes, not the full native matrix, so an
     # unrelated app test cannot hold back the data and main has less time to move on.
     integrate(BRANCH, MARKER, TITLE, BODY, FACT_FILES, OWNED_FILES, prepare_refresh_commits,

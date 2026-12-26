@@ -53,14 +53,6 @@ it updates the snapshot and its pages in a pull request from
 deployment. Without a change it makes no commit. A failed check leaves the pull request open.
 The page also refreshes itself from the API and keeps the snapshot if that fails.
 
-## IndexNow
-
-After a deployment, `scripts/submit-indexnow.py` notifies IndexNow about changed pages.
-`.github/indexnow/site-state.json` holds what was already sent, and the workflow updates it
-in a pull request. The key is only on the server and in the GitHub environment. The file
-`/etc/terento/deployment/site/indexnow-key.txt` has the mode `0444` and is mounted
-read-only. A failed notification does not fail the deployment.
-
 ## Admin address check
 
 `scripts/infra/check-admin-boundary.py` checks from outside that `/admin/login` is the

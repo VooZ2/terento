@@ -5,7 +5,7 @@
   if (root) root.TerentoCompatibilityLocale = api.getLocale(language);
 })(typeof globalThis === "object" ? globalThis : this, () => {
   // Card counts below 100 are exact; from 100 they round down to the hundred
-  // with a plus (owner rule 2026-10-11). Summary, filters and sorting stay exact.
+  // with a plus. Summary, filters and sorting stay exact.
   const cardCount = (value) => {
     const count = Math.max(0, Math.floor(Number(value) || 0));
     return count < 100 ? { value: count, rounded: false } : { value: Math.floor(count / 100) * 100, rounded: true };

@@ -26,7 +26,6 @@ DOCUMENT_SUITES = {
     # Owns the backend and Admin statistics semantics. No Swift source, app
     # test or native test reads it (MapEngine.swift only names it in comments).
     "contracts/STATISTICS_CONTRACT.md": ("backend",),
-    "site-deploy/README.md": ("site",),
 }
 
 # Repository files outside a suite's own prefix whose only CI readers are the
@@ -131,7 +130,7 @@ def select_suites(paths: list[str]) -> list[str]:
         if text in {".github/workflows/deploy-catalog-api.yml", ".github/workflows/reusable-catalog-api-quality.yml"}:
             selected.add("backend")
             continue
-        if text in {".github/workflows/deploy-site.yml", ".github/indexnow/site-state.json"}:
+        if text == ".github/workflows/deploy-site.yml":
             selected.add("site")
             continue
         contract_suites = next((suites for prefix, suites in CONTRACT_SUITES if text.startswith(prefix)), None)
@@ -174,7 +173,7 @@ def select_suites(paths: list[str]) -> list[str]:
                 token in text
                 for token in (
                     "guide", "site", "public", "structured", "release", "about", "home",
-                    "sitemap", "indexnow",
+                    "sitemap",
                 )
             ):
                 selected.update(("site", "release"))
