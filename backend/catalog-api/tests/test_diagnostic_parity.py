@@ -84,7 +84,7 @@ class DiagnosticParityTests(unittest.TestCase):
                      'Failure boundary: readback', 'Failure native result code: -1', 'Original failure boundary: write'):
             self.assertIn(fact, body)
         page = update_diagnostics_page({'detail': row}, {'username': 'admin'}, 'csrf').decode()
-        self.assertIn('Resolution reason</dt><dd>FIXED', page)
+        self.assertIn('Resolution reason</dt><dd>Fixed', page)
         self.assertIn('Reviewed &lt;unsafe&gt;', page)
         self.assertIn('Resolved at', page)
         self.assertIn('Reopen diagnostic', page)
@@ -223,7 +223,7 @@ class DiagnosticDetailLayoutTests(unittest.TestCase):
             self.assertTrue(classes.startswith('admin-disclosure diagnostic-disclosure'), classes)
         forms = dict((action, names) for action, names in structure.forms if action != '/admin/diagnostics/issue')
         self.assertEqual(forms['/admin/diagnostics/resolve'], self.HIDDEN + ['resolution_reason', 'resolution_note'])
-        self.assertEqual(forms['/admin/diagnostics/workflow'], self.HIDDEN + ['diagnostic_workflow_status'])
+        self.assertEqual(forms['/admin/diagnostics/plan'], self.HIDDEN + ['planned_version', 'planned_note'])
         self.assertEqual(forms['/admin/diagnostics/identity'],
                          self.HIDDEN + ['canonical_device_model_id', 'identity_note', 'identity_action', 'identity_action'])
         issue_forms = [names for action, names in structure.forms if action == '/admin/diagnostics/issue']
@@ -269,7 +269,7 @@ class DiagnosticDetailLayoutTests(unittest.TestCase):
         hidden = ['csrf_token', 'diagnostic_id', 'return_to']
         forms = dict(structure.forms)
         self.assertEqual(forms['/admin/update-diagnostics/resolve'], hidden + ['resolution_reason', 'resolution_note'])
-        self.assertEqual(forms['/admin/update-diagnostics/workflow'], hidden + ['diagnostic_workflow_status'])
+        self.assertEqual(forms['/admin/update-diagnostics/plan'], hidden + ['planned_version', 'planned_note'])
         self.assertEqual(forms['/admin/update-diagnostics/issue'], hidden + ['linked_github_issue'])
 
 

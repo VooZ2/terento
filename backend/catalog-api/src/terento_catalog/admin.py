@@ -29,7 +29,10 @@ from .compatibility_status import (
 from .device_catalog import _official_source_image_url
 from .models import RETAIL_RETIREMENT_MISSED_RUNS
 from .failure_reasons import failure_reason_label, normalize_failure_reason
-from .installation_problems import is_watch_side_failure, operation_failure_cause
+from .installation_problems import (
+    PLANNED_NOTE_MAX, PLANNED_VERSION_PATTERN, RESOLUTION_LABELS, RESOLUTION_REASONS,
+    is_watch_side_failure, operation_failure_cause, resolution_label,
+)
 from .failure_context import PTP_RESPONSE_NAMES, validate_context
 from .map_capability import classify_map_capable
 from .installation_policy import installation_authorization_for_row
@@ -769,46 +772,29 @@ def _model_detail_url(value: dict[str, Any], *, state: str | None = None) -> str
     return _diagnostics_url(value, state=state)
 
 
-def _operation_is_problematic(results: list[dict[str, Any]]) -> bool:
-    """Return whether an install operation needs diagnostic attention.
+def _is_planned(result: dict[str, Any]) -> bool:
+    return str(result.get("diagnostic_workflow_status") or "").strip().upper() == "PLANNED"
 
-    Successful evidence is intentionally not a diagnostic error. A diagnostic
-    is actionable when an install failed, never started, was blocked, or
-    carries an explicit failure diagnostic.
-    """
-    for result in results:
-        if _is_preinstall_download_failure(result):
-            # Provider acquisition problems are expected operational history,
-            # not installation defects requiring operator review.
-            continue
-        outcome = str(result.get("phase_outcome") or "").strip().upper()
-        if outcome in {"FAILED", "NOT_STARTED", "INCOMPLETE", "BLOCKED"}:
-            return True
-        finishing = str(result.get("automatic_finishing_result") or "").strip().upper()
-        if outcome == "SUCCEEDED" and finishing and finishing != "VERIFIED":
-            return True
-        if any(
-            str(result.get(field) or "").strip()
-            for field in ("failure_stage", "failure_code", "native_failure_code", "error_category")
-        ):
-            return True
-        if result.get("write_started") is False:
-            return True
-    return False
+
+def _plans(results: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """The distinct (app version, what it fixes) plans of one operation."""
+    return list(dict.fromkeys((str(result.get("planned_version") or ""), str(result.get("planned_note") or ""))
+                              for result in results if _is_planned(result)))
 
 
 def _result_is_open_problem(results: list[dict[str, Any]]) -> bool:
     """Row-level mirror of the canonical open installation problem predicate.
 
     A phase-FAILED diagnostic that is neither a provider download/pre-install
-    failure nor a watch-side failure, without a linked GitHub issue. The
-    authoritative count and unit (operations) come from
+    failure nor a watch-side failure, not planned for an app version and
+    without a linked GitHub issue. The authoritative count and unit (operations) come from
     ``Database.installation_problem_counts``.
     """
     return any(
         str(result.get("phase_outcome") or "").strip().upper() == "FAILED"
         and not _is_preinstall_download_failure(result)
         and not is_watch_side_failure(result)
+        and not _is_planned(result)
         for result in results
     ) and not _operation_issue(results)
 
@@ -882,16 +868,16 @@ def _normalise_github_issue_reference(value: Any) -> str | None:
     return f"#{int(match.group(1))}"
 
 
-def _diagnostic_state_badge(value: str) -> str:
+def _diagnostic_state_badge(value: str, *, version: Any = None) -> str:
     normalized = str(value).upper()
     if normalized == "NONE":
         return "<span class='muted-value'>—</span>"
     if normalized == "RESOLVED":
         return _status_pill("success", "Resolved", value="RESOLVED")
-    if normalized in {"IN_PROGRESS", "IN-PROGRESS"}:
+    if normalized in {"IN_PROGRESS", "UNDER_REVIEW"}:
         return _status_pill("progress", "In progress", value="IN_PROGRESS")
-    if normalized in {"UNDER_REVIEW", "UNDER-REVIEW"}:
-        return _status_pill("info", "Under review", value="UNDER_REVIEW")
+    if normalized == "PLANNED":
+        return _status_pill("info", f"Planned · {version}" if version else "Planned", value="PLANNED")
     if normalized in {"IDENTITY_PENDING", "UNRESOLVED", "PENDING"}:
         return _status_pill("unknown", "Identity review", value="IDENTITY_PENDING")
     return _status_pill("danger", "Open", value="OPEN")
@@ -2554,6 +2540,7 @@ def _provider_problem_state(provider: dict[str, Any], *, now: datetime | None = 
 _ATTENTION_ROWS = (
     # (review key, label, href, icon)
     ("installationIssues", "Open problems", "/admin/installations?state=open", "x-circle"),
+    ("plannedFixes", "Planned fixes", "/admin/review/planned", "clock"),
     ("githubIssuesInProgress", "GitHub issues", "/admin/review/github-issues", "external"),
     ("identityPending", "Identity review", "/admin/review/identity", "question"),
     ("readyToPublish", "Publication review", "/admin/devices?review=publication", "check"),
@@ -4493,7 +4480,7 @@ def dashboard_page(
               _metric_tile("Success rate", success_rate, fmt="rate", data_stat="successRate"),
               _metric_tile("Open problems", open_errors, failure=True,
                            href="/admin/installations?state=open" if open_errors else None, data_stat="openProblems",
-                           hint="Installs (operations) with an unresolved failure and no linked GitHub issue"),
+                           hint="Installs (operations) with a failure that waits for a decision"),
           ], label="Installation summary")}
         <section class="evidence-section" aria-label="Installation evidence table">
           <form class="filter-bar admin-filter-bar" id="evidence-filters" role="search"{' hidden' if row_count <= 1 else ''}>
@@ -6549,21 +6536,23 @@ def _identity_picker_template(devices: list[dict[str, Any]] | None) -> str:
     return f"<template id='identity-picker-catalog'>{options}</template>" if options else ""
 
 def _operation_state(results: list[dict[str, Any]], *, resolved: bool) -> str:
+    """One review state per operation, the same states the SQL counts use."""
     if resolved:
         return "resolved"
-    workflow = str(results[0].get("diagnostic_workflow_status") or "").strip().upper() if results else ""
-    if _operation_issue(results):
-        return {
-            "UNDER_REVIEW": "under-review",
-            "IN_PROGRESS": "in-progress",
-        }.get(workflow, "in-progress")
-    if workflow == "UNDER_REVIEW":
-        return "under-review"
-    if _operation_is_problematic(results):
+    if _result_is_open_problem(results):
         return "open"
+    if _plans(results):
+        return "planned"
+    if _operation_issue(results):
+        return "in-progress"
     if _identity_is_pending(results):
         return "identity-pending"
     return "history"
+
+
+def _operation_state_badge(results: list[dict[str, Any]], state: str) -> str:
+    versions = dict.fromkeys(version for version, _ in _plans(results)) if state == "planned" else {}
+    return _diagnostic_state_badge(state.replace("-", "_"), version=", ".join(versions))
 
 
 def _is_unambiguous_legacy_result(result: dict[str, Any]) -> bool:
@@ -6958,8 +6947,30 @@ def _diagnostic_outcome_sections(reason_markup: str, action_markup: str, safety_
     )
 
 
+def _review_decision_forms(hidden: str, *, action: str, confirm: str, plans: list[tuple[str, str]]) -> str:
+    """The two decisions about an active failure: plan its fix, or close it."""
+    # Results with different plans: an empty form, so saving one plan for all is deliberate.
+    version, note = plans[0] if len(plans) == 1 else ("", "")
+    reasons = "".join(f"<option value='{code}'>{html.escape(RESOLUTION_LABELS[code])}</option>" for code in RESOLUTION_REASONS)
+    remove = ("<button type='submit' name='plan_action' value='remove' class='secondary-button' formnovalidate>Remove plan</button>"
+              if plans else "")
+    return f"""
+          <form method='post' action='{action}/plan' class='diagnostic-action-form admin-async-action'>{hidden}
+            <h4>Plan the fix</h4>
+            <label>App version<input name='planned_version' required maxlength='8' pattern='{html.escape(PLANNED_VERSION_PATTERN, quote=True)}' placeholder='1.4.1' autocomplete='off' value='{html.escape(version, quote=True)}'></label>
+            <label>What it fixes<textarea name='planned_note' rows='3' required maxlength='{PLANNED_NOTE_MAX}'>{html.escape(note)}</textarea></label>
+            <button type='submit'>{'Save plan' if plans else 'Plan the fix'}</button>{remove}
+          </form>
+          <form method='post' action='{action}/resolve' class='diagnostic-action-form admin-async-action' data-confirm='{html.escape(confirm, quote=True)}'>{hidden}
+            <h4>Resolve diagnostic</h4>
+            <label>Reason<select name='resolution_reason' required>{reasons}</select></label>
+            <label>Resolution note <span class='optional-label'>Optional</span><textarea name='resolution_note' rows='3'></textarea></label>
+            <button type='submit'>Resolve diagnostic</button>
+          </form>"""
+
+
 def _diagnostic_review_administration(forms: str) -> str:
-    """Resolve/reopen and workflow forms in one collapsed disclosure; omitted when empty."""
+    """Plan, resolve and reopen forms in one collapsed disclosure; omitted when empty."""
     if not forms.strip():
         return ""
     return (
@@ -7104,7 +7115,7 @@ def _diagnostic_detail_dialog(
     if resolved:
         resolution = "".join(
             part for part in (
-                f" · {html.escape(str(first.get('resolution_reason') or 'Resolved'))}" if first.get("resolution_reason") else "",
+                f" · {html.escape(resolution_label(first.get('resolution_reason')))}" if first.get("resolution_reason") else "",
                 f" · {_timestamp_markup(first.get('resolved_at'))}" if first.get("resolved_at") else "",
                 f" · by {html.escape(str(first.get('resolved_by_username')))}" if first.get("resolved_by_username")
                 # Resolved by the operator agent (POST /internal/attention): no Admin user.
@@ -7120,17 +7131,16 @@ def _diagnostic_detail_dialog(
             <input type='hidden' name='return_to' value='{html.escape(return_to, quote=True)}'>
             <button type='submit' class='secondary-button'>Reopen diagnostic</button>
           </form>"""
-    elif state in {"open", "in-progress", "under-review"}:
-        lifecycle_action = f"""
-          <form method='post' action='/admin/diagnostics/resolve' class='diagnostic-action-form admin-async-action' data-confirm='Mark this error as resolved? The installation will remain failed in history and statistics.'>
-            <input type='hidden' name='csrf_token' value='{html.escape(csrf_token, quote=True)}'>
-            <input type='hidden' name='operation_key' value='{html.escape(operation_key, quote=True)}'>
-            <input type='hidden' name='return_to' value='{html.escape(return_to, quote=True)}'>
-            <h4>Resolve diagnostic</h4>
-            <label>Reason<select name='resolution_reason' required><option value='FIXED'>Fixed</option><option value='HISTORICAL_SUPERSEDED'>Historical / superseded</option><option value='DUPLICATE'>Duplicate</option><option value='IDENTITY_CORRECTED'>Identity corrected</option><option value='NOT_TERENTO_ISSUE'>Not a Terento issue</option><option value='OTHER'>Other</option></select></label>
-            <label>Resolution note <span class='optional-label'>Optional</span><textarea name='resolution_note' rows='3'></textarea></label>
-            <button type='submit'>Resolve diagnostic</button>
-          </form>"""
+    elif state in {"open", "planned", "in-progress"}:
+        hidden = (
+            f"<input type='hidden' name='csrf_token' value='{html.escape(csrf_token, quote=True)}'>"
+            f"<input type='hidden' name='operation_key' value='{html.escape(operation_key, quote=True)}'>"
+            f"<input type='hidden' name='return_to' value='{html.escape(return_to, quote=True)}'>"
+        )
+        lifecycle_action = _review_decision_forms(
+            hidden, action="/admin/diagnostics", plans=_plans(results),
+            confirm="Mark this error as resolved? The installation will remain failed in history and statistics.",
+        )
     else:
         lifecycle_action = ""
     identity_form = _identity_review_form(
@@ -7149,29 +7159,13 @@ def _diagnostic_detail_dialog(
     issue_controls = _github_issue_controls(issue_title, issue_body, issue=issue,
         csrf_token=csrf_token, identifier=operation_key, return_to=return_to)
     issue_form = f"<section class='diagnostic-section diagnostic-issue-section github-review'><h3>GitHub issue</h3><p class='github-current'>{_github_issue_link(issue) if issue else 'No linked issue'}</p><p class='table-help'>Review the report before sharing. A closed linked issue resolves this diagnostic after synchronization; the installation result stays in history.</p><div class='github-issue-controls'>{issue_controls}</div></section>"
-    workflow_form = ""
-    if not resolved and issue:
-        workflow_value = {
-            "in-progress": "IN_PROGRESS",
-            "under-review": "UNDER_REVIEW",
-        }.get(state, "IN_PROGRESS")
-        workflow_form = f"""
-      <form method='post' action='/admin/diagnostics/workflow' class='diagnostic-action-form diagnostic-workflow-form admin-async-action'>
-        <input type='hidden' name='csrf_token' value='{html.escape(csrf_token, quote=True)}'>
-        <input type='hidden' name='operation_key' value='{html.escape(operation_key, quote=True)}'>
-        <input type='hidden' name='return_to' value='{html.escape(return_to, quote=True)}'>
-        <h4>GitHub issue workflow</h4>
-        <p class='table-help'>The linked issue stays in Review Queue until GitHub reports it as closed.</p>
-        <label>Status<select name='diagnostic_workflow_status' required><option value='IN_PROGRESS'{" selected" if workflow_value == "IN_PROGRESS" else ""}>In progress</option><option value='UNDER_REVIEW'{" selected" if workflow_value == "UNDER_REVIEW" else ""}>Under review</option></select></label>
-        <button type='submit' class='secondary-button'>Save workflow status</button>
-      </form>"""
     review_state = ""
     if resolved:
         review_state = f"<div><dt>Review state</dt><dd>{_diagnostic_state_badge('RESOLVED')}{resolution}</dd></div>"
-    elif state in {"open", "in-progress", "under-review"}:
+    elif state in {"open", "planned", "in-progress"}:
         identity_badge = f" {_diagnostic_state_badge('IDENTITY_PENDING')}" if identity_pending else ""
-        state_badge = _diagnostic_state_badge(state.replace("-", "_"))
-        review_state = f"<div><dt>Review state</dt><dd>{state_badge}{identity_badge}</dd></div>"
+        plan_note = "".join(f" · {html.escape(note)}" for _, note in _plans(results) if note) if state == "planned" else ""
+        review_state = f"<div><dt>Review state</dt><dd>{_operation_state_badge(results, state)}{plan_note}{identity_badge}</dd></div>"
     elif identity_pending:
         review_state = f"<div><dt>Review state</dt><dd>{_diagnostic_state_badge('IDENTITY_PENDING')}</dd></div>"
     reason, next_action = _installation_explanation(results)
@@ -7181,7 +7175,7 @@ def _diagnostic_detail_dialog(
         for label, field in (("Write started", "write_started"), ("Cleanup attempted", "cleanup_attempted"), ("Cleanup succeeded", "cleanup_succeeded")))
     failure_summary = _diagnostic_outcome_sections(html.escape(reason), html.escape(next_action), safety)
     technical_details = f"<details class='{DIAGNOSTIC_DISCLOSURE_CLASS} diagnostic-technical-section'><summary>Technical details</summary><div class='disclosure-body'><p class='diagnostic-id'>Diagnostic ID: <code>{html.escape(operation_key)}</code></p><div class='technical-copy-actions'><button type='button' class='secondary-button' data-copy-diagnostic-id='{html.escape(operation_key, quote=True)}'>Copy diagnostic ID</button><button type='button' class='secondary-button' data-copy-technical-report data-report='{html.escape(issue_body, quote=True)}'>Copy technical report</button><span class='copy-status' data-copy-status role='status' aria-live='polite'></span></div>{technical}</div></details>"
-    administration = _diagnostic_review_administration(f"{lifecycle_action}{workflow_form}")
+    administration = _diagnostic_review_administration(lifecycle_action)
     model_markup = html.escape(model)
     if first.get('canonical_device_model_id'):
         model_markup = f"<a href='{html.escape(_device_detail_url(first['canonical_device_model_id']), quote=True)}'>{model_markup}</a>"
@@ -7412,10 +7406,10 @@ def device_detail_page(
             map_copy = f"<a href='{html.escape(href, quote=True)}' title='View map statistics'>{map_copy}</a>"
         if map_release:
             map_copy += f"<small>{html.escape(region)} · {html.escape(map_release)}</small>"
-        if result in {"FAILED", "NOT_STARTED"} and (resolved or is_open_error or result == "FAILED"):
-            error_state = _diagnostic_state_badge(
-                "RESOLVED" if resolved else _operation_state(results, resolved=False).replace("-", "_")
-            )
+        state = _operation_state(results, resolved=resolved)
+        if result in {"FAILED", "NOT_STARTED"} and (resolved or state in {"open", "planned", "in-progress"} or result == "FAILED"):
+            # A watch-side failure needs no decision, so it has no review state.
+            error_state = "" if state == "history" else _operation_state_badge(results, state)
             error_markup = error_state + f"<small>{html.escape(_diagnostic_error_reason(results, resolved=resolved))}</small>"
         elif result == "NOT_STARTED":
             # A Not started row always has a cause; the failed earlier map of a
@@ -7523,7 +7517,7 @@ def device_detail_page(
         )
         + _metric_row([
             _metric_tile("Open problems", open_errors, failure=True, data_stat="openProblems",
-                         hint="Installs (operations) with an unresolved failure and no linked GitHub issue"),
+                         hint="Installs (operations) with a failure that waits for a decision"),
             _metric_tile("Last report", format_timestamp(last_report) if last_report else None, fmt="text",
                          value_html=_timestamp_markup(last_report) if last_report else None,
                          data_stat="lastReport"),
@@ -7606,10 +7600,6 @@ def diagnostics_page(
     ]
     active_groups = _group_operations(active_events)
     resolved_groups = _group_operations(resolved_events)
-    active_diagnostics = {
-        key: results for key, results in active_groups.items()
-        if _operation_is_problematic(results) or _operation_issue(results)
-    }
     diagnostic_groups = [(key, results, False) for key, results in active_groups.items()]
     diagnostic_groups.extend((key, results, True) for key, results in resolved_groups.items())
     diagnostic_groups.sort(key=lambda item: _timestamp_iso(item[1][0].get("occurred_at")), reverse=True)
@@ -7649,16 +7639,15 @@ def diagnostics_page(
         result = _operation_result(results)
         issue = _operation_issue(results)
         identity_pending = _identity_is_pending(results)
-        review_badge = _diagnostic_state_badge(
-            "RESOLVED" if resolved else state.replace("-", "_")
-            if state in {"open", "in-progress", "under-review"}
-            else "IDENTITY_PENDING" if identity_pending else "NONE"
+        review_badge = (
+            _operation_state_badge(results, state) if resolved or state in {"open", "planned", "in-progress"}
+            else _diagnostic_state_badge("IDENTITY_PENDING" if identity_pending else "NONE")
         )
-        if state in {"open", "in-progress", "under-review"} and identity_pending:
+        if state in {"open", "planned", "in-progress"} and identity_pending:
             review_badge += " " + _diagnostic_state_badge("IDENTITY_PENDING")
         dialog_id = "diagnostic-detail-" + hashlib.sha256(operation_key.encode("utf-8")).hexdigest()[:16]
         rows_markup.append(
-            f"<tr data-diagnostic-state='{state}' data-review-open='{'true' if state in {'open', 'in-progress', 'under-review', 'identity-pending'} else 'false'}' data-review-resolved='{'true' if resolved else 'false'}' data-identity-pending='{'true' if identity_pending else 'false'}' data-diagnostic-result='{html.escape(result.lower(), quote=True)}' data-has-issue='{'true' if issue else 'false'}'>"
+            f"<tr data-diagnostic-state='{state}' data-review-open='{'true' if state == 'open' else 'false'}' data-review-resolved='{'true' if resolved else 'false'}' data-identity-pending='{'true' if identity_pending else 'false'}' data-diagnostic-result='{html.escape(result.lower(), quote=True)}' data-has-issue='{'true' if issue else 'false'}'>"
             f"<td class='column-date row-sub'>{_timestamp_markup(first.get('occurred_at'))}</td>"
             f"<td class='history-map row-main'>{html.escape(_operation_text(results, 'region'))}</td>"
             f"<td class='column-status row-note'>{_diagnostic_result(result)}</td>"
@@ -7686,7 +7675,7 @@ def diagnostics_page(
             _metric_tile("Successful", successes, data_stat="successful"),
             _metric_tile("Failed", failures, failure=True, data_stat="failed"),
             _metric_tile("Open problems", errors, failure=True, data_stat="openProblems",
-                         hint="Installs (operations) with an unresolved failure and no linked GitHub issue"),
+                         hint="Installs (operations) with a failure that waits for a decision"),
             _metric_tile("Evidence", status.value.title() if status else "Unavailable", fmt="text",
                          value_html=_status_badge(status.value if status else ''), data_stat="evidence"),
         ], label="Model installation statistics")}
@@ -7703,47 +7692,63 @@ def diagnostics_page(
     return _layout("Installation details", content, sections={"model": model_row, "diagnostics": active_events, "resolved": resolved_operations})
 
 
+PLANNED_FIXES_PATH = "/admin/review/planned"
+
+
 def github_issue_queue_page(
     operations: list[dict[str, Any]] | None,
     identity_devices: list[dict[str, Any]] | None,
     user: dict[str, Any],
     csrf_token: str,
-    *, update_diagnostics: list[dict[str, Any]] | None = None,
+    *, update_diagnostics: list[dict[str, Any]] | None = None, planned: bool = False,
 ) -> bytes:
-    """Render the active linked-issue queue separately from closed diagnostics."""
+    """Render the active linked-issue queue, or with ``planned`` the fixes
+    planned for an app version, separately from closed diagnostics."""
+    title = "Planned fixes" if planned else "GitHub issues"
+    page_path = PLANNED_FIXES_PATH if planned else "/admin/review/github-issues"
+    first_heading = "Version" if planned else "Issue"
+    state_heading = "What it fixes" if planned else "State"
+
+    def plan_cells(results: list[dict[str, Any]]) -> tuple[str, str]:
+        plans = _plans(results)
+        return ("<br>".join(html.escape(version) for version, _ in plans),
+                "<br>".join(html.escape(note) for _, note in plans) or "<span class='muted-value'>—</span>")
+
     def has_valid_issue(event: dict[str, Any]) -> bool:
         try:
             return bool(_normalise_github_issue_reference(event.get("linked_github_issue")))
         except ValueError:
             return False
 
-    groups = _group_operation_tasks([event for event in (operations or []) if has_valid_issue(event)])
+    groups = _group_operation_tasks([event for event in (operations or []) if planned or has_valid_issue(event)])
     queue: list[tuple[str, list[dict[str, Any]]]] = []
     for operation_key, results in groups.items():
-        if _operation_issue(results):
+        if _plans(results) if planned else _operation_issue(results):
             queue.append((operation_key, results))
     queue.sort(
         key=lambda item: max(_timestamp_iso(result.get("occurred_at")) for result in item[1]),
         reverse=True,
     )
+    first_class, state_class = (" class='row-note'", "row-detail") if planned else ("", "column-status row-note")
     rows_markup: list[str] = []
     dialogs: list[str] = []
     for index, (operation_key, results) in enumerate(queue):
         first = results[0]
         identity = str(first.get("compatibility_identity") or first.get("model") or "Unknown device")
         model, variant = _display_identity(identity, first)
-        issue = _operation_issue(results)
-        state = _operation_state(results, resolved=False)
+        first_cell, state_cell = plan_cells(results) if planned else (
+            _github_issue_link(_operation_issue(results)),
+            _operation_state_badge(results, _operation_state(results, resolved=False)))
         result = _operation_result(results)
         dialog_id = "diagnostic-detail-" + hashlib.sha256(operation_key.encode("utf-8")).hexdigest()[:16]
         rows_markup.append(
-            f"<tr><td>{_github_issue_link(issue)}</td>"
+            f"<tr><td{first_class}>{first_cell}</td>"
             f"<td class='row-main'><strong>{html.escape(model)}</strong><small class='table-secondary'>{html.escape(variant) if variant != '—' else ''}</small></td>"
             f"<td class='row-sub'>{html.escape(_operation_text(results, 'region'))}</td>"
             f"<td class='column-status'>{_diagnostic_result(result)}</td>"
-            f"<td class='column-status row-note'>{_diagnostic_state_badge(state)}</td>"
+            f"<td class='{state_class}'>{state_cell}</td>"
             f"<td class='column-date'>{_timestamp_markup(max((result.get('occurred_at') for result in results), key=_timestamp_iso))}</td>"
-            f"<td class='column-action row-value'><button type='button' class='secondary-button diagnostic-review' data-dialog-id='{dialog_id}' aria-label='Inspect GitHub issue {index + 1}'>Inspect</button></td></tr>"
+            f"<td class='column-action row-value'><button type='button' class='secondary-button diagnostic-review' data-dialog-id='{dialog_id}' aria-label='Inspect {'planned fix' if planned else 'GitHub issue'} {index + 1}'>Inspect</button></td></tr>"
         )
         dialogs.append(_diagnostic_detail_dialog(
             identity,
@@ -7753,35 +7758,39 @@ def github_issue_queue_page(
             csrf_token=csrf_token,
             identity_devices=identity_devices,
             canonical_device_model_id=first.get("canonical_device_model_id"),
-            return_to="/admin/review/github-issues",
+            return_to=page_path,
             catalog_template=True,
         ))
     from .update_diagnostics import _update_identity
-    update_queue = [row for row in (update_diagnostics or []) if has_valid_issue(row) and row.get('diagnostic_status') != 'RESOLVED']
+    update_queue = [row for row in (update_diagnostics or [])
+                    if (_is_planned(row) if planned else has_valid_issue(row)) and row.get('diagnostic_status') != 'RESOLVED']
     for row in update_queue:
         model_markup, variant, _ = _update_identity(row)
         href = '/admin/update-diagnostics?' + urlencode({'diagnosticId': str(row['event_id'])})
-        rows_markup.append(f"<tr><td>{_github_issue_link(row.get('linked_github_issue'))}</td><td class='row-main'>{model_markup}<small class='table-secondary'>{html.escape(variant)}</small></td><td class='row-sub'>Map update · {html.escape(str(row.get('region') or 'Unknown'))}</td><td class='column-status'>{_diagnostic_result(row.get('outcome'))}</td><td class='column-status row-note'>{_diagnostic_state_badge(row.get('diagnostic_workflow_status') or 'OPEN')}</td><td class='column-date'>{_timestamp_markup(row.get('occurred_at'))}</td><td class='column-action row-value'><a class='secondary-button' href='{html.escape(href, quote=True)}'>Inspect update</a></td></tr>")
+        first_cell, state_cell = plan_cells([row]) if planned else (
+            _github_issue_link(row.get('linked_github_issue')),
+            _diagnostic_state_badge(row.get('diagnostic_workflow_status') or 'OPEN'))
+        rows_markup.append(f"<tr><td{first_class}>{first_cell}</td><td class='row-main'>{model_markup}<small class='table-secondary'>{html.escape(variant)}</small></td><td class='row-sub'>Map update · {html.escape(str(row.get('region') or 'Unknown'))}</td><td class='column-status'>{_diagnostic_result(row.get('outcome'))}</td><td class='{state_class}'>{state_cell}</td><td class='column-date'>{_timestamp_markup(row.get('occurred_at'))}</td><td class='column-action row-value'><a class='secondary-button' href='{html.escape(href, quote=True)}'>Inspect update</a></td></tr>")
     table = (
-        "<div class='table-wrap'><table class='admin-table compact-rows' data-own-mobile-layout><caption class='sr-only'>GitHub issues linked to active diagnostics</caption>"
-        "<thead><tr><th scope='col'>Issue</th><th scope='col'>Device</th><th scope='col'>Map / region</th><th scope='col' class='column-status'>Result</th><th scope='col' class='column-status'>State</th><th scope='col' class='column-date'>Last activity</th><th scope='col' class='column-action'><span class='sr-only'>Action</span></th></tr></thead>"
+        f"<div class='table-wrap'><table class='admin-table compact-rows{' planned-fixes-table' if planned else ''}' data-own-mobile-layout><caption class='sr-only'>{'Fixes planned for an app version' if planned else 'GitHub issues linked to active diagnostics'}</caption>"
+        f"<thead><tr><th scope='col'>{first_heading}</th><th scope='col'>Device</th><th scope='col'>Map / region</th><th scope='col' class='column-status'>Result</th><th scope='col'{'' if planned else " class='column-status'"}>{state_heading}</th><th scope='col' class='column-date'>Last activity</th><th scope='col' class='column-action'><span class='sr-only'>Action</span></th></tr></thead>"
         f"<tbody>{''.join(rows_markup)}</tbody></table></div>"
-        if rows_markup else _empty_state("empty", "No GitHub issues to review.")
+        if rows_markup else _empty_state("empty", "No planned fixes." if planned else "No GitHub issues to review.")
     )
     content = f"""
       {_admin_header(user, csrf_token, active='overview')}
       <main class='dashboard diagnostics-page' id='main-content'>
         <p class='back-link'><a href='/admin'>{_admin_icon('arrow-left')} Dashboard</a></p>
-        <div class='heading-row'><div><h1>GitHub issues</h1></div></div>
+        <div class='heading-row'><div><h1>{title}</h1></div></div>
         <section class='admin-card' aria-labelledby='github-issue-queue-title'>
-          <h2 class='sr-only' id='github-issue-queue-title'>Linked issues</h2>
+          <h2 class='sr-only' id='github-issue-queue-title'>{'Planned' if planned else 'Linked issues'}</h2>
           {table}
         </section>
         {''.join(dialogs)}{_identity_picker_template(identity_devices) if dialogs else ''}
       </main>
       <script nonce="{_ADMIN_NONCE_PLACEHOLDER}">{_diagnostics_script()}</script>
     """
-    return _layout("GitHub issues", content, sections={"queue": operations, "updates": update_diagnostics})
+    return _layout(title, content, sections={"queue": operations, "updates": update_diagnostics})
 
 
 IDENTITY_REVIEW_PATH = "/admin/review/identity"

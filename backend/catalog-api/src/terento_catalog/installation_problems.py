@@ -17,6 +17,7 @@ agent read. It reads the stored facts only and never guesses a cause.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 # PTP-layer transport errors of the pinned libmtp (ptp.h): the watch vanished,
@@ -99,6 +100,38 @@ _HELPER_CAUSES = {
     "decode_error": "Terento's install helper returned an unreadable answer",
     "invalid_response": "Terento's install helper returned an unreadable answer",
 }
+
+# How a reviewed failure ends: Terento's fault is planned for an app version and
+# later closed as fixed; anything else is closed as not a Terento issue. OTHER is
+# for the owner and for a GitHub issue closed without a fix. Older codes stay
+# readable on the rows that have them.
+RESOLUTION_LABELS = {
+    "FIXED": "Fixed",
+    "NOT_TERENTO_ISSUE": "Not a Terento issue",
+    "OTHER": "Other",
+    "DUPLICATE": "Duplicate",
+    "HISTORICAL_SUPERSEDED": "Historical / superseded",
+    "IDENTITY_CORRECTED": "Identity corrected",
+    "LEGACY_PRE_BETA6": "Before beta 6",
+}
+RESOLUTION_REASONS = ("FIXED", "NOT_TERENTO_ISSUE", "OTHER")
+PLANNED_VERSION_PATTERN = r"[1-9][0-9]?\.[0-9]{1,2}\.[0-9]{1,2}"
+PLANNED_NOTE_MAX = 500
+
+
+def plan_target(version: str | None, note: str | None) -> tuple[str | None, str | None]:
+    """Validated app version and what its fix solves, or two Nones to undo a plan."""
+    version = (version or "").strip() or None
+    if version is None:
+        return None, None
+    note = (note or "").strip()
+    if not re.fullmatch(PLANNED_VERSION_PATTERN, version) or not 1 <= len(note) <= PLANNED_NOTE_MAX:
+        raise ValueError("a planned fix needs an app version and a note")
+    return version, note
+
+
+def resolution_label(code: Any) -> str:
+    return RESOLUTION_LABELS.get(str(code or ""), str(code or "Resolved"))
 
 
 def _context(result: dict[str, Any]) -> dict[str, Any]:

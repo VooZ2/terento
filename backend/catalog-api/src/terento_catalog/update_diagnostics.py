@@ -63,7 +63,11 @@ def _update_detail_context(connection, row):
 def load_update_diagnostics(db: Any, *, event_id: str = '', diagnostic_id: str = '',
                             outcome: str = '', offset: int = 0, device_id: str = '',
                             lifecycle: str = '') -> dict[str, Any]:
-    """Read exact report/model scope; caller enforces admin authentication."""
+    """Read exact report/model scope; caller enforces admin authentication.
+
+    ``lifecycle='ACTIVE'`` lists the reports that wait for a decision, so not the
+    planned ones; they are on the Planned fixes page.
+    """
     if (offset < 0 or outcome not in {'', 'failed', 'not_started', 'succeeded'} or (event_id and diagnostic_id)
             or lifecycle not in {'', 'ACTIVE', 'RESOLVED'} or len(device_id) > 160
             or ((event_id or diagnostic_id) and (device_id or outcome or lifecycle or offset))):
@@ -112,7 +116,7 @@ def load_update_diagnostics(db: Any, *, event_id: str = '', diagnostic_id: str =
                 FROM map_update_diagnostic d LEFT JOIN device_model m ON m.id=d.canonical_device_model_id
                 WHERE d.is_local_test IS FALSE AND (%s = '' OR d.outcome = %s)
                   AND (%s = '' OR d.canonical_device_model_id = %s)
-                  AND (%s = '' OR d.diagnostic_status = %s)
+                  AND (%s = '' OR (d.diagnostic_status = %s AND d.diagnostic_workflow_status <> 'PLANNED'))
                 ORDER BY d.occurred_at DESC, d.event_id LIMIT 51 OFFSET %s''',
                 (outcome.upper(),outcome.upper(),device_id,device_id,lifecycle,lifecycle,offset)).fetchall()
         # Report totals for the list scope (raw report rows, the update report
@@ -122,11 +126,12 @@ def load_update_diagnostics(db: Any, *, event_id: str = '', diagnostic_id: str =
                     count(*) FILTER (WHERE d.outcome = 'SUCCEEDED') AS succeeded,
                     count(*) FILTER (WHERE d.outcome = 'FAILED') AS failed,
                     count(*) FILTER (WHERE d.outcome = 'NOT_STARTED') AS not_started,
-                    count(*) FILTER (WHERE d.outcome = 'FAILED' AND d.diagnostic_status = 'ACTIVE') AS open_failed
+                    count(*) FILTER (WHERE d.outcome = 'FAILED' AND d.diagnostic_status = 'ACTIVE'
+                        AND d.diagnostic_workflow_status <> 'PLANNED') AS open_failed
                 FROM map_update_diagnostic d
                 WHERE d.is_local_test IS FALSE
                   AND (%s = '' OR d.canonical_device_model_id = %s)
-                  AND (%s = '' OR d.diagnostic_status = %s)''',
+                  AND (%s = '' OR (d.diagnostic_status = %s AND d.diagnostic_workflow_status <> 'PLANNED'))''',
                 (device_id, device_id, lifecycle, lifecycle)).fetchone()
             data['totals'] = dict(totals) if isinstance(totals, dict) else None
         except Exception:
@@ -236,7 +241,9 @@ def _update_issue_report(row: dict[str, Any]) -> tuple[str, str]:
 
 def _update_review_controls(row: dict[str, Any], csrf_token: str, return_to: str) -> str:
     from .admin import (DIAGNOSTIC_DISCLOSURE_CLASS, _diagnostic_review_administration, _github_issue_controls,
-                        _github_issue_link, _normalise_github_issue_reference, _timestamp_markup)
+                        _github_issue_link, _plans, _normalise_github_issue_reference, _review_decision_forms,
+                        _timestamp_markup)
+    from .installation_problems import resolution_label
     try:
         issue = _normalise_github_issue_reference(row.get('linked_github_issue'))
     except ValueError:
@@ -248,19 +255,17 @@ def _update_review_controls(row: dict[str, Any], csrf_token: str, return_to: str
     resolution_detail = ''
     if resolved:
         resolution_rows = ''.join(f'<div><dt>{label}</dt><dd>{_escape(value)}</dd></div>' for label, value in (
-            ('Resolution reason', row.get('resolution_code') or row.get('resolution_reason')),
+            ('Resolution reason', resolution_label(row.get('resolution_code'))),
             ('Resolution note', row.get('resolution_note'))) if value)
         if row.get('resolved_at'):
             resolution_rows += f"<div><dt>Resolved at</dt><dd>{_timestamp_markup(row['resolved_at'])}</dd></div>"
         resolution_detail = f"<dl class='diagnostic-detail-summary'>{resolution_rows}</dl>"
     if resolved:
         lifecycle = f"<form method='post' action='/admin/update-diagnostics/reopen' class='diagnostic-action-form admin-async-action'>{hidden}<h4>Review state</h4><p>Resolved. The original update result remains in history.</p>{resolution_detail}<button type='submit' class='secondary-button'>Reopen diagnostic</button></form>"
-    elif row.get('outcome') != 'SUCCEEDED':
-        lifecycle = f"<form method='post' action='/admin/update-diagnostics/resolve' class='diagnostic-action-form admin-async-action' data-confirm='Resolve this diagnostic? The original update result remains in history and statistics.'>{hidden}<h4>Resolve diagnostic</h4><label>Reason<select name='resolution_reason' required><option value='FIXED'>Fixed</option><option value='HISTORICAL_SUPERSEDED'>Historical / superseded</option><option value='DUPLICATE'>Duplicate</option><option value='NOT_TERENTO_ISSUE'>Not a Terento issue</option><option value='OTHER'>Other</option></select></label><label>Resolution note <span class='optional-label'>Optional</span><textarea name='resolution_note' rows='3'></textarea></label><button type='submit'>Resolve diagnostic</button></form>"
-    workflow = ''
-    if issue and not resolved:
-        state = row.get('diagnostic_workflow_status')
-        workflow = f"<form method='post' action='/admin/update-diagnostics/workflow' class='diagnostic-action-form admin-async-action'>{hidden}<h4>GitHub issue workflow</h4><label>Status<select name='diagnostic_workflow_status'><option value='IN_PROGRESS'{' selected' if state != 'UNDER_REVIEW' else ''}>In progress</option><option value='UNDER_REVIEW'{' selected' if state == 'UNDER_REVIEW' else ''}>Under review</option></select></label><button type='submit' class='secondary-button'>Save workflow status</button></form>"
+    elif row.get('outcome') == 'FAILED':
+        lifecycle = _review_decision_forms(
+            hidden, action='/admin/update-diagnostics', plans=_plans([row]),
+            confirm='Resolve this diagnostic? The original update result remains in history and statistics.')
     title, body = _update_issue_report(row)
     controls = _github_issue_controls(title, body, issue=issue, csrf_token=csrf_token,
         identifier=identifier, return_to=return_to, action='/admin/update-diagnostics/issue', identifier_name='diagnostic_id')
@@ -269,7 +274,7 @@ def _update_review_controls(row: dict[str, Any], csrf_token: str, return_to: str
     technical_fields = [('Diagnostic ID', identifier), ('Operation ID', row.get('operation_id'))] + _update_technical_fields(row)
     technical = ''.join(f'<div><dt>{_escape(label)}</dt><dd>{_escape(value)}</dd></div>' for label, value in technical_fields)
     technical_form = f"<details class='{DIAGNOSTIC_DISCLOSURE_CLASS} diagnostic-technical-section'><summary>Technical details</summary><div class='disclosure-body'><div class='technical-copy-actions'><button type='button' class='secondary-button' data-copy-diagnostic-id='{html.escape(identifier, quote=True)}'>Copy diagnostic ID</button><button type='button' class='secondary-button' data-copy-technical-report data-report='{html.escape(body, quote=True)}'>Copy technical report</button><span class='copy-status' data-copy-status role='status' aria-live='polite'></span></div><dl class='diagnostic-detail-summary'>{technical}</dl></div></details>"
-    administration = _diagnostic_review_administration(f"{lifecycle}{workflow}")
+    administration = _diagnostic_review_administration(lifecycle)
     return f"{issue_form}<div class='diagnostic-disclosure-stack'>{administration}{technical_form}</div>"
 
 
@@ -516,7 +521,7 @@ def _update_totals_markup(totals: dict[str, Any] | None) -> str:
         tile('Failed', 'failed', failure=True),
         tile('Not started', 'not_started'),
         tile('Open', 'open_failed', failure=True, href=open_href,
-             hint='Failed update reports that are not resolved'),
+             hint='Failed update reports that wait for a decision'),
     ], label='Update report totals')
     return tiles
 
@@ -544,7 +549,7 @@ def _update_identity_section(row: dict[str, Any]) -> str:
 
 
 def update_diagnostics_page(data: dict[str, Any], user: dict[str, Any], csrf_token: str) -> bytes:
-    from .admin import _admin_header, _admin_icon, _layout, _timestamp_markup, _diagnostic_result, _diagnostics_script, _admin_app_version_label, _operation_map_label, _diagnostic_state_badge, _diagnostic_heading, _diagnostic_outcome_sections
+    from .admin import _admin_header, _admin_icon, _layout, _timestamp_markup, _diagnostic_result, _diagnostics_script, _admin_app_version_label, _operation_map_label, _diagnostic_state_badge, _is_planned, _diagnostic_heading, _diagnostic_outcome_sections
     content = _admin_header(user, csrf_token, active='update-diagnostics')
     detail = data.get('detail')
     event = data.get('event')
@@ -593,8 +598,10 @@ def update_diagnostics_page(data: dict[str, Any], user: dict[str, Any], csrf_tok
             ('App version', _escape(_admin_app_version_label(payload.get('terentoVersion') or row.get('release_label'), payload.get('appBuild') or row.get('app_build'))))]
         if detail and str(row.get('outcome') or '').upper() == 'FAILED':
             # Only a failed report waits for a review.
-            review_state = 'RESOLVED' if row.get('diagnostic_status') == 'RESOLVED' else row.get('diagnostic_workflow_status') or 'OPEN'
-            fields.append(('Review state', _diagnostic_state_badge(review_state)))
+            review_state = ('RESOLVED' if row.get('diagnostic_status') == 'RESOLVED' else 'PLANNED' if _is_planned(row)
+                            else 'IN_PROGRESS' if row.get('linked_github_issue') else 'OPEN')
+            plan_note = f" · {_escape(row['planned_note'])}" if review_state == 'PLANNED' and row.get('planned_note') else ''
+            fields.append(('Review state', _diagnostic_state_badge(review_state, version=row.get('planned_version')) + plan_note))
         content += ''.join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in fields) + '</dl>'
         if detail:
             reason, action = _update_reason(row)
