@@ -187,6 +187,14 @@ class PreviewRun:
             layers = self.db.layers()
             bounds = self.db.package_bounds()
             enabled = self.db.render_providers()
+            # Places taken off the list and providers whose previews are off
+            # must not keep using the disk.
+            self.db.forget_areas([area.id for area in self.areas])
+            dropped = self.store.drop_unlisted({
+                (area.id, style.id) for area in self.areas for style in STYLES if style.provider_id in enabled
+            })
+            if dropped:
+                LOGGER.info("map previews: deleted %d layers that are no longer listed", dropped)
             current = self.store.current_release()
             published = self.store.layers(current) if current else set()
             if current:

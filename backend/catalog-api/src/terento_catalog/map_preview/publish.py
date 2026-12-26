@@ -160,11 +160,35 @@ class PreviewStore:
             if path.name.startswith(".building-"):
                 shutil.rmtree(path, ignore_errors=True)
 
+    def drop_unlisted(self, listed: set[tuple[str, str]]) -> int:
+        """Delete the layers that are not ``listed`` from every release.
+
+        Both kept releases share the files, so the space is free only when the
+        layer is gone from each of them. Returns the number of deleted layers.
+        """
+        dropped: set[tuple[str, str]] = set()
+        if self.releases.is_dir():
+            for release in self.releases.iterdir():
+                if not RELEASE_PATTERN.fullmatch(release.name):
+                    continue
+                for area_id, style_id in self.layers(release.name) - listed:
+                    shutil.rmtree(release / area_id / style_id, ignore_errors=True)
+                    dropped.add((area_id, style_id))
+                    try:
+                        (release / area_id).rmdir()
+                    except OSError:
+                        pass  # another style of the place is still listed
+        return len(dropped)
+
     def clear_staging(self) -> None:
         shutil.rmtree(self.staging, ignore_errors=True)
 
     def disk_usage(self) -> int:
-        """Bytes used under the preview root, counting hard links once."""
+        """Disk space used under the preview root, counting hard links once.
+
+        Tiles are small, so their disk blocks take about a quarter more than
+        their file sizes.
+        """
         seen: set[tuple[int, int]] = set()
         total = 0
         for directory, _dirs, files in os.walk(self.root):
@@ -176,7 +200,7 @@ class PreviewStore:
                 key = (stat.st_dev, stat.st_ino)
                 if key not in seen:
                     seen.add(key)
-                    total += stat.st_size
+                    total += stat.st_blocks * 512
         return total
 
 
@@ -223,7 +247,7 @@ def layer_is_blank(path: Path) -> bool:
 
 
 def directory_bytes(path: Path) -> int:
-    return sum(file.stat().st_size for file in path.rglob("*") if file.is_file())
+    return sum(file.stat().st_blocks * 512 for file in path.rglob("*") if file.is_file())
 
 
 def _link_tree(source: Path, target: Path) -> None:

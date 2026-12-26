@@ -89,9 +89,9 @@ class Settings:
             map_preview_refresh_days=_positive_int("MAP_PREVIEW_REFRESH_DAYS", 90),
             map_preview_publish_minutes=_positive_int("MAP_PREVIEW_PUBLISH_MINUTES", 30),
             map_preview_render_jobs=min(_positive_int("MAP_PREVIEW_RENDER_JOBS", 1), 16),
-            map_preview_max_total_bytes=_positive_int("MAP_PREVIEW_MAX_TOTAL_BYTES", 55 * 1000**3),
+            map_preview_max_total_bytes=_positive_int("MAP_PREVIEW_MAX_TOTAL_BYTES", 28 * 1000**3),
             map_preview_max_source_bytes=_positive_int("MAP_PREVIEW_MAX_SOURCE_BYTES", 5 * 1024**3),
-            map_preview_min_free_bytes=_positive_int("MAP_PREVIEW_MIN_FREE_BYTES", 20 * 1000**3),
+            map_preview_min_free_bytes=_positive_int("MAP_PREVIEW_MIN_FREE_BYTES", 35 * 1000**3),
             map_preview_renderer=Path(
                 os.environ.get("TERENTO_PREVIEW_RENDERER", "/usr/local/bin/terento-preview-render")
             ),
