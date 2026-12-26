@@ -137,7 +137,7 @@ def select_suites(paths: list[str]) -> list[str]:
         if contract_suites:
             selected.update(contract_suites)
             continue
-        if text == ".github/workflows/swift-ci.yml" or text.startswith("contracts/"):
+        if text.startswith("contracts/"):
             return list(ALL_SUITES)
         if text.startswith(".github/"):
             selected.update(NON_MAC_FALLBACK)
@@ -162,8 +162,8 @@ def select_suites(paths: list[str]) -> list[str]:
                 selected.add("release")
             continue
         if text.startswith("ci_scripts/"):
-            # Read only by Xcode Cloud, which runs them itself.
-            selected.add("ci")
+            # Xcode Cloud runs the macOS suites with these scripts.
+            selected.update(("app", "native"))
             continue
         if text.startswith("scripts/"):
             if "brand" in text:

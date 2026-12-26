@@ -41,7 +41,7 @@ def main() -> int:
     expect(["scripts/verify-live-site.py"], baseline | {"site", "release"})
     expect(["scripts/generate-brand-tokens.py"], baseline | {"site"})
     expect(["Tests/site-faq-content-tests.cjs"], baseline | {"site"})
-    expect([".github/workflows/swift-ci.yml"], set(MODULE.ALL_SUITES))
+    expect([".github/workflows/swift-ci.yml"], set(MODULE.NON_MAC_FALLBACK))
     expect(["contracts/map-catalog.schema.json"], baseline | {"site", "backend"})
     expect(["contracts/fixtures/map-catalog.valid.json"], set(MODULE.ALL_SUITES))
     expect(["contracts/fixtures/map-event.valid-acquisition.json"], set(MODULE.ALL_SUITES))
@@ -55,7 +55,7 @@ def main() -> int:
     expect(["contracts/app-funnel-event.schema.json"], baseline | {"backend"})
     expect(["contracts/fixtures/support-report.valid.json"], baseline | {"backend"})
     expect([".gitattributes"], baseline | {"release"})
-    expect(["ci_scripts/ci_post_clone.sh"], baseline)
+    expect(["ci_scripts/ci_post_clone.sh"], baseline | {"app", "native"})
     expect(["Terento.xcodeproj/xcshareddata/xcschemes/Terento.xcscheme"], baseline | {"app"})
     expect(["contracts/README.md"], baseline | {"backend"})
     expect(["contracts/fixtures/web-installer-events.valid-session.json"], baseline | {"backend"})
@@ -231,6 +231,19 @@ def main() -> int:
                     if ref.startswith("Tests/") and not (root / ref).is_file():
                         ref = f"app/TerentoCore/{ref}"
                     assert suite in MODULE.select_suites([ref]), f"{source} reads {ref}, which skips {suite}"
+
+    # An earlier Xcode Cloud result is reused across files no macOS suite reads.
+    spec = importlib.util.spec_from_file_location("xcode_cloud", root / "scripts/wait-for-xcode-cloud.py")
+    xcode_cloud = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(xcode_cloud)
+    built = [*mac_sources, root / "Terento.xcodeproj/project.pbxproj", *sorted((root / "ci_scripts").iterdir())]
+    folders = "|".join(map(re.escape, xcode_cloud.UNREAD_FOLDERS))
+    for source in built:
+        text = re.sub(r"https?://[^\s\"')]+", "", source.read_text(encoding="utf-8"))
+        for ref in re.findall(rf"(?<![\w-])(?:{folders})[\w./-]+", text):
+            assert not xcode_cloud.unread(ref), f"{source} reads {ref}, whose change reuses an old result"
+        for name in xcode_cloud.UNREAD_FILES:
+            assert not re.search(rf"root(?:/| / [\"']){re.escape(name)}", text, re.IGNORECASE), f"{source} reads {name}, whose change reuses an old result"
     process = subprocess.run(
         [str(MODULE_PATH), "--json", "--stdin"],
         input="site/index.html\n",

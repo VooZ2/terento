@@ -461,40 +461,107 @@ def verify_quality_results():
             raise AssertionError("incomplete selected quality gate accepted")
     module.validate(["app", "ci"], dict(results, APP_RESULT="success", LIVE_RESULT="success"), True)
 
-def verify_tested_tree_reuse():
-    """macOS suites are skipped only when their own jobs passed on the same tree."""
+def verify_xcode_cloud_gate():
+    """The macOS jobs accept only an Xcode Cloud result that covers the source."""
+    import contextlib
     import importlib.util
-    spec = importlib.util.spec_from_file_location("tested_tree", REPO_ROOT / "scripts/skip-tested-mac-suites.py")
+    import io
+    spec = importlib.util.spec_from_file_location("xcode_cloud", REPO_ROOT / "scripts/wait-for-xcode-cloud.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    every = ["site", "app", "native", "backend", "release", "shared", "ci"]
 
-    def remaining(suites=every, merged="main-sha", base="main", head_tree="tree", app="success", native="success",
-                  slug="github-actions", merged_at="2026-01-01T00:00:00Z"):
-        replies = {
-            "commits/main-sha/pulls": [{"head": {"sha": "head-sha"}, "base": {"ref": base},
-                                        "merge_commit_sha": merged, "merged_at": merged_at}],
-            "git/commits/head-sha": {"tree": {"sha": head_tree}},
-            "git/commits/main-sha": {"tree": {"sha": "tree"}},
-            "commits/head-sha/check-runs?per_page=100": {"check_runs": [
-                {"name": "macOS app tests", "conclusion": app, "app": {"slug": slug}},
-                {"name": "Native safety tests", "conclusion": native, "app": {"slug": slug}}]},
-        }
-        return module.remaining_suites(suites, "main-sha", api=replies.__getitem__)
+    def wait(timeline, commits=("head", "old")):
+        """`timeline(commit, seconds)` returns a state, None or an exception to raise."""
+        now = [0]
+        def status(_suite, commit):
+            state = timeline(commit, now[0])
+            if isinstance(state, Exception):
+                raise state
+            return state and (state, "link")
+        def sleep(seconds):
+            now[0] += seconds
+        with contextlib.redirect_stdout(io.StringIO()):
+            passed, message = module.wait("app", list(commits), status, lambda: now[0], sleep)
+        return passed, now[0], message
 
-    assert remaining() == ["site", "backend", "release", "shared", "ci"]
-    assert remaining(native="skipped") == ["site", "native", "backend", "release", "shared", "ci"]
-    assert remaining(app="failure", native="cancelled") == every
-    for doubt in ({"merged": "other"}, {"base": "beta"}, {"head_tree": "other"}, {"slug": "other-app"}, {"merged_at": None}):
-        assert remaining(**doubt) == every, doubt
-    def unavailable(_path):
-        raise OSError("offline")
-    assert module.remaining_suites(every, "main-sha", api=unavailable) == every
-    # Without a macOS suite there is nothing to look up.
-    assert module.remaining_suites(["site", "ci"], "main-sha", api=unavailable) == ["site", "ci"]
-    names = (WORKFLOWS / "swift-ci.yml").read_text(encoding="utf-8")
-    for suite, job in module.MAC_JOBS.items():
-        assert f"    name: {job}\n" in names, f"{suite} job was renamed"
+    one = lambda state, name="head": lambda commit, _now: state if commit == name else None
+    assert wait(one("success"))[:2] == (True, 0)
+    for state in ("failure", "error"):
+        assert wait(one(state))[:2] == (False, 0), state
+    # A running build is awaited, also across a GitHub outage.
+    assert wait(lambda commit, now: commit == "head" and ("pending" if now < 1200 else "success") or None)[:2] == (True, 1200)
+    assert wait(lambda _commit, now: OSError("offline") if now < 90 else "success")[:2] == (True, 90)
+    assert wait(one("pending"))[:2] == (False, module.RESULT_LIMIT)
+    # No build: fail with the next step instead of passing.
+    passed, seconds, message = wait(one(None))
+    assert (passed, seconds) == (False, module.START_LIMIT) and "App tests" in message
+    # An earlier result counts, but never hides a failure of the commit itself.
+    assert wait(one("success", "old"))[:2] == (True, 0)
+    assert wait(lambda commit, _now: "failure" if commit == "head" else "success")[0] is False
+    assert wait(one("failure", "old"))[:2] == (False, module.START_LIMIT)
+    assert wait(lambda commit, now: "failure" if commit == "old" else ("pending" if now < 600 else "success"))[0] is True
+
+    # A build still running for an earlier commit is followed to its end.
+    assert wait(lambda commit, now: commit == "old" and ("pending" if now < 1200 else "success") or None,
+                ("head", "none", "old"))[:2] == (True, 1200)
+
+    # Only the Xcode Cloud app may report the result, and its newest status wins.
+    def reported(*replies, since=None):
+        original = module.subprocess.check_output
+        module.subprocess.check_output = lambda *_args, **_options: json.dumps([
+            {"context": context, "state": state, "creator": {"login": login}, "target_url": "link",
+             "created_at": "2026-01-05T05:20:00Z"}
+            for context, state, login in replies])
+        try:
+            return module.status("app", "head", since)
+        finally:
+            module.subprocess.check_output = original
+    name, bot = "Terento | App tests", "xcode-cloud[bot]"
+    assert reported((name, "success", bot), (name, "pending", bot)) == ("success", "link")
+    assert reported((name, "success", "someone"), ("Terento | Native tests", "success", bot)) is None
+    # The weekly run does not accept the answer of an earlier week.
+    day = lambda number: module.datetime(2026, 1, number, tzinfo=module.timezone.utc)
+    assert reported((name, "success", bot), since=day(5)) == ("success", "link")
+    assert reported((name, "success", bot), since=day(6)) is None
+
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=root, text=True, stderr=subprocess.DEVNULL)
+        git("init")
+        git("config", "user.email", "test@example.invalid")
+        git("config", "user.name", "Test")
+        def commit(path):
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(path)
+            git("add", ".")
+            git("commit", "-m", path)
+            return git("rev-parse", "HEAD").strip()
+        tested = commit("app/Terento/A.swift")
+        page = commit("site/index.html")
+        assert module.same_source(page, git=git) == [page, tested]
+        # Files a macOS suite reads need a new result, also when a change to
+        # them alone would not select the suite.
+        for path in ("app/Terento/B.swift", "backend/catalog-api/src/terento_catalog/compatibility_evidence.py",
+                     "contracts/support-report.schema.json", "Tests/run-test-suite.py", "site/updates/macos-arm64.json",
+                     "Terento.xcodeproj/project.pbxproj", "THIRD_PARTY_NOTICES.md", "ci_scripts/ci_post_clone.sh"):
+            head = commit(path)
+            assert module.same_source(head, git=git) == [head], f"an old result hides a change of {path}"
+        # A squash merge carries the tested files without the tested commit.
+        squashed = git("commit-tree", "HEAD^{tree}", "-m", "squash").strip()
+        assert module.same_source(squashed, [head], git) == [squashed, head]
+
+    workflow = (WORKFLOWS / "swift-ci.yml").read_text(encoding="utf-8")
+    clone = (REPO_ROOT / "ci_scripts/ci_post_clone.sh").read_text(encoding="utf-8")
+    for suite, context in module.CONTEXTS.items():
+        assert (f"run: python3 scripts/wait-for-xcode-cloud.py {suite} "
+                "${{ github.event_name == 'schedule' && '--recent' || '' }}\n") in workflow
+        assert f'"{context.split(" | ")[1]}") suite={suite};' in clone, f"{suite} workflow was renamed"
+    assert "runs-on: macos" not in workflow
+    built = (REPO_ROOT / "ci_scripts/ci_post_xcodebuild.sh").read_text(encoding="utf-8")
+    for check in ("run-app-typography-tests.sh", "cmp LICENSE", "cmp THIRD_PARTY_NOTICES.md", "CFBundleIdentifier",
+                  "LSMinimumSystemVersion", "Packaging/AppStore/verify-app-store-build.sh"):
+        assert check in built, f"built app check is missing: {check}"
 
 def verify_live_manifest():
     import importlib.util
@@ -529,14 +596,6 @@ def verify_release_reporting(swift):
         root = Path(temporary)
         (root / "Tests").mkdir()
         (root / "Tests/select-test-suites.py").write_text((REPO_ROOT / "Tests/select-test-suites.py").read_text())
-        (root / "scripts").mkdir()
-        (root / "scripts/skip-tested-mac-suites.py").write_text(
-            (REPO_ROOT / "scripts/skip-tested-mac-suites.py").read_text())
-        # An unavailable GitHub API must keep every selected suite.
-        (root / "bin").mkdir()
-        (root / "bin/gh").write_text("#!/bin/sh\nexit 1\n")
-        (root / "bin/gh").chmod(0o755)
-        search_path = f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}"
         manifest = root / "site/updates/macos-arm64.json"
         manifest.parent.mkdir(parents=True)
         manifest.write_text('{"build":29}')
@@ -563,7 +622,7 @@ def verify_release_reporting(swift):
             output = root / "output"
             output.write_text("")
             subprocess.run(["bash", "-c", shell], cwd=root, check=True, capture_output=True,
-                env={**os.environ, "PATH":search_path, "EVENT_NAME":event, "GITHUB_REF":ref, "BASE_SHA":base,
+                env={**os.environ, "EVENT_NAME":event, "GITHUB_REF":ref, "BASE_SHA":base,
                      "GITHUB_SHA":after, "GITHUB_OUTPUT":str(output)})
             values = dict(line.split("=", 1) for line in output.read_text().splitlines())
             assert values["release_manifest_changed"] == expected, (event, ref, values)
@@ -731,7 +790,6 @@ def main() -> int:
         "SELECTION_BASE: ${{ inputs.selection_base }}",
         "if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.selection_base == '') || startsWith(github.ref, 'refs/tags/v')",
         "LIVE_REQUIRED: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.selection_base == '') || startsWith(github.ref, 'refs/tags/v') }}",
-        "xcodebuild \\",
         "docker build --pull=false -f site-deploy/Dockerfile",
         "scripts/send-weekly-health-report.py",
         "TERENTO_OPERATIONS_INGEST_SECRET",
@@ -897,7 +955,7 @@ def main() -> int:
     assert "github.event_name == 'schedule' || startsWith(github.ref" not in swift
     verify_release_reporting(swift)
     verify_quality_results()
-    verify_tested_tree_reuse()
+    verify_xcode_cloud_gate()
     verify_live_manifest()
     verify_http_transport()
     verify_scoped_transport()

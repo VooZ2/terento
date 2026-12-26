@@ -394,10 +394,10 @@ class AppStoreConfigurationContract(unittest.TestCase):
         self.assertIn('"$control_app/Contents/MacOS/"*', verify)
 
     def test_docs_say_migration_moves_the_dmg_data(self) -> None:
-        # Apple documents a copy, but a real first launch moved the files
-        # (2026-10-29), so every instruction plans for a move and a backup.
+        # Apple documents a copy, but a real first launch moves the files,
+        # so every instruction plans for a move and a backup.
         readme = (APP_STORE_DIR / "README.md").read_text(encoding="utf-8")
-        self.assertIn("so treat it as\na move.", readme)
+        self.assertIn("It is a move, not a copy", readme)
         self.assertNotIn("The originals stay where they were.", readme)
         script = (APP_STORE_DIR / "archive-for-testflight.sh").read_text(encoding="utf-8")
         self.assertIn("MOVES ~/Library/Application Support/Terento", script)
