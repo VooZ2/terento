@@ -2726,8 +2726,8 @@ details p {
   }
 }
 
-/* Download on a phone or tablet: the app can't run there, so only Apple's badge is shown
-   (owner 2026-12-12). A narrow window on a computer keeps the Download button. */
+/* Download on a phone or tablet: the app can't run there, so only Apple's badge is shown.
+   A narrow window on a computer keeps the Download button. */
 @media (hover: none) and (pointer: coarse) {
   .download-v2-actions .download-v2-primary,
   .download-v2 .download-v2-web {
@@ -4755,7 +4755,7 @@ html[data-platform] #main-content .page-hero .home-actions--phone {
   margin: 16px 0 20px;
 }
 
-/* "Star on GitHub" after "What's new" (owner 2026-11-21): two plain text links, spaced like the other
+/* "Star on GitHub" after "What's new": two plain text links, spaced like the other
    link groups, with no separator glyph; the pair wraps to the next line as a whole, never indented. */
 .download-release-links {
   display: inline-flex;

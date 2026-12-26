@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import tempfile
+import textwrap
 import shutil
 from pathlib import Path
 
@@ -147,7 +148,6 @@ def verify_refresh_flow():
                 pass
             else:
                 raise AssertionError("wrong SHA or failed required job accepted")
-    verify_indexnow_state_flow(flow, sha)
     verify_refresh_deploys_main(flow, sha)
     source = (REPO_ROOT / "scripts/integrate-compatibility-refresh.py").read_text()
     for guard in ('len(prs) > 1', 'marker not in', 'if not prs', 'wait_for_pr_head',
@@ -223,52 +223,25 @@ def verify_refresh_deploys_main(flow, sha):
         raise AssertionError("a moved main must not be deployed")
 
 
-def verify_indexnow_state_flow(flow, sha):
-    """The IndexNow state mode reuses the owned-PR gates, CI-selects main, and never deploys."""
-    from unittest.mock import patch
-    calls = []
-
-    def fake_run(*args, **kwargs):
-        calls.append(args)
-        if args == ("git", "diff", "--name-only", "HEAD"):
-            return ".github/indexnow/site-state.json"
-        if args == ("git", "diff", "--cached", "--name-only"):
-            return ".github/indexnow/site-state.json"
-        if args == ("git", "rev-parse", "HEAD"):
-            return sha
-        return ""
-
-    responses = iter([
-        [],  # no open PR
-        {"number": 413, "headRefOid": sha},
-        {"headRefOid": sha, "mergeStateStatus": "CLEAN"},
-        {"state": "MERGED", "mergeCommit": {"oid": "e" * 40}},
-        [],  # no remaining PR
-    ])
-    with patch.dict(os.environ, GITHUB_REPOSITORY=flow.REPO, GITHUB_RUN_ID="42"), \
-         patch.object(flow, "run", side_effect=fake_run), \
-         patch.object(flow, "gh", side_effect=lambda *a: next(responses)), \
-         patch.object(flow, "dispatch_and_wait") as dispatch, \
-         patch.object(flow, "ensure_pull_request_checks") as checks:
-        flow.main(["--indexnow-state"])
-    dispatch.assert_called_once_with("swift-ci.yml", flow.INDEXNOW_BRANCH, sha,
-                                     inputs=("-f", "selection_base=main"))
-    checks.assert_called_once_with(flow.INDEXNOW_BRANCH, sha)
-    create = next(c for c in calls if c[:3] == ("gh", "pr", "create"))
-    body = create[create.index("--body") + 1]
-    assert flow.INDEXNOW_MARKER in body and "\\n" not in body and "\n\n" in body, "PR body needs real line breaks"
-    assert ("git", "commit", "-m", flow.INDEXNOW_TITLE, "-m", flow.INDEXNOW_MARKER) in calls
-    assert any(c[:3] == ("gh", "pr", "merge") and "--match-head-commit" in c for c in calls)
-    assert calls.count(("git", "ls-remote", "origin", f"refs/heads/{flow.INDEXNOW_BRANCH}")) == 2, (
-        "the merged state branch must go through the guarded delete"
-    )
-    assert not any(c[:4] == ("gh", "workflow", "run", "deploy-site.yml") for c in calls)
-    try:
-        flow.allowed(["site/index.html"], flow.INDEXNOW_FILES)
-    except RuntimeError:
-        pass
-    else:
-        raise AssertionError("IndexNow mode accepted unrelated content")
+def verify_site_deployment_report(deploy_site):
+    """Run the report step: a failed live check is reported as FAILED, never as HEALTHY."""
+    step = deploy_site.split("- name: Retain website deployment health", 1)[1]
+    script = textwrap.dedent(step.split("run: |\n", 1)[1].split("\n      - name:", 1)[0])
+    placeholder = "${{ steps.live_content.outcome }}"
+    assert script.count("${{") == 1 and placeholder in script
+    for outcome, status in (("success", "HEALTHY"), ("failure", "FAILED")):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sender = root / "python3"
+            sender.write_text("#!/bin/sh\nexit 0\n")
+            sender.chmod(0o755)
+            subprocess.run(["bash", "-c", script.replace(placeholder, outcome)], cwd=REPO_ROOT, check=True,
+                           env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}", "RUNNER_TEMP": str(root),
+                                "GITHUB_REPOSITORY": "VooZ2/terento", "GITHUB_RUN_ID": "1",
+                                "GITHUB_RUN_ATTEMPT": "1", "GITHUB_SHA": "a" * 40, "OPERATIONS_INGEST_SECRET": "x"})
+            report = json.loads((root / "terento-site-deployment.json").read_text())
+        assert report["status"] == status
+        assert report["details"] == {"site_container": "success", "live_manifest": outcome}
 
 
 def verify_released_fixture_adapter():
@@ -601,26 +574,26 @@ def verify_release_reporting(swift):
         # A dispatch with selection_base tests only the task branch's changes.
         git("update-ref", "refs/remotes/origin/main", after)
         git("update-ref", "refs/remotes/origin/beta", after)
-        state = root / ".github/indexnow/site-state.json"
-        state.parent.mkdir(parents=True)
-        state.write_text("{}\n")
-        git("add", ".github/indexnow/site-state.json")
-        git("commit", "-m", "retain IndexNow state")
-        state_sha = git("rev-parse", "HEAD")
+        page = root / "site/compatibility/index.html"
+        page.parent.mkdir(parents=True)
+        page.write_text("<html></html>\n")
+        git("add", "site/compatibility/index.html")
+        git("commit", "-m", "refresh compatibility snapshot")
+        refresh_sha = git("rev-parse", "HEAD")
         def dispatch(ref, selection_base):
             output = root / "output"
             output.write_text("")
             process = subprocess.run(["bash", "-c", shell], cwd=root, capture_output=True,
                 env={**os.environ, "EVENT_NAME":"workflow_dispatch", "GITHUB_REF":ref, "BASE_SHA":"",
-                     "SELECTION_BASE":selection_base, "GITHUB_SHA":state_sha, "GITHUB_OUTPUT":str(output)})
+                     "SELECTION_BASE":selection_base, "GITHUB_SHA":refresh_sha, "GITHUB_OUTPUT":str(output)})
             if process.returncode:
                 return None
             values = dict(line.split("=", 1) for line in output.read_text().splitlines())
             return set(json.loads(values["suites"]))
-        assert dispatch("refs/heads/terento/indexnow-state", "main") == {"site", "shared", "ci"}
-        assert dispatch("refs/heads/terento/indexnow-state", "beta") is None
-        assert dispatch("refs/heads/terento/indexnow-state", "") == {"site", "app", "native", "backend", "release", "shared", "ci"}
-        assert dispatch("refs/heads/terento/indexnow-state", "origin/beta") is None
+        assert dispatch("refs/heads/terento/compatibility-snapshot-refresh", "main") == {"site", "shared", "ci"}
+        assert dispatch("refs/heads/terento/compatibility-snapshot-refresh", "beta") is None
+        assert dispatch("refs/heads/terento/compatibility-snapshot-refresh", "") == {"site", "app", "native", "backend", "release", "shared", "ci"}
+        assert dispatch("refs/heads/terento/compatibility-snapshot-refresh", "origin/beta") is None
         assert dispatch("refs/heads/beta", "beta") is None
         assert dispatch("refs/heads/main", "main") is None
         assert dispatch("refs/tags/v1.0.0", "beta") is None
@@ -676,7 +649,7 @@ def verify_report_gate(report):
         ("push", "refs/heads/beta", {"manifest": "true"}),
         ("schedule", "refs/heads/beta", {}),
         ("workflow_dispatch", "refs/heads/beta", {"send": True, "gate": True}),
-        ("workflow_dispatch", "refs/heads/terento/indexnow-state", {"send": True, "gate": True}),
+        ("workflow_dispatch", "refs/heads/terento/compatibility-snapshot-refresh", {"send": True, "gate": True}),
         ("push", "refs/tags/v1.1.0-beta.1-build50", {}),
         ("push", "refs/tags/v1.0.0-build44", {}),
         ("push", "refs/heads/main", {}),
@@ -838,12 +811,7 @@ def main() -> int:
     assert "TERENTO_ADMIN_ACCESS_REQUIRED: 'false'" in deploy_api
     deploy_site = (WORKFLOWS / "deploy-site.yml").read_text(encoding="utf-8")
     assert "Retain website deployment health" in deploy_site
-    persist_step = deploy_site.index("- name: Persist IndexNow publication state")
-    assert deploy_site.index("- name: Retain website deployment health") < persist_step
-    assert deploy_site.index("- name: Report IndexNow submission result") < persist_step
-    persist_timeout = int(re.search(r"id: persist_indexnow_state\n\s+timeout-minutes: (\d+)", deploy_site).group(1))
-    job_timeout = int(re.search(r"\n  deploy:\n(?:    .*\n)*?    timeout-minutes: (\d+)", deploy_site).group(1))
-    assert persist_timeout < job_timeout, "the IndexNow state wait must fail its own step before the deploy job times out"
+    verify_site_deployment_report(deploy_site)
     assert "--observation deployment-observation" in deploy_site
     assert "--observation deployment-observation" in deploy_api
     publisher = (WORKFLOWS / "publish-vps-images.yml").read_text(encoding="utf-8")
@@ -910,33 +878,17 @@ def main() -> int:
     for needed in ("site", "site-deploy", "site-deploy/Caddyfile"):
         assert needed not in dockerignore, f"the site image needs {needed}"
     assert "scripts/check-live-release-manifest.py" in deploy_site
-    for contract in (
-        "scripts/generate-sitemap.py", "scripts/submit-indexnow.py",
-        "scripts/verify-live-site.py", "TERENTO_INDEXNOW_KEY",
-        "indexnow_manual_url", "--manual-url \"$INDEXNOW_MANUAL_URL\"",
-        "Prepare IndexNow delta plan", "Verify live sitemap and changed pages before notification",
-        "Persist IndexNow publication state", ".github/indexnow/site-state.json",
-        "Prepare IndexNow report when notification was not run", "Report IndexNow submission result",
-        "INDEXNOW", "component:\"indexnow\"", "indexnow-observation",
-        "continue-on-error: true", "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
-    ):
-        assert contract in deploy_site, f"deploy-site.yml is missing {contract!r}"
-    assert "keyLocation" not in deploy_site, "the IndexNow key location must not be printed by the workflow"
-    assert "actions: write" in deploy_site
-    assert "pull-requests: write" in deploy_site
-    assert "python3 scripts/integrate-compatibility-refresh.py --indexnow-state" in deploy_site
-    assert 'test "$latest" = "$GITHUB_SHA"' in deploy_site
-    assert "gh pr merge" not in deploy_site and "gh pr create" not in deploy_site, (
-        "IndexNow state PR gates belong to the shared integrator"
-    )
-    assert "git push origin HEAD:main" not in deploy_site
-    assert "GitHub contents API" not in deploy_site
-    assert "site-state.json" not in (WORKFLOWS / "publish-vps-images.yml").read_text(encoding="utf-8")
+    assert "run: python3 scripts/verify-live-site.py" in deploy_site
+    assert "write" not in re.findall(r"^\s+(?:actions|contents|pull-requests): (\w+)", deploy_site.split("\n  deploy:\n", 1)[1], re.M)
+    assert "gh pr" not in deploy_site and "git push" not in deploy_site
     assert "internal/infra/vps/deployment/site/compose.json" not in deploy_site
     assert "git diff --quiet" in deploy_site
     assert "steps.current.outputs.deploy == 'true'" in deploy_site
     assert '"site/**"' in deploy_site
     assert '"!site/**/*.md"' not in deploy_site, "generated Markdown sidecars must trigger site deployment"
+    trigger = {path.removesuffix("/**") for path in re.findall(r'^      - "([^!"]+)"$', deploy_site, re.M)}
+    freshness = deploy_site.split('git diff --quiet "$GITHUB_SHA" "$latest" -- ', 1)[1].split("':(exclude)", 1)[0]
+    assert trigger == set(freshness.replace("\\", " ").split()), "the trigger and the freshness check must cover the same files"
     assert '"!site-deploy/**/*.md"' in deploy_site, "repository documentation should not trigger site deployment"
     assert "':(exclude)site-deploy/**/*.md'" in deploy_site
     assert "actions/upload-artifact@" in swift

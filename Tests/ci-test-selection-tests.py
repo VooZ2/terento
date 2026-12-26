@@ -38,7 +38,7 @@ def main() -> int:
     expect(["internal/PROJECT_STATE.md"], baseline)
     expect(["scripts/build-guide-pages.py"], baseline | {"site", "release"})
     expect(["scripts/generate-sitemap.py"], baseline | {"site", "release"})
-    expect(["scripts/submit-indexnow.py"], baseline | {"site", "release"})
+    expect(["scripts/verify-live-site.py"], baseline | {"site", "release"})
     expect(["scripts/generate-brand-tokens.py"], baseline | {"site"})
     expect(["Tests/site-faq-content-tests.cjs"], baseline | {"site"})
     expect([".github/workflows/swift-ci.yml"], set(MODULE.ALL_SUITES))
@@ -64,7 +64,7 @@ def main() -> int:
     expect(["app/TerentoCore/Tests/TerentoPoCTests/Fixtures/issue148-failure-report.md"], baseline | {"app", "native"})
     expect(["README.md"], baseline | {"release", "site"})
     expect(["VERSIONING.md"], baseline | {"release"})
-    expect(["site-deploy/README.md"], baseline | {"site"})
+    expect(["site-deploy/README.md"], baseline)
     expect(["site-deploy/AI_DISCOVERABILITY.md"], baseline)
     expect(["legal/web/PRIVACY-PAGE-EN.md"], baseline | {"site", "release"})
     expect(["app/TerentoCore/README.md", "app/TerentoCore/Sources/Engine.swift"], baseline | {"app", "native"})
@@ -85,7 +85,6 @@ def main() -> int:
     expect(["Tests/ci-test-selection-tests.py"], baseline)
     expect([".github/workflows/deploy-catalog-api.yml"], baseline | {"backend"})
     expect([".github/workflows/deploy-site.yml"], baseline | {"site"})
-    expect([".github/indexnow/site-state.json"], baseline | {"site"})
     non_mac = set(MODULE.NON_MAC_FALLBACK)
     expect([".github/workflows/publish-vps-images.yml"], non_mac)
     expect([".github/workflows/codeql.yml"], non_mac)
@@ -153,7 +152,6 @@ def main() -> int:
         "RELEASE_NOTES.md": ("release", "Tests/release-documentation-tests.cjs"),
         "Packaging/NativeDependencies/README.md": ("release", "Tests/release-documentation-tests.cjs"),
         "contracts/README.md": ("backend", "backend/catalog-api/tests/test_shared_contracts.py"),
-        "site-deploy/README.md": ("site", "Tests/site-indexnow-tests.py"),
     }
     for document, (suite, reader) in readers.items():
         source = (root / reader).read_text(encoding="utf-8")
