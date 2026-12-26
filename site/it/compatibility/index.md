@@ -7,7 +7,7 @@ canonical: https://terento.app/it/compatibility/
 
 Terento funziona con gli orologi Garmin e i ciclocomputer Edge che possono mostrare mappe. Qui sotto trovi i modelli esatti su cui qualcuno ha già installato una mappa con Terento. L’elenco cresce con ogni installazione condivisa.
 
-678 installazioni riuscite su 57 modelli. Ultima installazione: 26 dicembre 2026.
+688 installazioni riuscite su 57 modelli. Ultima installazione: 26 dicembre 2026.
 
 [Scarica su Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Scarica il .dmg](https://terento.app/it/download/) [Installa dal browser](https://terento.app/it/install/)
 [Installa dal browser](https://terento.app/it/install/) [Verifica la compatibilità](https://terento.app/it/compatibility/)
@@ -22,11 +22,11 @@ Terento non funziona ancora su Windows. Usa un Mac, oppure Chrome su un computer
 
 ### fēnix 8 47 mm, AMOLED
 
-86 installazioni riuscite
+88 installazioni riuscite
 
-App 81 Web 5
+App 81 Web 7
 
-Ultima installazione 25 dic 2026
+Ultima installazione 26 dic 2026
 
 ### Forerunner 970 AMOLED
 
@@ -62,9 +62,17 @@ Ultima installazione 20 dic 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
-31 installazioni riuscite
+32 installazioni riuscite
 
-App 29 Web 2
+App 30 Web 2
+
+Ultima installazione 26 dic 2026
+
+### Edge 1050
+
+29 installazioni riuscite
+
+App 24 Web 5
 
 Ultima installazione 26 dic 2026
 
@@ -75,14 +83,6 @@ Ultima installazione 26 dic 2026
 App 19 Web 6
 
 Ultima installazione 20 dic 2026
-
-### Edge 1050
-
-24 installazioni riuscite
-
-App 19 Web 5
-
-Ultima installazione 29 nov 2026
 
 ### fēnix 8 47 mm, MIP, Solar
 
@@ -172,6 +172,14 @@ App 10
 
 Ultima installazione 15 dic 2026
 
+### Enduro 4 MIP, Solar
+
+10 installazioni riuscite
+
+App 10
+
+Ultima installazione 26 dic 2026
+
 ### epix Pro (Gen 2) 47 mm, AMOLED
 
 10 installazioni riuscite
@@ -203,14 +211,6 @@ Ultima installazione 20 dic 2026
 App 4 Web 5
 
 Ultima installazione 23 dic 2026
-
-### Enduro 4 MIP, Solar
-
-8 installazioni riuscite
-
-App 8
-
-Ultima installazione 11 dic 2026
 
 ### epix (Gen 2) 47 mm
 

@@ -7,7 +7,7 @@ canonical: https://terento.app/cs/compatibility/
 
 Terento funguje s hodinkami Garmin a cyklopočítači Edge, které umí zobrazit mapy. Níže jsou přesné modely, do kterých už někdo nainstaloval mapu přes Terento. Seznam roste s každou sdílenou instalací.
 
-Úspěšné instalace: 678 na 57 modelech. Poslední instalace: 26. prosince 2026.
+Úspěšné instalace: 688 na 57 modelech. Poslední instalace: 26. prosince 2026.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Stáhnout .dmg](https://terento.app/cs/download/) [Instalovat z prohlížeče](https://terento.app/cs/install/)
 [Instalovat z prohlížeče](https://terento.app/cs/install/) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
@@ -22,11 +22,11 @@ Terento zatím ve Windows nefunguje. Použijte Mac nebo Chrome na počítači s 
 
 ### fēnix 8 47 mm, AMOLED
 
-86 úspěšných instalací
+88 úspěšných instalací
 
-App 81 Web 5
+App 81 Web 7
 
-Poslední instalace 25. 12. 2026
+Poslední instalace 26. 12. 2026
 
 ### Forerunner 970 AMOLED
 
@@ -62,9 +62,17 @@ Poslední instalace 20. 12. 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
-31 úspěšných instalací
+32 úspěšných instalací
 
-App 29 Web 2
+App 30 Web 2
+
+Poslední instalace 26. 12. 2026
+
+### Edge 1050
+
+29 úspěšných instalací
+
+App 24 Web 5
 
 Poslední instalace 26. 12. 2026
 
@@ -75,14 +83,6 @@ Poslední instalace 26. 12. 2026
 App 19 Web 6
 
 Poslední instalace 20. 12. 2026
-
-### Edge 1050
-
-24 úspěšných instalací
-
-App 19 Web 5
-
-Poslední instalace 29. 11. 2026
 
 ### fēnix 8 47 mm, MIP, Solar
 
@@ -172,6 +172,14 @@ App 10
 
 Poslední instalace 15. 12. 2026
 
+### Enduro 4 MIP, Solar
+
+10 úspěšných instalací
+
+App 10
+
+Poslední instalace 26. 12. 2026
+
 ### epix Pro (Gen 2) 47 mm, AMOLED
 
 10 úspěšných instalací
@@ -203,14 +211,6 @@ Poslední instalace 20. 12. 2026
 App 4 Web 5
 
 Poslední instalace 23. 12. 2026
-
-### Enduro 4 MIP, Solar
-
-8 úspěšných instalací
-
-App 8
-
-Poslední instalace 11. 12. 2026
 
 ### epix (Gen 2) 47 mm
 

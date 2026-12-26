@@ -7,7 +7,7 @@ canonical: https://terento.app/pl/compatibility/
 
 Terento działa z zegarkami Garmin i licznikami rowerowymi Edge, które potrafią wyświetlać mapy. Poniżej są dokładne modele, na których ktoś już zainstalował mapę przez Terento. Lista rośnie z każdą udostępnioną instalacją.
 
-Udane instalacje: 678 na 57 modelach. Ostatnia instalacja: 26 grudnia 2026.
+Udane instalacje: 688 na 57 modelach. Ostatnia instalacja: 26 grudnia 2026.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Pobierz .dmg](https://terento.app/pl/download/) [Zainstaluj z przeglądarki](https://terento.app/pl/install/)
 [Zainstaluj z przeglądarki](https://terento.app/pl/install/) [Sprawdź kompatybilność](https://terento.app/pl/compatibility/)
@@ -22,11 +22,11 @@ Terento nie działa jeszcze na Windowsie. Użyj Maca albo Chrome na komputerze z
 
 ### fēnix 8 47 mm, AMOLED
 
-86 udanych instalacji
+88 udanych instalacji
 
-App 81 Web 5
+App 81 Web 7
 
-Ostatnia instalacja 25 gru 2026
+Ostatnia instalacja 26 gru 2026
 
 ### Forerunner 970 AMOLED
 
@@ -62,9 +62,17 @@ Ostatnia instalacja 20 gru 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
-31 udanych instalacji
+32 udanych instalacji
 
-App 29 Web 2
+App 30 Web 2
+
+Ostatnia instalacja 26 gru 2026
+
+### Edge 1050
+
+29 udanych instalacji
+
+App 24 Web 5
 
 Ostatnia instalacja 26 gru 2026
 
@@ -75,14 +83,6 @@ Ostatnia instalacja 26 gru 2026
 App 19 Web 6
 
 Ostatnia instalacja 20 gru 2026
-
-### Edge 1050
-
-24 udanych instalacji
-
-App 19 Web 5
-
-Ostatnia instalacja 29 lis 2026
 
 ### fēnix 8 47 mm, MIP, Solar
 
@@ -172,6 +172,14 @@ App 10
 
 Ostatnia instalacja 15 gru 2026
 
+### Enduro 4 MIP, Solar
+
+10 udanych instalacji
+
+App 10
+
+Ostatnia instalacja 26 gru 2026
+
 ### epix Pro (Gen 2) 47 mm, AMOLED
 
 10 udanych instalacji
@@ -203,14 +211,6 @@ Ostatnia instalacja 20 gru 2026
 App 4 Web 5
 
 Ostatnia instalacja 23 gru 2026
-
-### Enduro 4 MIP, Solar
-
-8 udanych instalacji
-
-App 8
-
-Ostatnia instalacja 11 gru 2026
 
 ### epix (Gen 2) 47 mm
 
