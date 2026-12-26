@@ -562,7 +562,7 @@ def create(root: Path) -> None:
                         "outcome": "failed", "offset": 0, "has_more": False},
     ))
     # Update reports list with five-digit totals: the one-card KPI row must fit
-    # two rows on phones without overflowing (owner 2026-10-07).
+    # two rows on phones without overflowing.
     (root / "update-reports.html").write_bytes(update_diagnostics_page({
         "rows": update_rows, "has_more": True,
         "totals": {"total": 12_345, "succeeded": 11_890, "failed": 312, "not_started": 143, "open_failed": 27},

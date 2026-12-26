@@ -19,8 +19,8 @@ FEATURE_SCRIPT_VERSION = "20261212-home-map-switch-v5"
 NUMBERS_SCRIPT_VERSION = "20261119-home-numbers-v2"
 ASSET_VERSION = "20261223-orange-watch"
 # Hero watch map styles (Königssee previews), self-hosted in site/assets/home/.
-# Owner decision 2026-11-05: no visible map credit on the hero.
-# Owner 2026-12-05: Lucky Maps replaces Freizeitkarte as the second style once Lucky Maps is
+# No visible map credit on the hero.
+# Lucky Maps replaces Freizeitkarte as the second style once Lucky Maps is
 # ACTIVE (Freizeitkarte and OpenTopoMap tied on installs; Lucky Maps is Freizeitkarte-derived).
 # The second style is also the Edge default. Images: the same z14 window as the OpenTopoMap
 # image, drawn by backend/catalog-api/renderer from the provider's map and contour files.
@@ -45,7 +45,7 @@ EDGE_IMAGE = ROOT / "site/assets/home/edge-front.webp"
 EMAIL_URL = "mailto:hello@terento.app?subject=Terento%20installation%20issue"
 EMAIL_URL_HTML = EMAIL_URL.replace("@", "&#64;")
 HOME_COPY = json.loads((ROOT / "scripts/templates/home-copy.json").read_text())
-# The Compare card's one line is the last sentence of the Map styles lead (no new copy, owner round 6).
+# The Compare card's one line is the last sentence of the Map styles lead (no new copy).
 MAP_STYLES_COPY = json.loads((ROOT / "scripts/templates/map-styles-copy.json").read_text())
 
 
@@ -61,7 +61,7 @@ COMPATIBILITY = runpy.run_path(str(ROOT / "scripts/build-compatibility-pages.py"
 COMPONENTS = runpy.run_path(str(ROOT / "scripts/site_components.py"))
 SITE_URL = "https://terento.app"
 # Map cards: two wide, then three narrow (12-column grid).
-PROVIDER_CARD_COLUMNS: dict[str, str] = {}  # one grid: three per row (round 4)
+PROVIDER_CARD_COLUMNS: dict[str, str] = {}  # one grid: three per row
 
 PROVIDER_CARD_COPY = {
     "en": {
@@ -583,7 +583,6 @@ for _locale, (_summary, _benefits) in OSMAPA_CARD_COPY.items():
 
 # OpenFietsMap and Lucky Maps ship hidden like OSMapaPL; provider-list.js shows
 # each card once catalog-v7 (v6 plus Lucky Maps) lists that provider as active.
-# OpenFietsMap text from the owner (2026-11-22).
 OPENFIETSMAP_CARD_COPY = {
     "en": ("For cycling in the Netherlands, Belgium and across Europe.", [
         "Routable for cycling, not for car navigation",
@@ -617,7 +616,7 @@ OPENFIETSMAP_CARD_COPY = {
     ]),
 }
 # Lucky Maps text from its author (2026-12-10), shortened to the card format.
-# The card stays hidden until the provider is ACTIVE. Owner 2026-12-05: contour
+# The card stays hidden until the provider is ACTIVE. Contour
 # lines are an optional add-on in the app (like OpenTopoMap).
 LUCKYMAPS_CARD_COPY = {
     "en": ("A clear, high-contrast map for walks, bike rides and driving.", [
@@ -757,7 +756,7 @@ def normalize_home(source: str, path: Path, locale: str) -> str:
         )
     values["hero_map_alt"] = html.escape(copy["hero_map_alt"].replace("{name}", HERO_MAP_STYLES[0][1]))
     values["hero_switch_buttons"] = map_switch(copy["hero_map_alt"], 0, "home-hero")
-    # Hero (owner 2026-11-20): on a computer, Apple's Mac App Store badge first (App Store ranking
+    # Hero: on a computer, Apple's Mac App Store badge first (App Store ranking
     # counts store installs; a DMG install gives it nothing), then the outlined secondary button
     # "Download .dmg" (to /download/) and "Install from your browser" as a text link. On a phone,
     # where neither runs, Send this link to your computer + Check compatibility.
@@ -796,7 +795,7 @@ def normalize_home(source: str, path: Path, locale: str) -> str:
         + "</div></div>"
     )
     values["edge_guide_href"] = "/guides/install-garmin-maps-edge-mac/" if locale == "en" else f"/{locale}/guides/install-garmin-maps-edge-mac/"
-    # Edge section (round 5): the Edge on the left, the text on the right, mirroring the hero; the
+    # Edge section: the Edge on the left, the text on the right, mirroring the hero; the
     # map switch is the hero's component.
     values["edge_visual"] = (
         f'<figure class="home-device home-edge-figure" data-map-switch><div class="home-edge-screen">'

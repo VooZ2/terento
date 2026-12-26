@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Canonical Stage 6.5 release configuration.
+# Canonical release configuration.
 # Version and build are read from the Xcode Release build settings and the
 # generated app Info.plist. They are intentionally not duplicated here.
 

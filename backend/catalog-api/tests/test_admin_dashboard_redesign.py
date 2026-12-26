@@ -129,7 +129,7 @@ class DashboardPresentationTests(unittest.TestCase):
         head = installs.split("</header>", 1)[0]
         # The period lives in the picker; cards repeat no period chip.
         self.assertNotIn("data-scope='period'", head)
-        # Owner 2026-11-03: the period totals live once, in the headline
+        # The period totals live once, in the headline
         # tiles (successful, rate, failed in the danger tone); the chart card
         # header holds only its title.
         self.assertNotIn("data-stat=", head)
@@ -140,8 +140,7 @@ class DashboardPresentationTests(unittest.TestCase):
             self.assertIn(fragment, installs_tile)
         self.assertNotIn("admin-icon", head)
         # One All/App/App Store/Web icon switch beside the period picker swaps
-        # both chart cards; All is shown first (owner decisions 2026-10-11 and
-        # 2026-10-30).
+        # both chart cards; All is shown first.
         self.assertNotIn("data-source-switch", head)
         form = body.split("id='overview-period-form'", 1)[1].split("</form>", 1)[0]
         self.assertEqual(form.count("data-source-switch="), 4)
@@ -188,11 +187,11 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertIn("aria-label='Support reports: 2'", attention)
         self.assertIn("href='/admin/support-reports'", attention)
         head = attention.split("</header>", 1)[0]
-        # Each row has its number; no total repeats them (owner 2026-12-22).
+        # Each row has its number; no total repeats them.
         self.assertNotIn("attentionTotal", body)
 
     def test_failed_updates_and_provider_problems_are_attention_rows(self):
-        # Owner 2026-12-22: Update reports left the Tools menu, so an open
+        # Update reports left the Tools menu, so an open
         # failed update and an active provider with a problem show here.
         def attention(**overview):
             body = self.render(**overview)
@@ -218,7 +217,7 @@ class DashboardPresentationTests(unittest.TestCase):
             "</header><p class='admin-empty' data-state='empty'><span>Nothing to review.</span></p>"))
 
     def test_dashboard_rows_leave_no_empty_column(self):
-        # Owner 2026-12-22: Needs attention and Activity are stacked beside App
+        # Needs attention and Activity are stacked beside App
         # downloads, then the two chart cards; First run is only its own page.
         body = self.render(funnel=_funnel(**self.FIRST_RUN), downloads={
             "hasData": True, "dmgTotal": 3, "zipTotal": 1, "bucket": "day", "trend": [
@@ -233,7 +232,7 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertNotIn("First run", main)
 
     def test_period_totals_are_not_repeated_outside_the_tiles(self):
-        # Owner 2026-11-03: totals appear once, in the tiles. The App downloads
+        # Totals appear once, in the tiles. The App downloads
         # legend only names .dmg and .zip; Maps chart cards carry the title only.
         body = self.render(downloads={
             "hasData": True, "dmgTotal": 3, "zipTotal": 1, "bucket": "day", "trend": [
@@ -274,7 +273,7 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertIn("data-state='unavailable'", self.tile(body, "Installs", "web"))
 
     def test_app_downloads_add_the_app_store_and_compare_the_same_sources(self):
-        # Owner 2026-12-22: the value is .dmg + .zip + App Store, as the chart.
+        # The value is .dmg + .zip + App Store, as the chart.
         downloads = {"hasData": True, "dmgTotal": 30, "zipTotal": 10, "bucket": "day", "trend": [
             {"bucket": "2026-10-01T00:00:00Z", "observed_at": "2026-10-01T00:00:00Z",
              "state": "observed_increase", "dmg_count": 5, "zip_count": 2}]}
@@ -304,7 +303,7 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertIn("<h1>First run</h1>", body)
         self.assertIn("id='overview-period-form' method='get' action='/admin/first-run'", body)
         self.assertIn("<option value='24h' selected>", body)  # unknown period falls back to 24 h
-        # Only in Tools (owner decision 2026-12-22).
+        # Only in Tools.
         self.assertIn('First run</a>', body.split('<details class="admin-tools-menu"', 1)[1].split("</details>", 1)[0])
         self.assertIn("getAttribute('action') || '/admin'", body)
         self.assertIn("data-admin-revisions=", body)
@@ -317,7 +316,7 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertNotIn("admin-metric-row", empty)
 
     def test_first_run_page_follows_the_admin_page_structure(self):
-        # Owner 2026-10-10: the page reads like the other Admin pages: journey
+        # The page reads like the other Admin pages: journey
         # tiles, Sessions over time, then the cards (Admin tables) in journey
         # order in two stacks of similar length; card titles are the only headings.
         body = first_run_page(_funnel(**self.FIRST_RUN), {"username": "operator"}, "csrf", period="7d").decode()
@@ -366,7 +365,7 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertIn(row("No watch plugged in", 1, "20%"), card("first-run-connection"))
         permission = card("first-run-permission")
         self.assertIn(row("Approved", 3, "60%") + row("Pending", 1, "20%"), permission)
-        # Owner 2026-10-10: Admin uses no explanatory text (no notes, no hints).
+        # Admin uses no explanatory text (no notes, no hints).
         for gone in ("admin-card-note", "funnel-hint", "Model not in the catalog", "Every session, including"):
             self.assertNotIn(gone, main)
         self.assertIn("<tr><td><a href='/admin/devices?search=fenix+8'>fenix 8</a></td><td>Pending</td>"
@@ -380,7 +379,7 @@ class DashboardPresentationTests(unittest.TestCase):
             self.assertNotIn(hidden, main)  # zero outcomes are not listed
 
     def test_first_run_sessions_over_time_uses_the_dashboard_chart(self):
-        # Owner 2026-10-10: the same chart, styling and size as the Dashboard
+        # The same chart, styling and size as the Dashboard
         # Downloads and Installs cards.
         trend = [
             {"bucket": "2026-10-10T08:00:00+00:00", "sessionCount": 2, "connectedSessionCount": 1},
@@ -415,7 +414,7 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertNotIn("flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain", ADMIN_STYLES)
 
     def test_never_connected_is_the_session_count_not_the_sum_of_problems(self):
-        # Owner 2026-10-07: 12 sessions, 8 connected; problem rows overlap and
+        # 12 sessions, 8 connected; problem rows overlap and
         # their sum (19) exceeded the sessions. The loss is the API's distinct
         # never-connected count.
         page = first_run_page(_funnel(sessions=12, connected=8, never_connected=4, no_usb=9, not_mtp=6, busy=4),
@@ -571,7 +570,7 @@ class DashboardPresentationTests(unittest.TestCase):
 
 
 class ChartQaTests(unittest.TestCase):
-    """Owner QA 2026-11-03: round axes, a dashed bucket in progress and App
+    """Round axes, a dashed bucket in progress and App
     downloads drawn like the map charts."""
 
     def test_axis_steps_are_round(self):

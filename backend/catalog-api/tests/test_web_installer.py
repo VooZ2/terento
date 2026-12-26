@@ -162,7 +162,7 @@ class ValidationTests(unittest.TestCase):
 
 
 class SharedCountTests(unittest.TestCase):
-    """App and web install counts side by side (owner decision 2026-10-11)."""
+    """App and web install counts side by side."""
 
     def test_public_counts_add_web_and_keep_each_part(self):
         last_app, last_web = datetime(2026, 10, 1, tzinfo=timezone.utc), datetime(2026, 10, 11, tzinfo=timezone.utc)
@@ -217,7 +217,7 @@ class SupportTests(unittest.TestCase):
 
 
 class PageTests(unittest.TestCase):
-    """Admin Web installer page layout (owner layout A, 2026-10-12)."""
+    """Admin Web installer page layout."""
 
     def page(self, events, jobs=()):
         return web_installer_page({**summarize(events, list(jobs)), "testRecords": {"count": 2, "last": NOW}},
@@ -622,7 +622,7 @@ class WebInstallerEndToEndTests(PGliteTestCase):
                                   "WHERE canonical_device_model_id = 'garmin-fenix-8-47-amoled'")[0]["n"], 5)
 
     def test_a_model_with_web_installer_successes_only_can_be_published(self):
-        # Owner decision 2026-12-05 (Edge Explore 2): no app install, so no app identity.
+        # No app install, so no app identity.
         edge = "garmin-edge-explore-2"
         base = dict(stage="MAP_RESULT", operation="install", outcome="SUCCEEDED", writeStarted=True,
                     provider="maprando", packageId="maprando-hebei", model="edge explore 2", osFamily="macOS")
@@ -687,7 +687,7 @@ class WebInstallerEndToEndTests(PGliteTestCase):
             self.db.update_public_compatibility_review("garmin-edge-1060", action="PUBLISH")
 
     def test_installations_and_maps_show_all_app_and_web_with_equal_web_totals(self):
-        # Owner 2026-10-13: Installations, Maps and the Dashboard count web
+        # Installations, Maps and the Dashboard count web
         # installs the same way, with an All/App/Web switch.
         device_id = "garmin-epix-pro-gen-2-47"
         app = validate_compatibility_event(encode(compatibility_event(

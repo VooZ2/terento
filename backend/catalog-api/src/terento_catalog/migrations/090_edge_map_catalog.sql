@@ -1,8 +1,6 @@
--- Owner decision 2026-11-02: Garmin Edge cycling computers that connect over
--- MTP may receive maps under the ordinary catalog Maps rule, so the owner can
--- test Edge installs before deciding whether to keep or withdraw them
--- (contracts/INSTALLATION_AUTHORIZATION.md). This is not a public support
--- claim: public Compatibility still needs the separate Admin publication.
+-- Garmin Edge cycling computers that connect over MTP may receive maps under
+-- the ordinary catalog Maps rule (contracts/INSTALLATION_AUTHORIZATION.md).
+-- Public Compatibility still needs the separate Admin publication.
 -- Additive and backward-compatible: rows are inserted only when their id is
 -- absent; no existing row, column or constraint is changed, and the previous
 -- revision reads every row unchanged.

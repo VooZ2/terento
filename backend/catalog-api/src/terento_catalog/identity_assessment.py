@@ -231,8 +231,7 @@ def selected_identity_conflicts(
                 for mapping in mappings)
             if (approved_ids and device_id not in approved_ids) or rejected:
                 # A completely reviewed Garmin code link, or a REJECTED one, is
-                # a hard fact: no assignment, manual or not, may contradict it
-                # (owner decision 2026-11-16).
+                # a hard fact: no assignment, manual or not, may contradict it.
                 conflicts.append({'field': kind, 'source': f'{kind} mapping',
                                   'reported': value, 'mappingDeviceIds': sorted(approved_ids),
                                   'rejectedMapping': rejected,
@@ -460,7 +459,7 @@ def assess_identity(event: dict, devices: list[dict], mappings: list[dict]) -> d
     if len(possible) == 1 and len(exact) == 1:
         resolved, resolution = exact[0]['deviceId'], 'EXACT'
     elif len(preferred) == 1 and preferred[0]['checks'][0]['observedState'] == 'MATCH':
-        # Owner decision 2026-10-11: the one suggested catalog model whose name
+        # The one suggested catalog model whose name
         # every reported label matches is the exact model even when size,
         # screen or code checks lack evidence. Every other same-name row is
         # excluded by a reported contradiction, a reported Solar/inReach

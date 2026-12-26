@@ -65,7 +65,7 @@ class ProviderDetailTests(unittest.TestCase):
     def test_summary_is_one_card_and_the_page_says_issues(self):
         body = self.render([_package(0)])
         main = body.split("<main", 1)[1]
-        # One KPI card holding every tile, like Installations (owner decision 2026-10-06).
+        # One KPI card holding every tile, like Installations.
         self.assertEqual(main.count("class='admin-metric-row"), 1)
         summary = main.split("aria-label='Provider summary'>", 1)[1].split("<section", 1)[0]
         for label in ("Health", "Catalog", "Package issues", "Downloads", "Previews"):
@@ -158,7 +158,7 @@ class ProvidersListTests(unittest.TestCase):
         return providers_page(providers, {"username": "operator"}, "csrf").decode()
 
     def test_issues_cell_is_plain_number_with_numeric_sort_value(self):
-        # Owner decision 2026-10-06: Issues looks like the zero cells, no pill or icon.
+        # Issues looks like the zero cells, no pill or icon.
         body = self._page([
             {"id": "a", "name": "A", "status": "ACTIVE", "health": "HEALTHY", "packageCount": 3,
              "affectedPackageCount": 0, "problematicSourceCount": 0},
@@ -258,7 +258,7 @@ class HealthPageTests(unittest.TestCase):
         body = self.render()
         main = body.split("<main", 1)[1]
         # One KPI card like Installations: plain numbers, no icons, no chips,
-        # no tiles doubling as filter buttons (owner decision 2026-10-06).
+        # no tiles doubling as filter buttons.
         card = main.split("aria-label='Health summary'", 1)[1].split("<form", 1)[0]
         for label in ("Failed", "Degraded", "No data", "Healthy"):
             self.assertIn(f"<span class='admin-metric-label'>{label}</span>", card)
@@ -273,7 +273,7 @@ class HealthPageTests(unittest.TestCase):
                                      {"username": "operator"}, "csrf").decode()
         self.assertEqual(metric_value(healthy, "Failed"), "0")
         self.assertEqual(metric_tone(healthy, "Failed"), "neutral")
-        # Status filter is an Installations-style quick-filter group (owner decision 2026-10-06).
+        # Status filter is an Installations-style quick-filter group.
         quick = body.split("data-quick-select='health-status'>", 1)[1].split("</div>", 1)[0]
         for value, label in (("all", "All"), ("FAILED", "Failed"), ("WARNING", "Degraded"), ("UNKNOWN", "No data"), ("HEALTHY", "Healthy")):
             self.assertIn(f"data-quick-value='{value}' aria-pressed='{'true' if value == 'all' else 'false'}'>{label}</button>", quick)
@@ -386,7 +386,7 @@ class HealthPageTests(unittest.TestCase):
             return body.split("id='overview-attention-title'", 1)[1].split("</section>", 1)[0]
 
         # HEALTH: Database failed and one provider down -> one System checks
-        # issue and, in its own row (owner 2026-12-22), one provider.
+        # issue and, in its own row, one provider.
         card = attention(HEALTH)
         self.assertIn("<span class='overview-attention-label'>System checks</span><strong>1</strong>", card)
         self.assertIn("href='/admin/system-health?status=FAILED' aria-label='System checks: 1'", card)

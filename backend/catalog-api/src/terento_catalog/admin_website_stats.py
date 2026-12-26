@@ -353,7 +353,7 @@ def _errors(data: dict[str, Any], previous: dict[str, Any] | None, period: str) 
 
 
 # Every Umami event the site and the web installer send, by group, with the
-# name the Events table shows (owner request 2026-11-15). Another
+# name the Events table shows. Another
 # ``*-link-click`` joins Navigation & links and any other event joins Other,
 # each under its own name, so a new event never disappears.
 EVENT_GROUPS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
@@ -642,7 +642,7 @@ def _visits_map(rows: list[dict[str, Any]]) -> str:
 
 def _views_mixed(snapshot: dict[str, Any]) -> bool:
     """Whether the compared span reaches before the old map views stopped;
-    the Views change is then grey, without a note (owner request 2026-11-14)."""
+    the Views change is then grey, without a note."""
     since = snapshot.get("previousStartAt") if snapshot["period"] != "all" else snapshot.get("startAt")
     return since is not None and since < CLEAN_VIEWS_SINCE.timestamp() * 1000
 
@@ -895,8 +895,7 @@ def website_stats_page(user: dict[str, Any], csrf_token: str, *, period: str, ti
 
 # Google Search (Search Console): its own tab,
 # loaded from /admin/api/gsc with its own period (Last 7 days, Last 30
-# days, All time; default Last 30 days): the Admin period does not change it
-# (owner 2026-11-14).
+# days, All time; default Last 30 days): the Admin period does not change it.
 GSC_UNAVAILABLE = "Search Console unavailable."
 GSC_NOTE = "Google Search Console · dates in Pacific Time · data delayed 2–3 days"
 NEAR_TOP_TITLE = "Position 4–10 with many impressions: closest to page-one top"
@@ -950,7 +949,7 @@ def _gsc_chart_svg(buckets: list[dict[str, Any]], width: int, variant: str,
     two Y axes)."""
     font = 13 if variant == "mobile" else 11
     # A wide gap and each series in its own colour with a named swatch keep
-    # Clicks and Impressions apart (owner 2026-11-14).
+    # Clicks and Impressions apart.
     height, left, right, top, gap, bottom = 252, 42, 12, 22, 46, 28
     panel = (height - top - gap - bottom) / 2
     plot_width = width - left - right
@@ -1139,7 +1138,7 @@ def _numbers(block_id: str, body: str) -> str:
 # App Store (Apple Analytics Reports API, asc_stats): its own tab,
 # loaded from /admin/api/app-store with its own period
 # (Last 7 days, Last 30 days, All time; default Last 30 days): the Admin
-# period does not change it (owner 2026-11-20). Admin reads the stored daily
+# period does not change it. Admin reads the stored daily
 # rows only; Apple is read by the scheduler.
 ASC_NOT_SET_UP = "App Store statistics are not set up."
 ASC_UNAVAILABLE = "App Store unavailable."

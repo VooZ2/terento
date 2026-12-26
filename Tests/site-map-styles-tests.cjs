@@ -141,7 +141,7 @@ function testPages() {
 
     // The overlays stay small: no captions or zoom percentage, no place details and a folded view menu.
     assert.ok(!/map-styles-caption|map-styles-zoom-level|map-styles-side/.test(source), `${locale}: no caption, zoom level or Left/Right words over the map`);
-    // The whole place card is one button that opens the place list (owner 2026-11-16): no separate details toggle.
+    // The whole place card is one button that opens the place list: no separate details toggle.
     assert.match(source, /<button type="button" class="map-styles-place-head" id="map-styles-open-places" aria-expanded="false" aria-controls="map-styles-browser" aria-label="[^"]+: [^"]+" title="[^"]+">/, `${locale}: the place card opens the place list`);
     const placeCard = source.match(/<div class="map-styles-place-card" id="map-styles-place-card">([\s\S]*?)<\/button>\s*<\/div>/);
     assert.ok(placeCard && (placeCard[1].match(/<button/g) || []).length === 1, `${locale}: one control in the place card`);
@@ -214,7 +214,7 @@ function testController() {
 }
 
 function testViewerHeight() {
-  // Owner 2026-11-02: the desktop map keeps its original height (80% of the
+  // The desktop map keeps its original height (80% of the
   // screen); a screen-minus-intro height made the map too short.
   const css = read(path.join(root, "site", "styles.css"));
   const rule = css.match(/\.map-styles-viewer \{[^}]*\}/);

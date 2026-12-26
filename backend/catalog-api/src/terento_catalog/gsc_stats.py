@@ -43,13 +43,12 @@ PACIFIC = ZoneInfo("America/Los_Angeles")
 # Search Console keeps 16 months; "all" asks for all of it.
 ALL_DAYS = 486
 PERIOD_DAYS = {"7d": 7, "30d": 30, "all": ALL_DAYS}
-# Google Search has its own period picker, separate from the Admin period
-# (owner 2026-11-14): Search Console reports whole days only.
+# Google Search has its own period picker, separate from the Admin period: Search Console reports whole days only.
 PERIODS = tuple(PERIOD_DAYS)
 DEFAULT_PERIOD = "30d"
 BLOCKS = ("totals", "previousTotals", "dates", "queries", "pages")
 # What is read from Search Console; totals and previousTotals are computed
-# from the final days of dates and previousDates (owner 2026-11-14).
+# from the final days of dates and previousDates.
 REQUESTED = ("dates", "previousDates", "queries", "pages")
 QUERY_ROWS = 100
 TOP_QUERIES = 10

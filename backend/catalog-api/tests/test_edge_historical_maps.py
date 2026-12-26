@@ -1,7 +1,6 @@
 """Migration 093: older Edge models get the Maps value Garmin publishes.
 
-Owner decision 2026-11-16: every model that supports maps, watches and Edge,
-is not blocked. Migration 091 stored Maps Unknown (PENDING) for every Edge
+Migration 091 stored Maps Unknown (PENDING) for every Edge
 older than the Edge 1040 generation; 093 replaces that NULL with Garmin's
 published value where Garmin publishes one. The shipped macOS resolver is
 exercised through the Python port in test_installation_policy.py.
@@ -46,7 +45,7 @@ COMPATIBILITY_YES = {
     "garmin-edge-explore-820": "Edge Explore 820",
     "garmin-edge-explore-1000": "Edge Explore 1000",
 }
-# Reviewed owner decision: specifications list no map row, not on the map list.
+# Reviewed: specifications list no map row, not on the map list.
 SPEC_NO = {
     "garmin-edge-130-plus": "Edge 130 Plus",
     "garmin-edge-130": "Edge 130",

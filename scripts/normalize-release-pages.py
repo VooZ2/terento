@@ -64,7 +64,7 @@ def link(label: str, href: str, event: str, location: str, extra_class: str = ""
             f'data-umami-event-location="{location}">{html.escape(label)}</a>')
 
 
-# "Star on GitHub" (owner 2026-11-21): a plain text link to the repository on Download, About and the
+# "Star on GitHub": a plain text link to the repository on Download, About and the
 # web installer's done step only. rel is noopener without noreferrer, so GitHub can show terento.app
 # as the referring site. No separator glyph (Download has no middle dots): the two links share a span that styles.css
 # spaces like other link groups and that wraps as a whole.
@@ -111,9 +111,9 @@ def render_main(locale: str, release: dict[str, object], dmg_url: str, notes_url
                   watch=link(c["watch_label"], f"{root}guides/install-garmin-maps-mac/", "guide-link-click", "download-page"),
                   edge=link(c["edge_label"], f"{root}guides/install-garmin-maps-edge-mac/", "guide-link-click", "download-page-edge"))
     button = COMPONENTS["store_download"](dmg_url, html.escape(c["download"]), "download-v2-primary", 'rel="noopener noreferrer"')
-    # Hero (round 4): H1, lead, Download for Mac beside Apple's badge, one text link. The release
+    # Hero: H1, lead, Download for Mac beside Apple's badge, one text link. The release
     # line (matches softwareVersion) sits under "What you need"; its "What's new" link opens the
-    # GitHub release page, which shows each file's SHA-256 (round 5: no checksum block here), then
+    # GitHub release page, which shows each file's SHA-256 (no checksum block here), then
     # "Star on GitHub".
     return (
         '<main id="main-content" class="download-main download-v2"><div class="shell">'

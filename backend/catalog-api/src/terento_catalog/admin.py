@@ -237,8 +237,7 @@ def _count_label(value: Any, singular: str, plural: str | None = None) -> str:
 
 
 # Admin icons are original Lucide 0.460.0 outline SVGs, the same set as the
-# public website (owner decision 2026-11-05, replacing the 2026-10-06 Font
-# Awesome decision; still no hand-drawn icons). lucide-static v0.460.0,
+# public website. lucide-static v0.460.0,
 # https://lucide.dev, ISC License, Copyright (c) Lucide Contributors 2022 and
 # Cole Bemis 2013-2022 (Feather, MIT). The child elements below are copied
 # unchanged from https://unpkg.com/lucide-static@0.460.0/icons/<name>.svg;
@@ -397,16 +396,14 @@ def _metric_value_text(value: Any, fmt: str) -> str | None:
     return f"{number:,}" if number is not None else None
 
 
-# The source switches and source rows, in order (owner decisions 2026-10-11,
-# 2026-10-13 and 2026-10-30): the names are for screen readers only.
+# The source switches and source rows, in order: the names are for screen readers only.
 _SOURCE_LABELS = {"all": "All", "app": "App", "appstore": "App Store", "web": "Web"}
 
 
 def _source_count_grid(
     columns: list[tuple[str, str, bool]], rows: list[tuple[str, dict[str, Any]]], *, label: str,
 ) -> str:
-    """App, App Store, Web and All counts of one card (owner decisions
-    2026-10-11 and 2026-10-30): one row per source, marked by its icon;
+    """App, App Store, Web and All counts of one card: one row per source, marked by its icon;
     ``columns`` are (heading, key, failure). A value that does not apply to a
     source is None (shown as —)."""
     head = "<div class='source-count-row source-count-head' role='row'><span role='columnheader'><span class='sr-only'>Source</span></span>" + "".join(
@@ -484,7 +481,7 @@ def _quick_select_filter(
 ) -> str:
     """Quick-filter buttons driving a hidden filter select.
 
-    Owner decision 2026-10-06: every filter bar uses the Installations design,
+    Every filter bar uses the Installations design,
     so a single-choice filter is a quick-filter group, not a dropdown. The
     native select stays in the DOM, hidden, as the source of truth for page
     scripts and GET forms; ``_admin_quick_select_script`` keeps both in sync.
@@ -925,7 +922,7 @@ def _diagnostic_result(value: Any) -> str:
         "FAILED": ("danger", "Failed"),
         # A pre-write result is not a failed attempt (ADM-13). It says "Not
         # started", not "Blocked": nothing was refused, the watch link, a
-        # download or an earlier map stopped it (owner decision 2026-10-29).
+        # download or an earlier map stopped it.
         "NOT_STARTED": ("warning", "Not started"),
         "INCOMPLETE": ("warning", "Incomplete"),
         "BLOCKED": ("warning", "Blocked"),
@@ -1616,7 +1613,7 @@ def _overview_map_activity_row(event: dict[str, Any]) -> str:
     label, state, tone = _MAP_ACTIVITY_STATES.get(event_type.upper(), ("Map activity", "unknown", "neutral"))
     status_markup = _download_history_icon(event_type) + html.escape(label)
     if event.get("source") == "web":
-        # Web installer result (owner decision 2026-10-11): marked with the
+        # Web installer result: marked with the
         # Web icon; it has no app update diagnostics.
         return (
             f"<li class='overview-activity-item overview-activity-{state} map-activity-row map-activity-{tone}'>"
@@ -1626,7 +1623,7 @@ def _overview_map_activity_row(event: dict[str, Any]) -> str:
             f"{_timestamp_markup(event.get('occurred_at'))}</li>"
         )
     if is_app_store_release_label(event.get("release_label")):
-        # Mac App Store build (owner request 2026-10-30): marked with the App
+        # Mac App Store build: marked with the App
         # Store icon like a web row.
         status_markup += (f"<span class='activity-source-appstore' role='img' aria-label='App Store'>"
                           f"{_admin_icon('source-appstore')}</span>")
@@ -1842,7 +1839,7 @@ def _chart_axis_labels(
 
 _INSTALL_CHART_SERIES = (
     # (css name, label, payload field). Order is the stacking order from the
-    # baseline and the legend order (owner colour decision 2026-10-05).
+    # baseline and the legend order.
     ("success", "Install successful", "success_count"),
     ("custom", "Custom .img install", "custom_count"),
     ("failed", "Install failed", "failed_count"),
@@ -1856,7 +1853,7 @@ _DOWNLOAD_CHART_SERIES = (
     ("download-success", "Download successful", "download_success_count"),
     ("download-failed", "Download failed", "download_failed_count"),
 )
-# First run sessions per bucket (owner 2026-10-10: the same chart as the
+# First run sessions per bucket (the same chart as the
 # Dashboard Downloads and Installs cards).
 _SESSION_CHART_SERIES = (
     ("success", "Connected", "connected_count"),
@@ -2201,7 +2198,7 @@ def _overview_downloads_chart(
     values = _app_download_counts(trend)
     store_counts = _app_store_bucket_counts(app_store, trend, chart_bucket, time_zone) if app_store is not None else None
     if store_counts is not None:
-        # A third series beside the GitHub counters (owner 2026-11-20).
+        # A third series beside the GitHub counters.
         values = [counts + (store,) for counts, store in zip(values, store_counts)]
     maximum = max((sum(value for value in series if value is not None) for series in values), default=1) or 1
     # The same round four-step axis as the map trend charts.
@@ -2397,7 +2394,7 @@ def _overview_period_script() -> str:
       const activeTimeZone = () => window.TerentoAdminTime?.timeZone?.()
         || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
       // One period for all of Admin: the server opens every period page with
-      // the one shown last (owner request 2026-11-14).
+      // the one shown last.
       const rememberPeriod = (period) => {
         if (period) document.cookie = `terento_admin_period=${encodeURIComponent(period)}; Path=/admin; SameSite=Strict; Secure`;
       };
@@ -2880,8 +2877,7 @@ def _funnel_table(caption: str, headers: list[str], rows: list[str]) -> str:
 
 def _funnel_group_card(title: str, items: list[tuple[str, int]], display: dict[str, Any]) -> str:
     """One outcome group: result, sessions and share of the group's
-    population, largest first; zero rows are not listed (no explanatory text,
-    owner 2026-10-10)."""
+    population, largest first; zero rows are not listed (no explanatory text)."""
     card_id = _FUNNEL_CARD_IDS[title]
     whole = display["neverConnected"] if title == "Why not connected" else display["sessions"]
     of = "of never-connected sessions" if title == "Why not connected" else "of sessions"
@@ -3050,7 +3046,7 @@ def overview_page(
     if period not in ADMIN_PERIODS:
         period = "24h"
     time_zone = str(overview.get("timeZone") or "UTC")
-    # Picker order (owner request 2026-10-07): Today, then the rolling periods.
+    # Picker order: Today, then the rolling periods.
     period_options = "".join(
         f"<option value='{value}'{' selected' if value == period else ''}>{ADMIN_PERIOD_LABELS[value]}</option>"
         for value in ADMIN_PERIODS
@@ -3073,7 +3069,7 @@ def overview_page(
         # from another definition (ADM-02).
         attention_counts.append(count)
         attention_rows.append(_attention_row(label, count, href, icon, unavailable=count is None))
-    # Failed update reports still open (owner decision 2026-12-22); a report
+    # Failed update reports still open; a report
     # with a linked GitHub issue is counted in the GitHub issues row.
     updates = overview.get("failedUpdates")
     if isinstance(updates, dict):
@@ -3090,7 +3086,7 @@ def overview_page(
     )
     attention_counts.append(support_count)
     attention_rows.append(_attention_row("Support reports", support_count, "/admin/support-reports", "message"))
-    # System checks (owner decision 2026-10-06): one row, only when Health has
+    # System checks: one row, only when Health has
     # failed or degraded checks, linking to Health with that status filter.
     # The Catalogs check summarises provider problems, which have their own row;
     # Maps unknown stays on Devices.
@@ -3108,7 +3104,7 @@ def overview_page(
             "System checks", len(system_issues), f"/admin/system-health?status={system_filter}", "circle-exclamation",
             urgent=True,
         ))
-    # Active providers with a problem (owner decision 2026-12-22), by the same
+    # Active providers with a problem, by the same
     # definition as Providers and Health; paused providers are not counted.
     provider_problems = sum(
         1 for provider in overview.get("providers") or [] if _provider_problem_state(provider)["problem"])
@@ -3161,8 +3157,7 @@ def overview_page(
             )
 
         def switched_card(title: str, kind: str, card_id: str, chart_id: str) -> str:
-            """All/App/App Store/Web (owner decisions 2026-10-10, 2026-10-11
-            and 2026-10-30): All adds app and web results and is shown first;
+            """All/App/App Store/Web: All adds app and web results and is shown first;
             App is the directly downloaded app and App Store the Mac App Store
             build, together the app-only statistic; Web shows web installer
             records only. One switch next to the period picker swaps both cards."""
@@ -3222,7 +3217,7 @@ def overview_page(
 
     # --- Terento app downloads (GitHub) ---------------------------------------
     downloads_available = downloads.get("available") is not False
-    # All time starts where the default (All) map charts start (owner QA 2026-11-04).
+    # All time starts where the default (All) map charts start.
     download_grid_start = next((
         item.get("bucket") for item in all_sources.get("trend") or [] if isinstance(item, dict)
     ), None) if period == "all" and all_sources.get("bucket") == downloads.get("bucket") else None
@@ -3268,7 +3263,7 @@ def overview_page(
         download_trend = [item for item in downloads.get("trend") or [] if isinstance(item, dict)]
         app_counts = _app_download_counts(download_trend)
         dmg, zip_ = _sum_known(app_counts, 0), _sum_known(app_counts, 1)
-        # .dmg + .zip + App Store (owner decision 2026-12-22): the value is the
+        # .dmg + .zip + App Store: the value is the
         # sum of the split below it and of the chart.
         store = _app_store_period_total(app_store) if app_store_known else None
         parts = [(".dmg", dmg), (".zip", zip_)] + ([("App Store", store)] if app_store is not None else [])
@@ -3978,7 +3973,7 @@ def _system_health_cards(health: dict[str, Any]) -> tuple[list[dict[str, Any]], 
 
 
 def _umami_health_card(umami: dict[str, Any]) -> dict[str, Any]:
-    """Web visits' Umami connection (owner request 2026-11-14): reachable from
+    """Web visits' Umami connection: reachable from
     the API server, key accepted, and the last answer."""
     moment = lambda value: datetime.fromtimestamp(value, timezone.utc) if isinstance(value, (int, float)) else None
     status = str(umami.get("status") or "UNKNOWN")
@@ -4057,7 +4052,7 @@ _HEALTH_SUITE_LABELS = {
 def _health_technical_card(cards: list[dict[str, Any]], weekly: Any, weekly_details: dict[str, Any]) -> str:
     """One collapsed Technical details card with one tab per check group.
 
-    Owner decision 2026-10-06 (provider detail pattern): rarely needed lists
+    Rarely needed lists
     live in one collapsed card with tabs. Each group tab keeps its summary
     (``N/M healthy``) and every check of the group that is not already listed
     under Issues; Weekly results keeps the weekly suite table.
@@ -4234,8 +4229,7 @@ def system_health_page(health: dict[str, Any], user: dict[str, Any], csrf_token:
         "health-status", [("all", "All"), *[(state, labels[state]) for state, _, _ in _HEALTH_FILTERS]], "all",
         label="Check status",
     )
-    # One summary card with plain tiles like Installations (owner decision
-    # 2026-10-06): no icons, no scope chips; the quick filters filter.
+    # One summary card with plain tiles like Installations: no icons, no scope chips; the quick filters filter.
     summary = _metric_row([
         _metric_tile(labels[state], counts[state], failure=state == "FAILED", data_stat=f"health{state.title()}")
         for state, _, _ in _HEALTH_FILTERS
@@ -4295,7 +4289,7 @@ def _has_distribution_evidence(row: dict[str, Any], source: str) -> bool:
 
 def _installation_distribution_row(row: dict[str, Any], source: str) -> dict[str, Any]:
     """One statistics-view row as its App (directly downloaded app) or App
-    Store part (owner request 2026-10-30); All keeps both. Evidence stays the
+    Store part; All keeps both. Evidence stays the
     model's, from both parts."""
     if source not in {"app", "appstore"}:
         return dict(row)
@@ -4319,7 +4313,7 @@ def _installation_row_key(row: dict[str, Any]) -> str:
 
 
 # (column class, sort key, heading, cell class). Attempts is Successful plus
-# Failed, so it stays a tile only (owner decision 2026-12-22).
+# Failed, so it stays a tile only.
 _INSTALLATION_COLUMNS = (
     ("model", "model", "Model", ""),
     ("variant", "variant", "Variant", ""),
@@ -4350,7 +4344,7 @@ def dashboard_page(
         operations or [], resolved_operations or [],
     )
     summary_source = diagnostic_summary
-    # Web installs join the model rows (owner decision 2026-10-13): All adds
+    # Web installs join the model rows: All adds
     # App, App Store and Web, a watch that matches no single model is its own
     # Web row. Evidence stays app-only, so the app successes are kept apart.
     # Without web rows there is no switch and the rows are the whole app.
@@ -4364,7 +4358,7 @@ def dashboard_page(
         for row in (web_rows or [])
     ] if source in {"all", "web"} else []
     # App installs that Maps counts but no watch report backs: one row, so
-    # the App total equals the Maps App installs (owner 2026-10-13).
+    # the App total equals the Maps App installs.
     unreported_count = int((unreported_app or {}).get("successful_install_count") or 0)
     if unreported_count and source != "web":
         app_rows.append({
@@ -4405,7 +4399,7 @@ def dashboard_page(
     rows = [row for row in merged.values() if not stopped_before_write_only(row)]
     # A reported identity with no catalog model and only stops before write
     # has no row of its own; one `Model not identified` row links each one to
-    # its history (owner decision 2026-12-12). It adds nothing to any total.
+    # its history. It adds nothing to any total.
     unidentified = sorted(
         (row for row in merged.values()
          if stopped_before_write_only(row) and not row.get("canonical_device_model_id")
@@ -4492,7 +4486,7 @@ def dashboard_page(
       <main class="dashboard" id="main-content">
         {heading}
         {_metric_row([
-              # No scope chips under these numbers (owner decision 2026-10-06).
+              # No scope chips under these numbers.
               _metric_tile("Attempts", attempts, data_stat="attempts"),
               _metric_tile("Successful", successes, data_stat="successful"),
               _metric_tile("Failed", failures, failure=True, data_stat="failed"),
@@ -4755,8 +4749,7 @@ def _provider_summary_row(provider: dict[str, Any]) -> str:
     problematic_sources = _optional_nonnegative_int(provider.get("problematicSourceCount", provider.get("brokenUrlCount")))
     provider_href = html.escape(quote(provider_id, safe=""), quote=True)
     # Issues shows affected packages; unknown stays — (ADM-15), never 0. The
-    # count is plain text like every other number cell (owner decision
-    # 2026-10-06): danger text only when positive, no pill or icon.
+    # count is plain text like every other number cell: danger text only when positive, no pill or icon.
     if affected_packages is None:
         issue_markup = "<span class='muted-value' title='Package issues not measured'>—<span class='sr-only'> Unknown</span></span>"
     elif affected_packages:
@@ -4810,7 +4803,7 @@ def providers_page(
         default=None,
     )
     # One summary card like Installations, no scope chips under the numbers;
-    # Last sync sits in the heading meta like Devices (owner decision 2026-10-06).
+    # Last sync sits in the heading meta like Devices.
     summary = "" if not provider_rows else (
         _metric_row([
             _metric_tile("Active", active, data_stat="active"),
@@ -5053,7 +5046,7 @@ def _provider_audit_row(audit: dict[str, Any]) -> str:
 
 
 def _provider_technical_tabs(panels: list[tuple[str, str, str, str, int | None]], *, topics: str) -> str:
-    """Technical details: one switcher, one visible panel (owner decision 2026-10-06).
+    """Technical details: one switcher, one visible panel.
 
     ``panels`` holds (key, label, panel id, body, count). The first panel is
     selected; the others render hidden and the provider script switches them.
@@ -5193,7 +5186,7 @@ def provider_detail_page(
     if monitoring.get("stale"):
         health_summary += " " + _status_pill("warning", "Check overdue")
 
-    # --- Summary: one card of tiles, like Installations (owner decision 2026-10-06) ---
+    # --- Summary: one card of tiles, like Installations ---
     disabled_maps = sum(1 for package in packages if package.get("downloads_disabled"))
     block = str(provider.get("downloadBlockReason") or "")
     tiles = _metric_row([
@@ -5491,8 +5484,7 @@ def map_statistics_page(
     detail_end = min(detail_total, detail_page * detail_page_size)
     detail_event_count = _optional_nonnegative_int(statistics.get("detailEventCount"))
 
-    # --- Tiles: the selected period; the filter bar names it, so no scope chips
-    # (owner decision 2026-10-06). ---------------------------------------------
+    # --- Tiles: the selected period; the filter bar names it, so no scope chips. ---------------------------------------------
     def tile(label: str, value_key: str, failed_key: str, rate_key: str, tile_id: str) -> str:
         secondary = _result_meta(
             _optional_nonnegative_int(summary.get(failed_key)), summary.get(rate_key),
@@ -5556,7 +5548,7 @@ def map_statistics_page(
                                   has_activity=bool((summary.get('completedDownloads') or 0) + (summary.get('failedDownloads') or 0))),
             card_id="map-download-trend",
             # Same chart cards as the Dashboard: title only, totals live in the
-            # tiles above, a legend without numbers (owner decision 2026-11-03).
+            # tiles above, a legend without numbers.
             css="overview-panel overview-chart-panel",
         )
         + _section_card(
@@ -5859,7 +5851,7 @@ def _map_statistics_script() -> str:
       const installRows = rows.filter((row) => row.event_type === 'INSTALL_SUCCEEDED' && row.outcome === 'SUCCEEDED' && eligibleMain(row));
       // Countries counts every main-map install that the Installs total counts.
       // What has no single country stands in named rows below the countries, so
-      // the list adds up to Installs (owner request 2026-12-23).
+      // the list adds up to Installs.
       const countedInstalls = rows.filter((row) => row.event_type === 'INSTALL_SUCCEEDED' && row.outcome === 'SUCCEEDED' && datedMain(row));
       const otherPlaces = {several: 'Several countries', custom: 'Custom .img', unknown: 'Unknown country'};
       const installPlace = (row) => {
@@ -5882,7 +5874,7 @@ def _map_statistics_script() -> str:
       };
       // Maps are never offered in Russia (acquisition policy: every RU region is
       // withheld), so the map hatches it grey and its tooltip names only the
-      // country (owner decision 2026-10-10: no explanatory text in Admin).
+      // country (no explanatory text in Admin).
       const unavailableCountries = new Set(['ru']);
       const showWorldMapTooltip = (item, code) => {
         if (!worldMapTooltip) return;
@@ -5909,7 +5901,7 @@ def _map_statistics_script() -> str:
         const items = countryCoverage().filter((item) => coverageMap.codes.has(item.code));
         coverageMap.update(items);
         const total = items.some((item) => item.count === null) ? null : items.reduce((sum, item) => sum + item.count, 0);
-        // No visible count line (owner decision 2026-10-06); the map's accessible
+        // No visible count line; the map's accessible
         // name still states empty or partially unavailable coverage.
         if (worldMap) worldMap.setAttribute('aria-label', `World map showing successful installs by country${total === null ? '; country coverage is partially unavailable' : items.length ? '' : '; no country activity'}`);
         if (worldMapLegendMax) worldMapLegendMax.textContent = String(Math.max(0, ...items.map((item) => item.count || 0))) || 'Most';
@@ -5982,7 +5974,7 @@ def _map_statistics_script() -> str:
         if (String(row.last_occurred_at || '') > String(byMap[key].lastInstall || '')) byMap[key].lastInstall = row.last_occurred_at;
       });
       const allMapItems = Object.values(byMap).filter((item) => item.installs > 0).sort((a,b) => b.installs - a.installs || a.regionName.localeCompare(b.regionName) || a.provider.localeCompare(b.provider));
-      // Top maps names are plain text, not country links (owner decision 2026-10-06).
+      // Top maps names are plain text, not country links.
       const mapRow = (item) => {
         const provider = escapeHtml(providerName[item.provider] || item.provider);
         return `<tr><td class="row-main">${escapeHtml(item.regionName || '—')}</td><td class="row-sub">${provider}</td><td data-sort-value="${item.installs}" class="column-number numeric row-value">${item.installs}<span class="sr-only"> installs</span></td><td class="column-date row-note">${escapeHtml(formatTimestamp(item.lastInstall))}</td></tr>`;
@@ -6261,7 +6253,7 @@ def device_identification_page(devices: list[dict], user: dict, csrf_token: str,
             f"<button type='button' class='quick-filter{' active' if state == 'all' else ''}' data-source-filter='{state}' aria-pressed='{'true' if state == 'all' else 'false'}'>{label}</button>"
             for state, label in (("all", "All"), *state_labels.items())
         )
-        # Installations filter-bar design (owner decision 2026-10-06). The search
+        # Installations filter-bar design. The search
         # filters the list as it is typed; ?q= only fills it in.
         filter_bar = (
             "<form method='get' action='/admin/device-identification' class='filter-bar admin-filter-bar identification-filter-bar' id='identification-filters' role='search'>"
@@ -6897,7 +6889,7 @@ def _github_issue_report(
 
 
 # Every <details> in the installation dialog and the update report uses this one
-# disclosure presentation (owner decision 2026-10-06).
+# disclosure presentation.
 DIAGNOSTIC_DISCLOSURE_CLASS = "admin-disclosure diagnostic-disclosure"
 
 
@@ -7635,8 +7627,7 @@ def diagnostics_page(
         else _open_problem_operation_count(active_events)
     )
     status = _row_compatibility_status(model_row) if model_row else None
-    # Quick filters like the device Installation history (no <select>, owner
-    # decision 2026-10-06); every former select value stays one click away.
+    # Quick filters like the device Installation history (no <select>); every former select value stays one click away.
     quick_filters = "".join(
         f"<button type='button' class='quick-filter{' active' if value == 'all' else ''}' data-history-filter='{value}' "
         f"aria-pressed='{'true' if value == 'all' else 'false'}'>{label}</button>"
@@ -7690,7 +7681,7 @@ def diagnostics_page(
         <div class='heading-row'><div><h1>{html.escape(model)}{f' · {html.escape(variant)}' if variant != '—' else ''}</h1></div><a class='section-link identity-review-all-link' href='{IDENTITY_REVIEW_PATH}'>Review all pending identities&nbsp;{_admin_icon('arrow-right')}</a></div>
         {_metric_row([
             # Same Installs card as the device page: no scope chips under the
-            # numbers and Evidence as a normal status pill (owner decision 2026-10-06).
+            # numbers and Evidence as a normal status pill.
             _metric_tile("Attempts", attempts, data_stat="attempts"),
             _metric_tile("Successful", successes, data_stat="successful"),
             _metric_tile("Failed", failures, failure=True, data_stat="failed"),
@@ -8126,13 +8117,12 @@ def _admin_device_payload(
         attempts = int(row.get("attempted_install_count") or 0)
         successful = int(row.get("successful_install_count") or 0)
         failed = int(row.get("failed_install_count") or 0)
-        # The App Store part of the app results (owner request 2026-10-30);
+        # The App Store part of the app results;
         # evidence and map capability keep both app distributions.
         store_attempts = int(row.get("app_store_attempted_install_count") or 0)
         store_successful = int(row.get("app_store_successful_install_count") or 0)
         store_failed = int(row.get("app_store_failed_install_count") or 0)
-        # Web installer results count with app results (owner decision
-        # 2026-10-11); evidence and map capability stay app-only.
+        # Web installer results count with app results; evidence and map capability stay app-only.
         web_attempts = int(row.get("web_attempted_install_count") or 0)
         web_successful = int(row.get("web_successful_install_count") or 0)
         web_failed = int(row.get("web_failed_install_count") or 0)
@@ -8173,7 +8163,7 @@ def _admin_device_payload(
         public_review_status = str(row.get("public_review_status") or "PENDING").upper()
         public_enabled = bool(row.get("public_statistics_enabled", False))
         # Web installer successes also make a model publishable, with or without
-        # an app identity (owner decision 2026-12-05); evidence status stays app-only.
+        # an app identity; evidence status stays app-only.
         web_evidence = web_successful > 0
         device_review_status = str(row.get("device_review_status") or "").upper()
         device_published = bool(
@@ -8339,7 +8329,7 @@ def _admin_device_row(device: dict[str, Any], index: int) -> str:
         device.get("installationAuthorization")
     )
     # Maps and Install policy agree for every normal model, so Maps stays a
-    # filter; a row that disagrees says so (owner decision 2026-12-22).
+    # filter; a row that disagrees says so.
     expected = {"yes": "APPROVED", "no": "BLOCKED"}.get(map_label.casefold(), "PENDING")
     maps_note = "" if str(device.get("installationAuthorization") or "PENDING").upper() == expected else (
         f" <small class='muted-value'>Maps: {html.escape(map_label)}</small>")
@@ -8418,13 +8408,13 @@ def devices_page(
     )
     device_list = "<section class='compact-empty-state' aria-labelledby='device-list-title'><h2 id='device-list-title'>No devices</h2><p>No Garmin device records are available. Run or check the latest catalog sync.</p></section>" if not rows_html else f"""
         {_metric_row([
-              # Same tiles as Installations: no scope chips (owner decision 2026-10-06).
+              # Same tiles as Installations: no scope chips.
               _metric_tile("Models", summary['models']),
               _metric_tile("Maps: Yes", summary['mapCapable']),
               _metric_tile("Verified", verified_models),
               _metric_tile("Covered", summary['mapModelsWithSuccess'], value_html=covered_value, data_stat="covered",
                            hint="Active Maps: Yes models with at least one verified installation"),
-              # A positive count uses the failure tone (owner decision 2026-10-06).
+              # A positive count uses the failure tone.
               _metric_tile("Pending policy", pending_policy, failure=True),
           ], label="Device catalog summary")}
         <section class="evidence-section" aria-label="Device catalog">
@@ -9020,7 +9010,7 @@ def _diagnostics_script() -> str:
             || (selected === 'with-issue' && row.dataset.hasIssue === 'true');
           return matches;
         });
-        // No "N records" line (owner decision 2026-10-06); only an empty result says so.
+        // No "N records" line; only an empty result says so.
         count.textContent = matching.length ? '' : selected === 'failed' ? 'No failed installations for this model' : 'No records match these filters';
         syncFilterControls();
         if (!pagination || !pageSize) {
@@ -9310,7 +9300,7 @@ def _diagnostics_script() -> str:
         const optionSource = pageCatalog
           ? [...(document.getElementById('identity-picker-catalog')?.content.querySelectorAll('[data-identity-device-id]') || [])]
           : (results ? [...results.querySelectorAll('[data-identity-device-id]')] : []);
-        // Reviewed Garmin code links (B, owner 2026-11-16): the models the
+        // Reviewed Garmin code links (B): the models the
         // code names come first, models it rules out cannot be chosen.
         const codeModels = form.dataset.identityCodeModels === undefined
           ? null : new Set(form.dataset.identityCodeModels.split(' ').filter(Boolean));
@@ -9510,7 +9500,7 @@ def _admin_timezone_script() -> str:
       };
       const render = () => {
         const zone = activeTimeZone();
-        // A page whose main carries data-admin-no-titles shows no hover tooltips (Web installer, owner 2026-10-12).
+        // A page whose main carries data-admin-no-titles shows no hover tooltips (Web installer).
         const titled = !document.querySelector('[data-admin-no-titles]');
         const label = (element) => `${format(element.dataset.adminTimestamp)} · ${zone}`;
         document.querySelectorAll('[data-admin-timestamp]').forEach((element) => {
@@ -9593,7 +9583,7 @@ def _layout(title: str, content: str, *, sections: dict[str, Any] | None = None,
 
 
 def _admin_table_sort_script() -> str:
-    """Every Admin data table sorts by any column (owner decision 2026-10-06).
+    """Every Admin data table sorts by any column.
 
     Tables that already sort themselves (Devices, Installations) and ranking
     lists whose header is visually hidden are left alone. Values come from ``data-sort-value``, then ``<time datetime>``, then
@@ -9951,7 +9941,7 @@ def _admin_filter_clear_script() -> str:
 
 
 def _admin_dropdown_script() -> str:
-    """Admin filter dropdown (owner decision 2026-10-06).
+    """Admin filter dropdown.
 
     Native ``<select>`` popups cannot be styled and macOS draws them over the
     field, so every filter ``select[data-admin-dropdown]`` is enhanced with a

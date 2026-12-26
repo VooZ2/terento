@@ -9,7 +9,7 @@ from urllib.parse import urljoin
 
 
 CATEGORY_SOURCE_URL = "https://www.garmin.com/en-US/c/wearables-smartwatches/"
-# Owner decision 2026-11-02: Edge cycling computers are catalogued from
+# Edge cycling computers are catalogued from
 # Garmin's cycling category. Only Edge products are kept from it; radars,
 # lights, pedals and sensors in the same category are not devices Terento
 # writes maps to.

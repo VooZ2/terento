@@ -1,5 +1,5 @@
 -- 080: web installer results join the shared install statistics
--- (owner decision 2026-10-11; contracts/WEB_INSTALLER_STATISTICS_CONTRACT.md).
+-- (contracts/WEB_INSTALLER_STATISTICS_CONTRACT.md).
 --
 -- Additive and rollback-compatible: four nullable columns and one view that
 -- the previous API revision never reads.

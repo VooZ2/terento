@@ -1,6 +1,6 @@
 -- 082: an administrator may assign the catalog model of a counted web result
--- in Identity review, like an app result (owner request 2026-10-13;
--- contracts/WEB_INSTALLER_STATISTICS_CONTRACT.md).
+-- in Identity review, like an app result
+-- (contracts/WEB_INSTALLER_STATISTICS_CONTRACT.md).
 --
 -- Additive: one CHECK widened with MANUAL and one new audit table. The
 -- previous API revision never writes MANUAL and only re-resolves rows with no

@@ -520,7 +520,7 @@ def table_markup(locale: str) -> str:
 
 
 def install_markup(locale: str) -> str:
-    """"Install a map" after the last map: the heading and two buttons, no text (owner 2026-12-12)."""
+    """"Install a map" after the last map: the heading and two buttons, no text."""
     v2, prefix = GUIDE_COPY[locale], "" if locale == "en" else f"/{locale}"
     # The shared primary button, with the same "Download for Mac" words as every other page.
     download_button = COMPONENTS["primary_action"](

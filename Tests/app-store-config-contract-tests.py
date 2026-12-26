@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static contract for the AppStore build configuration (App Store plan, stage 1).
+"""Static contract for the AppStore build configuration.
 
 The macOS CI job builds the configuration and inspects the signed bundle
 (Packaging/AppStore/verify-app-store-build.sh). This test runs anywhere and
@@ -318,7 +318,7 @@ class AppStoreConfigurationContract(unittest.TestCase):
         self.assertNotIn("ITSAppUsesNonExemptEncryption", (ROOT / "app" / "Terento" / "Info.plist").read_text(encoding="utf-8"))
 
     def test_testflight_script_refuses_a_local_release_label(self) -> None:
-        # Owner 2026-11-22: a -local, "development" or empty label never reaches
+        # A -local, "development" or empty label never reaches
         # App Store Connect. The label comes from the archived app, never from
         # the environment, and is checked before the first export and upload.
         script = (APP_STORE_DIR / "archive-for-testflight.sh").read_text(encoding="utf-8")
@@ -348,7 +348,7 @@ class AppStoreConfigurationContract(unittest.TestCase):
                 self.assertIn("Only a public label", result.stderr, label)
 
     def test_release_label_guard_covers_the_app_store_configuration(self) -> None:
-        # Owner 2026-11-22: the Xcode build phase applies the Release rule to
+        # The Xcode build phase applies the Release rule to
         # every AppStore build that can reach App Store Connect: an archive
         # (ACTION=install) or a build signed with a real identity. Only the
         # ad-hoc signed local test build keeps its -local label.

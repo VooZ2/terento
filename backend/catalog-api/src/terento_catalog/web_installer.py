@@ -3,8 +3,7 @@
 Page events and relay jobs arrive from the web installer server only (bearer
 secret), are checked against a closed allowlist and summarized for the Admin
 Web installer page. Counted map results (every attempt; a failure only after
-writing started) also join the shared install statistics next to app results
-(owner decision 2026-10-11); everything else stays on the Web installer page.
+writing started) also join the shared install statistics next to app results; everything else stays on the Web installer page.
 """
 
 from __future__ import annotations

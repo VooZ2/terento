@@ -279,7 +279,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
 """, _table_filter_state_script())
 
     def test_installations_quick_filter_is_never_restored_from_session_storage(self):
-        # Owner review 2026-10-06: Installations opened at Identity review
+        # Installations once opened at Identity review
         # because the quick filter was restored from the previous visit.
         script = _dashboard_script()
         self.assertIn("let selectedQuickFilter = parameters.get('state') || 'all';", script)
@@ -346,7 +346,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertNotIn("top-region-rows", script)
 
     def test_phone_ranking_lists_and_filter_toggles_keep_compact_layouts(self):
-        # Owner report 2026-10-06 (390 px iPhone): Top countries and Top maps stay
+        # Top countries and Top maps stay
         # compact list rows instead of labelled record cards, and More filters
         # shares one row with Filters and sorting.
         body = _rendered_map_statistics_page()
@@ -416,7 +416,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertIn(">Installs</h2>", detail_panel)
         for label in ("Open problems", "Last report"):
             self.assertIn(f"<span class='admin-metric-label'>{label}", detail_panel)
-        # App, Web and All rows (owner decision 2026-10-11).
+        # App, Web and All rows.
         for heading in ("Attempts", "Successful", "Failed"):
             self.assertIn(f"<span role='columnheader'>{heading}</span>", detail_panel)
         self.assertEqual(source_count(detail_panel, "web", "attempts"), "0")
@@ -469,7 +469,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             self.assertIn(f"data-stat='completedInstallCount'>{count}</strong>", heads)
             self.assertIn(f"data-stat='completedDownloadCount'>{count}</strong>", heads)
             self.assertIn(f" selected>{scope}</option>", body)
-            # Map chart cards carry no All time line (owner decision 2026-10-06).
+            # Map chart cards carry no All time line.
             for card in ("overview-trend-title", "overview-download-trend-title"):
                 self.assertNotIn("class='overview-all-time'", body.split(f"id='{card}'", 1)[1].split("</section>", 1)[0])
             self.assertNotIn("href='/admin/map-statistics?period=all'", body)
@@ -807,7 +807,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         ).decode()
         self.assertIn("Last 7 days", body)
         self.assertIn("Install failed", body)
-        # An active provider with a problem is one row (owner 2026-12-22).
+        # An active provider with a problem is one row.
         self.assertIn("href='/admin/providers' aria-label='Providers: 1'", body)
         self.assertNotIn("<section class='overview-panel overview-provider-panel'", body)
         self.assertIn("data-stat='completedInstallCount'>3</strong>", body)
@@ -2252,7 +2252,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
             'Dashboard', 'Web visits', 'Installations', 'Devices', 'Maps', 'Providers'
         )]
         self.assertEqual(positions, sorted(positions))
-        # Health and First run live in Tools (owner 2026-11-14, 2026-12-22);
+        # Health and First run live in Tools;
         # Update reports open from Maps and Campaign links are gone.
         for label in ("First run", "Update reports", "Campaign links"):
             self.assertNotIn(f">{label}</a>", primary)
@@ -2296,7 +2296,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertNotIn("diagnostic-model-metrics model-statistics'", detail_body)
         self.assertIn("No installation history for this device.", detail_body)
         self.assertIn("Install policy", detail_body)
-        self.assertNotIn("textarea name='note'", detail_body)  # no optional notes (owner decision)
+        self.assertNotIn("textarea name='note'", detail_body)  # no optional notes
         self.assertIn("Save support metadata", detail_body)
         self.assertIn("Device information", detail_body)
         self.assertIn("device-information-section", detail_body)
@@ -2687,7 +2687,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         self.assertIn("Technical details", body)
         self.assertNotIn(".diagnostic-actions-grid>form.diagnostic-action-form", ADMIN_STYLES)
         self.assertNotIn(".identity-review-form{grid-column:1/-1}", ADMIN_STYLES)
-        # The former select values are quick filters now (owner decision 2026-10-06).
+        # The former select values are quick filters now.
         self.assertIn("data-history-filter='all' aria-pressed='true'>All</button>", body)
         for value in ('succeeded', 'failed', 'open', 'resolved', 'identity-pending', 'with-issue'):
             self.assertIn(f"data-history-filter='{value}'", body)
@@ -2844,8 +2844,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         ).decode()
         self.assertIn("Map statistics for the selected period", body)
         # Tiles follow the selected period (measured zero); the filter bar names
-        # the period, so Maps shows no scope chips and no All time line
-        # (owner decision 2026-10-06).
+        # the period, so Maps shows no scope chips and no All time line.
         self.assertIn("data-stat='completedDownloads'>0</strong>", body)
         self.assertIn("data-stat='completedInstalls'>0</strong>", body)
         main = body.split("<main", 1)[1]
@@ -3054,7 +3053,7 @@ assert.equal(restore(new URLSearchParams(), {getItem: () => {throw Error('blocke
         for text in ("Downloads", "Installs", "Updates", ">Providers</h2>", "Top countries", ">Top maps</h2>", ">Countries</h2>", ">Events<"):
             self.assertIn(text, main)
         # Reading order: tiles, the trend charts, then countries, providers,
-        # top maps and events (owner decision 2026-11-03).
+        # top maps and events.
         order = [main.index(marker) for marker in (
             "id='map-statistics-filters'", "Map statistics for the selected period",
             "map-statistics-trends'", "id='map-download-trend-title'",

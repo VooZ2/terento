@@ -111,12 +111,12 @@ for (const locale of locales) {
   assert.doesNotMatch(source, /mailto:hello@terento\.app/);
   assert.doesNotMatch(source, /mailto:hello@terento\.app\?subject=Terento%20installation%20issue/);
   assert.equal((source.match(/data-umami-event-location="guide-hero"/g) || []).length, 1, locale + ": one guide download CTA");
-  // One primary button component everywhere (owner, round 3): icon + "Download for Mac".
+  // One primary button component everywhere: icon + "Download for Mac".
   const downloadButtons = [...source.matchAll(/<a class="download-action download-action--store"[^>]*data-umami-event-location="guide-hero"><svg class="download-action-icon"[\s\S]*?<\/svg><span>([^<]+)<\/span><\/a>/g)];
   assert.equal(downloadButtons.length, 1, locale + ": one rendered download button");
   for (const button of downloadButtons) assert.equal(button[1].trim(), downloadLabels[locale], locale + ": download button label");
   assert.match(source, /<p class="hero-actions guide-hero-action"><a class="download-action download-action--store"[^>]*data-umami-event-location="guide-hero"/, locale + ": download CTA in the guide intro");
-  // Site refresh (owner spec 2026-11-18): one closing .cta-band; its title is a <p>, never a heading.
+  // One closing .cta-band; its title is a <p>, never a heading.
   assert.equal((source.match(/data-umami-event="download-cta-click" data-umami-event-location="guide-bottom"/g) || []).length, 1, locale + ": one closing call to action");
   assert.match(source, /<div class="cta-band end-cta"><div class="cta-band__copy"><p class="cta-band__title">/, locale + ": closing band title is a paragraph");
   assert.doesNotMatch(source, /guide-bottom-title/);
@@ -461,7 +461,7 @@ for (const locale of locales) {
     // The topic index repeats the section titles, including the USB-mode one.
     .replace(/<nav class="troubleshooting-toc[^"]*"[\s\S]*?<\/nav>/, ""));
   assert.doesNotMatch(outsideMtpSections, /\bMTP\b/, `${locale}: MTP only in the USB-mode and app-conflict sections`);
-  // Owner, round 5: every picker card is one title (linking its section) and one line, no link lists.
+  // Every picker card is one title (linking its section) and one line, no link lists.
   const picker = source.match(/<nav class="troubleshooting-toc[^"]*"[\s\S]*?<\/nav>/)?.[0] || "";
   const pickCards = [...picker.matchAll(/<div class="card troubleshooting-pick"><p class="troubleshooting-pick-title"><a href="#([a-z-]+)"[^>]*>[^<]+<\/a><\/p><p class="troubleshooting-pick-line">[^<]+<\/p><\/div>/g)];
   assert.equal(pickCards.length, 6, `${locale}: six picker cards, each a title and one line`);
@@ -488,7 +488,7 @@ for (const locale of locales) {
 
   const primary = source.match(/<nav class="primary-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(primary, `${locale}: troubleshooting static shell`);
-  // Owner, round 4: every guide page (watch, Edge, Linux, Troubleshooting) marks "Guide" as current.
+  // Every guide page (watch, Edge, Linux, Troubleshooting) marks "Guide" as current.
   assert.equal((primary.split('<span class="language-switcher">')[0].match(/aria-current="page"/g) || []).length, 1, `${locale}: one nav item is current`);
   assert.match(primary, /data-shell-route="guide" aria-current="page"/, `${locale}: Guide is the current nav item on Troubleshooting`);
   const languageOptions = source.match(/<div class="language-options">([\s\S]*?)<\/div>/)?.[1];

@@ -9,9 +9,8 @@ if [[ ! -x "$app/Contents/MacOS/Terento" ]]; then
     exit 1
 fi
 
-# This launcher is intentionally the only supported way to expose the
-# internal contour allowlist in a local Debug artifact. Release builds ignore
-# these environment variables and keep contours disabled.
+# Limits optional OpenTopoMap contours to these packages in a local Debug build.
+# Release builds ignore both variables.
 export TERENTO_OPENTOPO_MAP_CONTOUR_MODE=allowlist
 export TERENTO_OPENTOPO_MAP_CONTOUR_ALLOWLIST=opentopomap-andorra,opentopomap-ltu
 

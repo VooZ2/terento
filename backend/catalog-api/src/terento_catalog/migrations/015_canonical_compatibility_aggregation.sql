@@ -4,7 +4,7 @@
 -- events. This prevents formatting changes between app versions from creating
 -- duplicate rows for the same physical model variant.
 
--- Correct the exact beta.6 payload shape observed during the owner test. The
+-- Correct the exact beta.6 payload shape observed on a real device. The
 -- map-capable 47 mm AMOLED identity, size, VID and PID make this deterministic;
 -- 51 mm and any future Solar record cannot satisfy the predicate.
 UPDATE compatibility_evidence_event

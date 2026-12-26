@@ -1,4 +1,4 @@
-"""Migration 090: Garmin Edge map catalog (owner test decision 2026-11-02).
+"""Migration 090: Garmin Edge map catalog.
 
 Migration 091 later moves these rows into the retail catalog and adds the
 other Edge models (test_edge_retail_catalog.py); the database tests here

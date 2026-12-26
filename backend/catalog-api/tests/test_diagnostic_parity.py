@@ -46,7 +46,7 @@ class DiagnosticParityTests(unittest.TestCase):
             self.assertIn("data-url-limit='7000'", body)
             self.assertIn("role='status' aria-live='polite'", body)
         self.assertIn('Installation failed</h2>', install)
-        # The update report is a page: the result is its h1 under a back link (owner decision 2026-10-06).
+        # The update report is a page: the result is its h1 under a back link.
         self.assertIn('<h1>Map update failed</h1>', update)
         self.assertIn("<p class='back-link'><a href='/admin/update-diagnostics'>", update)
         self.assertNotIn('All update reports', update)
@@ -127,15 +127,15 @@ class DiagnosticParityTests(unittest.TestCase):
             update_history={'rows': [self.report()], 'device_id': MODEL, 'offset': 50, 'has_more': True}).decode()
         self.assertIn('Installation history', body); self.assertIn('Update history', body)
         self.assertIn('>Updates</h2>', body)
-        # Update report counts are plain numbers styled like Installs (owner decision 2026-10-06).
+        # Update report counts are plain numbers styled like Installs.
         reports = body.split("id='model-update-kpis-title'", 1)[1].split('</section>', 1)[0]
         self.assertNotIn('<a ', reports)
-        # App, Web and All rows (owner decision 2026-10-11).
+        # App, Web and All rows.
         self.assertIn("data-stat='app-successful'>7<", reports)
         self.assertIn("data-stat='all-successful'>7<", reports)
         self.assertIn('updateOffset=100', body); self.assertIn('updateOffset=0', body)
         self.assertIn('diagnosticId=' + EVENT, body)
-        # Update history mirrors Installation history (owner decision 2026-10-06):
+        # Update history mirrors Installation history:
         # heading outside the card, no scope chip, quick-filter bar, same table.
         updates = body.split("id='updates'", 1)[1].split('</section>', 1)[0]
         self.assertIn("<div class='section-heading'><div><h2 id='update-history-title'>Update history</h2></div></div>", updates)
@@ -161,7 +161,7 @@ class DiagnosticParityTests(unittest.TestCase):
         self.assertIn("<h2 id='update-history-title'>Update history</h2><p class='empty'>No update history for this device.</p>", updates)
         self.assertNotIn('quick-filter', updates)
         # The standalone report list follows the Installations layout: no card or
-        # title around the filter bar and table (owner decision 2026-10-06).
+        # title around the filter bar and table.
         standalone = update_history_markup({'rows': [self.report()], 'device_id': MODEL})
         self.assertNotIn('admin-card', standalone)
         self.assertNotIn('<h2', standalone)
@@ -198,7 +198,7 @@ class Structure(HTMLParser):
 
 
 class DiagnosticDetailLayoutTests(unittest.TestCase):
-    """Owner decision 2026-10-06: summary, safety, GitHub issue, review administration,
+    """Summary, safety, GitHub issue, review administration,
     technical details, then Device identity last; one disclosure style; no separate
     "Identity incomplete" notice; forms keep their endpoints and fields."""
 
