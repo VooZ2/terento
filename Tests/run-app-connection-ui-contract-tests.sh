@@ -42,7 +42,7 @@ assert_contains "return \"We couldn't connect to your Garmin. Reconnect it and t
 assert_contains 'return message' "$connect_screen"
 assert_absent 'return "Garmin not found"' "$connect_screen"
 # A final failure names its cause; the generic title remains the fallback.
-# The sidebar says "Not connected" on one line (owner 2026-12-05).
+# The sidebar says "Not connected" on one line.
 if [[ "$(rg -Fxc "            return \"Couldn't connect to Garmin\"" "$connect_screen")" -ne 1 ]]; then
     print -u2 "FAIL: failed connection title must stay the fallback"
     exit 1
@@ -59,7 +59,7 @@ assert_contains 'connectFailure = failure' "$device_engine"
 assert_contains 'connectHelpBox(heading: issue.finding, steps: issue.steps, note: issue.note)' "$connect_screen"
 assert_contains 'troubleshootingRow(step.text, icon: step.systemImage)' "$connect_screen"
 # First-connection checklist: one block centred under the status, rows left-aligned,
-# every icon drawn into the same box (owner 2026-12-05).
+# every icon drawn into the same box.
 assert_contains 'troubleshootingRow("Use a USB data cable, not a charge-only cable", icon: "cable.connector", fillsWidth: false)' "$connect_screen"
 assert_contains '.frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .leading)' "$connect_screen"
 assert_contains '.frame(width: 15, height: 15)' "$connect_screen"
@@ -98,7 +98,7 @@ if [[ "$sidebar_status" == *'Circle()'* ]]; then
     print -u2 "FAIL: sidebar status still relies on a colour dot"
     exit 1
 fi
-# Owner 2026-12-05: the status row uses the section rows' icon column and gap,
+# The status row uses the section rows' icon column and gap,
 # its icon is centred on the text's cap height and the row height never changes.
 for needle in 'HStack(alignment: .firstTextBaseline, spacing: 13)' '.frame(width: 14, height: 14)' \
     '.frame(width: 24)' '.alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }' \
@@ -108,7 +108,7 @@ for needle in 'HStack(alignment: .firstTextBaseline, spacing: 13)' '.frame(width
         exit 1
     fi
 done
-# Owner 2026-12-05: the status text never truncates ("Conne…" next to Eject).
+# The status text never truncates ("Conne…" next to Eject).
 # It keeps its full width and the spacer gives way; Eject is 22 pt wide and the
 # row has no trailing inset (127 pt for text, 99 pt next to Eject; widest
 # label "Safe to disconnect" is 124 pt in Inter 14 and never shows Eject).

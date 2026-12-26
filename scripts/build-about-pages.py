@@ -419,8 +419,8 @@ def render(locale: str, copy: dict[str, object]) -> str:
               <a class="about-social-link about-email-link" href="{EMAIL_HREF}" data-umami-event="support-link-click" data-umami-event-location="about-story" data-umami-event-channel="email"><img src="/assets/social/email.svg" alt="" width="16" height="16"><span>{esc(copy["email"])}</span></a>
             </div>
           </div>'''
-    # Round 6 (owner): the donation block is a card in the right third, top-aligned with the story.
-    # "Star on GitHub" (owner 2026-11-21) is the free way to support: a text link beside the coffee link.
+    # The donation block is a card in the right third, top-aligned with the story.
+    # "Star on GitHub" is the free way to support: a text link beside the coffee link.
     donate = f'''        <div class="card about-donate">
           <p>{esc(copy["donate_text"])}</p>
           <a class="about-social-link about-social-link--donate" href="https://buymeacoffee.com/vooz2" target="_blank" rel="noopener noreferrer" data-umami-event="donate" data-umami-event-location="about-story" data-umami-event-channel="donate"><img src="/assets/social/buymeacoffee.svg" alt="" width="16" height="16"><span>{esc(copy["donate"])}</span></a>

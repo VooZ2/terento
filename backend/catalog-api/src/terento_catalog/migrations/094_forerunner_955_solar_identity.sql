@@ -1,5 +1,4 @@
--- Forerunner 955 and Forerunner 955 Solar are one catalog row (owner request
--- 2026-11-16: "FR955 Solar ... assigned Standard").
+-- Forerunner 955 and Forerunner 955 Solar are one catalog row.
 -- Garmin's device list has one device type for the whole generation:
 -- 006-B4024-00, urlName "forerunner955", named "Forerunner® 955 Dual Power"
 -- (the Japanese name of the Solar edition). Production results of both

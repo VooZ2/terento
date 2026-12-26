@@ -45,11 +45,11 @@ if rg -q 'ProgressView\(value:|progressViewStyle\(\.linear\)' "$repo_root/app/Te
     exit 1
 fi
 assert_contains 'TerentoProgressBar(value: progress, label: title)' "$connect_screen"
-# QA round 3: no "0%"; the % appears only for a measured value above zero, in Manage and install steps.
+# No "0%"; the % appears only for a measured value above zero, in Manage and install steps.
 [[ "$progress_block" == *'if let measuredFraction {'* ]] || { print -u2 "FAIL: Manage % is not limited to a measured value"; exit 1; }
 assert_contains 'let measured = TerentoProgressBar.measured(progress) {' "$connect_screen"
 assert_contains 'guard let value, value.isFinite, value > 0 else { return nil }' "$connect_screen"
-# Owner QA 2026-11-22: while Finishing reads the map back ("X of Y checked")
+# While Finishing reads the map back ("X of Y checked")
 # its bar is determinate and follows the checked bytes; the other Finishing
 # waits are indeterminate. It never moves backwards: the engine's growing
 # phase progress is its floor (MapLifecyclePresentationTests checks the values).

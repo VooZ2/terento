@@ -1,4 +1,4 @@
-"""Garmin code links protect catalog assignments (owner decision 2026-11-16).
+"""Garmin code links protect catalog assignments.
 
 A: no assignment, manual or not, may contradict a reviewed Garmin XML part
 number or USB code link; manual assignment against other reported facts needs
@@ -201,7 +201,7 @@ class CodeProtectionPostgresTests(PGliteTestCase):
                                      return_to="/admin", id_suffix="y")
         self.assertIn("Choose the model this code names.", form)
         self.assertRegex(form, r"value='MANUAL_ASSIGN' class='secondary-button' data-manual-confirm hidden")
-        # Owner 2026-11-23: on a conflict Confirm is refused, so it is no primary button.
+        # On a conflict Confirm is refused, so it is no primary button.
         self.assertIn("value='ASSIGN' class='secondary-button' data-identity-confirm>Confirm</button>", form)
 
     # C -----------------------------------------------------------------

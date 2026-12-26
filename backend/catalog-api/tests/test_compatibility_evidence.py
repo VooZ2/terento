@@ -624,7 +624,7 @@ class CompatibilityEvidenceTests(unittest.TestCase):
             "review_status": "APPROVED",
             "public_statistics_enabled": True,
         }
-        body = dashboard_page([row], {"username": "gediminas"}, "csrf", public_stats_enabled=True).decode()
+        body = dashboard_page([row], {"username": "admin"}, "csrf", public_stats_enabled=True).decode()
         self.assertIn("Installations", body)
         self.assertIn(">Attempts<", body)
         self.assertIn("role='group' aria-label='Installation summary'>", body)
@@ -649,7 +649,7 @@ class CompatibilityEvidenceTests(unittest.TestCase):
         unknown_variant.pop("compatibility_identity")
         unknown_variant.pop("variant")
         unknown_variant.pop("case_size_mm", None)
-        unknown_body = dashboard_page([unknown_variant], {"username": "gediminas"}, "csrf").decode()
+        unknown_body = dashboard_page([unknown_variant], {"username": "admin"}, "csrf").decode()
         self.assertIn(">—<", unknown_body)
 
         self.assertIn("Sign in", login_page().decode())
@@ -962,7 +962,7 @@ class CompatibilityEvidenceTests(unittest.TestCase):
         self.assertEqual(unauthenticated.headers["Location"], "/admin/login")
         self.assertIn("script-src 'nonce-", devices.headers["Content-Security-Policy"])
         self.assertRegex(devices_body, rb'<script nonce="[A-Za-z0-9_-]+">')
-        # The campaign link builder is gone (owner decision 2026-12-22).
+        # The campaign link builder is gone.
         campaign_links, _ = self.request("GET", "/admin/campaign-links", headers={"Cookie": cookie_header})
         self.assertEqual(campaign_links.status, 404)
 

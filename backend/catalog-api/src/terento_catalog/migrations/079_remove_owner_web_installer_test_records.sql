@@ -1,15 +1,6 @@
--- 079: owner-authorized one-time cleanup of the web installer statistics, so
--- the Admin Web installer page starts empty before public testing.
---
--- Gediminas (owner) asked on 2026-10-11 to delete his fake/test installs from
--- the production Admin Web installer page and, after reviewing the read-only
--- per-day, system, browser and model listing (33 events, 3 relay jobs received
--- up to 2026-10-11T15:39:48.365772Z), answered "Trink viska is statistikos"
--- (delete everything from the statistics), then set the boundary: records up
--- to 2026-10-11 18:50 Europe/Vilnius (15:50:00Z) are removed, later ones stay.
--- His tests between the check and 18:50 go too. A data-only backup of
--- both tables was taken at the check, and the deploy helper writes a full
--- pre-migration snapshot.
+-- 079: remove the test records from the web installer statistics before the
+-- installer becomes public. Records up to 2026-10-11T15:50:00Z are removed,
+-- later ones stay.
 --
 -- Fails closed: a non-empty database must still hold exactly the reviewed
 -- counts up to the check cutoff, otherwise the migration (and the deploy)

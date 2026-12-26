@@ -1,4 +1,4 @@
-"""Dashboard tiles and their charts describe the same population (owner rule).
+"""Dashboard tiles and their charts describe the same population.
 
 For every selectable period, the period tiles (installs, updates, downloads)
 must equal the sum of the chart buckets beside them, including custom .img

@@ -2794,7 +2794,7 @@ class Database:
             ).fetchone()
             if statistics is None:
                 # No app identity: the review is keyed by the catalog model and
-                # needs counted web installer successes (owner decision 2026-12-05).
+                # needs counted web installer successes.
                 if normalized_action == "PUBLISH" and web_successes == 0:
                     raise ValueError("compatibility evidence is required before publication")
                 self._write_device_publication_review(
@@ -3875,7 +3875,7 @@ class Database:
                 device = by_id.get(device_id)
                 variants = indistinguishable_candidates(assessment) if device is None else []
                 if variants:
-                    # Variant unknown (owner 2026-11-16): the reported name and
+                    # Variant unknown: the reported name and
                     # Garmin code fit several catalog variants and nothing
                     # reported can tell them apart.
                     summary["notIdentifiable"] += 1
@@ -3961,8 +3961,7 @@ class Database:
     ) -> None:
         """Refuse an assignment that contradicts reported facts.
 
-        A reviewed Garmin XML part number or USB code link is a hard fact
-        (owner decision 2026-11-16): no action overrides it, only a review of
+        A reviewed Garmin XML part number or USB code link is a hard fact: no action overrides it, only a review of
         the code link itself. Other contradictions (name, size, screen,
         Solar, inReach) need ``MANUAL_ASSIGN`` with a written reason.
         """
@@ -6869,8 +6868,7 @@ class Database:
         rows = [] if web_only else [
             dict(row) for row in self.map_statistics(filters, trend_bucket=bucket, time_zone=time_zone)]
         if include_web or web_only:
-            # Maps All sums app and web results, Maps Web shows web only
-            # (owner decisions 2026-10-11 and 2026-10-13); App stays app-only.
+            # Maps All sums app and web results, Maps Web shows web only; App stays app-only.
             rows = combine_trend_rows(
                 rows, self.web_installer_map_statistics(filters, trend_bucket=bucket, time_zone=time_zone),
                 bucket=bucket, time_zone=time_zone,
@@ -7777,7 +7775,7 @@ class Database:
                         record.product_url,
                         record.source_url,
                         image_url,
-                        # Owner rule 2026-10-06: a new model's Maps value comes
+                        # A new model's Maps value comes
                         # only from official specification evidence (True or
                         # False); without it the model stays Unknown (NULL,
                         # installation PENDING). A model-name prefix never
@@ -7804,7 +7802,7 @@ class Database:
                 )
 
             if collection_complete:
-                # Owner rule 2026-10-09: a model that leaves Garmin's current
+                # A model that leaves Garmin's current
                 # category is retired from retail, not deactivated. It keeps
                 # active = TRUE so owners of discontinued watches keep the
                 # catalog Maps decision; retirement is the missed-run counter

@@ -1,121 +1,63 @@
 # Terento web installer statistics contract
 
-Status: active (backend accepts and reads; the web installer server forwards)
 Schema version: 1
 
-This document owns the meaning of web installer statistics: what the web
-installer page reports about each visit, and what the installer server itself
-did when it relayed a map. Owner decision 2026-10-10 (Gediminas): web installer
-statistics move from the lab admin page into the production Admin, on its own
-**Web installer** page, starting from empty tables (lab journal data is not
-imported).
+This document defines what the web installer reports: what the page did in a visit, and
+what the installer server did when it delivered a map. The general rules are in the
+[statistics contract](STATISTICS_CONTRACT.md).
 
-## Shared install statistics
+## What counts
 
-Owner decision 2026-10-11 (Gediminas), replacing the earlier separate
-population and the ADR 0034 thresholds: web installer results count in the
-shared install statistics from the start, like app results.
+- **Map result.** Every `MAP_RESULT` attempt counts, as in the app. `SUCCEEDED` is a
+  success. `FAILED` counts only when `writeStarted` is `true`. A cancelled map, a failure
+  before writing and a connection problem never count. The view
+  `web_installer_map_result` is this definition.
+- **Download.** A relay job that is `DELIVERED` is a successful download. `FAILED`,
+  `REFUSED` and `INTERRUPTED` are failed downloads. Other outcomes do not count.
+- **Test records** (`isTest: true`) are stored and never counted.
 
-- **Counted map result**: every `MAP_RESULT` attempt, like app results (not
-  only the last one of a page load). `SUCCEEDED` counts as a success; `FAILED`
-  counts only when `writeStarted` is `true`. `CANCELLED`, preparation and
-  download failures (`writeStarted` not `true`) and connection problems never
-  count. Test records never count. The API's `web_installer_map_result` view
-  is this definition.
-- **Download**: a relay job `DELIVERED` is a successful download; `FAILED`,
-  `REFUSED` and `INTERRUPTED` are failed downloads; other outcomes do not count.
-- **Watch model**: the API resolves the catalog model of each `CONNECT` and
-  `MAP_RESULT` from `model` and the USB model code with the same identity
-  assessment as app reports, at receipt and again on each scheduler cycle
-  while unresolved. An automatic resolution (`EXACT`, `SINGLE_MATCH`,
-  `USB_LEARNED`) is checked again on each cycle as well, so a record whose
-  model the current rules no longer give loses or changes it. Each cycle
-  walks every such record in bounded batches (one transaction per batch); a
-  record locked by a concurrent write is checked on the next cycle. Only resolved results count per model. The
-  assessment reads the reviewed generation-label aliases of
-  `contracts/INSTALLATION_AUTHORIZATION.md` (a watch text `epix pro - 47mm`
-  names `epix Pro (Gen 2)`) and its reviewed ambiguous names (a watch text
-  `epix` names both the original epix and epix (Gen 2), so the text alone
-  resolves neither), and a reported case size prefers the catalog
-  rows that state that size over a same-name row with no size. Text without
-  a size that several sizes share stays unresolved.
-- **Learned USB code** (owner decision 2026-10-13): when the assessment leaves
-  the model open, the USB model code decides it if the code names exactly one
-  catalog model and the reported text names that model too
-  (`identity_resolution = USB_LEARNED`). The models a code names are its
-  catalog mappings that are not rejected plus every model a confirmed app
-  report (resolved by exact match or Identity review, not a local test) gave
-  with that code. A code alone, or a code that names several models, resolves
-  nothing; a `USB_LEARNED` record loses its model on the next scheduler cycle
-  once its code names several models.
-- **Identity review** (owner request 2026-10-13): counted web installs with no
-  model wait in Identity review like app results. An administrator assigns
-  the model with the app identity form (`identity_resolution = MANUAL`; a
-  model the reported text or USB code contradicts needs the explicit manual
-  assignment) and can remove it again (`Unassign` on the model page). Every
-  decision is audited, and a record with a decision is never resolved
-  automatically again. A manual assignment never teaches a USB code.
-- **Where they appear**: Dashboard charts, Installations and Maps (each with
-  the All, the default, App, App Store and Web switch; owner decisions
-  2026-10-13, which replaces the combined-only Maps page, and 2026-10-30),
-  Dashboard Activity (web rows marked with the Web icon), Devices list and
-  model pages (App, App Store, Web and All rows; the
-  model page Installation history lists each counted web install with the Web
-  icon), and the public Compatibility JSON and watch cards
-  (`successfulInstallations` = app + web, with `appSuccessfulInstallations` and
-  `webSuccessfulInstallations`). Counted web installer successes alone make an
-  exact catalog model publishable (owner decision 2026-12-05, Edge Explore 2):
-  after the operator's Approve and publish it appears with app parts 0 and
-  `compatibilityIdentity` null. Publication stays a separate operator decision
-  and never grants or revokes write authority.
-- **Same number everywhere**: every web install count is the
-  `web_installer_map_result` population (operation `install`, all time or the
-  selected period), so the Web part of the Dashboard, Installations and Maps
-  agree. A web install whose watch matches no single catalog model counts in
-  those totals (on Installations as its own row named by the reported text,
-  with the Web icon) but never for a model (Devices, model pages, public
-  Compatibility). The App part matches too: an app map install with no watch
-  report is one Installations row (`Watch not reported`), so Installations All
-  equals the all-time Maps installs.
-- **What stays app-only**: the app read models and Event detail, evidence
-  status (Tested/Verified), reconnect-verified installs, distinct-watch counts,
-  Needs attention (except its Identity review count, which adds the counted
-  web installs with no model) and Open problems, the first-run funnel. Web
-  results never grant or revoke write authority.
-- **Lab and public**: until the public web installer launches at
-  `terento.app/install/`, the lab page's records count. After that launch the
-  lab installer server marks all its records `isTest: true`.
+Counted web results are added to app results on Dashboard, Installations, Maps, the model
+pages and the public compatibility pages, always with the Web part shown. These stay
+app-only: evidence status, open problems, missing reports and the first-run numbers. Web
+results never give or remove write permission. A model with web results only can be
+published after a review.
+
+## Which model
+
+The API decides the model of a `CONNECT` or `MAP_RESULT` when it arrives, and again in
+every scheduler cycle while it is open or was decided automatically.
+
+| `identity_resolution` | Meaning |
+| --- | --- |
+| `EXACT`, `SINGLE_MATCH` | The [identification rules](../backend/catalog-api/README.md#model-identification) of app reports give one model |
+| `USB_LEARNED` | The USB code belongs to exactly one model, and the reported name also names it |
+| `MANUAL` | An administrator decided it. The scheduler never changes it |
+| `UNRESOLVED` | No single model. It counts in the totals and waits in Identity review |
+
+The models of a USB code are its links that are not rejected, plus the models of confirmed
+app reports with that code. A code alone never decides, and a manual decision does not
+teach a code.
 
 ## Privacy
 
-Events carry no serial number, Garmin Unit ID, account, IP address, file name,
-local path, map list, raw error text or persistent user or watch identifier.
-`sessionId` is a random UUID made per page load, kept in page memory only. The
-server stores only the normalized columns below, never the raw body or the
-client address. There is no on-page opt-out in this release. Rows are deleted
-24 months after receipt.
+Events have no serial number, Unit ID, account, IP address, file name, local path, list of
+maps, raw error text or permanent identifier. `sessionId` is a random UUID per page load
+and stays in the memory of the page. The server stores only the columns below. Rows are
+deleted 24 months after receipt.
 
 ## Transport
 
-The page never calls the production API. It posts to its own installer server
-(`./api/events` on `https://lab.terento.app/install/`), which applies its
-per-computer limit (kept in memory only) and forwards each accepted event, and
-each finished relay job, to the production catalog API:
+The page sends events to its own server (`./api/events` on `https://terento.app/install/`).
+That server applies a limit per computer and forwards events and finished relay jobs to:
 
 - `POST https://api.terento.app/internal/web-installer/events`
 - `POST https://api.terento.app/internal/web-installer/relay-jobs`
 
-Both require `Authorization: Bearer <WEB_INSTALLER_INGEST_SECRET>` (32–512
-characters, its own secret, configured on the API and on the installer
-server), `Content-Type: application/json` and at most 4 KiB. Unknown fields are
-rejected with `400` and a short error code; a new record returns `201`, a
-replay of the same `id` `200` and no second row; a wrong secret `401`; the
-route limit (1200 a minute) `429`. Forwarding is fire and forget with a short
-timeout: a lost record is acceptable and is never retried in a loop.
+Both need `Authorization: Bearer <WEB_INSTALLER_INGEST_SECRET>`, JSON and at most 4 KiB.
+Unknown fields give `400`, a wrong secret `401`, more than 1200 requests a minute `429`. A
+new record gives `201` and a repeated `id` gives `200`. A lost record is not sent again.
 
-Optional fields may be omitted or `null`. `isTest: true` marks a check record
-(for example a page opened with `?test=1`): it is stored, kept out of every
-count, and shown only as the "Test records" line on the Web installer page.
+Optional fields can be left out or null.
 
 ## Page events: `/internal/web-installer/events`
 
@@ -233,54 +175,19 @@ Server reason codes and the installer server messages they replace:
 | `SERVICE_RESTARTED` | the server restarted during the job |
 | `OTHER` | anything else |
 
-## Admin read model (`/admin/web-installer`)
+## Admin numbers
 
-Periods are the Admin set (`today`, `24h`, `7d`, `30d`, `all`), filtered by
-`occurredAt` (events) and `requestedAt` (relay jobs). Test records are excluded
-from every number below.
+Periods use `occurredAt` for events and `requestedAt` for relay jobs.
 
-- **Counted map result** (above): **Maps installed**, **Maps updated**,
-  **Failed after write start**, **Writing · median** and **Checking · median**
-  (median `writeS` and median `verifyS` of counted successes) use counted
-  results; **Recent results on watches** lists every
-  map result and removal.
-- **Visits**: distinct sessions with a `GATE` event (page loads that reached the
-  browser check, not people); under it `N connected`, the distinct sessions with
-  `CONNECT=CONNECTED`.
-- **Watch models**: per model text and system (`osFamily osMajor`): firmware
-  seen, connected sessions, counted installs, updates and failures, last seen.
-- **Systems and browsers**: `GATE` events per system and browser, and how many
-  were blocked, grouped by system family (`osFamily`) or by browser family
-  (`browserFamily`); each family row shows its totals and opens its
-  system and browser versions.
-- **Problems** (connection, install and removal): every failed
-  attempt (counted or not), grouped by codes, with the codes shown next
-  to their plain words so a failure can be traced to its cause.
-  Connection problems also show the watch models (the model text, or, when
-  the failure came before the watch reported its text, the one catalog model
-  that reviewed USB mappings name for its USB model code; a code shared by
-  several models or with an unreviewed model names none, and this display never
-  resolves or counts the event for a model), the MTP response code, and Visits: distinct
-  sessions (page loads), so one person's retries are not read as many people.
-  They are grouped by problem, system family or browser family; each group row
-  shows its own distinct Visits (not the sum of its rows), count, watch models
-  and last time, and opens its rows.
-- **Server**: relay jobs. Requests exclude `REFUSED`; Failed counts
-  `FAILED`, `REFUSED` and `INTERRUPTED`; preparation time is `readyAt −
-  requestedAt`, sending time `finishedAt − readyAt` of `DELIVERED` jobs; data
-  sent is the sum of `servedBytes`; sent through Cloudflare counts `DELIVERED`
-  jobs with `servedVia` `proxied` or `mixed`.
-- **Export** (`/admin/web-installer.csv?period=…&timeZone=…`, Admin session
-  only): one CSV row per page event and relay job of the period, newest first,
-  test records excluded, no row limit. Columns: Time (Admin time zone), Record
-  (Page/Server), Step, Action, Result (stored outcome), Problem (plain words),
-  Failed step, Reason, Error, HTTP (`httpStatus`, or `providerHttpStatus` for a
-  job), MTP, Write started, Watch (model text), Catalog model, Firmware, USB,
-  System, Browser, Provider, Package, Region, Release, Size (bucket), Size
-  bytes, Sent bytes, Sent via, Writing s, Checking s, Preparing s, Sending s,
-  Visit (session ID), ID. An unknown value is empty, never 0; text starting
-  with `=`, `+`, `-` or `@` is prefixed with `'` so a spreadsheet does not run it.
-- **Dashboard Web switch**: Downloads = relay jobs per bucket of `requestedAt`
-  (delivered, and failed on the server); Installations = counted map results
-  per bucket of `occurredAt` (install succeeded, install failed, update
-  succeeded, update failed). The All view adds them to the App view per bucket.
+- **Visits**: sessions with a `GATE` event. This is page loads, not people.
+- **Maps installed**, **Maps updated**, **Failed after write start** and the median times
+  use counted results.
+- **Problems** lists every failed attempt, counted or not, by step and code. A group shows
+  its number of sessions, so the retries of one person are not read as many people.
+- **Watch models** and **Systems and browsers** group by the reported text and by
+  `osFamily` or `browserFamily`.
+- **Server**: requests without `REFUSED`; failed jobs; preparation time
+  (`readyAt` − `requestedAt`); sending time (`finishedAt` − `readyAt`); data sent; and jobs
+  sent through Cloudflare (`servedVia` `proxied` or `mixed`).
+- The CSV export has one row per event and job of the period, without test records. An
+  unknown value is empty. Text that starts with `=`, `+`, `-` or `@` gets a `'` in front.

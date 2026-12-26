@@ -1,5 +1,5 @@
--- Owner decision 2026-10-10: add the fēnix 6 map-capable editions that the
--- 2026-10-09 review left out (contracts/INSTALLATION_AUTHORIZATION.md).
+-- Add the fēnix 6 map-capable editions that migration 075 left out
+-- (contracts/INSTALLATION_AUTHORIZATION.md).
 -- Additive and backward-compatible: rows are inserted only when their id is
 -- absent; no existing row, column or constraint is changed. The existing
 -- fēnix 6 / 6S / 6X rows keep their stored values.

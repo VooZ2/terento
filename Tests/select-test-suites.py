@@ -47,8 +47,8 @@ PATH_SUITES = {
 # server changes are checked against the retained event fixtures on
 # Linux; the macOS suites run when the app side changes.
 CONTRACT_SUITES = (
-    # Published client list for the live catalog monitor, and the dated owner
-    # decisions checked by Tests/release-documentation-tests.cjs.
+    # Published client list for the live catalog monitor, and the dated
+    # hardware gate decisions checked by Tests/release-documentation-tests.cjs.
     ("contracts/released-catalog-clients.json", ("release",)),
     ("contracts/release-hardware-gates.json", ("release",)),
     # Map style previews: catalog API tests and the Map styles pages.
@@ -138,7 +138,7 @@ def select_suites(paths: list[str]) -> list[str]:
         if contract_suites:
             selected.update(contract_suites)
             continue
-        if text == ".github/workflows/swift-ci.yml" or text.startswith("contracts/"):
+        if text.startswith("contracts/"):
             return list(ALL_SUITES)
         if text.startswith(".github/"):
             selected.update(NON_MAC_FALLBACK)
@@ -163,8 +163,8 @@ def select_suites(paths: list[str]) -> list[str]:
                 selected.add("release")
             continue
         if text.startswith("ci_scripts/"):
-            # Read only by Xcode Cloud, which runs them itself.
-            selected.add("ci")
+            # Xcode Cloud runs the macOS suites with these scripts.
+            selected.update(("app", "native"))
             continue
         if text.startswith("scripts/"):
             if "brand" in text:

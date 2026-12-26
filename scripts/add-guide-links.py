@@ -90,7 +90,7 @@ def add_compatibility_link(locale: str) -> None:
         if not note_count:
             raise RuntimeError(f"Compatibility evidence explanation not found for {locale}")
     # The hero, the community card and the closing call to action come from
-    # scripts/build-compatibility-pages.py (2026-11-19, round 4).
+    # scripts/build-compatibility-pages.py.
     path.write_text(source, encoding="utf-8")
 
 

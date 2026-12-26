@@ -1,6 +1,6 @@
 #!/bin/sh
-# Local App Sandbox test build of the AppStore configuration (App Store plan,
-# stage 1). Run on a Mac with Xcode; no Apple account is needed.
+# Local App Sandbox test build of the AppStore configuration.
+# Run on a Mac with Xcode; no Apple account is needed.
 #
 # Safety: the real DMG Terento data is never moved or changed. With --seed copy
 # it is read once, to make the seed copy below.

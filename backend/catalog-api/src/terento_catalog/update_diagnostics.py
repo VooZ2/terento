@@ -285,8 +285,7 @@ def _update_conflicts(summary: dict[str, Any]) -> str:
 
 def model_updates_card(summary: dict[str, Any], web: dict[str, Any]) -> str:
     """The model page's Updates card beside its history: app reports and web
-    installer results, all time. App, App Store, Web and All rows (owner
-    decisions 2026-10-11 and 2026-10-30); the web installer has no Not started
+    installer results, all time. App, App Store, Web and All rows; the web installer has no Not started
     result."""
     from .admin import _source_count_grid
 
@@ -346,7 +345,7 @@ def update_history_markup(data: dict[str, Any], *, base_url: str = '/admin/updat
     return _report_list_markup(data, base_url)
 
 
-# Same order and labels as the Installation history quick filters (owner decision 2026-10-06).
+# Same order and labels as the Installation history quick filters.
 _UPDATE_OUTCOME_FILTERS = (('', 'All'), ('failed', 'Failed'), ('not_started', 'Not started'), ('succeeded', 'Successful'))
 
 
@@ -426,7 +425,7 @@ def _linked_issue(row: dict[str, Any]) -> str | None:
 
 
 def _report_list_markup(data: dict[str, Any], base_url: str) -> str:
-    """The Update reports list, laid out like Installations (owner decision 2026-10-06).
+    """The Update reports list, laid out like Installations.
 
     No card or title wraps the list: the quick-filter bar sits directly above the
     table. Filtering and paging stay server-side, so the quick filters are links
@@ -503,7 +502,7 @@ def _report_list_markup(data: dict[str, Any], base_url: str) -> str:
 
 def _update_totals_markup(totals: dict[str, Any] | None) -> str:
     """One summary card for the list scope, laid out like the Installations card:
-    plain numbers without scope chips (owner decision 2026-10-06). The stream is
+    plain numbers without scope chips. The stream is
     update reports, not Maps updates. Failed and Open turn red only when positive;
     Open links to the open failed reports only when there are any."""
     from .admin import _metric_row, _metric_tile, _optional_nonnegative_int
@@ -567,7 +566,7 @@ def update_diagnostics_page(data: dict[str, Any], user: dict[str, Any], csrf_tok
         heading = _diagnostic_heading(row.get('outcome'), update=True) if row else 'Update report not found'
         page_title = f'{heading} · Update reports'
         # Detail pages lead with a back link and the result as the heading,
-        # like the other Admin detail pages (owner decision 2026-10-06).
+        # like the other Admin detail pages.
         content += (
             "<main id='main-content' class='dashboard update-diagnostics-page update-report-detail'>"
             f"<p class='back-link'><a href='/admin/update-diagnostics'>{_admin_icon('arrow-left')} Update reports</a></p>"

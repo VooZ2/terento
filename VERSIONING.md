@@ -1,134 +1,79 @@
 # Terento versioning
 
-Terento uses semantic versions with beta and release-candidate pre-releases:
+Terento uses semantic versions: `MAJOR.MINOR.PATCH`.
 
-```text
-MAJOR.MINOR.PATCH
-MAJOR.MINOR.PATCH-beta.N
-MAJOR.MINOR.PATCH-rc.N
-```
+- **MAJOR**: an intentionally incompatible public change.
+- **MINOR**: a new capability.
+- **PATCH**: a backward-compatible fix.
 
-Current public Git tags combine the semantic release label with the distributed
-build: `v<release-label>-build<CFBundleVersion>`, for example
-`v1.0.0-beta.12-build28`, `v1.0.0-rc.1-build41` or `v1.0.0-build44`. Older tags without a build
-suffix remain immutable historical identities; do not rename or overwrite them.
+A public Git tag combines the version and the build:
+`v<version>-build<CFBundleVersion>`, for example `v1.4.0-build52`.
 
-- **MAJOR** is reserved for intentionally incompatible public changes after
-  stable maturity.
-- **MINOR** marks a meaningful new capability line.
-- **PATCH** marks a backward-compatible fix or correction within that line.
-- **beta.N** increments for each published beta of the same base version.
-- **rc.N** marks a release candidate: a feature-complete candidate for the
-  stable `MAJOR.MINOR.PATCH` release. Between release candidates only fixes are
-  accepted; a new capability waits for a later version. `rc.N` increments for each published candidate of the same base
-  version and starts at `rc.1`.
+`CFBundleVersion` is the ordering value of the in-app update check. It rises
+with every public build and is never reset or reused. API schema and catalog
+versions are separate numbers.
 
-The first build of a new beta or release-candidate label receives the next
-monotonically increasing build number. A small backward-compatible correction
-that does not change the label may use the next sequential build number without
-creating a new label. The build counter is never reset or reused: the first
-release candidate continues from the last beta build (for example beta.18 build
-40 is followed by rc.1 build 41).
-
-Beta releases and release candidates are pre-releases, not stable production
-releases. Published beta history keeps its labels, tags and build numbers.
-SemVer precedence orders `1.0.0-beta.N` before `1.0.0-rc.N` before `1.0.0`,
-but the update check never compares labels: it orders by marketing version and
-`CFBundleVersion`. A beta or release candidate may contain implemented code
-whose final real-device validation gate is still pending; its intro must not
-claim that validation (the release-note format is defined in
-[Packaging/README.md](Packaging/README.md#release-notes-format); release notes
-through 1.2.0 listed such limits under KNOWN ISSUES, a block the owner dropped
-from 1.2.1 on 2026-11-14).
-Deferred gates must not be described as passed, and a genuinely new capability line may start the next base version.
-
-Release candidates are distributed on the existing `beta` update channel, the
-pre-release channel that installed beta builds already follow. This keeps
-current beta users on an in-app update path to each release candidate, and
-installed clients only decode the `beta` and `stable` channel values. Do not
-introduce a separate `rc` channel. Moving from a release candidate to the
-stable label follows [Stable release](#stable-release).
+A new version is published at most once in 10 days. A critical bug (crash, maps
+do not install, data loss) is the exception.
 
 ## Stable release
 
-A stable release has a plain `MAJOR.MINOR.PATCH` label, the `stable` update
-channel and a GitHub Release that is not a prerelease and is marked Latest.
-It is built from `main`. Beta and release-candidate prereleases are also built
-from `main` (the separate `beta` branch was retired on 2026-11-14) and published
-only as GitHub prereleases: once a stable release exists,
-the update manifest on `main` lists only stable releases. Installed beta.7 and
-later clients, including every release candidate, accept a `stable` manifest;
-a stable installation is never offered a beta.
+A stable release has a plain `X.Y.Z` label, uses the `stable` update channel and
+is the Latest GitHub Release. It is built from `main`. Installed apps are offered
+stable releases from the update manifest `site/updates/macos-arm64.json`.
 
-Allowed label transitions (the build always rises above every `v*-buildN` tag):
+The manifest version, build, label, tag, channel, minimum macOS, DMG URL, summary
+and release notes URL must match the published release.
 
-| From | To | Branch | Manifest |
-|---|---|---|---|
-| `X.Y.Z-rc.N` | `X.Y.Z` | `main` | `stable` |
-| `X.Y.Z` | `X.Y.Z` (rebuild), `X.Y.(Z+1)`, `X.(Y+1).0` or `(X+1).0.0` | `main` | `stable` |
-| stable `X.Y.Z` | `beta.1` or `rc.1` of a newer version | `beta` | unchanged |
-| `beta.N` | the same label (rebuild), `beta.N+1` or `rc.1` | `beta` | unchanged |
-| `rc.N` | the same label (rebuild) or `rc.N+1` | `beta` | unchanged |
+After `X.Y.Z` the next stable label is the same label with a higher build,
+`X.Y.(Z+1)`, `X.(Y+1).0` or `(X+1).0.0`.
 
-A stable transition starts from the `main` manifest. A prerelease starts from
-the highest-build prerelease tag of the same marketing version, ordered by build
-number; with none, only `beta.1` or `rc.1` of a version newer than the
-published stable release is allowed. `Tests/release-documentation-tests.cjs`
-enforces the table and `Packaging/release.sh` checks the build against the
-remote tags and the packaged `TerentoReleaseChannel` against the label.
+### Real-device gates
 
-A stable release needs every real-device gate of its release candidates to
-have passed. A gate may stay open only by an explicit, dated owner decision
-recorded in `contracts/release-hardware-gates.json`; it is then reported as
-`DEFERRED`, never as passed. Release notes through 1.2.0 also listed it under
-KNOWN ISSUES; from 1.2.1 they have no KNOWN ISSUES block.
+[`contracts/release-hardware-gates.json`](contracts/release-hardware-gates.json)
+lists the checks that need a real watch. A gate is `PASS`, `FAIL` or `DEFERRED`.
+`FAIL` blocks a stable release. A deferred gate has a dated maintainer decision
+and is never described as passed.
 
-Published tags are immutable: never reuse, overwrite, or force-push a tag.
-The release tag is the immutable source identity. The manifest releaseTag,
-semantic releaseLabel and numeric build must match their corresponding fields; API
-schema and catalog contract versions are separate compatibility versions and
-are not release versions.
+## Pre-releases
 
-For every publicly distributed Terento build, `CFBundleVersion` is the
-canonical ordering value used by the macOS update check and must increase
-monotonically. Human-readable beta labels such as `1.0.0-beta.7` do not replace
-the build-number requirement. The release manifest must carry the matching
-version/build, public release label, update channel, minimum macOS, canonical
-DMG URL, concise summary, and trusted full release-notes URL.
+A pre-release label is `X.Y.Z-beta.N` or `X.Y.Z-rc.N`. It is packaged from
+`main`, uses the `beta` update channel and is published only as a GitHub
+prerelease. It does not change the update manifest, so a stable installation is
+not offered it. There is no `rc` channel, because installed apps know only
+`stable` and `beta`.
 
-## Verified release source
+| From | To | Manifest |
+| --- | --- | --- |
+| stable `X.Y.Z` | `beta.1` or `rc.1` of a newer version | unchanged |
+| `beta.N` | the same label (rebuild), `beta.N+1` or `rc.1` | unchanged |
+| `rc.N` | the same label (rebuild) or `rc.N+1` | unchanged |
+| `rc.N` | `X.Y.Z` | `stable` |
 
-New public builds must be packaged from a clean, GitHub-verified signed commit
-already merged into `main`, for a stable release and for a beta or RC
-prerelease alike. Use the actual verified merge commit, not an unsigned
-PR head with an equivalent tree. `Packaging/release.sh` enforces this through
-`Packaging/verify-github-release-source.py` before building or contacting Apple;
-`--no-notarize` remains available for undistributed local validation.
+Between release candidates only fixes are accepted.
 
-Create the new lightweight release tag at that exact packaged commit. Before
-publishing the draft release, verify the remote tag still resolves directly to
-that SHA and GitHub still reports its commit signature as valid. Do not create
-an unsigned annotated tag around it. Record the source SHA with the artifact
-checksums in the release receipt. GitHub signature verification is separate
-from Apple Developer ID signing/notarization and immutable release attestations.
+## Release source
 
-Existing unsigned releases cannot acquire a commit signature without changing
-source identity. Preserve historical tags and assets; never delete/recreate a
-release or disable immutability to obtain a badge. GitHub also prevents reuse of
-an immutable release's tag name after deletion.
+1. Merge the release source into `main` through the normal checks.
+2. Package from that exact clean commit. GitHub must show it as a verified signed
+   commit. `Packaging/release.sh` checks this through
+   `Packaging/verify-github-release-source.py`. `--no-notarize` is only for local
+   checks.
+3. Create a new lightweight tag at that commit and check the remote tag before
+   publishing.
+4. Record the source commit with the checksums.
 
-## Preparing a beta or release-candidate build
+Published tags and releases are immutable. Never move, reuse, delete or recreate
+one.
 
-A reviewed `Packaging/release-candidate.json` (a staging record, not tied to the
-`rc` label) can hold the unchanged marketing version and a label that is either
-the same published label or exactly one step after it, plus a strictly newer
-build. After `X.Y.Z-beta.N` the next label is `X.Y.Z-beta.N+1` or
-`X.Y.Z-rc.1`; after `X.Y.Z-rc.N` it is `X.Y.Z-rc.N+1`. A release candidate never
-returns to a beta label. Xcode settings must match it exactly, while public
-downloads and checksums keep identifying the available release. Release notes
-may carry a draft section for the staged label above the published section; the
-draft is marked as unpublished and must be finalized before publication. Merge the candidate source through the normal checks, then
-package that clean verified merge commit. Publish the actual signed artifacts
-before updating public metadata; remove the candidate file in that metadata
-change. This staging record does not waive source verification, notarization,
-artifact validation or immutable-tag checks.
+## Candidate file
+
+`Packaging/release-candidate.json` lets the next build be merged before its
+artifacts exist. It holds the version, a label that is the same or one step
+ahead, and a higher build. The Xcode settings must match it, while public
+downloads keep pointing to the published release. Release notes can hold a draft
+section for the staged label. Remove the candidate file in the change that
+updates the public metadata.
+
+`Tests/release-documentation-tests.cjs` and `Packaging/release.sh` enforce these
+rules. See [packaging](Packaging/README.md) for the steps.

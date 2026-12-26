@@ -1,4 +1,4 @@
-"""The Today period (owner request 2026-10-07) and the shared period window.
+"""The Today period and the shared period window.
 
 Today runs from local midnight in the selected Admin time zone until now,
 with hourly trend buckets like Last 24 hours. The other periods and the
@@ -259,7 +259,7 @@ class TodayServiceTests(unittest.TestCase):
         self.assertEqual((overview["period"], overview["since"]), ("today", midnight))
         self.assertEqual(database.overview_map_requests[0], (midnight, "today", "Europe/Vilnius"))
         self.assertEqual(database.overview_download_requests[0], ("today", "Europe/Vilnius"))
-        self.assertNotIn("funnel", overview)  # First run has its own page (owner decision 2026-12-22)
+        self.assertNotIn("funnel", overview)  # First run has its own page
         # Unknown values keep falling back to the unchanged default.
         self.assertEqual(fallback["period"], "24h")
         self.assertEqual(database.overview_map_requests[1][0], self.now - timedelta(hours=24))

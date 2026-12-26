@@ -26,7 +26,7 @@ if [ "${CONFIGURATION:-}" = "Release" ]; then
     esac
 fi
 
-# AppStore (owner 2026-11-22): a build that can reach App Store Connect never
+# AppStore: a build that can reach App Store Connect never
 # carries an empty, "development" or -local label, because every -local build
 # honours the bundled-catalog switch, TERENTO_DEBUG_UNPAUSE_PROVIDERS and
 # ?preview=. Such a build is an archive (ACTION=install) or one signed with a

@@ -50,7 +50,7 @@ class DevicesPageTests(unittest.TestCase):
         self.assertEqual(metric_value(body, "Models"), "1")
 
     def test_pending_policy_tile_uses_danger_tone_only_when_positive(self):
-        # Owner decision 2026-10-06: a positive Pending policy count is red like
+        # A positive Pending policy count is red like
         # other failure tiles; zero stays neutral.
         approved = devices_page([DEVICE_ROW], None, {"username": "operator"}, "csrf").decode()
         self.assertEqual(metric_value(approved, "Pending policy"), "0")
@@ -62,7 +62,7 @@ class DevicesPageTests(unittest.TestCase):
         self.assertEqual(metric_tone(pending, "Pending policy"), "danger")
 
     def test_the_one_table_header_stays_visible_while_the_list_scrolls(self):
-        # Owner 2026-12-22: the list has one real header; no copy of it.
+        # The list has one real header; no copy of it.
         body = devices_page([DEVICE_ROW], None, {"username": "operator"}, "csrf").decode()
         self.assertNotIn("device-sticky-header", body)
         real = body.split("device-table-wrap", 1)[1].split("</table>", 1)[0]
@@ -79,7 +79,7 @@ class InstallationsPageTests(unittest.TestCase):
         self.assertEqual(metric_value(body, "Failed"), "0")
         self.assertEqual(metric_tone(body, "Failed"), "neutral")
         kpis = body.split("aria-label='Installation summary'", 1)[1].split("<form", 1)[0]
-        self.assertNotIn("admin-scope-chip", kpis)  # owner decision 2026-10-06
+        self.assertNotIn("admin-scope-chip", kpis)
         self.assertIn("Evidence <span class='sort-indicator' aria-hidden='true' data-sort='none'></span></button>", body)
 
     def test_identity_review_filter_targets_rows_with_pending_identity(self):

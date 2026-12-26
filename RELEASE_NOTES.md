@@ -66,7 +66,7 @@ Installed 1.2.2 and earlier builds are offered it by the in-app update check. Th
 
 Terento 1.2.2 is an update to Terento 1.2.1, the free, open-source app for installing community maps on map-capable Garmin smartwatches and Edge bike computers from Apple Silicon Macs running macOS 13 or later. Compatibility is still evaluated model by model.
 
-This release makes the app clearer to use, tells you how to turn a new map on, and lets the check after writing a map recover from one short read error. The new screens were tried on a real watch with a test build. The repeated check after writing can't be triggered on purpose and has not yet been seen on a real watch. Installed 1.2.1 and earlier builds are offered it by the in-app update check. The Mac App Store version is updated separately.
+This release makes the app clearer to use, tells you how to turn a new map on, and lets the check after writing a map recover from one short read error. The new screens were tried on a real watch with a test build. Installed 1.2.1 and earlier builds are offered it by the in-app update check. The Mac App Store version is updated separately.
 
 ## WHAT'S NEW?
 

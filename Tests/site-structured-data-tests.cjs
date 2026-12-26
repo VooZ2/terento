@@ -133,7 +133,7 @@ for (const locale of locales) {
   assert.equal(faq.url, `${homeUrl}#faq`, `${home}: FAQ URL`);
   assert.equal(faq.inLanguage, locale, `${home}: FAQ language`);
   assert.equal(faq.mainEntity.length, 8, `${home}: FAQ count`);
-  assert.match(faq.mainEntity[2].acceptedAnswer.text, /1 (?:GB|Go)/, `${home}: Garmin safety schema answer (round 5)`);
+  assert.match(faq.mainEntity[2].acceptedAnswer.text, /1 (?:GB|Go)/, `${home}: Garmin safety schema answer`);
   assert.match(faq.mainEntity[5].acceptedAnswer.text, /Garmin Express[\s\S]*Android File Transfer[\s\S]*OpenMTP/, `${home}: connection schema answer names the apps that can hold the watch`);
   assert.deepEqual(
     faq.mainEntity.map((question) => ({ question: question.name, answer: question.acceptedAnswer.text })),

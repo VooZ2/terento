@@ -313,8 +313,7 @@ class AdminAuditTests(unittest.TestCase):
 
     def test_top_countries_uses_country_coverage_instead_of_region_identity(self):
         script = _map_statistics_script()
-        # As many countries as fit beside the map, the rest behind Show all
-        # (owner decision 2026-12-22).
+        # As many countries as fit beside the map, the rest behind Show all.
         self.assertIn("topBody.innerHTML = countryCoverage().map(", script)
         self.assertIn("shown > 3 && countryList.scrollHeight > countryList.clientHeight", script)
         self.assertIn("allCountries.hidden = shown >= rows.length;", script)

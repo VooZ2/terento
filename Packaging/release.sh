@@ -228,7 +228,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-printf '%s\n' "Terento Stage 6.5 release pipeline"
+printf '%s\n' "Terento release pipeline"
 printf '%s\n' "Project: $RELEASE_PROJECT"
 printf '%s\n' "Configuration: $RELEASE_CONFIGURATION"
 printf '%s\n' "Architecture: $RELEASE_ARCH"

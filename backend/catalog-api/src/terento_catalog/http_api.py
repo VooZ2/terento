@@ -169,9 +169,7 @@ ATTENTION_PAGE_RATE_LIMIT = 60
 # Same-host Admin redirects an agent page read follows (old links, period resets).
 ATTENTION_PAGE_REDIRECTS = 3
 # The agent's writes (POST /internal/attention): Resolve one installation or
-# update diagnostic, or Reopen one the agent itself resolved. Owner decisions
-# 2026-11-20 (installation Resolve) and 2026-11-26 (update Resolve, own Reopen).
-# 2026-12-22: it also approves or rejects one Model sources link.
+# update diagnostic, or Reopen one the agent itself resolved. It also approves or rejects one Model sources link.
 ATTENTION_ACTION_RATE_LIMIT = 10
 ATTENTION_INSTALLATION_DIAGNOSTIC = r"result:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:(0|[1-9][0-9]{0,3})"
 ATTENTION_UPDATE_DIAGNOSTIC = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
@@ -226,8 +224,7 @@ def _catalog_preview(query: str) -> frozenset[str]:
 
 
 def _public_install_counts(row: dict[str, Any]) -> dict[str, Any]:
-    """Public install counts: app and web results together, with each part
-    (owner decision 2026-10-11). Evidence status and reconnect-verified
+    """Public install counts: app and web results together, with each part. Evidence status and reconnect-verified
     installs stay app-only."""
     app_attempts = int(row.get("attempted_install_count") or 0)
     app_successful = int(row.get("successful_install_count") or 0)
@@ -1128,7 +1125,7 @@ class CatalogService:
         filters = validate_statistics_filters(filter_query)
         if source in APP_DISTRIBUTIONS:
             # App is the directly downloaded app, App Store the Mac App Store
-            # build (owner request 2026-10-30); All and Web keep both.
+            # build; All and Web keep both.
             filters["distribution"] = source
         population_filters = {
             key: value for key, value in filters.items()
@@ -1141,8 +1138,7 @@ class CatalogService:
             raise MapEventValidationError("invalid_detail_pagination") from exc
         if detail_page_size not in {25, 50}:
             raise MapEventValidationError("invalid_detail_page_size")
-        # All sums app and web results, App, App Store and Web show one source
-        # (owner decisions 2026-10-11, 2026-10-13 and 2026-10-30); Event detail
+        # All sums app and web results, App, App Store and Web show one source; Event detail
         # stays app reports only.
         def source_rows(population: dict[str, Any]) -> list[dict[str, Any]]:
             return [*(self.database.map_statistics(population) if source != "web" else []),
@@ -1300,13 +1296,13 @@ class CatalogService:
             "providers": providers,
             "system": section("system", system_health, dict(unavailable)),
             # Apple's App Store downloads, reported days only. App downloads
-            # adds them to the GitHub counters (owner decision 2026-12-22).
+            # adds them to the GitHub counters.
             **({"appStoreDownloads": section("appStoreDownloads", lambda: self._overview_app_store(since, period, time_zone),
                                              dict(unavailable))} if self.app_store_configured else {}),
             # "data" stays app only and "web" web only; "all" sums both for the
-            # default All view and the Activity list (owner decision 2026-10-11).
+            # default All view and the Activity list.
             # "app" and "appStore" split "data" into the directly downloaded app
-            # and the Mac App Store build (owner request 2026-10-30).
+            # and the Mac App Store build.
             **{key: section(key, lambda distribution=distribution: self.database.admin_overview_map_snapshot(
                 since, period=period, time_zone=time_zone, distribution=distribution,
             ), dict(unavailable)) for key, distribution in (("app", "app"), ("appStore", "appstore"))},
@@ -2339,7 +2335,7 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                                 send_body=send_body, cache_control="no-store", noindex=True)
                 return
             if request_path in {"/admin/website-stats", "/admin/website-stats/"}:
-                # Renamed Web visits (owner 2026-11-14); old links still work.
+                # Renamed Web visits; old links still work.
                 query = urlsplit(self.path).query
                 self._redirect("/admin/web-visits" + (f"?{query}" if query else ""), send_body=send_body)
                 return
@@ -2828,7 +2824,7 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                 source = (query.get("source") or ["all"])[-1]
                 source = source if source in {"all", "app", "appstore", "web"} else "all"
                 # App and App Store take their own part of open problems and
-                # watch-not-reported installs (owner request 2026-10-30).
+                # watch-not-reported installs.
                 distribution = source if source in APP_DISTRIBUTIONS else None
                 try:
                     body = dashboard_page(
@@ -3010,7 +3006,7 @@ def make_handler(service: CatalogService) -> type[BaseHTTPRequestHandler]:
                     self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "admin_devices_unavailable"}, send_body=send_body, cache_control="no-store")
                 return
             if request_path in {"/admin/glossary", "/admin/glossary/"}:
-                # The Glossary page was removed (owner decision 2026-10-06);
+                # The Glossary page was removed;
                 # old bookmarks land on the Dashboard behind the normal gate.
                 self._redirect("/admin", send_body=send_body)
                 return

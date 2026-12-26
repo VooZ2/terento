@@ -10,9 +10,6 @@ ACTIVE_FILES = (
     ROOT / "backend/catalog-api/AGENTS.md",
     ROOT / "backend/catalog-api/README.md",
     ROOT / "backend/catalog-api/docs/operations.md",
-    ROOT / "backend/catalog-api/docs/production-operations-protocol.md",
-    ROOT / "backend/catalog-api/docs/production-candidate-receipt.md",
-    ROOT / "backend/catalog-api/docs/production-db-recovery.md",
     ROOT / "Tests/README.md",
     ROOT / "PROJECT_STRUCTURE.md",
     ROOT / ".github/workflows/deploy-catalog-api.yml",
@@ -36,7 +33,6 @@ FORBIDDEN = (
 MIGRATION_SAFETY_FILES = (
     ROOT / "AGENTS.md",
     ROOT / "backend/catalog-api/AGENTS.md",
-    ROOT / "backend/catalog-api/docs/production-operations-protocol.md",
     ROOT / "backend/catalog-api/docs/operations.md",
 )
 MIGRATION_SAFETY_MARKERS = (

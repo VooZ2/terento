@@ -1,7 +1,6 @@
--- User-authorized one-time cleanup of five test installations.
+-- One-time cleanup of five test installations.
 --
--- The owner supplied the displayed Europe/Vilnius minute and the old 1.0.0
--- app label. Resolve the exact rows in each telemetry stream first, then
+-- Resolve the exact rows in each telemetry stream first, then
 -- remove only their operation lifecycles and linked evidence.
 
 CREATE TEMP TABLE _authorized_test_event_specs (

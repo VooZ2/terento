@@ -1,6 +1,4 @@
--- Owner decision 2026-11-02 ("Edge devices must have their real status, real
--- devices, real photos, the manufacturer's model names, and every model"):
--- the Edge rows of migration 090 become ordinary Garmin catalog rows, and
+-- The Edge rows of migration 090 become ordinary Garmin catalog rows, and
 -- every other Edge model Garmin has sold is added.
 --
 -- Source, checked 2026-11-02: Garmin's cycling category (the same official
@@ -18,8 +16,8 @@
 --   * Older generations: reviewed historical rows with Maps Unknown (NULL,
 --     PENDING). Garmin's pages list "ability to add maps" for several of
 --     them (1030 Plus, 1030, 830, 530, 520 Plus, 1000, Touring, Touring Plus,
---     810, 800, 705, 605), but no Terento install was verified on them and
---     many connect over USB mass storage, so installs stay closed.
+--     810, 800, 705, 605), but many connect over USB mass storage. Migration 093 sets
+--     their Maps value.
 --
 -- Maps: every model of the generation opened by 090 is Maps=Yes from its
 -- Garmin specification ("ability to add maps": yes). Solar editions must

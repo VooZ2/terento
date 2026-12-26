@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-# Picker order (owner request 2026-10-07): Today first.
+# Picker order: Today first.
 ADMIN_PERIODS: tuple[str, ...] = ("today", "24h", "7d", "30d", "all")
 
 ADMIN_PERIOD_LABELS: dict[str, str] = {

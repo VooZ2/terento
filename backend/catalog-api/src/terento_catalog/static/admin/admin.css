@@ -73,7 +73,7 @@ td.column-number,td.column-date,.numeric{font-variant-numeric:tabular-nums}
 
 .danger-button{min-height:var(--admin-control-height);padding:8px 12px;border:0;border-radius:var(--admin-control-radius);background:var(--danger);color:var(--interactive-primary-text);font:600 var(--admin-type-button-size)/var(--admin-type-button-line) var(--font-ui)}.danger-button:hover{background:color-mix(in srgb,var(--danger) 86%,var(--graphite))}
 
-/* Same filter bar as Installations (owner decision 2026-10-06); it stays sticky above the table. */
+/* Same filter bar as Installations; it stays sticky above the table. */
 .device-filter-bar{position:sticky;top:var(--admin-topbar-height);z-index:22;align-items:stretch}
 
 .device-table-wrap thead th{position:sticky;top:calc(var(--admin-topbar-height) + var(--device-filter-height, 54px));z-index:21}
@@ -81,7 +81,7 @@ td.column-number,td.column-date,.numeric{font-variant-numeric:tabular-nums}
 .device-sort-button{display:inline-flex;align-items:center;gap:5px;width:auto;min-height:0;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;white-space:nowrap;cursor:pointer}
 .device-sort-button:hover{color:var(--graphite)}.device-sort-button:focus-visible{outline:var(--admin-focus-ring);outline-offset:1px}
 
-/* Header labels wrap instead of overlapping a neighbour or widening the table (owner decision 2026-10-06). */
+/* Header labels wrap instead of overlapping a neighbour or widening the table. */
 table th>.device-sort-button{white-space:normal;text-align:inherit}
 
 .device-table-wrap tbody tr:hover{background:color-mix(in srgb,var(--surface-muted) 52%,var(--surface))}
@@ -249,7 +249,7 @@ button,input,select,textarea{font-size:var(--admin-type-control-size);line-heigh
 .overview-chart-download-marker line{stroke-width:1.5}.overview-chart-download-marker text{stroke:none;font-size:10px;font-weight:700}.overview-chart-download-release line{stroke:var(--interactive)}.overview-chart-download-release text{fill:var(--interactive)}.overview-chart-download-boundary line{stroke:var(--secondary)}.overview-chart-download-boundary text{fill:var(--secondary)}
 .overview-trend-chart{display:block;width:100%;height:260px;max-width:760px;min-height:0;margin:0 auto}
 .overview-trend-mobile{display:none}
-/* A full-width chart card fills its width with the wide variant (owner 2026-10-11: no narrow chart in a wide card). */
+/* A full-width chart card fills its width with the wide variant (no narrow chart in a wide card). */
 .overview-trend-wide{display:none}
 @media(min-width:1240px){
   .overview-chart-wrap:has(>.overview-trend-wide){max-width:none}
@@ -470,7 +470,7 @@ button:active:not(:disabled),.copy-button:active{transform:scale(.96)}
 
 .diagnostic-id code{overflow-wrap:anywhere}
 .overview-activity-item:has(>.download-history){display:block}
-/* Model sources (owner decision 2026-10-06, admin-behavior-contract.md "Model sources"): one summary card, the Installations filter bar, a sortable table, and a detail made of Admin cards spaced by --admin-card-gap. */
+/* Model sources (admin-behavior-contract.md "Model sources"): one summary card, the Installations filter bar, a sortable table, and a detail made of Admin cards spaced by --admin-card-gap. */
 
 .download-history{margin:0;font-size:13px}.download-history>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 16px;list-style:none;cursor:pointer;min-height:44px;align-content:center}.download-history>summary::-webkit-details-marker{display:none}.download-history>summary .overview-activity-label::before{content:'';display:inline-block;flex:0 0 16px;width:16px;height:16px;margin-right:4px;background:var(--interactive);-webkit-mask:var(--icon-chevron-right) center/contain no-repeat;mask:var(--icon-chevron-right) center/contain no-repeat;transform-origin:center}.download-history[open]>summary .overview-activity-label::before{transform:rotate(90deg)}.download-history>summary>time{grid-column:2;grid-row:1 / span 2;align-self:center;color:var(--secondary);font-size:12px;white-space:nowrap}.overview-activity-item .download-history .download-context{grid-column:1;grid-row:2;display:block;margin-left:18px;color:var(--secondary);font-size:12px;font-weight:400;overflow-wrap:anywhere}.download-history>summary:focus-visible{outline:var(--admin-focus-ring);outline-offset:3px;border-radius:4px}.download-history[open]>.download-timeline{margin-top:6px;margin-left:18px}.download-elapsed{font-variant-numeric:tabular-nums}@media(max-width:480px){.download-history>summary{gap:3px 8px}.download-history>summary>time{font-size:11px}}
 
@@ -629,7 +629,7 @@ button:active:not(:disabled),.copy-button:active{transform:scale(.96)}
 .admin-legend li{display:inline-flex;align-items:center;gap:6px}
 .admin-legend i{display:inline-block;width:12px;height:12px;border:1px solid var(--border);border-radius:3px}
 .admin-legend strong{color:var(--graphite);font-weight:600;font-variant-numeric:tabular-nums}
-/* Chart palette, one definition (owner 2026-11-03): healthy series recede in pale tones, problems keep their full tone, updates are hatched. */
+/* Chart palette, one definition: healthy series recede in pale tones, problems keep their full tone, updates are hatched. */
 .overview-chart-success,.overview-chart-download-success,.overview-chart-download-dmg{fill:color-mix(in srgb,var(--sky) 72%,var(--surface));background:color-mix(in srgb,var(--sky) 72%,var(--surface))}
 .overview-chart-download-zip{fill:color-mix(in srgb,var(--sky) 40%,var(--surface));background:color-mix(in srgb,var(--sky) 40%,var(--surface))}
 .overview-chart-download-app-store{fill:var(--lichen-dark);background:var(--lichen-dark)}
@@ -686,9 +686,9 @@ button:active:not(:disabled),.copy-button:active{transform:scale(.96)}
 
 .filter-bar:has(~.table-wrap){margin-bottom:var(--admin-filter-table-gap)}
 
-/* Device detail Update history mirrors Installation history (owner decision 2026-10-06): link quick filters look like the button quick filters, and the six-column table fits the history column at >=1024 px (record cards below). */
+/* Device detail Update history mirrors Installation history: link quick filters look like the button quick filters, and the six-column table fits the history column at >=1024 px (record cards below). */
 
-/* Tools → Update reports (owner decision 2026-10-06): the list follows the Installations layout (one KPI card, the filter bar, then the table) and the detail page uses the full content width. Scoped to this page only. */
+/* Tools → Update reports: the list follows the Installations layout (one KPI card, the filter bar, then the table) and the detail page uses the full content width. Scoped to this page only. */
 
 .update-diagnostics-page .update-report-filters>.filter-clear{display:inline-flex;align-items:center;text-decoration:none}
 
@@ -702,7 +702,7 @@ button:active:not(:disabled),.copy-button:active{transform:scale(.96)}
 
 @media(max-width:760px){.update-diagnostics-page .provider-pagination>a{min-height:44px}}
 @media(max-width:560px){.update-diagnostics-page .update-report-card{padding:18px 16px}}
-/* Identity review queue and the tidied reported-identity page (owner decision 2026-10-06, admin-behavior-contract.md "Identity review"). One scoped block. */
+/* Identity review queue and the tidied reported-identity page (admin-behavior-contract.md "Identity review"). One scoped block. */
 
 .identity-review-summary{display:inline-flex;align-items:center;gap:8px}
 .identity-review-groups{display:grid;gap:var(--admin-card-gap)}
@@ -751,8 +751,7 @@ a.identity-pending-indicator:hover{border-color:var(--interactive);color:var(--i
 }
 
 /* Diagnostic detail (installation dialog and update report): one section rhythm,
-   one disclosure style, compact review forms and Device identity last
-   (owner decision 2026-10-06). Scoped so global card spacing stays untouched. */
+   one disclosure style, compact review forms and Device identity last. Scoped so global card spacing stays untouched. */
 :is(.diagnostic-detail-dialog,.update-diagnostics-page) .diagnostic-section{margin:24px 0 0}
 :is(.diagnostic-detail-dialog,.update-diagnostics-page) .diagnostic-section>h3{margin:0 0 8px;color:var(--graphite);font:650 var(--admin-type-subsection-size)/var(--admin-type-subsection-line) var(--font-ui)}
 :is(.diagnostic-detail-dialog,.update-diagnostics-page) .diagnostic-outcome>p{margin:0;max-width:75ch;font-size:var(--admin-type-body-size);line-height:var(--admin-type-body-line)}
@@ -812,9 +811,9 @@ a.identity-pending-indicator:hover{border-color:var(--interactive);color:var(--i
   :is(.diagnostic-detail-dialog,.update-diagnostics-page) .github-link-form{flex-wrap:wrap}
   .diagnostic-detail-dialog .identity-selection>div{grid-template-columns:minmax(80px,.7fr) minmax(0,1fr)}
 }
-/* Above the labelled-record breakpoint, tables fit their card instead of scrolling sideways behind a fixed minimum width; header labels wrap (owner decision 2026-10-06). Devices keeps its width for the sticky header. */
+/* Above the labelled-record breakpoint, tables fit their card instead of scrolling sideways behind a fixed minimum width; header labels wrap. Devices keeps its width for the sticky header. */
 @media(min-width:761px){.table-wrap:not(.device-table-wrap)>table{min-width:0}}
-/* Provider detail (owner decision 2026-10-06, admin-behavior-contract.md "Providers and collection history"): one summary card, Checks and Syncs as equal-height halves that stack when details open or the row is narrow, and one full-width Technical details card whose switcher shows one panel. */
+/* Provider detail (admin-behavior-contract.md "Providers and collection history"): one summary card, Checks and Syncs as equal-height halves that stack when details open or the row is narrow, and one full-width Technical details card whose switcher shows one panel. */
 
 .provider-detail .provider-state-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:var(--admin-card-gap)}
 .provider-detail .provider-state-grid:has(#provider-health-details[open]){grid-template-columns:minmax(0,1fr)}
@@ -879,12 +878,12 @@ a.identity-pending-indicator:hover{border-color:var(--interactive);color:var(--i
   .provider-health-schedule label{flex-basis:100%}
   .provider-health-schedule select{flex:1 1 150px}
 }
-/* One-card KPI rows (owner decision 2026-10-07, admin-behavior-contract.md "Responsive and layout invariants"): at <=760 px a summary card's tiles fit two rows: five or three tiles use three columns (3 + 2, or one row), four or two use two (2 + 2, or one row). The shared auto-fit grid would otherwise stack one tile per row. Each tile spans three shared subgrid rows (label, value, secondary line), so numbers sit on one baseline under labels that may wrap, and a parenthesised rate wraps under its count instead of overflowing. */
+/* One-card KPI rows (admin-behavior-contract.md "Responsive and layout invariants"): at <=760 px a summary card's tiles fit two rows: five or three tiles use three columns (3 + 2, or one row), four or two use two (2 + 2, or one row). The shared auto-fit grid would otherwise stack one tile per row. Each tile spans three shared subgrid rows (label, value, secondary line), so numbers sit on one baseline under labels that may wrap, and a parenthesised rate wraps under its count instead of overflowing. */
 
 @media(max-width:760px){
 
   /* Devices: Covered spans two columns so Pending policy sits under Verified, and the
-     rate is half size on the same line as covered/eligible (owner decision 2026-10-07). */
+     rate is half size on the same line as covered/eligible. */
 
   .device-summary-strip [data-stat='covered'] .admin-metric-rate{font-size:.5em}
 }
@@ -922,7 +921,7 @@ a.identity-pending-indicator:hover{border-color:var(--interactive);color:var(--i
 
 /* Web visits: two ranking lists, change colours by meaning, logos, Vitals limits, skeleton. */
 
-/* Headline: Visitors above Downloads at every width. The page is at most 1440 px wide, so eight tiles side by side (about 157 px each) wrapped their labels and changes (owner 2026-11-23). */
+/* Headline: Visitors above Downloads at every width. The page is at most 1440 px wide, so eight tiles side by side (about 157 px each) wrapped their labels and changes. */
 
 .funnel-delta[data-trend='better']{color:var(--success-text)}.funnel-delta[data-trend='worse']{color:var(--error-text)}.funnel-delta:is([data-trend='same'],[data-trend='neutral']){color:var(--secondary)}
 
@@ -1037,7 +1036,7 @@ g[class^='web-visits-series-'],circle[class*='web-visits-series-']{background:no
 .web-installer-tests{margin:20px 0 0;font-size:12px}
 .overview-chart-panel .overview-empty-state{justify-content:center;padding:32px 0;text-align:center}
 
-/* One App/Web switch beside the period picker, in the picker's height (owner 2026-10-11). */
+/* One App/Web switch beside the period picker, in the picker's height. */
 .overview-period-form:has(.overview-source-switch){display:flex;align-items:center;gap:8px}
 .installation-heading-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}.installation-heading-tools .page-meta{margin:0}.installation-source-form{display:flex;margin:0}.installation-reported-web{display:inline-flex;align-items:center;gap:4px}.installation-reported-web .activity-source-web{margin-left:0}.installation-reported-web .activity-source-app{display:inline-flex;color:var(--secondary)}.installation-reported-web .activity-source-app .admin-icon{width:16px;height:16px}.installation-unidentified-list{margin:0;padding:0;list-style:none}.installation-unidentified-list li{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px;white-space:normal}.installation-unidentified-list li+li{margin-top:4px}.installation-unidentified-list .muted-value{white-space:nowrap}.installation-unidentified-list a{color:var(--interactive);text-underline-offset:3px}@media(max-width:760px){.installation-heading-tools{justify-content:flex-start}}
 .overview-source-switch{display:inline-flex;flex:none;box-sizing:border-box;height:var(--admin-control-height);padding:3px;border:1px solid var(--border);border-radius:var(--admin-control-radius);background:var(--surface-muted)}
@@ -1049,7 +1048,7 @@ g[class^='web-visits-series-'],circle[class*='web-visits-series-']{background:no
 .overview-source-label{display:none}
 @media(min-width:1024px){.overview-source-switch button{width:auto;gap:6px;padding:0 12px}.overview-source-label{display:inline}}
 @media(max-width:760px){.overview-period-form:has(.overview-source-switch) label{flex:1 1 auto;min-width:0}}
-/* Signed-in pages link one cacheable stylesheet; the content hash in the name changes whenever the CSS changes (served by the admin map-assets route). Admin skin (owner decision 2026-11-03, dashboard-design skill): one sans (Inter) with tight tabular numbers, white cards with a hairline and a soft shadow on the Off-White canvas, segmented controls on a grey track, sentence case table headers, scope as quiet text and pale healthy chart series. */
+/* Signed-in pages link one cacheable stylesheet; the content hash in the name changes whenever the CSS changes (served by the admin map-assets route). Admin skin (dashboard-design skill): one sans (Inter) with tight tabular numbers, white cards with a hairline and a soft shadow on the Off-White canvas, segmented controls on a grey track, sentence case table headers, scope as quiet text and pale healthy chart series. */
 
 :root{--admin-line:color-mix(in srgb,var(--graphite) 7.5%,transparent);--admin-shadow-card:0 1px 2px color-mix(in srgb,var(--graphite) 4%,transparent),0 1px 1px color-mix(in srgb,var(--graphite) 2%,transparent);--admin-track:color-mix(in srgb,var(--graphite) 4.5%,transparent);
   --admin-type-page-title-size:28px;--admin-type-page-title-line:34px;--admin-type-section-title-size:16px;--admin-type-section-title-line:24px;
@@ -1072,7 +1071,7 @@ th,td{border-bottom-color:var(--admin-line)}
 
 .overview-chart-partial-outline{fill:none;stroke:var(--secondary);stroke-width:1.5;stroke-dasharray:4 3;pointer-events:none}
 
-/* ===== One Admin design (owner decision 2026-12-22) =====
+/* ===== One Admin design =====
    One header row, one number strip, five text sizes (28 page title, 26 number, 16 card title,
    13 text, 12 detail) in three weights (400, 500, 600), one card frame, one link colour. The
    secondary text and link colours are the site's text.secondary and link tokens. */
@@ -1325,7 +1324,7 @@ a.system-health-action{display:inline;white-space:normal}
 .web-visits-events-group :is(th,td):first-child{padding-left:0}.web-visits-events-group :is(th,td):last-child{padding-right:0}.web-visits-events-group .column-number{padding-left:8px;white-space:nowrap}.web-visits-events-group td:first-child{white-space:normal}
 .web-visits-events-group>.web-visits-more{position:static}
 
-/* Model page (owner decision 2026-12-22: keep it as it was): Installs, Updates and the closed
+/* Model page (keep it as it was): Installs, Updates and the closed
    details in the narrow column, both histories in the wide one. Everything here is scoped to the
    page, so the shared rules above do not restyle it. */
 .model-page-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px}

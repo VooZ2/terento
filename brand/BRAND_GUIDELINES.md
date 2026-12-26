@@ -1,15 +1,7 @@
 # Terento Brand Guidelines
 
-Status: **Approved visual direction / implementation baseline**
-Date: **2026-08-20**
-
-Governance/editorial revision: **2026-08-30**. This revision clarifies source
-precedence and release-neutral product-truth rules. The approved visual
-identity values remain unchanged.
-
-These guidelines capture the visual system validated in the four final Terento boards. They are intended to be used by Codex, designers, maintainers, and future contributors.
-
-The visual identity is now implementation work, not an exploration round.
+This document describes how to use the Terento visual identity in the app, on the website
+and in other public material.
 
 ## Source of truth
 
@@ -469,28 +461,12 @@ Technical detail belongs in diagnostics.
 
 ---
 
-## 12. Website and product-truth claims
+## 12. Product claims
 
-The final validation boards demonstrate the future product state. They are not proof that those features already exist.
-
-Until the functionality is real and releasable, production `terento.app` must not imply that users can already download or use a working installer.
-
-Examples such as:
-
-- `Get Terento`
-- “Terento keeps this map up to date automatically”
-
-are approved design-copy examples for a future state, not automatic permission to publish those claims now.
-
-Public-facing claims must match functionality available in the current
-release. Beta pages must state relevant platform, compatibility, and feature
-limits. Future-state mockups and validation copy are not proof of shipped
-functionality.
-
-Do not imply unsupported automatic updating, broad device support, or
-availability. Do not understate functionality that is already publicly
-released. Link to the project or repository when appropriate, and keep every
-release-specific claim aligned with the current release metadata.
+Public text describes the released product. It names the current platforms, devices and
+limits, and nothing that is not released. Do not promise automatic updates of maps or
+support for every Garmin device. Do not understate a released function. Mockups are not
+proof of a function.
 
 ---
 

@@ -85,7 +85,7 @@ class AdminTokenAndFocusTests(unittest.TestCase):
 
 
 class AdminTableSortTests(unittest.TestCase):
-    """Owner decision 2026-10-06: every Admin data table sorts by any column."""
+    """Every Admin data table sorts by any column."""
 
     def test_every_admin_page_carries_the_shared_table_sorter(self):
         from terento_catalog.admin import _admin_table_sort_script
@@ -97,7 +97,7 @@ class AdminTableSortTests(unittest.TestCase):
 
 
 class AdminFilterDropdownTests(unittest.TestCase):
-    """Owner decision 2026-10-06: filter selects open one styled listbox below the field."""
+    """Filter selects open one styled listbox below the field."""
 
     FILTER_SELECTS = {
         "overview-period", "installation-page-size", "evidence-status", "evidence-sort",
@@ -164,7 +164,7 @@ class AdminFilterDropdownTests(unittest.TestCase):
         self.assertNotIn("innerHTML", script)
 
     def test_dropdown_button_padding_is_owned_by_the_stylesheet(self):
-        # Owner review 2026-10-06: the selected text touched the field's left
+        # The selected text touched the field's left
         # edge because the script copied the hidden native select's padding
         # inline over the stylesheet padding.
         from terento_catalog.admin import ADMIN_DROPDOWN_STYLES, _admin_dropdown_script
@@ -192,7 +192,7 @@ class AdminFilterDropdownTests(unittest.TestCase):
 
 
 class AdminIconTests(unittest.TestCase):
-    """Owner decision 2026-11-05: Admin icons are original Lucide 0.460.0
+    """Admin icons are original Lucide 0.460.0
     outline SVGs like the public website, never hand-drawn; brand logos stay
     Font Awesome brands."""
 
@@ -456,7 +456,7 @@ class AdminComponentKitTests(unittest.TestCase):
 
 
 class AdminToolsMenuTests(unittest.TestCase):
-    """Owner decisions 2026-10-06: no Glossary and no Assignment log menu items."""
+    """No Glossary and no Assignment log menu items."""
 
     def test_tools_menu_has_no_glossary_or_assignment_log_item(self):
         header = _admin_header({"username": "operator"}, "csrf", active="test-data")
@@ -472,7 +472,7 @@ class AdminToolsMenuTests(unittest.TestCase):
 
 
 class AdminRowMenuTests(unittest.TestCase):
-    """Row action menus float above clipping table wrappers (owner report 2026-10-06)."""
+    """Row action menus float above clipping table wrappers."""
 
     def test_layout_carries_the_row_menu_script_and_floating_style(self):
         from terento_catalog.admin import ADMIN_STYLES, _admin_row_menu_script, _layout

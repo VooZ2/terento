@@ -436,8 +436,7 @@ class IdentityAssessmentTests(unittest.TestCase):
         summary = markup.split("<dl class='diagnostic-detail-summary'>")[1].split('</dl>')[0]
         for label in ('Device', 'Variant', 'Date', 'Map / region', 'Result', 'App version', 'Review state'):
             self.assertIn('<dt>' + label + '</dt>', summary)
-        # Device identity is the last section; the separate "Identity incomplete" notice is gone
-        # (owner decision 2026-10-06).
+        # Device identity is the last section; the separate "Identity incomplete" notice is gone.
         self.assertLess(markup.index("class='diagnostic-detail-summary'"), markup.index("class='diagnostic-section diagnostic-identity-section'"))
         self.assertNotIn("Identity incomplete", markup)
         self.assertIn("Assign the exact catalog model in Device identity below.", markup)

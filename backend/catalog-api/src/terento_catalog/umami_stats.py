@@ -37,7 +37,7 @@ LOGGER = logging.getLogger(__name__)
 REQUEST_TIMEOUT_SECONDS = 10
 CACHE_SECONDS = 15 * 60
 # With ``background`` a result up to this old shows at once while a fresh one
-# is read (owner 2026-11-24: the page waited for every Umami read).
+# is read (the page waited for every Umami read).
 LAST_RESULT_SECONDS = 24 * 60 * 60
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 DOWNLOAD_EVENT = "download-click"
@@ -45,13 +45,13 @@ USER_AGENT = "Terento-Admin/1.0 (+https://terento.app)"
 # The Key events chart: only these two events, in this order.
 KEY_EVENTS = ("download-click", "web-installer-done")
 EVENT_LIMIT = 50
-# The Map styles page (owner request 2026-11-16): its visitors in every
+# The Map styles page: its visitors in every
 # language (Umami's "contains" path filter, so /de/map-styles/ and old hash
 # views count too), the map-compare event and its change and area values.
 MAP_COMPARE_EVENT = "map-compare"
 MAP_STYLES_PATH = "c./map-styles/"
 MAP_STYLES_LIMIT = 10
-# Mac visitors (owner request 2026-12-12): the app runs only on a Mac, so
+# Mac visitors: the app runs only on a Mac, so
 # download conversion is also shown for visitors whose system Umami names
 # "Mac OS" (an iPad asking for the desktop site counts as a Mac there too).
 MAC_OS = "Mac OS"
@@ -230,7 +230,7 @@ def parse_metrics(raw: Any, limit: int) -> list[dict[str, Any]]:
     return parsed[:limit]
 
 
-# One platform under one name (owner request 2026-11-14): app ids, short
+# One platform under one name: app ids, short
 # links, mobile and country hosts.
 _REFERRER_ALIASES = {
     "com.reddit.frontpage": "reddit.com", "redd.it": "reddit.com",
