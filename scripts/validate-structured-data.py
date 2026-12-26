@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SITE_ROOT = ROOT / "site"
 BASE_URL = "https://terento.app"
 BASE_HOST = "terento.app"
-SUPPORTED_LOCALES = {"de", "fr", "pl", "cs", "it"}
 INTENTIONAL_REDIRECT_URLS: set[str] = set()
 PLACEHOLDERS = {"", "n/a", "na", "none", "null", "placeholder", "todo"}
 

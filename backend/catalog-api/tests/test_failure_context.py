@@ -8,6 +8,7 @@ import unittest
 from jsonschema import Draft202012Validator
 from terento_catalog.compatibility_evidence import validate_event, EvidenceValidationError
 from terento_catalog.failure_context import CONFLICTING_APPS, CONTEXT_ENUMS, PROTECTION_ENUMS, COUNT_FIELDS, TARGET_FIELDS, BOUNDARIES, BOUNDARY_STAGES, AFFECTED_FOLDERS, DELTA_REASONS, INVENTORY_RULES, INVENTORY_SIDES
+from terento_catalog.map_events import MapEventValidationError, validate_map_event
 from terento_catalog.admin import _github_issue_report, _diagnostic_technical_details
 from test_operation_diagnostic_delivery import IntakeDatabase
 from test_compatibility_evidence import event as legacy_event
@@ -31,6 +32,26 @@ class FailureContextTests(unittest.TestCase):
             self.assertFalse(self.schema.is_valid(event), event)
             with self.assertRaises(EvidenceValidationError):
                 validate_event(json.dumps(event).encode())
+
+    def test_every_event_fixture_gives_the_result_in_its_name(self):
+        for kind, validate, error in (
+            ('compatibility-event', validate_event, EvidenceValidationError),
+            ('map-event', validate_map_event, MapEventValidationError),
+        ):
+            schema = Draft202012Validator(json.loads((ROOT / f'contracts/{kind}.schema.json').read_text()))
+            paths = sorted((ROOT / 'contracts/fixtures').glob(f'{kind}.*.json'))
+            self.assertTrue(paths)
+            for path in paths:
+                with self.subTest(path.name):
+                    raw = path.read_bytes()
+                    event = json.loads(raw)
+                    if path.name.startswith(f'{kind}.valid'):
+                        schema.validate(event)
+                        validate(raw)
+                    else:
+                        self.assertFalse(schema.is_valid(event))
+                        with self.assertRaises(error):
+                            validate(raw)
 
     def test_fixtures_and_legacy_versions(self):
         for name in ('preflight', 'cleanup', 'contours-cleanup', 'cleanup-declined'):

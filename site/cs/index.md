@@ -144,4 +144,4 @@ Na obrazovce neúspěšné instalace zvolte „Report issue“. Terento otevře 
 
 Mohu instalovat mapy bez instalace aplikace?
 
-Ano. [Webový instalátor](https://terento.app/cs/install/) instaluje, aktualizuje a odebírá mapy z katalogu v Chrome, Microsoft Edge, Opeře nebo Brave na Macu a na Linuxu, kde se ještě testuje. Zatím nefunguje ve Windows, na telefonech ani tabletech a nepřidá vlastní mapy .img.
+Ano. [Webový instalátor](https://terento.app/cs/install/) instaluje, aktualizuje a odebírá mapy z katalogu v Chrome, Microsoft Edge, Opeře nebo Brave na Macu a na Linuxu. Zatím nefunguje ve Windows, na telefonech ani tabletech a nepřidá vlastní mapy .img.

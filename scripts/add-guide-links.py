@@ -45,14 +45,6 @@ def localized_guide(locale: str) -> str:
     return f"/{'' if locale == 'en' else f'{locale}/'}{GUIDE}"
 
 
-def localized_download(locale: str) -> str:
-    return f"/{'' if locale == 'en' else f'{locale}/'}download/"
-
-
-def localized_compatibility(locale: str) -> str:
-    return f"/{'' if locale == 'en' else f'{locale}/'}compatibility/"
-
-
 def add_home_link(locale: str) -> None:
     path = path_for(locale, "index.html")
     source = path.read_text(encoding="utf-8")
