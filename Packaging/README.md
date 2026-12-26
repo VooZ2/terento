@@ -89,7 +89,10 @@ Before packaging:
 3. Update every surface the release makes wrong: root README, app README, release
    notes, Download pages, Home, FAQ, guides, Compatibility, About, troubleshooting,
    screenshots, structured data, privacy and legal text. Leave correct ones alone.
-4. Merge to `main` and package that exact commit on the newest available macOS.
+4. Remove what this release made unused: files nothing reads or runs, replaced
+   names, routes and flags, and text that still calls a replaced version current.
+   Older leftovers go in a separate pull request. A hotfix checks only its own area.
+5. Merge to `main` and package that exact commit on the newest available macOS.
    Before a new major macOS release, record a separate test. Until then report the
    future-OS result as pending.
 
