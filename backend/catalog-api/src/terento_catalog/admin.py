@@ -779,8 +779,10 @@ def _is_planned(result: dict[str, Any]) -> bool:
     return str(result.get("diagnostic_workflow_status") or "").strip().upper() == "PLANNED"
 
 
-def _planned_result(results: list[dict[str, Any]]) -> dict[str, Any] | None:
-    return next((result for result in results if _is_planned(result)), None)
+def _plans(results: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """The distinct (app version, what it fixes) plans of one operation."""
+    return list(dict.fromkeys((str(result.get("planned_version") or ""), str(result.get("planned_note") or ""))
+                              for result in results if _is_planned(result)))
 
 
 def _result_is_open_problem(results: list[dict[str, Any]]) -> bool:
@@ -6547,7 +6549,7 @@ def _operation_state(results: list[dict[str, Any]], *, resolved: bool) -> str:
         return "resolved"
     if _result_is_open_problem(results):
         return "open"
-    if _planned_result(results):
+    if _plans(results):
         return "planned"
     if _operation_issue(results):
         return "in-progress"
@@ -6557,8 +6559,8 @@ def _operation_state(results: list[dict[str, Any]], *, resolved: bool) -> str:
 
 
 def _operation_state_badge(results: list[dict[str, Any]], state: str) -> str:
-    planned = _planned_result(results) if state == "planned" else None
-    return _diagnostic_state_badge(state.replace("-", "_"), version=planned.get("planned_version") if planned else None)
+    versions = dict.fromkeys(version for version, _ in _plans(results)) if state == "planned" else {}
+    return _diagnostic_state_badge(state.replace("-", "_"), version=", ".join(versions))
 
 
 def _is_unambiguous_legacy_result(result: dict[str, Any]) -> bool:
@@ -6953,18 +6955,19 @@ def _diagnostic_outcome_sections(reason_markup: str, action_markup: str, safety_
     )
 
 
-def _review_decision_forms(hidden: str, *, action: str, confirm: str, planned: dict[str, Any] | None) -> str:
+def _review_decision_forms(hidden: str, *, action: str, confirm: str, plans: list[tuple[str, str]]) -> str:
     """The two decisions about an active failure: plan its fix, or close it."""
-    version, note = ((str(planned.get(key) or "") for key in ("planned_version", "planned_note")) if planned else ("", ""))
+    # Results with different plans: an empty form, so saving one plan for all is deliberate.
+    version, note = plans[0] if len(plans) == 1 else ("", "")
     reasons = "".join(f"<option value='{code}'>{html.escape(RESOLUTION_LABELS[code])}</option>" for code in RESOLUTION_REASONS)
     remove = ("<button type='submit' name='plan_action' value='remove' class='secondary-button' formnovalidate>Remove plan</button>"
-              if planned else "")
+              if plans else "")
     return f"""
           <form method='post' action='{action}/plan' class='diagnostic-action-form admin-async-action'>{hidden}
             <h4>Plan the fix</h4>
             <label>App version<input name='planned_version' required maxlength='8' pattern='{html.escape(PLANNED_VERSION_PATTERN, quote=True)}' placeholder='1.4.1' autocomplete='off' value='{html.escape(version, quote=True)}'></label>
             <label>What it fixes<textarea name='planned_note' rows='3' required maxlength='{PLANNED_NOTE_MAX}'>{html.escape(note)}</textarea></label>
-            <button type='submit'>{'Save plan' if planned else 'Plan the fix'}</button>{remove}
+            <button type='submit'>{'Save plan' if plans else 'Plan the fix'}</button>{remove}
           </form>
           <form method='post' action='{action}/resolve' class='diagnostic-action-form admin-async-action' data-confirm='{html.escape(confirm, quote=True)}'>{hidden}
             <h4>Resolve diagnostic</h4>
@@ -7143,7 +7146,7 @@ def _diagnostic_detail_dialog(
             f"<input type='hidden' name='return_to' value='{html.escape(return_to, quote=True)}'>"
         )
         lifecycle_action = _review_decision_forms(
-            hidden, action="/admin/diagnostics", planned=_planned_result(results),
+            hidden, action="/admin/diagnostics", plans=_plans(results),
             confirm="Mark this error as resolved? The installation will remain failed in history and statistics.",
         )
     else:
@@ -7169,8 +7172,7 @@ def _diagnostic_detail_dialog(
         review_state = f"<div><dt>Review state</dt><dd>{_diagnostic_state_badge('RESOLVED')}{resolution}</dd></div>"
     elif state in {"open", "planned", "in-progress"}:
         identity_badge = f" {_diagnostic_state_badge('IDENTITY_PENDING')}" if identity_pending else ""
-        planned = _planned_result(results) if state == "planned" else None
-        plan_note = f" · {html.escape(str(planned['planned_note']))}" if planned and planned.get("planned_note") else ""
+        plan_note = "".join(f" · {html.escape(note)}" for _, note in _plans(results) if note) if state == "planned" else ""
         review_state = f"<div><dt>Review state</dt><dd>{_operation_state_badge(results, state)}{plan_note}{identity_badge}</dd></div>"
     elif identity_pending:
         review_state = f"<div><dt>Review state</dt><dd>{_diagnostic_state_badge('IDENTITY_PENDING')}</dd></div>"
@@ -7716,9 +7718,10 @@ def github_issue_queue_page(
     first_heading = "Version" if planned else "Issue"
     state_heading = "What it fixes" if planned else "State"
 
-    def plan_cells(result: dict[str, Any]) -> tuple[str, str]:
-        return (html.escape(str(result.get("planned_version") or "")),
-                html.escape(str(result.get("planned_note") or "")) or "<span class='muted-value'>—</span>")
+    def plan_cells(results: list[dict[str, Any]]) -> tuple[str, str]:
+        plans = _plans(results)
+        return ("<br>".join(html.escape(version) for version, _ in plans),
+                "<br>".join(html.escape(note) for _, note in plans) or "<span class='muted-value'>—</span>")
 
     def has_valid_issue(event: dict[str, Any]) -> bool:
         try:
@@ -7729,7 +7732,7 @@ def github_issue_queue_page(
     groups = _group_operation_tasks([event for event in (operations or []) if planned or has_valid_issue(event)])
     queue: list[tuple[str, list[dict[str, Any]]]] = []
     for operation_key, results in groups.items():
-        if _planned_result(results) if planned else _operation_issue(results):
+        if _plans(results) if planned else _operation_issue(results):
             queue.append((operation_key, results))
     queue.sort(
         key=lambda item: max(_timestamp_iso(result.get("occurred_at")) for result in item[1]),
@@ -7742,7 +7745,7 @@ def github_issue_queue_page(
         first = results[0]
         identity = str(first.get("compatibility_identity") or first.get("model") or "Unknown device")
         model, variant = _display_identity(identity, first)
-        first_cell, state_cell = plan_cells(_planned_result(results)) if planned else (
+        first_cell, state_cell = plan_cells(results) if planned else (
             _github_issue_link(_operation_issue(results)),
             _operation_state_badge(results, _operation_state(results, resolved=False)))
         result = _operation_result(results)
@@ -7773,7 +7776,7 @@ def github_issue_queue_page(
     for row in update_queue:
         model_markup, variant, _ = _update_identity(row)
         href = '/admin/update-diagnostics?' + urlencode({'diagnosticId': str(row['event_id'])})
-        first_cell, state_cell = plan_cells(row) if planned else (
+        first_cell, state_cell = plan_cells([row]) if planned else (
             _github_issue_link(row.get('linked_github_issue')),
             _diagnostic_state_badge(row.get('diagnostic_workflow_status') or 'OPEN'))
         rows_markup.append(f"<tr><td{first_class}>{first_cell}</td><td class='row-main'>{model_markup}<small class='table-secondary'>{html.escape(variant)}</small></td><td class='row-sub'>Map update · {html.escape(str(row.get('region') or 'Unknown'))}</td><td class='column-status'>{_diagnostic_result(row.get('outcome'))}</td><td class='{state_class}'>{state_cell}</td><td class='column-date'>{_timestamp_markup(row.get('occurred_at'))}</td><td class='column-action row-value'><a class='secondary-button' href='{html.escape(href, quote=True)}'>Inspect update</a></td></tr>")

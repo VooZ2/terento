@@ -134,6 +134,33 @@ class PlannedFixesTests(PGliteTestCase):
         self.assertEqual(self.stored(install)[0::2], ("RESOLVED", None))
         self.assertEqual(self.stored(update, "map_update_diagnostic")[0::2], ("RESOLVED", None))
 
+    def test_a_planned_operation_is_never_also_a_github_issue(self):
+        # A batch counts once: the issue page lists exactly the counted operations.
+        def listed():
+            return {str(row["operation_id"]) for row in self.db.compatibility_issue_queue_operations()}
+
+        for other in ("SUCCEEDED", "NOT_STARTED", "FAILED"):
+            with self.subTest(other=other):
+                operation = self.rows.uuid()
+                failed = self.failure(operation_id=operation, map_result_index=0, selected_map_count=2)
+                second = self.rows.diagnostic(operation_id=operation, map_result_index=1, selected_map_count=2,
+                                              phase_outcome=other, write_started=other != "NOT_STARTED")
+                target = self.key(second) if other == "FAILED" else operation
+                self.db.update_diagnostic_issue(target, linked_github_issue="#41", admin_user_id=self.admin)
+                self.assertEqual((self.counts()["issues"], listed()), (1, {operation}))
+                self.plan(failed)
+                self.assertEqual((self.counts()["issues"], listed()), (0, set()))
+                self.assertIn(operation, {str(row["operation_id"]) for row in self.db.planned_installation_details()})
+
+    def test_different_plans_of_one_operation_are_all_shown(self):
+        operation = self.rows.uuid()
+        for index, (version, note) in enumerate((("1.4.1", "First fix"), ("1.5.0", "Second fix"))):
+            self.plan(self.failure(operation_id=operation, map_result_index=index, selected_map_count=2), version, note)
+        page = github_issue_queue_page(self.db.planned_installation_details(), [], {"username": "test"}, "csrf",
+                                       update_diagnostics=[], planned=True).decode()
+        for text in ("1.4.1<br>1.5.0", "First fix<br>Second fix", "Planned · 1.4.1, 1.5.0", "autocomplete='off' value=''"):
+            self.assertIn(text, page)
+
     def test_earlier_code_can_still_resolve_a_planned_failure(self):
         install = self.failure()
         self.plan(install)

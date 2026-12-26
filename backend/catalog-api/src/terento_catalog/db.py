@@ -1618,8 +1618,9 @@ class Database:
         return self._compatibility_operation_details("ACTIVE", limit)
 
     def compatibility_issue_queue_operations(self) -> list[dict[str, Any]]:
-        """Return the active results that carry a GitHub issue link for the review queue."""
-        return self._compatibility_operation_details("ACTIVE", None, exclude_statistics=True, issue_only=True)
+        """Active linked results of exactly the operations counted as GitHub issues."""
+        return [row for row in self._reviewed_operation_details("has_github_issue AND NOT is_planned")
+                if str(row.get("linked_github_issue") or "").strip()]
 
     def compatibility_resolved_operation_details(self, limit: int = 500) -> list[dict[str, Any]]:
         return self._compatibility_operation_details("RESOLVED", limit)
@@ -1644,7 +1645,7 @@ class Database:
             exclude_statistics=True, catalog=catalog,
         )
 
-    def _compatibility_operation_details(self, diagnostic_status: str, limit: int | None, *, device_id: str = "", identity: str | list[str] = "", exclude_statistics: bool = False, issue_only: bool = False, operation_keys: list[str] | None = None, catalog: tuple[list[dict[str, Any]], list[dict[str, Any]]] | None = None) -> list[dict[str, Any]]:
+    def _compatibility_operation_details(self, diagnostic_status: str, limit: int | None, *, device_id: str = "", identity: str | list[str] = "", exclude_statistics: bool = False, operation_keys: list[str] | None = None, catalog: tuple[list[dict[str, Any]], list[dict[str, Any]]] | None = None) -> list[dict[str, Any]]:
         limit_clause = "LIMIT %s" if limit is not None else ""
         identity_clause = ""
         scope_values = []
@@ -1660,8 +1661,6 @@ class Database:
                                + ("= ANY(%s)" if isinstance(identity, list) else "= %s"))
             scope_values = [identity]
         statistics_clause = " AND statistics_exclusion_code IS NULL" if exclude_statistics else ""
-        if issue_only:
-            statistics_clause += " AND linked_github_issue IS NOT NULL AND diagnostic_workflow_status <> 'PLANNED'"
         query = """
             SELECT
                 CASE

@@ -241,7 +241,7 @@ def _update_issue_report(row: dict[str, Any]) -> tuple[str, str]:
 
 def _update_review_controls(row: dict[str, Any], csrf_token: str, return_to: str) -> str:
     from .admin import (DIAGNOSTIC_DISCLOSURE_CLASS, _diagnostic_review_administration, _github_issue_controls,
-                        _github_issue_link, _is_planned, _normalise_github_issue_reference, _review_decision_forms,
+                        _github_issue_link, _plans, _normalise_github_issue_reference, _review_decision_forms,
                         _timestamp_markup)
     from .installation_problems import resolution_label
     try:
@@ -264,7 +264,7 @@ def _update_review_controls(row: dict[str, Any], csrf_token: str, return_to: str
         lifecycle = f"<form method='post' action='/admin/update-diagnostics/reopen' class='diagnostic-action-form admin-async-action'>{hidden}<h4>Review state</h4><p>Resolved. The original update result remains in history.</p>{resolution_detail}<button type='submit' class='secondary-button'>Reopen diagnostic</button></form>"
     elif row.get('outcome') == 'FAILED':
         lifecycle = _review_decision_forms(
-            hidden, action='/admin/update-diagnostics', planned=row if _is_planned(row) else None,
+            hidden, action='/admin/update-diagnostics', plans=_plans([row]),
             confirm='Resolve this diagnostic? The original update result remains in history and statistics.')
     title, body = _update_issue_report(row)
     controls = _github_issue_controls(title, body, issue=issue, csrf_token=csrf_token,
@@ -550,7 +550,7 @@ def _update_identity_section(row: dict[str, Any]) -> str:
 
 
 def update_diagnostics_page(data: dict[str, Any], user: dict[str, Any], csrf_token: str) -> bytes:
-    from .admin import _admin_header, _admin_icon, _layout, _timestamp_markup, _diagnostic_result, _diagnostics_script, _admin_app_version_label, _operation_map_label, _diagnostic_state_badge, _diagnostic_heading, _diagnostic_outcome_sections
+    from .admin import _admin_header, _admin_icon, _layout, _timestamp_markup, _diagnostic_result, _diagnostics_script, _admin_app_version_label, _operation_map_label, _diagnostic_state_badge, _is_planned, _diagnostic_heading, _diagnostic_outcome_sections
     content = _admin_header(user, csrf_token, active='update-diagnostics')
     detail = data.get('detail')
     event = data.get('event')
@@ -599,7 +599,8 @@ def update_diagnostics_page(data: dict[str, Any], user: dict[str, Any], csrf_tok
             ('App version', _escape(_admin_app_version_label(payload.get('terentoVersion') or row.get('release_label'), payload.get('appBuild') or row.get('app_build'))))]
         if detail and str(row.get('outcome') or '').upper() == 'FAILED':
             # Only a failed report waits for a review.
-            review_state = 'RESOLVED' if row.get('diagnostic_status') == 'RESOLVED' else row.get('diagnostic_workflow_status') or 'OPEN'
+            review_state = ('RESOLVED' if row.get('diagnostic_status') == 'RESOLVED' else 'PLANNED' if _is_planned(row)
+                            else 'IN_PROGRESS' if row.get('linked_github_issue') else 'OPEN')
             plan_note = f" · {_escape(row['planned_note'])}" if review_state == 'PLANNED' and row.get('planned_note') else ''
             fields.append(('Review state', _diagnostic_state_badge(review_state, version=row.get('planned_version')) + plan_note))
         content += ''.join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in fields) + '</dl>'

@@ -1220,7 +1220,8 @@ An operation with several results is Open while any failed result waits for a
 decision, then Planned, then In progress. A failure from the watch side and a
 result that never started have no review state. Records closed earlier as
 Historical / superseded, Duplicate or Identity corrected keep that reason; it
-cannot be chosen any more. A record stored as Under review reads In progress.
+cannot be chosen any more. A record stored as Under review reads In
+progress with a linked issue, otherwise Open.
 
 The installation detail dialog (opened from Inspect) reads, below the record
 summary, in one section rhythm with one heading style (owner decision
@@ -1235,7 +1236,9 @@ details, uses the one `admin-disclosure diagnostic-disclosure` presentation
 Review administration holds the Plan the fix and Resolve forms, or Reopen, in
 one collapsed disclosure, each form a compact row with its button aligned to its
 fields; it is omitted when no action applies. Plan the fix takes an app version
-(`X.Y.Z`) and what it fixes; a planned record offers Save plan and Remove plan. There is no
+(`X.Y.Z`) and what it fixes; a planned record offers Save plan and Remove plan. Results of one operation can
+have different plans: every plan is shown, the form is empty, and saving sets
+one plan for all of them. There is no
 separate "Identity incomplete" notice; the Review state badge and Next action
 point to Device identity. The update report page uses the same sections in
 the same order, disclosure presentation and review-form layout, and also ends
