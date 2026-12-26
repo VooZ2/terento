@@ -27,21 +27,37 @@ runner that is missing, duplicate, not executable or in no suite. Run one suite 
 | Site deploy workflow, `site-deploy/` container files or IndexNow publication state | site, shared/CI |
 | Other `.github/` automation or non-site/release `scripts/` | all suites except macOS app and native |
 | Test inventory | all suites except macOS app and native; a new or changed macOS runner selects its suite by its own path |
-| `swift-ci.yml`, a contract fixture Swift tests decode, shared test runtime or unknown path | all suites |
+| `ci_scripts/` | app, native, shared/CI |
+| A contract fixture Swift tests decode, shared test runtime or unknown path | all suites |
 
 A server or schema change does not start the macOS suites. The backend suite checks it
 against saved event fixtures. The macOS suites check the app against it on the next app
-change, weekly and in `release.sh`. A push to `main` or a tag does not repeat an app or
-native suite that passed in the pull request on the same Git tree
-(`scripts/skip-tested-mac-suites.py`).
+change, weekly and in `release.sh`.
 
 Every suite runs weekly, on a release tag and on a full manual run. A manual run with
 `selection_base=main` picks the suites of a branch instead. The required check
 `build-and-test` fails when a selected suite fails or is cancelled. A new commit cancels the
 older run of the same pull request. A deployment is never cancelled midway.
 
-Only the app and native suites need macOS. Xcode Cloud can run the same two suites: the
-workflow name `App tests` or `Native tests` selects one in `ci_scripts/ci_post_clone.sh`.
+### App and native suites
+
+These two suites run in Xcode Cloud, everything else runs on Linux.
+`ci_scripts/ci_post_clone.sh` selects the suite by the workflow name, `App tests` or
+`Native tests`. The GitHub jobs `macOS app tests` and `Native safety tests` wait for that
+result (`scripts/wait-for-xcode-cloud.py`).
+
+- A result also counts for a commit that differs only in files no macOS suite reads:
+  `site/` except `site/updates/`, `site-deploy/`, `.github/`, the main README, this file and
+  the release notes. The weekly run needs a result from the last day.
+- Both workflows start by themselves for a pull request to `main` that changes `app/` or
+  `Packaging/`, and weekly on `main`.
+- When only another file selects a macOS suite, such as `Terento.xcodeproj` or
+  `ci_scripts/`, or a build did not start, start the workflow for the branch in Xcode and
+  rerun the failed job.
+- Pull requests from forks are not built. A maintainer pushes the reviewed commit to a
+  branch in this repository.
+- When the monthly Xcode Cloud hours are used up, pull requests that need a macOS suite wait
+  until the hours renew.
 
 ## What the suites cover
 
@@ -86,6 +102,7 @@ authorization runner and `TERENTO_COMPATIBILITY_CONTRACT_PATH` for the compatibi
 
 ## Failures
 
-Each runner saves its log in `test-results/` (ignored by Git). CI keeps it for 14 days. No
+Each runner saves its log in `test-results/` (ignored by Git). GitHub keeps it for 14
+days. The logs of the macOS suites are in Xcode, Report navigator, Cloud. No
 test is repeated automatically. Find the cause before a rerun: a green rerun is not a fix.
 [CI_HTTP.md](CI_HTTP.md) says which network requests can be repeated.
