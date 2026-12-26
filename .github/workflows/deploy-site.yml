@@ -13,16 +13,8 @@ on:
       - "scripts/infra/deploy-vps-image.sh"
       - "scripts/ci_http.py"
       - "scripts/check-live-release-manifest.py"
-      - "scripts/generate-sitemap.py"
-      - "scripts/submit-indexnow.py"
       - "scripts/verify-live-site.py"
   workflow_dispatch:
-    inputs:
-      indexnow_manual_url:
-        description: "Optional explicit one-URL IndexNow submission"
-        required: false
-        type: string
-        default: ""
 
 permissions:
   contents: read
@@ -48,12 +40,9 @@ jobs:
     timeout-minutes: 60
     environment: rukas-site
     permissions:
-      actions: write
-      contents: write
-      pull-requests: write
+      contents: read
     env:
       OPERATIONS_INGEST_SECRET: ${{ secrets.TERENTO_OPERATIONS_INGEST_SECRET }}
-      TERENTO_INDEXNOW_KEY: ${{ secrets.TERENTO_INDEXNOW_KEY }}
     steps:
       - name: Check out source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -71,7 +60,7 @@ jobs:
           if git diff --quiet "$GITHUB_SHA" "$latest" -- site site-deploy \
             .github/workflows/deploy-site.yml .github/workflows/publish-vps-images.yml \
             scripts/infra/deploy-vps-image.sh scripts/ci_http.py scripts/check-live-release-manifest.py \
-            scripts/generate-sitemap.py scripts/submit-indexnow.py scripts/verify-live-site.py \
+            scripts/verify-live-site.py \
             ':(exclude)site-deploy/**/*.md'; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           else
@@ -119,112 +108,12 @@ jobs:
           print("Live Compatibility snapshot matches the deployed main output.")
           PY
 
-      - name: Prepare IndexNow delta plan
-        if: steps.current.outputs.deploy == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/generate-sitemap.py --check \
-            --state .github/indexnow/site-state.json \
-            --manifest-out "$RUNNER_TEMP/site-manifest.json"
-          cp .github/indexnow/site-state.json "$RUNNER_TEMP/indexnow-state.json"
-          python3 scripts/submit-indexnow.py --dry-run \
-            --current-manifest "$RUNNER_TEMP/site-manifest.json" \
-            --state "$RUNNER_TEMP/indexnow-state.json" \
-            --plan-out "$RUNNER_TEMP/indexnow-plan.json"
-
-      - name: Verify live sitemap and changed pages before notification
+      - name: Verify live sitemap and pages
         id: live_content
         continue-on-error: true
         if: steps.current.outputs.deploy == 'true'
         shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/verify-live-site.py \
-            --current-manifest "$RUNNER_TEMP/site-manifest.json" \
-            --plan "$RUNNER_TEMP/indexnow-plan.json"
-
-      - name: Verify live IndexNow key location
-        id: indexnow_key
-        if: steps.current.outputs.deploy == 'true' && env.TERENTO_INDEXNOW_KEY != ''
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/verify-live-site.py \
-            --current-manifest "$RUNNER_TEMP/site-manifest.json" \
-            --plan "$RUNNER_TEMP/indexnow-plan.json" \
-            --verify-key
-
-      - name: Submit IndexNow notifications
-        id: indexnow_submit
-        if: steps.current.outputs.deploy == 'true' && steps.live_content.outcome == 'success' && steps.indexnow_key.outcome == 'success'
-        continue-on-error: true
-        env:
-          INDEXNOW_MANUAL_URL: ${{ inputs.indexnow_manual_url }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          manual_args=()
-          if [ -n "${INDEXNOW_MANUAL_URL:-}" ]; then
-            manual_args+=(--manual-url "$INDEXNOW_MANUAL_URL")
-          fi
-          python3 scripts/submit-indexnow.py --send \
-            --current-manifest "$RUNNER_TEMP/site-manifest.json" \
-            --state "$RUNNER_TEMP/indexnow-state.json" \
-            --plan-out "$RUNNER_TEMP/indexnow-plan.json" \
-            --published-commit "$GITHUB_SHA" \
-            --publication-id "deployment-site-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
-            --report-out "$RUNNER_TEMP/indexnow-report.json" \
-            "${manual_args[@]}"
-
-      - name: Record published state when IndexNow is unavailable
-        if: steps.current.outputs.deploy == 'true' && steps.live_content.outcome == 'success' && steps.indexnow_submit.outcome != 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/submit-indexnow.py --record-published \
-            --current-manifest "$RUNNER_TEMP/site-manifest.json" \
-            --state "$RUNNER_TEMP/indexnow-state.json" \
-            --plan-out "$RUNNER_TEMP/indexnow-plan.json" \
-            --published-commit "$GITHUB_SHA" \
-            --publication-id "deployment-site-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-
-      - name: Prepare IndexNow report when notification was not run
-        if: steps.current.outputs.deploy == 'true' && steps.live_content.outcome == 'success' && steps.indexnow_submit.outcome != 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "${TERENTO_INDEXNOW_KEY:-}" ]; then
-            result='action_required'
-            error_code='missing_configuration'
-          elif [ "${{ steps.indexnow_key.outcome }}" != 'success' ]; then
-            result='action_required'
-            error_code='key_verification_failed'
-          else
-            result='pending_retry'
-            error_code='pending_retry'
-          fi
-          python3 scripts/submit-indexnow.py --report-only \
-            --current-manifest "$RUNNER_TEMP/site-manifest.json" \
-            --state "$RUNNER_TEMP/indexnow-state.json" \
-            --plan-out "$RUNNER_TEMP/indexnow-plan.json" \
-            --publication-id "deployment-site-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
-            --report-result "$result" --error-code "$error_code" \
-            --report-out "$RUNNER_TEMP/indexnow-report.json"
-
-      - name: Prepare IndexNow report when live verification failed
-        if: steps.current.outputs.deploy == 'true' && steps.live_content.outcome != 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/submit-indexnow.py --report-only \
-            --current-manifest "$RUNNER_TEMP/site-manifest.json" \
-            --state "$RUNNER_TEMP/indexnow-state.json" \
-            --plan-out "$RUNNER_TEMP/indexnow-plan.json" \
-            --publication-id "deployment-site-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
-            --report-result live_verification_failed --error-code live_verification_failed \
-            --report-out "$RUNNER_TEMP/indexnow-report.json"
+        run: python3 scripts/verify-live-site.py
 
       - name: Retain website deployment health
         if: steps.current.outputs.deploy == 'true'
@@ -239,11 +128,9 @@ jobs:
           if [ "$live_result" = 'success' ]; then
             deployment_status='HEALTHY'
             deployment_summary='Website deployment and live verification passed.'
-            indexnow_expected=true
           else
             deployment_status='FAILED'
             deployment_summary='Website deployment completed, but live verification failed.'
-            indexnow_expected=false
           fi
           jq -n \
             --arg observationId "deployment-site-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
@@ -252,16 +139,12 @@ jobs:
             --arg releaseVersion "$release_version" --arg buildNumber "$build_number" \
             --arg status "$deployment_status" --arg summary "$deployment_summary" \
             --arg liveResult "$live_result" \
-            --argjson indexnowExpected "$indexnow_expected" \
             '{schemaVersion:1, observationId:$observationId, kind:"DEPLOYMENT",
               component:"site", status:$status, observedAt:$observedAt,
               sourceRunId:$sourceRunId, sourceRunUrl:$sourceRunUrl, commitSha:$commitSha,
               releaseVersion:$releaseVersion, buildNumber:$buildNumber,
               summary:$summary,
-              details:{site_container:"success", live_manifest:$liveResult,
-                indexnow_expected:$indexnowExpected,
-                indexnow_publication_id:(if $indexnowExpected then $observationId else null end),
-                indexnow_grace_seconds:1800}}' \
+              details:{site_container:"success", live_manifest:$liveResult}}' \
             > "$RUNNER_TEMP/terento-site-deployment.json"
           if ! python3 scripts/ci_http.py --observation deployment-observation --fail --silent --show-error --connect-timeout 5 --max-time 30 \
             -H "Authorization: Bearer $OPERATIONS_INGEST_SECRET" \
@@ -270,85 +153,3 @@ jobs:
             https://api.terento.app/internal/operations/observations; then
             echo 'Website deployment observation delivery failed; deployment result is unchanged.' >&2
           fi
-
-      - name: Report IndexNow submission result
-        id: indexnow_observation
-        if: steps.current.outputs.deploy == 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s "$RUNNER_TEMP/indexnow-report.json"
-          report_id="indexnow-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          observed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          run_url="https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          jq --arg observationId "$report_id" \
-            --arg observedAt "$observed_at" --arg sourceRunId "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
-            --arg sourceRunUrl "$run_url" --arg commitSha "$GITHUB_SHA" \
-            '. + {observationId:$observationId, kind:"INDEXNOW", component:"indexnow",
-              observedAt:$observedAt, sourceRunId:$sourceRunId, sourceRunUrl:$sourceRunUrl,
-              commitSha:$commitSha, summary:.summary} | del(.schemaVersion) |
-              {schemaVersion:1, observationId:.observationId, kind:.kind, component:.component,
-               status:.status, observedAt:.observedAt, sourceRunId:.sourceRunId,
-               sourceRunUrl:.sourceRunUrl, commitSha:.commitSha, summary:.summary,
-               details:.details}' \
-            "$RUNNER_TEMP/indexnow-report.json" \
-            > "$RUNNER_TEMP/terento-indexnow-observation.json"
-          report_status="$(jq -r '.status' "$RUNNER_TEMP/indexnow-report.json")"
-          report_result="$(jq -r '.details.result' "$RUNNER_TEMP/indexnow-report.json")"
-          attempted="$(jq -r '.details.attempted_url_count' "$RUNNER_TEMP/indexnow-report.json")"
-          pending="$(jq -r '.details.pending_url_count // "unknown"' "$RUNNER_TEMP/indexnow-report.json")"
-          echo "IndexNow report: status=$report_status result=$report_result attempted_urls=$attempted pending_urls=$pending" >> "$GITHUB_STEP_SUMMARY"
-          python3 scripts/ci_http.py --observation indexnow-observation --fail --silent --show-error --connect-timeout 5 --max-time 30 \
-            -H "Authorization: Bearer $OPERATIONS_INGEST_SECRET" \
-            -H "Content-Type: application/json" \
-            --data-binary "@$RUNNER_TEMP/terento-indexnow-observation.json" \
-            https://api.terento.app/internal/operations/observations
-
-      - name: Preserve IndexNow report fallback
-        if: steps.indexnow_observation.outcome != 'success' && steps.current.outputs.deploy == 'true'
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: terento-indexnow-observation-${{ github.run_id }}
-          path: ${{ runner.temp }}/terento-indexnow-observation.json
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Summarize IndexNow report delivery issue
-        if: steps.indexnow_observation.outcome != 'success' && steps.current.outputs.deploy == 'true'
-        shell: bash
-        run: echo 'IndexNow submission result was retained locally, but its operations report was not accepted by the backend.' >> "$GITHUB_STEP_SUMMARY"
-
-      # Runs last: its Swift CI and required-check wait can take longer than
-      # every other step, so a slow state PR must never prevent the website
-      # health and IndexNow observations from being retained.
-      - name: Persist IndexNow publication state
-        id: persist_indexnow_state
-        timeout-minutes: 40
-        if: steps.current.outputs.deploy == 'true' && steps.live_content.outcome == 'success'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          # main requires all changes to arrive through a pull request. The
-          # state update is deliberately isolated from the site deployment:
-          # its merge changes only this state file, which is excluded from the
-          # deploy-site path filter. The shared integrator owns the PR, exact-head
-          # CI (including action_required reruns), and merge gates.
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          latest="$(git ls-remote origin refs/heads/main | cut -f1)"
-          test "$latest" = "$GITHUB_SHA"
-          cp "$RUNNER_TEMP/indexnow-state.json" .github/indexnow/site-state.json
-          python3 scripts/integrate-compatibility-refresh.py --indexnow-state
-
-      - name: Preserve IndexNow state fallback
-        if: always() && steps.persist_indexnow_state.outcome != 'success' && steps.live_content.outcome == 'success'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: terento-indexnow-state-${{ github.run_id }}
-          path: ${{ runner.temp }}/indexnow-state.json
-          if-no-files-found: error
-          retention-days: 14

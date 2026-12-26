@@ -3,8 +3,7 @@
 
 POSIX `set -e` ignores the exit status of a pipeline negated with `!`, so a
 line such as `! grep -q secret file` never stops the script, even when it
-matches. Absence checks must use `if ...; then exit 1; fi` (2026-11-16: five
-IndexNow runtime assertions, one of them the key-leak check, could not fail).
+matches. Absence checks must use `if ...; then exit 1; fi`.
 """
 import re
 import subprocess

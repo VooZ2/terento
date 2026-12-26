@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import importlib.util
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -11,19 +10,6 @@ from terento_catalog.operational_health import OperationalObservationError, vali
 
 
 ROOT = Path(__file__).resolve().parents[3]
-
-
-def load_sender():
-    spec = importlib.util.spec_from_file_location(
-        "terento_submit_indexnow_observability", ROOT / "scripts/submit-indexnow.py"
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-SENDER = load_sender()
 
 
 def observation(*, result: str = "submitted", status: str = "HEALTHY", details: dict | None = None) -> dict:
@@ -102,27 +88,6 @@ class IndexNowObservationTests(unittest.TestCase):
             document = observation(details=change)
             with self.subTest(change=change), self.assertRaises(OperationalObservationError):
                 validate_observation(document)
-
-    def test_sender_report_persists_submission_history_without_secret_material(self) -> None:
-        state = {
-            "schemaVersion": 1,
-            "status": "published",
-            "published": {"pages": []},
-            "indexNow": {
-                "accepted": [], "pending": [],
-                "lastSubmissionAt": "2026-09-20T10:00:00Z",
-                "lastSuccessfulSubmissionAt": "2026-09-20T10:00:00Z",
-            },
-        }
-        report = SENDER.build_report(
-            state, {"entries": []}, result="no_changes", publication_id="deployment-site-123-1"
-        )
-        self.assertEqual(report["status"], "HEALTHY")
-        self.assertEqual(report["details"]["last_submission_at"], "2026-09-20T10:00:00Z")
-        self.assertEqual(report["details"]["last_successful_submission_at"], "2026-09-20T10:00:00Z")
-        serialized = json.dumps(report)
-        self.assertNotIn("keyLocation", serialized)
-        self.assertNotIn("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", serialized)
 
     def test_card_exposes_actionable_status_and_hides_technical_evidence(self) -> None:
         now = datetime.now(timezone.utc)

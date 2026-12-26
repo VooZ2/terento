@@ -59,7 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "${SELECTION_BASE:-}" ]; then
-            # A dispatched branch check (for example the IndexNow state PR)
+            # A dispatched branch check (for example the compatibility refresh PR)
             # tests only what differs from its base branch.
             case "$SELECTION_BASE" in
               main) ;;
