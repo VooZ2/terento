@@ -111,7 +111,8 @@ Hardware tests require an explicitly authorised personal Garmin device. They are
 ## Branches and pull requests
 
 Target pull requests at `main`. Name the branch by the area it changes, for
-example `api/<topic>`, `web/<topic>` or `docs/<topic>`. See
+example `api/<topic>`, `web/<topic>` or `docs/<topic>`. Start the title with the
+same area, for example `API:`. A branch in a fork can have any name. See
 [branches and pull requests](AGENTS.md#branches-and-pull-requests).
 
 Keep pull requests small and explain:
