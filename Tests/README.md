@@ -34,6 +34,10 @@ A server or schema change does not start the macOS suites. The backend suite che
 against saved event fixtures. The macOS suites check the app against it on the next app
 change, weekly and in `release.sh`.
 
+A pull request with a wrong branch name or title fails before any suite starts
+(`scripts/check-pull-request-name.py`). After you correct the title, re-run the failed
+job.
+
 Every suite runs weekly, on a release tag and on a full manual run. A manual run with
 `selection_base=main` picks the suites of a branch instead. The required check
 `build-and-test` fails when a selected suite fails or is cancelled. A new commit cancels the

@@ -41,6 +41,9 @@ jobs:
     name: Select required test suites
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       suites: ${{ steps.selection.outputs.suites }}
       release_manifest_changed: ${{ steps.selection.outputs.release_manifest_changed }}
@@ -49,6 +52,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           fetch-depth: 0
+      - name: Check the branch name and the title
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: python3 scripts/check-pull-request-name.py "$GITHUB_REPOSITORY" "$PULL_REQUEST"
       - name: Select suites from changed paths
         id: selection
         shell: bash

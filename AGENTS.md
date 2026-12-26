@@ -20,6 +20,26 @@ adds rules for its folder.
 - Update tests when behavior changes. Do not change application or API behavior
   as a side effect of documentation or visual work.
 - State open limitations in the pull request.
+- Add a file only when something reads or runs it and no existing file fits. Remove
+  what your change makes unused in the same change. If it is unclear whether a file
+  is used, remove it in a test copy and run the checks first. Applied migrations,
+  released-client fixtures and license texts are never leftovers.
+
+### Review levels
+
+The riskiest path a change touches sets its level.
+
+| Level | Changes | Before merge |
+| --- | --- | --- |
+| 1 | Text, documentation, visuals without a behavior change, patch dependency updates | Author self-check |
+| 2 | Site, Admin, API or app behavior, CI rules, additive migrations | A separate review |
+| 3 | USB/MTP, map writes, Update, Remove, manifests, download validation, installation authorization and model identity, data read by released clients, telemetry, deploy and release scripts, libmtp/libusb, new providers, every app version before release | Test scenarios written before the code, a separate review, and a real-device test when device behavior changes |
+
+- A review follows the rules on `main`, not those on the reviewed branch, and
+  approves one commit. A later commit needs a review of the difference only.
+- A finding is blocking or a note. A blocking finding needs evidence: a failing
+  case, or a file and line.
+- A bug fix includes a test that fails without it, or says why that is not possible.
 
 ## Documentation
 
@@ -33,7 +53,12 @@ adds rules for its folder.
   server addresses, backup details, credentials, or local paths.
 - Do not describe working functions as untested, unreleased or not deployed. Check
   the published release and the live service before you write a status.
+- Terento is a released app. Do not call it a proof of concept, a prototype, a test
+  version or a beta.
 - Put temporary notes in the pull request, not in a new file.
+
+`Tests/ci-documentation-tests.py` rejects the wording it can recognize and long
+documents. The review covers the rest.
 
 ## Product and brand
 
@@ -80,9 +105,12 @@ rollback to it, so prefer expand/contract changes. Do not add a second path. See
 | `api/<topic>` | Backend, catalog API and Admin |
 | `web/<topic>` | Website and web installer |
 | `docs/<topic>` | Documentation only |
+| `ci/<topic>` | GitHub workflows, test selection and repository scripts |
 
 - `<topic>` is short, lowercase and says what changes. No random suffixes and no
   `v2`, `final` or `deploy` branches.
+- A pull request title starts with its area: `App:`, `API:`, `Admin:`, `Web:`,
+  `Docs:` or `CI:`. CI rejects another title or branch name.
 - Collect all app changes of one version in its release branch and merge it with
   one pull request. Merge `main` into it; do not force-push.
 - Split a change that touches more than one area.

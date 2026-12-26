@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""Validate local public documentation links and explicit current-release references."""
+"""Validate documentation links, release references and the documentation standard in AGENTS.md.
+
+`--repository PATH` checks links, wording and length in another repository with the same
+rules. `--allow REASON` leaves out one wording rule there; reasons are the STANDARD keys.
+"""
+import argparse
 import json
 import re
+import subprocess
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -30,29 +36,83 @@ INVALID_PUBLIC_COPY = (
     re.compile(r"\*\*(?:Tested|Supported|Verified)\*\*\s*[—-]\s*\d", re.I),
 )
 
+# The documentation standard in AGENTS.md, as far as wording can show a break of it.
+STANDARD = (
+    ("product-status", re.compile(
+        r"\bterento(?: app| project)? is (?:still )?(?:an? |in )?(?:early |public |private |working )*"
+        r"(?:proof[- ]of[- ]concept|poc|prototype|beta|alpha|experiment(?:al)?|test version|hobby|amateur)\b", re.I)),
+    ("rollout-status", re.compile(
+        r"(?<!that is )\bnot (?:yet |been )*(?:deployed|released|implemented)(?: yet)?\b(?! (?:first|before|without|together|unless|until)\b)", re.I)),
+    ("owner-note", re.compile(
+        r"\bowner(?:'s)? (?:decisions?|requests?|approv\w+|qa|test|accepted|said)?,? ?(?:of |on |from )?20\d\d-\d\d", re.I)),
+    ("private-path", re.compile(r"/(?:Users|home)/[a-z][\w.-]*/", re.I)),
+    ("personal-email", re.compile(
+        r"\b[\w.+-]+@(?!terento\.app\b|example\.(?:com|org)\b|users\.noreply\.github\.com\b|github\.com\b)[\w-]+\.[a-z]{2,}\b", re.I)),
+)
+STANDARD_EXEMPT = ("history/", "THIRD_PARTY_NOTICES.md", "AGENTS.md")
+# A longer document is split or shortened. Published legal text and release notes only grow.
+WORD_LIMIT = 3000
+WORD_LIMIT_EXEMPT = ("history/", "site/", "legal/", "RELEASE_NOTES.md", "THIRD_PARTY_NOTICES.md")
+
+
+def standard_errors(name, source, allowed=()):
+    if name.startswith(STANDARD_EXEMPT) or "/Fixtures/" in name:
+        return []
+    words = len(source.split())
+    long = words > WORD_LIMIT and not name.startswith(WORD_LIMIT_EXEMPT)
+    flat = source.replace("\n", " ")  # same length, so a phrase across two lines is found at its line
+    return ([f"{name}: {words} words, the limit is {WORD_LIMIT}"] if long else []) + [
+            f"{name}:{source.count(chr(10), 0, match.start()) + 1}: {reason}: {match.group()}"
+            for reason, pattern in STANDARD if reason not in allowed for match in pattern.finditer(flat)]
+
+
+def link_errors(root, name, source):
+    errors = []
+    for target in re.findall(r"!?\[[^\]]*\]\(([^)]+)\)", source):
+        target = target.split("#", 1)[0].split("?", 1)[0]
+        if not target or re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", target):
+            continue
+        target = unquote(target.strip("<>"))
+        destination = root / "site" / target.lstrip("/") if target.startswith("/") else (root / name).parent / target
+        if not destination.exists():
+            errors.append(f"{name}: missing local link {target}")
+    return errors
+
+
+def tracked_markdown(root):
+    # Tracked source only: caches and downloaded historical clients are not documentation.
+    names = subprocess.check_output(["git", "ls-files", "*.md"], cwd=root, text=True).splitlines()
+    return [name for name in names if (root / name).exists()]  # a staged cleanup can remove a file
+
+
+def check_repository(root, allowed):
+    errors = []
+    for name in tracked_markdown(root):
+        source = (root / name).read_text()
+        errors.extend(standard_errors(name, source, allowed) + link_errors(root, name, source))
+    return errors
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repository", type=Path)
+    parser.add_argument("--allow", action="append", default=[], choices=[reason for reason, _ in STANDARD])
+    options = parser.parse_args()
+    if options.repository:
+        errors = check_repository(options.repository, options.allow)
+        if errors:
+            raise SystemExit("\n".join(errors))
+        return print("PASS: documentation links, wording and length")
     current = json.loads((ROOT / "site/updates/macos-arm64.json").read_text())["releaseLabel"].split("-", 1)[-1]
     errors = []
-    # Limit to tracked source: caches and downloaded historical clients are not documentation.
-    import subprocess
-    paths = subprocess.check_output(["git", "ls-files", "*.md"], cwd=ROOT, text=True).splitlines()
+    paths = tracked_markdown(ROOT)
     for name in paths:
-        file = ROOT / name
-        if not file.exists():
-            continue  # staged cleanup can remove a tracked file before commit
-        source = file.read_text()
+        source = (ROOT / name).read_text()
+        errors.extend(standard_errors(name, source) + link_errors(ROOT, name, source))
         if not name.startswith("history/") and "/Fixtures/" not in name:
             for label in re.findall(r"\bcurrent\s+((?:beta|rc)\.\d+)\b", source, flags=re.I):
                 if label.lower() != current.lower():
                     errors.append(f"{name}: current release reference {label} differs from {current}")
-        for target in re.findall(r"!?\[[^\]]*\]\(([^)]+)\)", source):
-            target = target.split("#", 1)[0].split("?", 1)[0]
-            if not target or re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", target):
-                continue
-            target = unquote(target.strip("<>"))
-            destination = ROOT / "site" / target.lstrip("/") if target.startswith("/") else file.parent / target
-            if not destination.exists():
-                errors.append(f"{name}: missing local link {target}")
 
     public_paths = [ROOT / name for name in PUBLIC_COPY_SOURCES]
     tracked_site_files = subprocess.check_output(
@@ -72,7 +132,7 @@ def main():
         raise AssertionError("\n".join(errors))
     print(
         f"PASS: {len(paths)} tracked Markdown paths and {len(public_paths)} public copy files "
-        "checked for links, release references, and known-invalid compatibility copy",
+        "checked for links, release references, the documentation standard, and known-invalid compatibility copy",
     )
 
 if __name__ == "__main__":

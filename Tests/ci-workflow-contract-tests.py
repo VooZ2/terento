@@ -488,6 +488,39 @@ def verify_quality_results():
             raise AssertionError("incomplete selected quality gate accepted")
     module.validate(["app", "ci"], dict(results, APP_RESULT="success", LIVE_RESULT="success"), True)
 
+def verify_pull_request_names():
+    """The name check accepts exactly the branches and titles that AGENTS.md lists."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pull_request_name", REPO_ROOT / "scripts/check-pull-request-name.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    def errors(branch="api/open-problems", title="API: count web installs", user="User", fork=False):
+        head = {"ref": branch, "repo": {"full_name": "someone/terento" if fork else "VooZ2/terento"}}
+        return module.name_errors({"user": {"type": user}, "title": title, "head": head,
+                                   "base": {"repo": {"full_name": "VooZ2/terento"}}})
+
+    for branch in ("release-1.4.1", "hotfix-1.4.1-install-crash", "api/a", "web/map-styles", "docs/readme", "ci/mac-runner"):
+        assert not errors(branch=branch), branch
+    for branch in ("terento-claude/project-thread-uw9ino", "claude/api", "release-next", "hotfix-1.4.1", "api/", "api/Two Words", "main"):
+        assert len(errors(branch=branch)) == 1, branch
+    for title in ("Shorten the documentation", "Site: new page", "api: lowercase", "API:", "API:no space", "Catalog API: fix"):
+        assert len(errors(title=title)) == 1, title
+    assert len(errors(branch="fix", title="Fix")) == 2
+    assert not errors(branch="fix", fork=True) and errors(branch="fix", title="Fix", fork=True)
+    assert not errors(branch="dependabot/pip/urllib3-2.8.1", title="Bump urllib3", user="Bot")
+
+    rules = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8").split("## Branches and pull requests", 1)[1]
+    listed = re.findall(r"^\| `([^`]+)` \|", rules, re.M)
+    assert len(listed) == 6, listed
+    for branch in listed:
+        assert not errors(branch=branch.replace("<version>", "1.4.1").replace("<topic>", "topic")), branch
+    assert tuple(re.findall(r"`(\w+):`", rules)) == module.AREAS
+    # The check runs before any suite, so a wrong name does not use runner time.
+    workflow = (WORKFLOWS / "swift-ci.yml").read_text(encoding="utf-8")
+    assert workflow.index("scripts/check-pull-request-name.py") < workflow.index("id: selection")
+
+
 def verify_xcode_cloud_gate():
     """The macOS jobs accept only an Xcode Cloud result that covers the source."""
     import contextlib
@@ -1003,6 +1036,7 @@ def main() -> int:
     assert "github.event_name == 'schedule' || startsWith(github.ref" not in swift
     verify_release_reporting(swift)
     verify_quality_results()
+    verify_pull_request_names()
     verify_xcode_cloud_gate()
     verify_live_manifest()
     verify_http_transport()
