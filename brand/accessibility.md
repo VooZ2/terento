@@ -1,7 +1,5 @@
 # Terento Accessibility Baseline
 
-Status: validated visual baseline, 2026-08-20.
-
 Target: **WCAG AA** for normal interface text and appropriate non-text contrast for interactive components.
 
 ## Validated contrast checks

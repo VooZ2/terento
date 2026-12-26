@@ -1,7 +1,6 @@
 # Website instructions
 
-These are future-change rules for `site/**`. Do not change current site files
-as a side effect of unrelated work.
+These rules add to the root [`AGENTS.md`](../AGENTS.md) for `site/**`.
 
 - Preserve the approved visual direction and current layout unless a task
   explicitly requests a redesign.
@@ -57,14 +56,14 @@ preserve the same meaning in each locale.
   it live. The generator/source is canonical; do not hand-edit divergent locale
   HTML, and preserve the same semantics in all six locales.
 
-## Shared page components (site refresh, 2026-11)
+## Shared page components
 
 - Indexed pages use one component layer in `styles.css`: `.grid`
   (12 columns, one on phones, `col-4|6|8|12`, `row-2`), `.card`
   (`--media`), `.page-hero`, `.section-head`, `.trust-strip`, `.steps`,
   `.callout` and `.cta-band`. Markup helpers live in
   `scripts/site_components.py`. Reuse them instead of page-specific variants.
-- One hero on every page (round 4, 2026-11-19): `section.page-hero >
+- One hero on every page: `section.page-hero >
   .shell > .hero-copy` with the H1, one `.hero-lede` and optional
   `.hero-actions`, on the canvas, left-aligned in a 720px column, never in a
   card. Same top padding (`--hero-top`) and gap to the next section
@@ -83,10 +82,9 @@ preserve the same meaning in each locale.
   "Install from your browser" as a text link. Map styles and Compatibility
   show the same row in their hero through `hero_install_actions()`
   (`ct=site-map-styles`, `ct=site-compatibility`). On a phone or tablet those
-  two pages and Download show only the badge (owner 2026-12-12); Home keeps
+  two pages and Download show only the badge; Home keeps
   "Send this link to your computer". Every page has at most one badge,
-  each with its own `ct` (owner 2026-12-12: the second Home badge in the Mac
-  app card, `ct=site-home`, was removed). `app_store_badge()` in
+  each with its own `ct`. `app_store_badge()` in
   `scripts/site_components.py` is the only place that builds it. Never change
   the badge.
 - Only Compatibility, Map styles and the guides end with
@@ -103,8 +101,7 @@ preserve the same meaning in each locale.
   numeric US dates.
 - `.cta-band` titles are `<p class="cta-band__title">`, never headings, so
   the H2 list does not change.
-- Run `python3 scripts/check-site-refresh.py` for any layout change (pass the
-  intended changes with `--expect`, e.g. `scripts/site-refresh-step0-expect.json`): it
-  compares title, H1, meta description, canonical, hreflang, robots, the H2
-  list, JSON-LD types, Umami events and FAQPage questions against
-  `origin/main` for every page and locale.
+- Run `python3 scripts/check-site-refresh.py` for any layout change. It compares titles,
+  headings, descriptions, canonical addresses, languages, structured data and analytics
+  events of every page with `origin/main`. Pass intended changes as a JSON file with
+  `--expect`.

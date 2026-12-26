@@ -7,11 +7,8 @@ Terento is an actively maintained project. This policy covers the repository, th
 | Version or branch | Support |
 | --- | --- |
 | Latest stable release | Security reports accepted; fixes are best effort |
-| Latest beta release | Security reports accepted; fixes are best effort |
 | Current default branch (`main`) | Security reports accepted; fixes are best effort |
 | Older releases | Not guaranteed |
-
-Fixes are best effort. Device and map behaviour may change between releases.
 
 ## Reporting a vulnerability
 
@@ -27,7 +24,7 @@ Include:
 
 - the affected version, commit, or component;
 - a concise description of the security impact;
-- reproducible steps or a minimal proof of concept;
+- reproducible steps or a minimal example;
 - the affected operating system, device model, and configuration, when relevant; and
 - any suggested mitigation.
 

@@ -42,7 +42,7 @@ Terento currently bundles the following fonts for the public website and the mac
 
 ## Umami analytics
 
-The production site loads the Umami tracker supplied by the project owner for
+The production site loads the Umami tracker for
 all public-site visitors:
 
 `https://stats.enduristas.lt/script.js`
@@ -83,12 +83,7 @@ libraries in `Terento.app/Contents/Frameworks`.
 - Distribution: bundled in the production `Terento.app` under `Contents/Frameworks`; SwiftPM development builds may still use a local Homebrew prefix.
 - Build: pinned upstream source archive and checksum are recorded in `Packaging/NativeDependencies/build.sh`.
 - Compatibility: Terento code is GPL-3.0-or-later; the dynamically linked libmtp remains under LGPL-2.1-or-later. Terento does not relicense libmtp.
-- Local modification: `Packaging/NativeDependencies/patch-partial-read-diagnostics.pl` adds the otherwise discarded partial-read PTP response to libmtp's existing error stack. The patch changes diagnostics only, retains LGPL-2.1-or-later for the modified library, and is distributed as source alongside the pinned upstream source reference.
-- Local modification (local candidate): `Packaging/NativeDependencies/patch-usb-session-lifecycle.pl` closes USB handles on failed initialization/session paths and suppresses the inherited reset-on-close quirk on macOS only for Garmin VID/PID `091e:51b8`. Explicit failed-session recovery resets remain. The modified library retains LGPL-2.1-or-later; this patch is supplied as source alongside the pinned upstream reference. Hardware acceptance remains pending.
-
-- Local build23 candidate: `Packaging/NativeDependencies/patch-usb-recovery.py` adds explicit shutdown of libmtp's own idle libusb context under Terento's operation gate, host-only abort of a failed read session, and suppresses automatic failed-OpenSession reset only on macOS Garmin `091e:51b8`. The two additional library entry points are used only by bundled app builds. LGPL-2.1-or-later and the upstream notices remain; patch source is included with this test package. Hardware acceptance is pending. This supersedes the preceding candidate's retained explicit reset for that exact device.
-
-- Local build24 correction: `Packaging/NativeDependencies/patch-usb-device-references.py` balances enumeration, retained MTP-list and open-handle references before context shutdown. It also releases lists on specific-device and allocation-failure exits. This fixes build23-local's reproducible library reinitialization failure. LGPL-2.1-or-later remains; patch source accompanies the local package. Read-only connection/inventory evidence does not establish installation acceptance.
+- Local modifications: the patches in `Packaging/NativeDependencies/` (`patch-*.pl` and `patch-*.py`) keep the response code of a failed read, close USB handles and release device references on error paths, limit USB resets on macOS for the Garmin device `091e:51b8`, read a chunk with one request, and add a timeout for read-only sessions. [Native dependencies](Packaging/NativeDependencies/README.md) describes each patch. The modified library stays under LGPL-2.1-or-later. The patch sources and the pinned upstream source reference are published in this repository.
 
 ### libusb
 
@@ -103,16 +98,15 @@ libraries in `Terento.app/Contents/Frameworks`.
 
 ## Caddy static web server
 
-- Image: `caddy:2.11-alpine`
-- Image digest used for the Hostinger deployment: `sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f`
+- Image: `caddy:2.11-alpine`, pinned by digest in `site-deploy/Dockerfile`
 - Upstream: <https://github.com/caddyserver/caddy>
 - License: Apache License 2.0
-- Use: serve the static landing page inside the private Docker network behind the existing Traefik reverse proxy
-- The image is pulled at deployment time and is not redistributed in the Terento repository.
+- Use: serves the public website
+- The base image is pulled at build time and is not part of this repository.
 
 ## psycopg
 
-- Version: 3.3.8 (`psycopg[binary]`, as pinned by the backend package)
+- Version: `psycopg[binary]`, pinned in `backend/catalog-api/pyproject.toml`
 - Upstream: <https://www.psycopg.org/psycopg3/>
 - License: GNU Lesser General Public License 3.0 or later
 - Use: PostgreSQL connection and migration access for the metadata-only
@@ -122,8 +116,7 @@ libraries in `Terento.app/Contents/Frameworks`.
 
 ## google-auth
 
-- Version: 2.50.0 (`google-auth[urllib3]`, as pinned by the backend package),
-  with urllib3 2.8.0
+- Version: `google-auth[urllib3]` and urllib3, pinned in `backend/catalog-api/pyproject.toml`
 - Upstream: <https://github.com/googleapis/google-auth-library-python>,
   <https://github.com/urllib3/urllib3>
 - License: Apache License 2.0 (google-auth); MIT (urllib3)
@@ -135,7 +128,7 @@ libraries in `Terento.app/Contents/Frameworks`.
 
 ## cryptography
 
-- Version: 50.0.1 (pinned by the backend package)
+- Version: pinned in `backend/catalog-api/pyproject.toml`
 - Upstream: <https://github.com/pyca/cryptography>
 - License: Apache License 2.0 OR BSD 3-Clause
 - Use: server-side ES256 signing of App Store Connect API tokens for the
@@ -251,8 +244,7 @@ or Go dependency or source code is incorporated. Reference:
 - Copyright: Copyright (c) for portions of Lucide are held by Cole Bemis
   2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are
   held by Lucide Contributors 2022.
-- One icon system for the public website, the web installer and Admin (owner
-  decision 2026-11-05), and the Mac app's sidebar Device icon. Path data is
+- One icon system for the public website, the web installer and Admin, and the Mac app's sidebar Device icon. Path data is
   unchanged; only the stroke width (1.75 px, the brand icon spec) and
   presentation and accessibility attributes are set. No Lucide font, package or runtime and no external icon origin is
   used.
@@ -294,8 +286,7 @@ from the page CSS, and each use sets `aria-hidden="true"` and
 
 ### Admin
 
-- Icons used: every Admin interface icon (replacing the 2026-10-06 Font
-  Awesome decision; no hand-drawn icons): `external-link`, `arrow-right`,
+- Icons used: every Admin interface icon: `external-link`, `arrow-right`,
   `arrow-left`, `arrow-left-right`, `check`, `clock`, `x`, `circle-x`, `triangle-alert`,
   `info`, `circle-help`, `circle-minus`, `download`, `message-square`,
   `circle-check`, `circle-alert`, `chevron-down`, `chevron-right`,

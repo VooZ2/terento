@@ -49,12 +49,8 @@ Typography:
 
 ## Scope
 
-Exploratory preview boards are intentionally kept outside the public
-repository. This directory contains only the approved identity baseline and
-derived logo exports. Public-facing claims must match functionality available
-in the current release; beta pages must state relevant platform,
-compatibility, and feature limits, and future-state mockups are not proof of
-shipped functionality.
+This directory holds the logo, its exports, the design tokens and the usage rules. Public
+text follows the [product claim rules](BRAND_GUIDELINES.md#12-product-claims).
 
 ## Source hierarchy
 
@@ -74,7 +70,7 @@ dependency.
 
 ## Implementation defaults
 
-Spacing and radius values in the token files are explicitly marked provisional. The core logo, color family, typography roles, and accessibility derivatives are the validated identity decisions. Final spacing/radius tuning should happen in the real web/product implementation. The website and the native app use the same three radius tokens (`control`, `card`, `large`); app views read them from `TerentoGeneratedTokens.Radius` instead of numeric literals, and only circles and capsules stay outside them.
+The website and the native app use the same three radius tokens (`control`, `card`, `large`); app views read them from `TerentoGeneratedTokens.Radius` instead of numeric literals, and only circles and capsules stay outside them.
 
 ## Generated non-app outputs
 

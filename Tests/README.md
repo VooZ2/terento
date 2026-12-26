@@ -1,29 +1,12 @@
-# Test and CI policy
+# Tests and CI
 
-`test-suites.json` is the inventory; suite names describe ownership, not individual
-test counts. `ci-test-inventory-tests.py` rejects unassigned, missing, duplicate
-and non-executable runners. `select-test-suites.py` selects affected suites.
+`test-suites.json` lists every test runner by suite. `ci-test-inventory-tests.py` rejects a
+runner that is missing, duplicate, not executable or in no suite. Run one suite with
+`python3 Tests/run-test-suite.py <suite>`; a local run stops at the first failure.
 
-Operation-diagnostics engine fixtures first verify that missing authorization
-produces no installation attempt, then supply the shared approved catalog
-fixture before exercising downstream preflight failures. Tests must not bypass
-the production authorization gate or depend on a live policy request.
+## Which suites run
 
-Release audits may additionally pass a freshly downloaded read-only response via
-`TERENTO_POLICY_CONTRACT_PATH` to the native authorization runner and
-`TERENTO_COMPATIBILITY_CONTRACT_PATH` to the compatibility-status runner. These
-optional checks use the real Swift clients and temporary test caches, never
-upload events or contact a Garmin device. Ordinary CI remains fixture-based.
-The policy check requires schema 3, policy version at least 3, a known approved
-fēnix 8, an approved MTP Edge 840 (migration 090), an approved older Edge 830
-(Garmin Maps=Yes, migration 093) and pending unknown and Edge 520 (Maps
-Unknown, migrations 091 and 093) identities. Update the audit assertions
-explicitly if the live catalog scope changes; do not reinterpret a failed check
-as success. Local Docker skips require separate actual CI runtime evidence.
-The map-statistics runner accepts `TERENTO_MAP_EVENT_FIXTURE_OUTPUT` to export
-fresh Swift-encoded current and legacy-shaped events for API validation, including
-present and absent `mapResultIndex`. Export only synthetic fixtures, never live
-device telemetry; the audit must pass them through API validation locally.
+`select-test-suites.py` picks the suites for a pull request:
 
 | Change | Required checks |
 | --- | --- |
@@ -46,166 +29,63 @@ device telemetry; the audit must pass them through API validation locally.
 | Test inventory | all suites except macOS app and native; a new or changed macOS runner selects its suite by its own path |
 | `swift-ci.yml`, a contract fixture Swift tests decode, shared test runtime or unknown path | all suites |
 
-A server or schema change does not run the macOS suites: the backend suite checks
-it against the retained event fixtures, and the macOS suites check the
-current app against it on the next app change, weekly and in `release.sh`.
+A server or schema change does not start the macOS suites. The backend suite checks it
+against saved event fixtures. The macOS suites check the app against it on the next app
+change, weekly and in `release.sh`. A push to `main` or a tag does not repeat an app or
+native suite that passed in the pull request on the same Git tree
+(`scripts/skip-tested-mac-suites.py`).
 
-Only the app and native suites need a macOS runner. The catalog checks run on Linux.
-Xcode Cloud can run the same two suites: `ci_scripts/ci_post_clone.sh` selects one by
-the workflow name, `App tests` or `Native tests`. GitHub Actions stays the required check.
-A push to `main` or a release tag does not repeat an app or native suite whose own
-job passed in the merged pull request on the identical Git tree
-(`scripts/skip-tested-mac-suites.py`); any doubt keeps the suite selected.
+Every suite runs weekly, on a release tag and on a full manual run. A manual run with
+`selection_base=main` picks the suites of a branch instead. The required check
+`build-and-test` fails when a selected suite fails or is cancelled. A new commit cancels the
+older run of the same pull request. A deployment is never cancelled midway.
 
-The full release matrix runs on tags (with that one exception), manual full checks, weekly CI and release
-packaging. A manual dispatch with `selection_base` (`main`, task
-branches only) instead selects suites from the branch's changes since that
-base and skips the live catalog gate; the compatibility refresh and the site
-deploy use it for their snapshot and IndexNow state PRs. The required `build-and-test` aggregate rejects failed/cancelled jobs;
-only intentionally unselected suites may be skipped. In CI (`CI=true`) a suite
-runs every runner and lists all failing runners at the end; local runs stop at
-the first failure. A newer PR commit cancels older PR CI. Deployment jobs are serialized, not cancelled mid-mutation.
+Only the app and native suites need macOS. Xcode Cloud can run the same two suites: the
+workflow name `App tests` or `Native tests` selects one in `ci_scripts/ci_post_clone.sh`.
 
-## Purpose of each check
+## What the suites cover
 
-App checks cover presentation behavior and wiring. Native checks cover manifests,
-provider identity/acquisition, storage, safe install/update/removal and failure
-recovery. Text/layout checks are not hardware evidence. Prefer behavior and
-structural assertions to exact function names, spacing values or prose sentences.
-The native prefix-session runner executes the production C bridge and Swift
-transport against an offline libmtp fixture, including current-handle reuse and
-batch result correlation. It never requires a connected device. Update regression
-tests apply the canonical raw protected-inventory transition before manifest commit.
-Keep privacy, trusted destinations, release identity and safety guards explicit.
+- **App:** screens, wiring and text rules.
+- **Native:** manifests, provider identity, downloads, storage, installation, update,
+  removal and recovery. The runners use the real coordinators and the real C bridge with an
+  offline libmtp and a temporary support folder. No device is needed.
+- **Backend:** unit tests, migrations on PostgreSQL (applied twice, to prove that a repeat is
+  safe) and read models on PGlite. CI installs the pinned PGlite and sets
+  `PGLITE_MODULE_PATH`. Without it, a local run skips these tests and says so.
+- **Deployment helper:** the image and migration gates, the lock, rollback and the allowed
+  SSH arguments, all with fakes. It never connects to a server.
+- **Site:** content in six languages, layout rules, structured data and generated files.
+- **Release:** version identity, notes, manifest and hardware gate records.
 
-Backend checks include unit tests and a real PostgreSQL migration/health round
-trip. Migration versions must be unique before any DB connection is opened.
-Applying migrations twice deliberately tests idempotency; do not remove the
-second execution. Deployment repeats backend checks on its own exact commit;
-removing that repeat requires a verified same-SHA quality artifact handoff, not
-trust in an earlier PR head. The current explicit rerun is retained.
+A simulated device does not replace a test on a real one.
 
-PostgreSQL read-model regressions run production SQL against PGlite
-(PostgreSQL/WASM) with every catalog migration applied. CI installs the pinned
-`@electric-sql/pglite@0.5.8` with `npm install --no-save --ignore-scripts`,
-checks the lockfile integrity hash, and exports `PGLITE_MODULE_PATH`. With
-`CI=true` a missing module fails those tests instead of skipping them; local
-runs without the module skip them and say so.
+## Catalog checks for released apps
 
-The production-operations contract runner exercises the fixed root helper,
-generic image-inventory/ledger-prefix migration gate, one deploy lock spanning
-migration and service replacement, deploy rollback guards, the deploy-only SSH
-argument allowlist, and owner installer preflight/apply behavior using offline
-fakes and temporary files. It never connects to a production host, database,
-registry, or Docker daemon. A passing run does not prove the helper is
-installed or authorize its installer apply mode.
+`validate-released-map-catalog.sh` runs the catalog decoder of every app in
+`contracts/released-catalog-clients.json` against the live catalogs, daily and after an API
+deployment. It compiles the published sources on Linux with the stand-ins in
+`scripts/linux-swift/`. `validate-live-map-catalog.sh` does the same for the current source.
+The paths `app/TerentoCore/Tests/run-native-provider-neutral-tests.sh` and
+`Stage1ProviderNeutralTests.swift` are read from released sources: do not move them.
 
-The deployment contract deliberately covers the forward cases 001..063 with a
-database ledger through 062, 001..065 with a ledger through 063, equal
-inventory, ledger gaps/ahead states, candidate gaps/aliases/duplicates,
-migration failure, and postcondition mismatch. It also asserts that GitHub
-sends only `deploy <digest> <revision>` and that no remote migration command
-or target-specific workflow remains.
+Two optional checks read a saved live response: `TERENTO_POLICY_CONTRACT_PATH` for the native
+authorization runner and `TERENTO_COMPATIBILITY_CONTRACT_PATH` for the compatibility runner.
+`TERENTO_MAP_EVENT_FIXTURE_OUTPUT` exports map events encoded by Swift for the API tests.
 
-Backend test modules are named by current ownership: provider acquisition and
-catalog projection live in `test_provider_catalog.py` and `test_maprando.py`,
-event validation/lifecycle tests live in their respective modules, and Admin
-map activity/API tests live in `test_admin_map_activity.py` and
-`test_catalog_api.py`. The shared `FakeProviderDatabase` lives in the
-non-discoverable `api_test_fixtures.py` helper; it is not an additional test
-suite.
+## Rules for tests
 
-`validate-live-map-catalog.sh` tests the current checkout decoder against live
-routes for a candidate. Daily monitoring and API deployment additionally use
-`validate-released-map-catalog.sh` with immutable published source commits from
-`contracts/released-catalog-clients.json`. In CI both run on Linux: the
-unchanged Swift sources compile against the stand-ins in `scripts/linux-swift/`
-(OpenSSL hashing, no logging). `release.sh` runs the live check on macOS.
-Those tests execute source decoders,
-not the downloaded application or Garmin hardware. The known historical
-Freizeitkarte synthetic IMG fixture is adapted in the temporary test file to
-use each catalog row's release instead of a fixed May 2026 date. Historical
-identity matrices always verify all bundled rows, then separately verify the
-unchanged live catalog. Clients that intentionally hide unavailable providers
-must decode zero live rows for an explicitly blocked provider; missing providers
-and unexpected counts still fail. Diagnostics name the bundled/live matrix,
-installation eligibility and actual/expected counts. Current clients preserve
-unavailable rows and their fixtures are left unchanged. Production
-sources and decoder validation remain pinned and unmodified; unknown fixture
-layouts fail closed. The current fixture also verifies that the production
-source validator still rejects a mismatched release. Weekly CI does not duplicate
-the daily live monitor. CodeQL scans Python on affected paths and weekly.
+- Test behavior and structure, not function names, spacing or exact sentences.
+- A test never bypasses the installation authorization gate and never sends an event.
+- A bug fix comes with a test that fails without the fix, or with the reason why that is not
+  possible.
+- Keep migrations, contracts and fixtures of released apps, also when they name old versions.
+- `run-test-suite.py` sets `TERENTO_LOG_DIRECTORY` to a temporary folder. Set it when you
+  start a runner directly, so that the logs of the installed app are not overwritten.
+- The filter speed is only reported. Set `TERENTO_ENFORCE_FILTER_BENCHMARK=1` on a quiet Mac
+  to enforce the 16 ms p95 limit.
 
-## Local mutation simulations
+## Failures
 
-The native managed-update simulation executes production coordinators, source
-validation, physical ownership, comparison, durable manifests, protected inventory
-and ledger transitions with injected I/O and an isolated temporary application
-support directory. Its mutation counts describe simulated device I/O. The native
-authorization executable separately counts calls at the real C mutation boundary.
-The installation runner also invokes the real cleanup-refusal path through an
-offline native fixture and verifies durable recovery with zero native operations.
-No simulated provider, fixture state or telemetry client enters the app target.
-Release isolation checks run on compiler inputs and the actual packaged bundle.
-
-## Test log isolation
-
-`Tests/run-test-suite.py` points `TERENTO_LOG_DIRECTORY` at a fresh temporary
-folder. The app's diagnostic log (`TerentoLogLocation`) and the finishing trace
-(`FinishingTrace`) honor it, so test runs never overwrite the owner's
-`~/Library/Logs/Terento` files (`log.txt`, `finishing.log`, `failure-report.*`)
-that are used as real-watch evidence. Runners started outside the suite runner
-must set it too; production builds never set it.
-
-## Failures and retries
-
-Each runner streams output and saves its first-attempt log under ignored
-`test-results/`; CI retains logs for 14 days. No assertion is automatically retried.
-The diagnostics test observes the actual scheduled upload task through a
-compile-only test accessor. Waiting for completion replaces the old 180/100 ms
-sleep assumptions. The manual-retry fixture deliberately takes 300 ms to
-complete successfully, exceeding the old assertion window; a 30-second harness
-timeout still fails a hung task.
-
-Filter performance is reported without a machine-speed assertion in normal CI.
-A controlled benchmark sets `TERENTO_ENFORCE_FILTER_BENCHMARK=1` and retains the
-16 ms p95 target. All functional/catalog invariants remain mandatory.
-
-A failed run report must state: failing step/assertion; evidenced cause; whether
-runtime or the test changed; why the invariant was preserved; focused result;
-and required integration gates. A green rerun alone is not a fix. Keep unresolved
-race hypotheses open until a controlled reproduction supports the conclusion.
-
-HTTP retry policy is documented in [CI_HTTP.md](CI_HTTP.md). Only bounded
-transient transport failures may retry; malformed data, failed assertions and
-authentication failures remain failures. SSH retries only a confirmed connection
-timeout before the remote command can run. A dropped established connection
-must be investigated before replaying a mutation.
-
-Site publication comes from main once. Live manifest identity must match the
-tested file, not merely report arm64. Operations-observation delivery is distinct
-from deployment/test success; permanent reporting configuration errors are still
-visible. Do not mute notifications to hide unexplained failures.
-
-## Documentation hygiene
-
-Keep current behavior in component READMEs and API contracts, release identity in
-release notes/manifest, and dated evidence in `history/`. Do not accumulate local
-candidate instructions in current build documentation. Public instructions must
-work without private `internal/` files. Preserve legal sources, migrations,
-legacy client contracts and regression fixtures even when they refer to old versions.
-
-For a same-beta or next-numbered-beta candidate, release contracts separately validate the exact
-Xcode/candidate build and the still-published manifest/notes/downloads. The
-candidate must advance the build and preserve the public version/label; it
-cannot carry distribution URLs or checksums. Removing it restores the direct
-Xcode/public-manifest equality requirement.
-
-Release documentation checks also protect the current Compatibility semantics:
-the public page is a successful-installation directory, exact model/variant
-entries require at least one successful shared installation, and a missing
-model is not an unsupported claim. This public evidence threshold does not
-grant or revoke native write authorization, which is determined separately
-from catalog Maps capability. The release gate checks all six guide locales,
-release identity parity, generator-produced help copy, and known retired
-public wording without scanning internal status terminology.
+Each runner saves its log in `test-results/` (ignored by Git). CI keeps it for 14 days. No
+test is repeated automatically. Find the cause before a rerun: a green rerun is not a fix.
+[CI_HTTP.md](CI_HTTP.md) says which network requests can be repeated.
