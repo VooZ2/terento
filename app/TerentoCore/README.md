@@ -75,8 +75,9 @@ before any request.
 
 Downloads go directly to the reviewed provider addresses:
 
-- Redirects are refused, except one reviewed Lucky Maps redirect to the same file
-  name on the same site.
+- BBBike, OSMapaPL, OpenFietsMap and T-MZ redirects are refused. Lucky Maps may
+  redirect once, to the same file name on the same site. For the other providers the
+  new address must also pass the reviewed address rules.
 - A download ends after 30 s without data. Connection errors are retried after 2, 5
   and 15 s. HTTP errors, invalid files and a full Mac are not retried.
 - A partial download continues with `Range` and `If-Range` only when the server
@@ -121,7 +122,8 @@ record. A similar name, a known provider or an old object ID is not ownership.
 - Manifests stay on the Mac. A record without a physical device identity never gives
   ownership.
 - An unreadable manifest is renamed to `manifest.corrupt-<UTC date>.json` and the
-  installation stops before writing. A recovery file is set aside the same way.
+  installation stops before writing. An unreadable recovery file is renamed the same
+  way, but the installation continues.
 - Another copy of Terento on the same Mac can export its records. They are imported
   only after a full read of the map gives the recorded SHA-256.
 

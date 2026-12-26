@@ -109,7 +109,8 @@ shape and the API rejects unknown keys. See
 
 Changing which files the app compares before and after a write changes the
 meaning of the protection fields. Raise the comparator version and state its
-scope in the change. The rules for the comparison and for map removal are in the
+scope in the change. The API accepts only the versions it knows, so deploy the API with
+the new version first. The rules for the comparison and for map removal are in the
 [app README](../app/TerentoCore/README.md).
 
 ## Checks before a release

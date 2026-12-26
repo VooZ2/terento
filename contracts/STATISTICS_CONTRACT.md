@@ -185,9 +185,10 @@ An open installation problem is one operation with an active `FAILED` report tha
 Terento can fix, without a linked GitHub issue. Dashboard, Installations and model
 pages use the same definition.
 
-These failures are not open problems, because the device, its USB link or the person's
-setup caused them:
+These failures are not open problems, because the download, the device, its USB link or
+the person's setup caused them:
 
+- The download failed before writing.
 - The device did not open its session or was not found before writing.
 - The device was full before writing, or was disconnected.
 - The send failed in the USB transport (`terento_map_write` -7 with `ptpResponseCode`

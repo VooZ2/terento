@@ -181,8 +181,9 @@ Rules for `SINGLE_MATCH`:
   prefers the row without the feature.
 - A code alone, or `canonicalDeviceId` alone, never assigns a model.
 
-Everything else waits in Identity review for a decision with a reason. A conflict
-cannot be overridden there. The scheduler repeats the rule for waiting reports at
+Everything else waits in Identity review for a decision with a reason. A conflict with
+a reviewed part number or USB code cannot be overridden there; any other conflict needs
+a manual assignment with a written reason. The scheduler repeats the rule for waiting reports at
 start and after each collection.
 
 An unknown fact is not a negative fact. Original values, assessments and decisions

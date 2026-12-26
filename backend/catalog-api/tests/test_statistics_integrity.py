@@ -41,7 +41,7 @@ class StatisticsIntegrityTests(unittest.TestCase):
         indices=iter(range(1,100))
         queries['activity']={'sql':re.sub('%s',lambda _: '$'+str(next(indices)),cursor.activity_sql).replace('%%','%'),'params':cursor.activity_params}
         root=Path(__file__).parent
-        queries['schema']=(root/'migration_062_postgres.cjs').read_text().split('await db.exec(`',1)[1].split('`);',1)[0]
+        queries['schema']=(root/'fixtures/statistics_base_schema.sql').read_text()
         queries['previousView']=next(s for s in _statements((root.parent/'src/terento_catalog/migrations/062_reconcile_installation_statistics_schema.sql').read_text()) if 'CREATE OR REPLACE VIEW' in s)
         latest=_statements((root.parent/'src/terento_catalog/migrations/069_reported_identity_facts.sql').read_text())
         queries['migration069']=[s for s in latest if 'CREATE OR REPLACE VIEW' not in s]+[
