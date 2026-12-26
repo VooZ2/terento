@@ -250,6 +250,9 @@ This page shows only web installer records, by the
 5. Recent results, closed
 6. The number of test records
 
+Problems, server requests and recent results show the installer version of the record, and
+so does a web result in the Installation history of a model page.
+
 Download CSV exports the records of the period.
 
 ## Web visits

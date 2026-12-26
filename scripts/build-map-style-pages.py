@@ -39,18 +39,14 @@ GUIDE_MAPS = (
     ("tmz", "tmz", "tmz"),
 )
 LEAFLET_VERSION = "1.9.4"
-SCRIPT_VERSION = "20261117-map-styles-v17"
+SCRIPT_VERSION = "20261227-map-styles-v18"
 MANIFEST_URL = "https://api.terento.app/maps/previews/manifest.json"
-# The view each language opens on: a well-known place close to that audience where
-# both compared styles have previews (OSMapaPL waits for the manifest, so never a default).
-DEFAULT_VIEWS = {
-    "en": {"area": "cinque-terre", "a": "opentopomap", "b": "freizeitkarte"},
-    "de": {"area": "berchtesgaden-koenigssee", "a": "opentopomap", "b": "freizeitkarte"},
-    "fr": {"area": "chamonix-mont-blanc", "a": "opentopomap", "b": "freizeitkarte"},
-    "pl": {"area": "high-tatras", "a": "opentopomap", "b": "freizeitkarte"},
-    "cs": {"area": "krkonose", "a": "opentopomap", "b": "freizeitkarte"},
-    "it": {"area": "dolomites-tre-cime", "a": "opentopomap", "b": "freizeitkarte"},
-}
+# Each language opens on the first place of the area list (most opened first) in
+# its own country; English opens on the first place. That place also leads the
+# list on the page. Both compared styles have previews in all of these places
+# (OSMapaPL waits for the manifest, so never a default).
+LOCALE_COUNTRIES = {"de": "DE", "fr": "FR", "pl": "PL", "cs": "CZ", "it": "IT"}
+DEFAULT_STYLES = {"a": "opentopomap", "b": "freizeitkarte"}
 # BBBike stopped publishing its classic "bbbike" Garmin style for regular
 # regions in October 2026, so its Ontrail and OpenTopoMap styles are compared.
 STYLE_IDS = ("freizeitkarte", "opentopomap", "maprando", "bbbike-ontrail", "bbbike-opentopo")
@@ -111,17 +107,15 @@ COPY: dict[str, dict[str, object]] = {
         "skip": "Skip to content",
         "region": "Map style comparison",
         "kind": {"place": "Place", "route": "Trail", "city": "City"},
-        "tabs": {"places": "Places", "routes": "Trails", "cities": "Cities", "country": "By country"},
+        "tabs": {"all": "All", "routes": "Trails", "cities": "Cities", "country": "Countries"},
         "browse": "Browse places",
         "choose": "Choose a place",
         "search_label": "Search places",
         "search_placeholder": "Search a place or country",
         "change": "Change place",
         "close": "Close place list",
-        "count": {"place": {"one": "{n} place", "other": "{n} places"}, "route": {"one": "{n} trail", "other": "{n} trails"}, "city": {"one": "{n} city", "other": "{n} cities"}},
+        "count": {"place": {"one": "{n} place", "other": "{n} places"}, "route": {"one": "{n} trail", "other": "{n} trails"}, "city": {"one": "{n} city", "other": "{n} cities"}, "style": {"one": "{n} style", "other": "{n} styles"}},
         "no_match": "No places match “{q}”. Try a country name, such as Italy or Nepal.",
-        "best": "Best for comparing",
-        "styles_short": "styles",
         "view": "View",
         "modes": {"single": "One map", "split": "Side by side", "swipe": "Swipe"},
         "copy_link": "Copy link to this view",
@@ -155,17 +149,15 @@ COPY: dict[str, dict[str, object]] = {
         "skip": "Zum Inhalt springen",
         "region": "Vergleich der Kartenstile",
         "kind": {"place": "Ort", "route": "Weg", "city": "Stadt"},
-        "tabs": {"places": "Orte", "routes": "Wege", "cities": "Städte", "country": "Nach Land"},
+        "tabs": {"all": "Alle", "routes": "Wege", "cities": "Städte", "country": "Länder"},
         "browse": "Orte durchsuchen",
         "choose": "Ort wählen",
         "search_label": "Orte suchen",
         "search_placeholder": "Ort oder Land suchen",
         "change": "Ort ändern",
         "close": "Ortsliste schließen",
-        "count": {"place": {"one": "{n} Ort", "other": "{n} Orte"}, "route": {"one": "{n} Weg", "other": "{n} Wege"}, "city": {"one": "{n} Stadt", "other": "{n} Städte"}},
+        "count": {"place": {"one": "{n} Ort", "other": "{n} Orte"}, "route": {"one": "{n} Weg", "other": "{n} Wege"}, "city": {"one": "{n} Stadt", "other": "{n} Städte"}, "style": {"one": "{n} Stil", "other": "{n} Stile"}},
         "no_match": "Keine Orte passen zu „{q}“. Versuche einen Ländernamen wie Italien oder Nepal.",
-        "best": "Am besten zum Vergleichen",
-        "styles_short": "Stile",
         "view": "Ansicht",
         "modes": {"single": "Eine Karte", "split": "Nebeneinander", "swipe": "Schieberegler"},
         "copy_link": "Link zu dieser Ansicht kopieren",
@@ -199,17 +191,15 @@ COPY: dict[str, dict[str, object]] = {
         "skip": "Aller au contenu",
         "region": "Comparaison des styles de carte",
         "kind": {"place": "Lieu", "route": "Sentier", "city": "Ville"},
-        "tabs": {"places": "Lieux", "routes": "Sentiers", "cities": "Villes", "country": "Par pays"},
+        "tabs": {"all": "Tous", "routes": "Sentiers", "cities": "Villes", "country": "Pays"},
         "browse": "Parcourir les lieux",
         "choose": "Choisir un lieu",
         "search_label": "Rechercher des lieux",
         "search_placeholder": "Rechercher un lieu ou un pays",
         "change": "Changer de lieu",
         "close": "Fermer la liste des lieux",
-        "count": {"place": {"one": "{n} lieu", "other": "{n} lieux"}, "route": {"one": "{n} sentier", "other": "{n} sentiers"}, "city": {"one": "{n} ville", "other": "{n} villes"}},
+        "count": {"place": {"one": "{n} lieu", "other": "{n} lieux"}, "route": {"one": "{n} sentier", "other": "{n} sentiers"}, "city": {"one": "{n} ville", "other": "{n} villes"}, "style": {"one": "{n} style", "other": "{n} styles"}},
         "no_match": "Aucun lieu ne correspond à « {q} ». Essayez un nom de pays, comme Italie ou Népal.",
-        "best": "Idéal pour comparer",
-        "styles_short": "styles",
         "view": "Affichage",
         "modes": {"single": "Une carte", "split": "Côte à côte", "swipe": "Curseur"},
         "copy_link": "Copier le lien de cette vue",
@@ -243,17 +233,15 @@ COPY: dict[str, dict[str, object]] = {
         "skip": "Przejdź do treści",
         "region": "Porównanie stylów map",
         "kind": {"place": "Miejsce", "route": "Szlak", "city": "Miasto"},
-        "tabs": {"places": "Miejsca", "routes": "Szlaki", "cities": "Miasta", "country": "Według kraju"},
+        "tabs": {"all": "Wszystkie", "routes": "Szlaki", "cities": "Miasta", "country": "Kraje"},
         "browse": "Przeglądaj miejsca",
         "choose": "Wybierz miejsce",
         "search_label": "Szukaj miejsc",
         "search_placeholder": "Szukaj miejsca lub kraju",
         "change": "Zmień miejsce",
         "close": "Zamknij listę miejsc",
-        "count": {"place": {"one": "{n} miejsce", "few": "{n} miejsca", "many": "{n} miejsc", "other": "{n} miejsca"}, "route": {"one": "{n} szlak", "few": "{n} szlaki", "many": "{n} szlaków", "other": "{n} szlaku"}, "city": {"one": "{n} miasto", "few": "{n} miasta", "many": "{n} miast", "other": "{n} miasta"}},
+        "count": {"place": {"one": "{n} miejsce", "few": "{n} miejsca", "many": "{n} miejsc", "other": "{n} miejsca"}, "route": {"one": "{n} szlak", "few": "{n} szlaki", "many": "{n} szlaków", "other": "{n} szlaku"}, "city": {"one": "{n} miasto", "few": "{n} miasta", "many": "{n} miast", "other": "{n} miasta"}, "style": {"one": "{n} styl", "few": "{n} style", "many": "{n} stylów", "other": "{n} stylu"}},
         "no_match": "Brak miejsc pasujących do „{q}”. Spróbuj nazwy kraju, np. Włochy lub Nepal.",
-        "best": "Najlepsze do porównania",
-        "styles_short": "stylów",
         "view": "Widok",
         "modes": {"single": "Jedna mapa", "split": "Obok siebie", "swipe": "Suwak"},
         "copy_link": "Kopiuj link do tego widoku",
@@ -287,17 +275,15 @@ COPY: dict[str, dict[str, object]] = {
         "skip": "Přejít k obsahu",
         "region": "Porovnání stylů map",
         "kind": {"place": "Místo", "route": "Stezka", "city": "Město"},
-        "tabs": {"places": "Místa", "routes": "Stezky", "cities": "Města", "country": "Podle země"},
+        "tabs": {"all": "Vše", "routes": "Stezky", "cities": "Města", "country": "Země"},
         "browse": "Procházet místa",
         "choose": "Vyberte místo",
         "search_label": "Hledat místa",
         "search_placeholder": "Hledat místo nebo zemi",
         "change": "Změnit místo",
         "close": "Zavřít seznam míst",
-        "count": {"place": {"one": "{n} místo", "few": "{n} místa", "many": "{n} místa", "other": "{n} míst"}, "route": {"one": "{n} stezka", "few": "{n} stezky", "many": "{n} stezky", "other": "{n} stezek"}, "city": {"one": "{n} město", "few": "{n} města", "many": "{n} města", "other": "{n} měst"}},
+        "count": {"place": {"one": "{n} místo", "few": "{n} místa", "many": "{n} místa", "other": "{n} míst"}, "route": {"one": "{n} stezka", "few": "{n} stezky", "many": "{n} stezky", "other": "{n} stezek"}, "city": {"one": "{n} město", "few": "{n} města", "many": "{n} města", "other": "{n} měst"}, "style": {"one": "{n} styl", "few": "{n} styly", "many": "{n} stylu", "other": "{n} stylů"}},
         "no_match": "Hledání „{q}“ neodpovídá žádné místo. Zkuste název země, například Itálie nebo Nepál.",
-        "best": "Nejlepší k porovnání",
-        "styles_short": "stylů",
         "view": "Zobrazení",
         "modes": {"single": "Jedna mapa", "split": "Vedle sebe", "swipe": "Posuvník"},
         "copy_link": "Kopírovat odkaz na toto zobrazení",
@@ -331,17 +317,15 @@ COPY: dict[str, dict[str, object]] = {
         "skip": "Vai al contenuto",
         "region": "Confronto degli stili di mappa",
         "kind": {"place": "Luogo", "route": "Sentiero", "city": "Città"},
-        "tabs": {"places": "Luoghi", "routes": "Sentieri", "cities": "Città", "country": "Per paese"},
+        "tabs": {"all": "Tutti", "routes": "Sentieri", "cities": "Città", "country": "Paesi"},
         "browse": "Sfoglia i luoghi",
         "choose": "Scegli un luogo",
         "search_label": "Cerca luoghi",
         "search_placeholder": "Cerca un luogo o un paese",
         "change": "Cambia luogo",
         "close": "Chiudi l’elenco dei luoghi",
-        "count": {"place": {"one": "{n} luogo", "other": "{n} luoghi"}, "route": {"one": "{n} sentiero", "other": "{n} sentieri"}, "city": {"one": "{n} città", "other": "{n} città"}},
+        "count": {"place": {"one": "{n} luogo", "other": "{n} luoghi"}, "route": {"one": "{n} sentiero", "other": "{n} sentieri"}, "city": {"one": "{n} città", "other": "{n} città"}, "style": {"one": "{n} stile", "other": "{n} stili"}},
         "no_match": "Nessun luogo corrisponde a “{q}”. Prova con il nome di un paese, come Italia o Nepal.",
-        "best": "Ideali per il confronto",
-        "styles_short": "stili",
         "view": "Vista",
         "modes": {"single": "Una mappa", "split": "Affiancate", "swipe": "Cursore"},
         "copy_link": "Copia il link a questa vista",
@@ -386,6 +370,7 @@ ICONS = {
     "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
     "minus": '<path d="M5 12h14"/>',
     "info": '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    "pin": '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
     "chevron": '<path d="m9 18 6-6-6-6"/>',
 }
 
@@ -426,6 +411,14 @@ def style_copy(locale: str) -> list[dict[str, object]]:
                 "benefits": list(provider["benefits"]),
             })
     return styles
+
+
+def ordered_areas(locale: str) -> list[dict]:
+    """The area list with the place this language opens on first."""
+    areas = AREAS["areas"]
+    country = LOCALE_COUNTRIES.get(locale)
+    first = next(area for area in areas if country is None or country in area["countryCodes"])
+    return [first] + [area for area in areas if area is not first]
 
 
 def area_name(area: dict, locale: str) -> str:
@@ -551,6 +544,7 @@ def faq_markup(locale: str) -> str:
 
 
 def page_data(locale: str, copy: dict[str, object], styles: list[dict[str, object]]) -> str:
+    areas = ordered_areas(locale)
     document = {
         "locale": locale,
         "manifestUrl": MANIFEST_URL,
@@ -564,17 +558,16 @@ def page_data(locale: str, copy: dict[str, object], styles: list[dict[str, objec
                 "center": area["center"],
                 "tags": area["tags"],
                 "routeName": area.get("routeName"),
-                "featured": bool(area.get("featured")),
                 "zoom": AREAS["zoom"][area["kind"]],
                 "sizeKm": area.get("sizeKm") or AREAS["areaSizesKm"][area["kind"]],
             }
-            for area in AREAS["areas"]
+            for area in areas
         ],
         "styles": [
             {key: style[key] for key in ("id", "name", "summary", "optional") if key in style}
             for style in styles
         ],
-        "defaults": DEFAULT_VIEWS[locale],
+        "defaults": {"area": areas[0]["id"], **DEFAULT_STYLES},
         "copy": {key: value for key, value in copy.items() if key not in {"skip", "noscript", "about_note"}},
     }
     return json.dumps(document, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
@@ -583,9 +576,9 @@ def page_data(locale: str, copy: dict[str, object], styles: list[dict[str, objec
 def render(locale: str) -> str:
     copy = COPY[locale]
     styles = style_copy(locale)
-    default = next(area for area in AREAS["areas"] if area["id"] == DEFAULT_VIEWS[locale]["area"])
+    default = ordered_areas(locale)[0]
     tabs = "".join(
-        f'<button type="button" role="tab" aria-selected="{"true" if key == "places" else "false"}" data-tab="{key}">{esc(label)}</button>'
+        f'<button type="button" role="tab" aria-selected="{"true" if key == "all" else "false"}" data-tab="{key}">{esc(label)}</button>'
         for key, label in copy["tabs"].items()
     )
     modes = "".join(
@@ -639,11 +632,12 @@ def render(locale: str) -> str:
           <div class="map-styles-overlay map-styles-place" id="map-styles-place" data-open="false">
             <div class="map-styles-place-card" id="map-styles-place-card">
               <button type="button" class="map-styles-place-head" id="map-styles-open-places" aria-expanded="false" aria-controls="map-styles-browser" aria-label="{esc(copy["change"])}: {esc(area_name(default, locale))}" title="{esc(copy["change"])}">
+                {icon("pin")}
                 <span class="map-styles-place-title">
-                  <span class="map-styles-overlay-eyebrow" id="map-styles-place-kind">{esc(copy["kind"][default["kind"]])}</span>
                   <span class="map-styles-place-name" id="map-styles-area-title">{esc(area_name(default, locale))}</span>
+                  <span class="map-styles-place-meta" id="map-styles-place-meta"></span>
                 </span>
-                <span class="map-styles-place-button map-styles-place-more" aria-hidden="true">{icon("chevron")}</span>
+                {icon("chevron")}
               </button>
             </div>
             <div class="map-styles-browser" id="map-styles-browser" hidden>

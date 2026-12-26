@@ -20,7 +20,7 @@
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[char]));
   // Lucide 0.460.0 icons (ISC, see THIRD_PARTY_NOTICES.md): original paths.
   const icon = (paths) => `<svg class="map-styles-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><!-- @license lucide-static v0.460.0 - ISC -->${paths}</svg>`;
-  const ICON_STAR = icon('<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>');
+  const ICON_CHECK = icon('<path d="M20 6 9 17l-5-5"/>');
   const ICON_MINUS = icon('<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>');
   const ICON_CLOCK = icon('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>');
   const ICON_CHEVRON = icon('<path d="m9 18 6-6-6-6"/>');
@@ -33,7 +33,6 @@
 
   const fromHash = D.parseHash(window.location.hash);
   let manifest = null;
-  let best = D.bestAreas(areas, null);
 
   // Optional styles stay hidden until a fetched manifest lists them. A shared
   // link that names one opens it once the manifest confirms it.
@@ -58,7 +57,7 @@
     a: styleIds.includes(fromHash.style) ? fromHash.style : defaults.a,
     b: styleIds.includes(fromHash.compare) ? fromHash.compare : defaults.b,
     mode: fromHash.mode || "split",
-    tab: "places",
+    tab: "all",
     query: "",
     split: 50,
   };
@@ -203,10 +202,16 @@
     if (live) live.textContent = message;
   }
 
+  // One line under a place name, the same on the map and in the list.
+  function placeMeta(item) {
+    const type = (item.kind === "place" && copy.tags[item.tags[0]]) || copy.kind[item.kind];
+    return `${item.countryCodes.map(countryName).join(", ")} · ${type}`;
+  }
+
   function renderPlace() {
     const current = area();
-    $("map-styles-place-kind").textContent = copy.kind[current.kind];
     $("map-styles-area-title").textContent = current.name;
+    $("map-styles-place-meta").textContent = placeMeta(current);
     $("map-styles-open-places").setAttribute("aria-label", `${copy.change}: ${current.name}`);
   }
 
@@ -340,12 +345,12 @@
 
   // Place list ------------------------------------------------------------------
   function areaButton(item) {
-    const covered = D.coveredCount(manifest, item.id, styleIds);
-    const meta = item.kind === "route" && item.routeName ? item.routeName : (copy.tags[item.tags[0]] || copy.kind[item.kind]);
-    return `<li><button type="button" class="map-styles-area" data-area="${item.id}" aria-pressed="${item.id === state.area}">`
-      + `<span class="map-styles-area-name">${escapeHtml(item.name)}${best.has(item.id) ? `<span class="map-styles-area-best" title="${escapeHtml(copy.best)}">${ICON_STAR}<span class="sr-only">${escapeHtml(copy.best)}</span></span>` : ""}</span>`
-      + `<span class="map-styles-area-meta">${escapeHtml(item.countryCodes.map(countryName).join(", "))} · ${escapeHtml(meta)}</span>`
-      + `<span class="map-styles-area-styles"><b>${covered}</b>${escapeHtml(copy.styles_short)}</span></button></li>`;
+    const current = item.id === state.area;
+    const drawn = D.availableCount(manifest, item.id, styleIds);
+    return `<li><button type="button" class="map-styles-area" data-area="${item.id}" aria-pressed="${current}">`
+      + `<span class="map-styles-area-name">${escapeHtml(item.name)}</span>${current ? ICON_CHECK : ""}`
+      + `<span class="map-styles-area-meta">${escapeHtml(placeMeta(item))}</span>`
+      + `${drawn ? `<span class="map-styles-area-styles">${escapeHtml(D.plural(locale, copy.count.style, drawn))}</span>` : ""}</button></li>`;
   }
 
   function renderList() {
@@ -370,18 +375,26 @@
         });
       });
     } else {
-      // A search looks across places, trails and cities; the tab only narrows browsing.
-      const kind = state.query.trim() ? null : {places: "place", routes: "route", cities: "city"}[state.tab];
+      const kind = {routes: "route", cities: "city"}[state.tab];
       const items = kind ? matching.filter((item) => item.kind === kind) : matching;
       shown = items.length;
-      const featured = kind ? items.filter((item) => best.has(item.id)) : [];
-      const rest = kind ? items.filter((item) => !best.has(item.id)) : items;
-      if (shown) markup += `<ul>${featured.concat(rest).map(areaButton).join("")}</ul>`;
+      if (shown) markup += `<ul>${items.map(areaButton).join("")}</ul>`;
     }
     if (!shown) markup = `<p class="map-styles-empty">${escapeHtml(D.format(copy.no_match, {q: state.query}))}</p>`;
     list.innerHTML = markup;
-    const unit = state.query.trim() ? "place" : ({routes: "route", cities: "city"}[state.tab] || "place");
+    const unit = {routes: "route", cities: "city"}[state.tab] || "place";
     $("map-styles-count").textContent = D.plural(locale, copy.count[unit], shown);
+  }
+
+  // Scroll only the list: scrollIntoView and a plain focus() also scroll the
+  // clipped viewer, which lifts the whole map and leaves an empty band below it.
+  function showCurrent() {
+    const list = $("map-styles-list");
+    const current = list.querySelector('.map-styles-area[aria-pressed="true"]');
+    list.scrollTop = 0;
+    if (!current) return;
+    const offset = current.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    list.scrollTop = offset - (list.clientHeight - current.offsetHeight) / 2;
   }
 
   function openPlaces() {
@@ -390,15 +403,10 @@
     $("map-styles-browser").hidden = false;
     $("map-styles-open-places").setAttribute("aria-expanded", "true");
     renderList();
-    // Scroll only the list: scrollIntoView and a plain focus() also scroll the
-    // clipped viewer, which lifts the whole map and leaves an empty band below it.
-    const list = $("map-styles-list");
-    const current = list.querySelector('.map-styles-area[aria-pressed="true"]');
-    if (current) {
-      const offset = current.getBoundingClientRect().top - list.getBoundingClientRect().top;
-      list.scrollTop += offset - (list.clientHeight - current.offsetHeight) / 2;
-    }
-    $("map-styles-search").focus({preventScroll: true});
+    showCurrent();
+    // On a touch screen the search field would open the keyboard over the list.
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    $(touch ? "map-styles-close-places" : "map-styles-search").focus({preventScroll: true});
   }
 
   function closePlaces(focusBack) {
@@ -406,7 +414,9 @@
     $("map-styles-place-card").hidden = false;
     $("map-styles-browser").hidden = true;
     $("map-styles-open-places").setAttribute("aria-expanded", "false");
-    if (focusBack) $("map-styles-open-places").focus();
+    state.query = "";
+    $("map-styles-search").value = "";
+    if (focusBack) $("map-styles-open-places").focus({preventScroll: true});
   }
 
   function selectArea(id) {
@@ -439,16 +449,24 @@
   $("map-styles-place").addEventListener("keydown", (event) => {
     if (event.key === "Escape" && $("map-styles-place").dataset.open === "true") closePlaces(true);
   });
-  document.querySelectorAll(".map-styles-tabs [role=tab]").forEach((tab) => {
+  const tabs = document.querySelectorAll(".map-styles-tabs [role=tab]");
+  function selectTab(name) {
+    state.tab = name;
+    tabs.forEach((item) => item.setAttribute("aria-selected", String(item.dataset.tab === name)));
+  }
+  tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
-      state.tab = tab.dataset.tab;
-      document.querySelectorAll(".map-styles-tabs [role=tab]").forEach((item) => item.setAttribute("aria-selected", String(item === tab)));
+      selectTab(tab.dataset.tab);
       renderList();
+      showCurrent();
     });
   });
   $("map-styles-search").addEventListener("input", (event) => {
     state.query = event.target.value;
+    // A search looks across every place, so it leaves the Trails and Cities tabs.
+    if (state.query.trim() && state.tab !== "country") selectTab("all");
     renderList();
+    $("map-styles-list").scrollTop = 0;
   });
   $("map-styles-list").addEventListener("click", (event) => {
     const button = event.target.closest("[data-area]");
@@ -490,6 +508,8 @@
   });
   document.addEventListener("click", (event) => {
     if (tools.dataset.open === "true" && !tools.contains(event.target)) setViewMenu(false);
+    const place = $("map-styles-place");
+    if (place.dataset.open === "true" && !event.composedPath().includes(place)) closePlaces(false);
   });
   document.querySelectorAll(".map-styles-tools [data-mode]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -586,7 +606,6 @@
       updateStyles();
       if (first) openLinkedStyles();
       keepSelection();
-      best = D.bestAreas(areas, manifest);
       if (status(state.a) === "NOT_COVERED") state.a = styleIds.find((id) => status(id) !== "NOT_COVERED") || state.a;
       refresh();
     } catch (error) {
@@ -610,7 +629,6 @@
       manifest = latest;
       updateStyles();
       keepSelection();
-      best = D.bestAreas(areas, manifest);
       refresh();
     } catch (error) {
       // Keep the current view; the next failed tile tries again.

@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SHELL_VERSION = "20261212-platform-actions-v1"
 PROVIDER_SCRIPT_VERSION = "20261227-tmz"
-STYLE_VERSION = "20261222-app-design-v1"
+STYLE_VERSION = "20261227-map-place-picker-v1"
 # Both fonts load on every page (Latin subsets, THIRD_PARTY_NOTICES.md): fetch them with the CSS,
 # not after it. Same URLs as the @font-face rules in styles.css; the web installer uses them too.
 FONT_PRELOADS = "".join(

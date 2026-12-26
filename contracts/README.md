@@ -62,7 +62,9 @@ The bundled `Resources/Maps/catalog.json` in the app has its own older shape. Do
 rewrite it to match the public schema.
 
 `map-preview-areas.json` is the only list of places on the Map styles page, most
-opened places first. The preview job and the site generator read it. Use `scripts/select-preview-areas.py`
+opened places first. The preview job and the site generator read it. Each language opens
+on the first place in its own country, English on the first place, and lists that place
+first. Use `scripts/select-preview-areas.py`
 before you change it.
 
 ## Event rules
