@@ -17,6 +17,7 @@
 | `scripts/` | Site generators, maintenance and deployment helpers |
 | `Tests/` | [Test inventory, suite selection and cross-component checks](Tests/README.md) |
 | `.github/workflows/` | CI and deployment workflows |
+| `ci_scripts/` | Scripts that Xcode Cloud runs before and after a build |
 
 ## Documentation ownership
 
