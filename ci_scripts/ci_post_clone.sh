@@ -6,7 +6,7 @@ set -eu
 cd "$CI_PRIMARY_REPOSITORY_PATH"
 
 if [ "${CI_PULL_REQUEST_SOURCE_REPO:-}" != "${CI_PULL_REQUEST_TARGET_REPO:-}" ]; then
-    echo "Pull requests from forks are tested by GitHub Actions only." >&2
+    echo "Fork pull requests are not built. A maintainer pushes the reviewed commit to a branch here." >&2
     exit 1
 fi
 

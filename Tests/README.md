@@ -44,20 +44,32 @@ device telemetry; the audit must pass them through API validation locally.
 | Site deploy workflow, `site-deploy/` container files or IndexNow publication state | site, shared/CI |
 | Other `.github/` automation or non-site/release `scripts/` | all suites except macOS app and native |
 | Test inventory | all suites except macOS app and native; a new or changed macOS runner selects its suite by its own path |
-| `swift-ci.yml`, a contract fixture Swift tests decode, shared test runtime or unknown path | all suites |
+| `ci_scripts/` | app, native, shared/CI |
+| A contract fixture Swift tests decode, shared test runtime or unknown path | all suites |
 
 A server or schema change does not run the macOS suites: the backend suite checks
 it against the retained event fixtures, and the macOS suites check the
 current app against it on the next app change, weekly and in `release.sh`.
 
-Only the app and native suites need a macOS runner. The catalog checks run on Linux.
-Xcode Cloud can run the same two suites: `ci_scripts/ci_post_clone.sh` selects one by
-the workflow name, `App tests` or `Native tests`. GitHub Actions stays the required check.
-A push to `main` or a release tag does not repeat an app or native suite whose own
-job passed in the merged pull request on the identical Git tree
-(`scripts/skip-tested-mac-suites.py`); any doubt keeps the suite selected.
+The app and native suites run in Xcode Cloud, everything else on Linux.
+`ci_scripts/ci_post_clone.sh` selects the suite by the workflow name, `App tests` or
+`Native tests`. The GitHub jobs `macOS app tests` and `Native safety tests` only wait
+for that result (`scripts/wait-for-xcode-cloud.py`), so `build-and-test` stays the one
+required check and a pull request without app changes waits for nothing. A result also
+counts for a commit that differs only in files no macOS suite reads (`site/` except
+`site/updates/`, `site-deploy/`, `.github/`, the main README, this file and the release notes), for
+example the merge to `main` or a release tag. The weekly run needs a result from the
+last day.
 
-The full release matrix runs on tags (with that one exception), manual full checks, weekly CI and release
+Xcode Cloud starts both workflows for pull requests to `main` that change `app/` or
+`Packaging/`, and weekly on `main`. When only another file selects a macOS suite, such
+as `Terento.xcodeproj` or `ci_scripts/`, or a build did not start, start the workflow for
+the branch in Xcode and rerun the failed job. Pull requests from forks are not built: a
+maintainer pushes the reviewed commit to a branch in this repository. When the monthly
+Xcode Cloud hours are used up, no build starts, and pull requests that need a macOS
+suite wait until the hours renew.
+
+The full release matrix runs on tags, manual full checks, weekly CI and release
 packaging. A manual dispatch with `selection_base` (`main`, task
 branches only) instead selects suites from the branch's changes since that
 base and skips the live catalog gate; the compatibility refresh and the site
@@ -160,7 +172,8 @@ must set it too; production builds never set it.
 ## Failures and retries
 
 Each runner streams output and saves its first-attempt log under ignored
-`test-results/`; CI retains logs for 14 days. No assertion is automatically retried.
+`test-results/`; GitHub keeps the logs for 14 days, and the macOS suite logs are in Xcode
+under Report navigator, Cloud. No assertion is automatically retried.
 The diagnostics test observes the actual scheduled upload task through a
 compile-only test accessor. Waiting for completion replaces the old 180/100 ms
 sleep assumptions. The manual-retry fixture deliberately takes 300 ms to
