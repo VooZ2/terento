@@ -115,6 +115,23 @@ class CheckReasonTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual(plain_check_reason(value), text)
 
+    def test_retained_indexnow_reports_show_no_check(self) -> None:
+        """Reports of the removed IndexNow step stay stored for up to 180 days."""
+        from terento_catalog.admin import _system_health_cards
+        now = datetime.now(timezone.utc)
+        site = {
+            "component": "site", "kind": "DEPLOYMENT", "status": "HEALTHY",
+            "observed_at": now - timedelta(hours=1), "commit_sha": "a" * 40,
+            "details": {"indexnow_expected": True, "indexnow_publication_id": "x", "indexnow_grace_seconds": 1800},
+        }
+        expected = [(card["title"], card["status"]) for card in _system_health_cards({"observations": [site]})[0]]
+        for status in ("HEALTHY", "WARNING", "FAILED"):
+            old = {"component": "indexnow", "kind": "INDEXNOW", "status": status, "observed_at": now, "details": {}}
+            cards = _system_health_cards({"observations": [site, old]})[0]
+            self.assertEqual([(card["title"], card["status"]) for card in cards], expected)
+        with self.assertRaises(OperationalObservationError):
+            validate_observation({**valid_observation(), "kind": "INDEXNOW", "component": "indexnow"})
+
     def test_issue_sync_without_linked_issues_has_nothing_to_check(self):
         from terento_catalog.admin import _system_health_cards
         def card(sync):

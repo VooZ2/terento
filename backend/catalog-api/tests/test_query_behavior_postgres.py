@@ -158,7 +158,7 @@ class OperationalHealthSnapshotTests(PGliteTestCase):
         self.observe("weekly-old", kind="WEEKLY_TEST", component="test-matrix", status="FAILED", minutes=1)
         self.observe("weekly-new", kind="WEEKLY_TEST", component="test-matrix", status="HEALTHY", minutes=2)
         for index in range(3):
-            self.observe(f"indexnow-{index}", kind="INDEXNOW", component="indexnow", status="HEALTHY", minutes=index)
+            self.observe(f"release-{index}", kind="RELEASE_GATE", component="release", status="HEALTHY", minutes=index)
         self.db.record_scheduler_heartbeat(status="HEALTHY", next_run_at=NOW)
 
         snapshot = self.db.operational_health_snapshot()
@@ -167,7 +167,7 @@ class OperationalHealthSnapshotTests(PGliteTestCase):
         # One row per component, no shared history limit across components.
         self.assertEqual(latest, {
             "site": "site-new", "catalog-api": "api-only",
-            "test-matrix": "weekly-new", "indexnow": "indexnow-2",
+            "test-matrix": "weekly-new", "release": "release-2",
         })
         self.assertEqual(len(snapshot["observations"]), 4)
         self.assertEqual(snapshot["weekly"]["observation_id"], "weekly-new")

@@ -7,6 +7,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 from admin_test_utils import metric_tone, metric_value, visible_text
+from terento_catalog.provider_catalog import KNOWN_PROVIDER_DEFINITIONS
 from terento_catalog.admin import ADMIN_STYLES, _system_health_cards, overview_page, provider_detail_page, providers_page, system_health_page
 
 
@@ -251,6 +252,13 @@ class HealthPageTests(unittest.TestCase):
         self.assertEqual(catalogs["status"], "FAILED")
         self.assertIn("BBBike", catalogs["reason"])
 
+    def test_every_known_provider_counts_in_the_catalogs_check(self):
+        for provider_id in KNOWN_PROVIDER_DEFINITIONS:
+            provider = {**HEALTH["providers"][0], "id": provider_id, "name": provider_id, "lastCollectionStatus": "FAILED"}
+            cards, _, _ = _system_health_cards({**HEALTH, "providers": [provider]})
+            catalogs = next(card for card in cards if card["title"] == "Catalogs")
+            self.assertEqual((catalogs["status"], provider_id in catalogs["reason"]), ("FAILED", True), provider_id)
+
     def render(self, health=HEALTH):
         return system_health_page(health, {"username": "operator"}, "csrf").decode()
 
@@ -320,10 +328,10 @@ class HealthPageTests(unittest.TestCase):
         self.assertIn("<details class='health-technical-disclosure' id='health-technical-disclosure'>", main)
         tablist = main.split("role='tablist'", 1)[1].split("</div>", 1)[0]
         tabs = re.findall(r"role='tab' class='quick-filter(?: active)?' id='health-tab-(\w+)'", tablist)
-        self.assertEqual(tabs, ["service", "releases", "catalogs", "search", "weekly"])
+        self.assertEqual(tabs, ["service", "releases", "catalogs", "weekly"])
         self.assertIn("aria-selected='true' tabindex='0'>Service</button>", tablist)
         self.assertIn("aria-selected='false' tabindex='-1'>Weekly results</button>", tablist)
-        for group in ("service", "releases", "catalogs", "search"):
+        for group in ("service", "releases", "catalogs"):
             self.assertIn(f"data-health-group-card='{group}'", main)
             self.assertIn(f"role='tabpanel' id='health-panel-{group}' aria-labelledby='health-tab-{group}'", main)
         self.assertIn("id='health-panel-weekly'", main)
