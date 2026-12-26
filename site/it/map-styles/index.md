@@ -12,7 +12,9 @@ OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap, Lucky Maps
 
 Terento non funziona ancora su Windows. Usa un Mac, oppure Chrome su un computer Linux.
 
-Stile della mappa a sinistra Stile della mappa a destra
+Stile della mappa a sinistra
+
+Stile della mappa a destra
 
 Le anteprime sono vicine, ma non identiche: l’orologio disegna la mappa da sé, quindi colori e dettagli possono variare in base al modello e alle impostazioni della mappa.
 

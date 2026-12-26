@@ -88,6 +88,19 @@ function testHelpers() {
   assert.equal(data.tileUrl(manifest, "zermatt", "opentopomap"), "https://api.terento.app/assets/previews/20261006T010000Z/zermatt/opentopomap/{z}/{x}/{y}.webp");
   assert.equal(data.tileUrl({tileUrlTemplate: "https://example.com/{area}/{style}/{z}/{x}/{y}.webp"}, "zermatt", "opentopomap"), null);
 
+  // Style list keyboard: arrows stop at the ends, letters jump and repeat through matches.
+  const ids = ["freizeitkarte", "maprando", "bbbike-ontrail", "bbbike-opentopo"];
+  assert.equal(data.menuMove(ids, "freizeitkarte", "ArrowDown"), "maprando");
+  assert.equal(data.menuMove(ids, "freizeitkarte", "ArrowUp"), "freizeitkarte");
+  assert.equal(data.menuMove(ids, "bbbike-opentopo", "ArrowDown"), "bbbike-opentopo");
+  assert.equal(data.menuMove(ids, "maprando", "Home"), "freizeitkarte");
+  assert.equal(data.menuMove(ids, "maprando", "End"), "bbbike-opentopo");
+  assert.equal(data.menuMove([], null, "ArrowDown"), null);
+  const options = [["freizeitkarte", "Freizeitkarte"], ["maprando", "MapRando"], ["bbbike-ontrail", "BBBike (Ontrail)"], ["bbbike-opentopo", "BBBike (OpenTopoMap)"]].map(([id, name]) => ({id, name}));
+  assert.equal(data.menuFind(options, "freizeitkarte", "b"), "bbbike-ontrail");
+  assert.equal(data.menuFind(options, "bbbike-ontrail", "b"), "bbbike-opentopo");
+  assert.equal(data.menuFind(options, "bbbike-ontrail", "bbb"), "bbbike-ontrail");
+  assert.equal(data.menuFind(options, "maprando", "x"), "maprando");
 }
 
 function testPages() {
@@ -152,6 +165,14 @@ function testPages() {
     assert.match(source, /id="map-styles-view-menu"[^>]*hidden>/, `${locale}: view menu starts closed`);
     assert.match(source, /class="map-styles-viewer"[^>]*data-mode="split"/, `${locale}: Side by side is the default view`);
     assert.match(source, /data-mode="split" aria-pressed="true"/, `${locale}: Side by side is marked current`);
+
+    // Both style selectors are the same named list button, and neither is a native select.
+    assert.ok(!/<select/.test(source), `${locale}: no native style list`);
+    for (const side of ["a", "b"]) {
+      const id = `map-styles-style-${side}`;
+      assert.match(source, new RegExp(`<span class="sr-only" id="${id}-label">[^<]+</span><button type="button" class="map-styles-select-button" id="${id}" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}-list" aria-labelledby="${id}-label">`), `${locale}: style selector ${side}`);
+      assert.match(source, new RegExp(`<ul class="map-styles-select-list" id="${id}-list" role="listbox" aria-labelledby="${id}-label" hidden></ul>`), `${locale}: style list ${side}`);
+    }
 
     const cards = homeCards(locale);
     assert.ok(cards.length >= 4, `${locale}: home provider cards found`);
@@ -223,10 +244,13 @@ function testViewerHeight() {
   const rule = css.match(/\.map-styles-viewer \{[^}]*\}/);
   assert.ok(rule, "map viewer rule is missing");
   assert.match(rule[0], /height: clamp\(540px, 80vh, 840px\);/);
-  // On a phone the selectors name the maps: no wide arrow gap, and a long name ends with an ellipsis.
+  // The style lists open upward from the bottom of the map; a native list could open past the screen edge.
+  assert.match(css, /\.map-styles-select-list \{[^}]*bottom: calc\(100% \+ 12px\);/);
+  assert.match(css, /\.map-styles-select-value \{[^}]*text-overflow: ellipsis;/);
+  // On a phone the selectors name the maps: no wide arrow gap.
   const phone = css.match(/@media \(max-width: 720px\) \{\n  \.map-styles-frame[\s\S]*?\n\}/);
   assert.ok(phone, "phone map viewer rules are missing");
-  assert.match(phone[0], /\.map-styles-compare select \{[^}]*padding: 8px 2px 8px 8px;[^}]*text-overflow: ellipsis;/);
+  assert.match(phone[0], /\.map-styles-select-button \{[^}]*width: 100%; padding: 8px 5px 8px 8px;/);
 }
 
 testHelpers();

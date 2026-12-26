@@ -12,7 +12,9 @@ OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap, Lucky Maps
 
 Terento doesn’t work on Windows yet. Use a Mac, or Chrome on a Linux computer.
 
-Left map style Right map style
+Left map style
+
+Right map style
 
 Previews are close, not exact: your watch draws the map itself, so colours and detail can differ with the watch model and its map settings.
 

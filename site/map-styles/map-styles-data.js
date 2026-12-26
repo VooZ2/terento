@@ -104,8 +104,28 @@
     return manifest.tileUrlTemplate.replace("{area}", encodeURIComponent(areaId)).replace("{style}", encodeURIComponent(styleId));
   }
 
+  // Keyboard use of a style list: arrows, Home and End move between the styles
+  // that can be picked; typed letters jump to the next style that starts with them.
+  function menuMove(ids, active, key) {
+    if (!ids.length) return null;
+    const index = ids.indexOf(active);
+    if (key === "Home") return ids[0];
+    if (key === "End") return ids[ids.length - 1];
+    if (key === "ArrowDown") return ids[Math.min(index + 1, ids.length - 1)];
+    if (key === "ArrowUp") return ids[index < 0 ? ids.length - 1 : Math.max(index - 1, 0)];
+    return active;
+  }
+
+  function menuFind(options, active, typed) {
+    const needle = normalize(typed);
+    const start = options.findIndex((option) => option.id === active) + (needle.length === 1 ? 1 : 0);
+    const ordered = options.slice(Math.max(start, 0)).concat(options.slice(0, Math.max(start, 0)));
+    const found = ordered.find((option) => normalize(option.name).startsWith(needle));
+    return found ? found.id : active;
+  }
+
   return {
     bbox, defaultZoom, format, plural, normalize, matches, groupByCountry, parseHash, serializeHash,
-    layerStatus, hasPreview, availableCount, tileUrl,
+    layerStatus, hasPreview, availableCount, tileUrl, menuMove, menuFind,
   };
 });
