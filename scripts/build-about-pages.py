@@ -70,7 +70,7 @@ COPY = {
         "is_title": "What it is",
         "is_items": [
             "A free Mac app for Apple Silicon Macs with macOS 13 or later.",
-            "A {web_installer} for Chrome, Microsoft Edge, Opera or Brave on a Mac, with Linux still in testing.",
+            "A {web_installer} for Chrome, Microsoft Edge, Opera or Brave on a Mac or a Linux computer.",
             "A way to install, update and remove free maps on Garmin watches and newer Edge bike computers with map support.",
             "Room for your own compatible map (.img) too. Your own maps don’t update automatically.",
             "Free to use, with no account.",
@@ -115,7 +115,7 @@ COPY = {
         "is_title": "Was es ist",
         "is_items": [
             "Eine kostenlose Mac-App für Macs mit Apple Silicon und macOS 13 oder neuer.",
-            "Ein {web_installer} für Chrome, Microsoft Edge, Opera oder Brave auf dem Mac; Linux wird noch getestet.",
+            "Ein {web_installer} für Chrome, Microsoft Edge, Opera oder Brave auf dem Mac und unter Linux.",
             "Ein Weg, kostenlose Karten auf Garmin-Uhren und neueren Edge-Fahrradcomputern mit Kartenunterstützung zu installieren, zu aktualisieren und zu entfernen.",
             "Auch für deine eigene kompatible Karte (.img). Eigene Karten werden nicht automatisch aktualisiert.",
             "Kostenlos nutzbar, ohne Konto.",
@@ -160,7 +160,7 @@ COPY = {
         "is_title": "Ce qu’il est",
         "is_items": [
             "Une application Mac gratuite pour les Mac Apple Silicon sous macOS 13 ou version ultérieure.",
-            "Un {web_installer} pour Chrome, Microsoft Edge, Opera ou Brave sur Mac ; Linux est encore en test.",
+            "Un {web_installer} pour Chrome, Microsoft Edge, Opera ou Brave sur Mac et sous Linux.",
             "Un moyen d’installer, de mettre à jour et de supprimer des cartes gratuites sur les montres Garmin et les compteurs vélo Edge récents compatibles avec les cartes.",
             "Une place aussi pour votre propre carte compatible (.img). Vos cartes personnelles ne se mettent pas à jour automatiquement.",
             "Gratuit, sans compte.",
@@ -205,7 +205,7 @@ COPY = {
         "is_title": "Czym jest",
         "is_items": [
             "Bezpłatną aplikacją dla Maców z Apple Silicon i macOS 13 lub nowszym.",
-            "{web_installer} dla Chrome, Microsoft Edge, Opery lub Brave na Macu; Linux jest jeszcze testowany.",
+            "{web_installer} dla Chrome, Microsoft Edge, Opery lub Brave na Macu i na Linuksie.",
             "Sposobem na instalowanie, aktualizowanie i usuwanie darmowych map na zegarkach Garmin i nowszych licznikach rowerowych Edge obsługujących mapy.",
             "Miejscem także na Twoją własną zgodną mapę (.img). Własne mapy nie aktualizują się automatycznie.",
             "Bezpłatnym narzędziem, bez zakładania konta.",
@@ -250,7 +250,7 @@ COPY = {
         "is_title": "Co je",
         "is_items": [
             "Bezplatná aplikace pro Macy s Apple Silicon a macOS 13 nebo novějším.",
-            "{web_installer} pro Chrome, Microsoft Edge, Operu nebo Brave na Macu; Linux se ještě testuje.",
+            "{web_installer} pro Chrome, Microsoft Edge, Operu nebo Brave na Macu a na Linuxu.",
             "Způsob, jak instalovat, aktualizovat a odebírat bezplatné mapy v hodinkách Garmin a novějších cyklopočítačích Edge s podporou map.",
             "Místo i pro vaši vlastní kompatibilní mapu (.img). Vlastní mapy se automaticky neaktualizují.",
             "Zdarma, bez účtu.",
@@ -295,7 +295,7 @@ COPY = {
         "is_title": "Cos’è",
         "is_items": [
             "Un’app gratuita per Mac con Apple Silicon e macOS 13 o successivo.",
-            "Un {web_installer} per Chrome, Microsoft Edge, Opera o Brave su Mac; Linux è ancora in prova.",
+            "Un {web_installer} per Chrome, Microsoft Edge, Opera o Brave su Mac e su Linux.",
             "Un modo per installare, aggiornare e rimuovere mappe gratuite su orologi Garmin e ciclocomputer Edge recenti con supporto mappe.",
             "Spazio anche per la tua mappa compatibile (.img). Le mappe personali non si aggiornano automaticamente.",
             "Gratuito, senza account.",

@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES = ("en", "de", "fr", "pl", "cs", "it")
-PROVIDER_SCRIPT_VERSION = "20261223-catalog-v8"
+PROVIDER_SCRIPT_VERSION = "20261227-tmz"
 FEATURE_SCRIPT_VERSION = "20261212-home-map-switch-v5"
 NUMBERS_SCRIPT_VERSION = "20261119-home-numbers-v2"
 ASSET_VERSION = "20261223-orange-watch"
@@ -29,7 +29,7 @@ HERO_MAP_STYLES = (
     ("luckymaps", "Lucky Maps"),
     ("maprando", "MapRando"),
 )
-# Card thumbnails (High Tatras); plain BBBike has no preview there, so its card stays text-only.
+# Card thumbnails (High Tatras, T-MZ: Kamikochi); plain BBBike has no preview there, so its card stays text-only.
 CARD_THUMBNAILS = {
     "freizeitkarte": "freizeitkarte",
     "opentopomap": "opentopomap",
@@ -40,10 +40,10 @@ CARD_THUMBNAILS = {
     "osmapa": "osmapa-podstawowa",
     "openfietsmap": "openfietsmap",
     "luckymaps": "luckymaps",
+    "tmz": "tmz",
 }
 EDGE_IMAGE = ROOT / "site/assets/home/edge-front.webp"
 EMAIL_URL = "mailto:hello@terento.app?subject=Terento%20installation%20issue"
-EMAIL_URL_HTML = EMAIL_URL.replace("@", "&#64;")
 HOME_COPY = json.loads((ROOT / "scripts/templates/home-copy.json").read_text())
 # The Compare card's one line is the last sentence of the Map styles lead (no new copy).
 MAP_STYLES_COPY = json.loads((ROOT / "scripts/templates/map-styles-copy.json").read_text())
@@ -650,9 +650,42 @@ LUCKYMAPS_CARD_COPY = {
         "In tutto il mondo, curve di livello come aggiunta facoltativa",
     ]),
 }
+TMZ_CARD_COPY = {
+    "en": ("For trips to Japan, with names you can read.", [
+        "One map of all of Japan",
+        "Names in English or romaji, not in Japanese script",
+        "With or without contour lines",
+    ]),
+    "de": ("Für Reisen nach Japan, mit lesbaren Namen.", [
+        "Eine Karte für ganz Japan",
+        "Namen auf Englisch oder in Rōmaji statt in japanischer Schrift",
+        "Mit oder ohne Höhenlinien",
+    ]),
+    "fr": ("Pour voyager au Japon, avec des noms lisibles.", [
+        "Une seule carte pour tout le Japon",
+        "Noms en anglais ou en romaji, pas en écriture japonaise",
+        "Avec ou sans courbes de niveau",
+    ]),
+    "pl": ("Na wyjazdy do Japonii, z czytelnymi nazwami.", [
+        "Jedna mapa całej Japonii",
+        "Nazwy po angielsku lub w romaji, a nie pismem japońskim",
+        "Z poziomicami lub bez nich",
+    ]),
+    "cs": ("Na cesty do Japonska, s čitelnými názvy.", [
+        "Jedna mapa celého Japonska",
+        "Názvy v angličtině nebo romaji, ne japonským písmem",
+        "S vrstevnicemi nebo bez nich",
+    ]),
+    "it": ("Per viaggi in Giappone, con nomi leggibili.", [
+        "Un’unica mappa di tutto il Giappone",
+        "Nomi in inglese o in romaji, non in scrittura giapponese",
+        "Con o senza curve di livello",
+    ]),
+}
 for _provider_id, _name, _copy in (
     ("openfietsmap", "OpenFietsMap", OPENFIETSMAP_CARD_COPY),
     ("luckymaps", "Lucky Maps", LUCKYMAPS_CARD_COPY),
+    ("tmz", "T-MZ", TMZ_CARD_COPY),
 ):
     for _locale, (_summary, _benefits) in _copy.items():
         PROVIDER_CARD_COPY[_locale][_provider_id] = {
@@ -662,7 +695,7 @@ for _provider_id, _name, _copy in (
             "benefits": _benefits,
         }
 # Cards that stay hidden in the generated page until the catalog lists their provider as active.
-HIDDEN_UNTIL_ACTIVE = {"osmapa", "openfietsmap", "luckymaps"}
+HIDDEN_UNTIL_ACTIVE = {"osmapa", "openfietsmap", "luckymaps", "tmz"}
 
 MAPRANDO_LANGUAGE_NOTES = {'en': 'Some map labels are in French.', 'de': 'Einige Kartenbeschriftungen sind auf Französisch.', 'fr': 'Certains libellés de la carte sont en français.', 'pl': 'Niektóre opisy na mapie są po francusku.', 'cs': 'Některé popisky mapy jsou ve francouzštině.', 'it': 'Alcune etichette della mappa sono in francese.'}
 
@@ -670,7 +703,9 @@ MAPRANDO_LANGUAGE_NOTES = {'en': 'Some map labels are in French.', 'de': 'Einige
 OPENFIETSMAP_APP_NOTES = {'en': 'In the Mac app from version 1.3.0.', 'de': 'In der Mac-App ab Version 1.3.0.', 'fr': 'Dans l’app Mac à partir de la version 1.3.0.', 'pl': 'W aplikacji na Maca od wersji 1.3.0.', 'cs': 'V aplikaci pro Mac od verze 1.3.0.', 'it': 'Nell’app per Mac dalla versione 1.3.0.'}
 # Lucky Maps is only in catalog-v7, which the Mac app reads from 1.3.1.
 LUCKYMAPS_APP_NOTES = {locale: note.replace('1.3.0', '1.3.1') for locale, note in OPENFIETSMAP_APP_NOTES.items()}
-PROVIDER_APP_NOTES = {"openfietsmap": OPENFIETSMAP_APP_NOTES, "luckymaps": LUCKYMAPS_APP_NOTES}
+# T-MZ is only in catalog-v8: the Mac app reads it from 1.4.0, the web installer does not.
+TMZ_APP_NOTES = {'en': 'Only in the Mac app, from version 1.4.0.', 'de': 'Nur in der Mac-App, ab Version 1.4.0.', 'fr': 'Uniquement dans l’app Mac, à partir de la version 1.4.0.', 'pl': 'Tylko w aplikacji na Maca, od wersji 1.4.0.', 'cs': 'Jen v aplikaci pro Mac, od verze 1.4.0.', 'it': 'Solo nell’app per Mac, dalla versione 1.4.0.'}
+PROVIDER_APP_NOTES = {"openfietsmap": OPENFIETSMAP_APP_NOTES, "luckymaps": LUCKYMAPS_APP_NOTES, "tmz": TMZ_APP_NOTES}
 
 def provider_card_addon(locale: str, provider_id: str, contour_count: bool = True) -> str:
     """The note or add-on under a provider card's benefits; the map styles page reuses it."""
@@ -693,7 +728,7 @@ def provider_card_addon(locale: str, provider_id: str, contour_count: bool = Tru
 
 def provider_cards_markup(locale: str, copy: dict[str, str]) -> str:
     cards = []
-    for provider_id in ("freizeitkarte", "opentopomap", "maprando", "bbbike-all", "osmapa", "openfietsmap", "luckymaps"):
+    for provider_id in ("freizeitkarte", "opentopomap", "maprando", "bbbike-all", "osmapa", "openfietsmap", "luckymaps", "tmz"):
         provider = PROVIDER_CARD_COPY[locale][provider_id]
         fallback_count = {"freizeitkarte": "63", "opentopomap": "177"}.get(provider_id)
         count_markup = provider["count_template"].replace("{count}", fallback_count) if fallback_count else ""
@@ -710,7 +745,8 @@ def provider_cards_markup(locale: str, copy: dict[str, str]) -> str:
         if provider_id in HIDDEN_UNTIL_ACTIVE:
             type_attributes = " hidden"
         thumb = CARD_THUMBNAILS.get(provider_id)
-        thumb_markup = f'''<div class="card-media"><img src="/assets/home/maps-{thumb}.webp?v={ASSET_VERSION}" width="640" height="400" alt="{html.escape(copy["card_map_alt"].replace("{name}", provider["name"]))}" loading="lazy" decoding="async"></div>
+        map_alt = MAP_STYLES_COPY[locale]["maps"].get(provider_id, {}).get("image_alt", copy["card_map_alt"])
+        thumb_markup = f'''<div class="card-media"><img src="/assets/home/maps-{thumb}.webp?v={ASSET_VERSION}" width="640" height="400" alt="{html.escape(map_alt.replace("{name}", provider["name"]))}" loading="lazy" decoding="async"></div>
               ''' if thumb else ""
         columns = PROVIDER_CARD_COLUMNS.get(provider_id, "col-4")
         cards.append(

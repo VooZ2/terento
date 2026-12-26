@@ -24,8 +24,17 @@ PUBLIC_COPY_SOURCES = (
     "scripts/build-compatibility-pages.py",
     "scripts/build-guide-pages.py",
     "scripts/normalize-home-ia.py",
+    "scripts/generate-llms.py",
 )
 INVALID_PUBLIC_COPY = (
+    # A released part of Terento is not "still being tested", in any site language.
+    re.compile(r"\bstill (?:being |in |under )?test(?:ed|ing)?\b", re.I),
+    re.compile(r"\bnoch (?:im test|in der test\w*|getestet)\b", re.I),
+    re.compile(r"\bencore en (?:phase de )?test", re.I),
+    re.compile(r"\bjeszcze (?:testowan\w*|w fazie test\w*)", re.I),
+    re.compile(r"\bse ještě testuje|\bve zkušebním provozu", re.I),
+    re.compile(r"\bancora in (?:fase di )?(?:test|prova)\b", re.I),
+    re.compile(r"\bv?0\.\d+\.\d+-(?:beta|rc)\.\d+|\b(?:terento|installer)\W{1,3}beta\b", re.I),
     re.compile(r"The Compatibility page is the official public list", re.I),
     re.compile(r"official[^.]{0,100}(?:single|only|unique) public list", re.I),
     re.compile(r"offizielle[^.]{0,120}einzige öffentliche Liste", re.I),
@@ -35,6 +44,13 @@ INVALID_PUBLIC_COPY = (
     re.compile(r"unico elenco pubblico", re.I),
     re.compile(r"\*\*(?:Tested|Supported|Verified)\*\*\s*[—-]\s*\d", re.I),
 )
+
+# Places that name every map provider.
+PROVIDER_LISTS = ("README.md", "site/llms.txt", "site/map-styles/index.html", "site/index.html",
+                  "legal/web/LEGAL-PAGE-EN.md", "legal/web/PRIVACY-PAGE-EN.md")
+# Provider IDs whose maps are not in the public catalog yet. The change that makes a
+# provider public takes its ID out of here and adds its name to every place above.
+PROVIDERS_NOT_PUBLIC = ()
 
 # The documentation standard in AGENTS.md, as far as wording can show a break of it.
 STANDARD = (
@@ -64,6 +80,16 @@ def standard_errors(name, source, allowed=()):
     return ([f"{name}: {words} words, the limit is {WORD_LIMIT}"] if long else []) + [
             f"{name}:{source.count(chr(10), 0, match.start()) + 1}: {reason}: {match.group()}"
             for reason, pattern in STANDARD if reason not in allowed for match in pattern.finditer(flat)]
+
+
+def copy_errors(name, source):
+    return [f"{name}: known-invalid public copy: {pattern.pattern}" for pattern in INVALID_PUBLIC_COPY if pattern.search(source)]
+
+
+def provider_list_errors(definitions, sources, not_public=PROVIDERS_NOT_PUBLIC):
+    providers = re.findall(r'^    id="([a-z0-9-]+)",\s+name="([^"]+)"', definitions, flags=re.M)
+    return [f"{name}: map provider {provider} is missing" for name, source in sources.items()
+            for provider_id, provider in providers if provider_id not in not_public and provider not in source]
 
 
 def link_errors(root, name, source):
@@ -103,6 +129,15 @@ def verify_standard():
         assert not standard_errors("a.md", text), text[:60]
 
 
+    for text in ("on Linux, where it is still being tested", "Linux is still in testing", "noch im Test", "encore en test",
+                 "jeszcze w fazie testów", "kde se ještě testuje", "ancora in fase di test", "v0.1.0-beta.1 or commit SHA", "Web installer · Beta"):
+        assert len(copy_errors("a.html", text)) == 1, text
+    assert not copy_errors("a.html", "On Linux, read the Linux guide first. Terento is tested on a watch.")
+    definitions = 'A = ProviderDefinition(\n    id="one", name="One",\n)\nB = ProviderDefinition(\n    id="two",\n    name="Two Maps",\n)\n'
+    assert provider_list_errors(definitions, {"a.md": "One"}) == ["a.md: map provider Two Maps is missing"]
+    assert not provider_list_errors(definitions, {"a.md": "One"}, ("two",))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", type=Path)
@@ -130,20 +165,23 @@ def main():
         ["git", "ls-files", "-z", "--", "site"], cwd=ROOT,
     ).decode().split("\0")
     public_paths.extend(
-        ROOT / name for name in tracked_site_files if name.endswith((".html", ".js"))
+        ROOT / name for name in tracked_site_files if name.endswith((".html", ".js", ".txt"))
     )
+    public_paths.extend(sorted((ROOT / "scripts/templates").glob("*")))
+    public_paths.extend(sorted((ROOT / "legal/web").glob("*.md")))
+    public_paths.extend(sorted((ROOT / ".github/ISSUE_TEMPLATE").glob("*.yml")))
     for file in public_paths:
         if not file.exists():
             continue
-        source = file.read_text()
-        for pattern in INVALID_PUBLIC_COPY:
-            if pattern.search(source):
-                errors.append(f"{file.relative_to(ROOT)}: known-invalid public compatibility copy: {pattern.pattern}")
+        errors.extend(copy_errors(file.relative_to(ROOT), file.read_text()))
+    definitions = (ROOT / "backend/catalog-api/src/terento_catalog/provider_catalog.py").read_text()
+    assert definitions.count("= ProviderDefinition(") == len(re.findall(r'^    id="[a-z0-9-]+",\s+name="', definitions, flags=re.M)) > 0
+    errors.extend(provider_list_errors(definitions, {name: (ROOT / name).read_text() for name in PROVIDER_LISTS}))
     if errors:
         raise AssertionError("\n".join(errors))
     print(
         f"PASS: {len(paths)} tracked Markdown paths and {len(public_paths)} public copy files "
-        "checked for links, release references, the documentation standard, and known-invalid compatibility copy",
+        "checked for links, release references, the documentation standard, map provider lists and known-invalid copy",
     )
 
 if __name__ == "__main__":

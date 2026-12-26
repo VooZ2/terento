@@ -5,7 +5,7 @@ canonical: https://terento.app/fr/map-styles/
 
 # Cartes gratuites pour votre Garmin
 
-OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap et Lucky Maps sont des cartes topographiques gratuites issues d’OpenStreetMap, pour les montres Garmin et les compteurs vélo Edge. Voyez comment chacune représente le même lieu, puis installez celle qui convient à vos sorties.
+OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap, Lucky Maps et T-MZ sont des cartes topographiques gratuites issues d’OpenStreetMap, pour les montres Garmin et les compteurs vélo Edge. Voyez comment chacune représente le même lieu, puis installez celle qui convient à vos sorties.
 
 [Télécharger dans le Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-map-styles&mt=8) [Télécharger le .dmg](https://terento.app/fr/download/) [Installer depuis votre navigateur](https://terento.app/fr/install/)
 [Installer depuis votre navigateur](https://terento.app/fr/install/) [Vérifier la compatibilité](https://terento.app/fr/compatibility/)
@@ -50,6 +50,10 @@ Les aperçus sont proches, mais pas exacts : votre montre dessine elle-même la 
 | Monde entier
 | En option
 | Marche, vélo et voiture
+| [T-MZ](https://terento.app/fr/map-styles/#tmz)
+| Japon
+| Avec ou sans
+| Voyages au Japon
 
 La carte OpenTopoMap des Hautes Tatras
 
@@ -180,6 +184,25 @@ De nouvelles éditions au moins deux fois par an.
 Licence
 Données © contributeurs OpenStreetMap (ODbL). Carte © luckymaps.ch, Lukas M. (CC BY-SA 4.0), d’après le [projet Freizeitkarte](https://www.freizeitkarte-osm.de/). [Licence complète](https://luckymaps.ch/en/#copyright).
 
+La carte T-MZ de Kamikochi, au Japon
+
+## T-MZ
+
+Pour voyager au Japon, avec des noms lisibles.
+
+Uniquement dans l’app Mac, à partir de la version 1.4.0.
+
+Une carte du Japon avec les routes, les sentiers, les rivières et les sommets. Les noms sont en caractères latins, en anglais ou en romaji, donc lisibles sans connaître le japonais.
+
+Couverture
+Le Japon, en une seule carte.
+Courbes de niveau
+Incluses dans l’une des deux versions ; l’autre n’en a pas et prend moins de place. Une seule version à la fois sur l’appareil.
+Mises à jour
+Nouvelles éditions environ une fois par mois.
+Licence
+Données © contributeurs OpenStreetMap (ODbL). Carte créée par [T-MZ](https://tmz.skr.jp/data/gmap.html).
+
 ## Installer une carte
 
 [Télécharger pour Mac](https://terento.app/fr/download/) [Ouvrir l’installateur web](https://terento.app/fr/install/)
@@ -200,7 +223,7 @@ Non. La nouvelle carte s’ajoute à celles déjà présentes sur l’appareil. 
 
 Les cartes affichent-elles les courbes de niveau ?
 
-Freizeitkarte et OpenFietsMap les incluent. OpenTopoMap et Lucky Maps les proposent en option, et OSMapaPL dans un paquet séparé. Le style OpenTopoMap de BBBike n’en a pas.
+Freizeitkarte et OpenFietsMap les incluent. OpenTopoMap et Lucky Maps les proposent en option, et OSMapaPL dans un paquet séparé. Le style OpenTopoMap de BBBike n’en a pas. T-MZ existe avec ou sans courbes de niveau.
 
 Comment en installer une ?
 

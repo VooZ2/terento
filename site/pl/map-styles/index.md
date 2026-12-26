@@ -5,7 +5,7 @@ canonical: https://terento.app/pl/map-styles/
 
 # Darmowe mapy na Twojego Garmina
 
-OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap i Lucky Maps to darmowe mapy topograficzne z OpenStreetMap na zegarki Garmin i liczniki rowerowe Edge. Zobacz, jak każda przedstawia to samo miejsce, i zainstaluj tę, która pasuje do Twoich wycieczek.
+OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap, Lucky Maps i T-MZ to darmowe mapy topograficzne z OpenStreetMap na zegarki Garmin i liczniki rowerowe Edge. Zobacz, jak każda przedstawia to samo miejsce, i zainstaluj tę, która pasuje do Twoich wycieczek.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-map-styles&mt=8) [Pobierz .dmg](https://terento.app/pl/download/) [Zainstaluj z przeglądarki](https://terento.app/pl/install/)
 [Zainstaluj z przeglądarki](https://terento.app/pl/install/) [Sprawdź kompatybilność](https://terento.app/pl/compatibility/)
@@ -50,6 +50,10 @@ Podglądy są zbliżone, ale nie dokładne: zegarek sam rysuje mapę, więc kolo
 | Cały świat
 | Opcjonalny dodatek
 | Piesze, rowerowe i samochodowe trasy
+| [T-MZ](https://terento.app/pl/map-styles/#tmz)
+| Japonia
+| Z poziomicami lub bez
+| Wyjazdy do Japonii
 
 Mapa OpenTopoMap Tatr Wysokich
 
@@ -180,6 +184,25 @@ Nowe wydania co najmniej dwa razy w roku.
 Licencja
 Dane mapy © autorzy OpenStreetMap (ODbL). Mapa © luckymaps.ch, Lukas M. (CC BY-SA 4.0), oparta na [projekcie Freizeitkarte](https://www.freizeitkarte-osm.de/). [Pełna licencja](https://luckymaps.ch/en/#copyright).
 
+Mapa T-MZ okolic Kamikochi w Japonii
+
+## T-MZ
+
+Na wyjazdy do Japonii, z czytelnymi nazwami.
+
+Tylko w aplikacji na Maca, od wersji 1.4.0.
+
+Mapa Japonii z drogami, szlakami, rzekami i szczytami. Nazwy są zapisane alfabetem łacińskim, po angielsku lub w romaji, więc odczytasz je bez znajomości japońskiego.
+
+Zasięg
+Japonia, na jednej mapie.
+Poziomice
+W jednej z dwóch wersji; druga ich nie ma i jest mniejsza. Na urządzeniu mieści się jedna wersja naraz.
+Aktualizacje
+Nowe wydania mniej więcej raz w miesiącu.
+Licencja
+Dane mapy © autorzy OpenStreetMap (ODbL). Mapę tworzy [T-MZ](https://tmz.skr.jp/data/gmap.html).
+
 ## Zainstaluj mapę
 
 [Pobierz na Maca](https://terento.app/pl/download/) [Otwórz instalator webowy](https://terento.app/pl/install/)
@@ -200,7 +223,7 @@ Nie. Nowa mapa zostaje dodana obok map, które już są na urządzeniu. Oryginal
 
 Czy mapy pokazują poziomice?
 
-Freizeitkarte i OpenFietsMap mają je w zestawie. OpenTopoMap i Lucky Maps oferują je jako opcjonalny dodatek, a OSMapaPL jako osobny pakiet. Styl OpenTopoMap od BBBike ich nie ma.
+Freizeitkarte i OpenFietsMap mają je w zestawie. OpenTopoMap i Lucky Maps oferują je jako opcjonalny dodatek, a OSMapaPL jako osobny pakiet. Styl OpenTopoMap od BBBike ich nie ma. T-MZ jest dostępna z poziomicami lub bez nich.
 
 Jak zainstalować mapę?
 

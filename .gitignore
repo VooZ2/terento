@@ -7,9 +7,6 @@
 /lab/test-site/
 /AGENTS.override.md
 
-# Local Codex task prompts are working instructions, not public project docs.
-/legal/web/CODEX-PROMPT*.md
-
 # Internal design exploration/validation boards. Final approved identity is
 # documented in brand/BRAND_GUIDELINES.md and the canonical logo assets.
 /brand/previews/

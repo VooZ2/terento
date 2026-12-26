@@ -144,4 +144,4 @@ On the failed installation screen, choose “Report issue”. Terento opens GitH
 
 Can I install maps without installing the app?
 
-Yes. The [web installer](https://terento.app/install/) installs, updates and removes catalog maps from Chrome, Microsoft Edge, Opera or Brave on a Mac, and on Linux, where it is still being tested. It does not work on Windows, phones or tablets yet, and it cannot add your own .img maps.
+Yes. The [web installer](https://terento.app/install/) installs, updates and removes catalog maps from Chrome, Microsoft Edge, Opera or Brave on a Mac or a Linux computer. It does not work on Windows, phones or tablets yet, and it cannot add your own .img maps.

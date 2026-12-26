@@ -13,7 +13,7 @@ Eine kostenlose Karten-App, gebaut von einem Garmin-Wanderer.
 
 - Eine kostenlose Mac-App für Macs mit Apple Silicon und macOS 13 oder neuer.
 
-- Ein [Web-Installer](https://terento.app/de/install/) für Chrome, Microsoft Edge, Opera oder Brave auf dem Mac; Linux wird noch getestet.
+- Ein [Web-Installer](https://terento.app/de/install/) für Chrome, Microsoft Edge, Opera oder Brave auf dem Mac und unter Linux.
 
 - Ein Weg, kostenlose Karten auf Garmin-Uhren und neueren Edge-Fahrradcomputern mit Kartenunterstützung zu installieren, zu aktualisieren und zu entfernen.
 

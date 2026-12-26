@@ -13,7 +13,7 @@ A free map app, made by one Garmin hiker.
 
 - A free Mac app for Apple Silicon Macs with macOS 13 or later.
 
-- A [web installer](https://terento.app/install/) for Chrome, Microsoft Edge, Opera or Brave on a Mac, with Linux still in testing.
+- A [web installer](https://terento.app/install/) for Chrome, Microsoft Edge, Opera or Brave on a Mac or a Linux computer.
 
 - A way to install, update and remove free maps on Garmin watches and newer Edge bike computers with map support.
 

@@ -13,9 +13,6 @@ A public Git tag combines the version and the build:
 with every public build and is never reset or reused. API schema and catalog
 versions are separate numbers.
 
-A new version is published at most once in 10 days. A critical bug (crash, maps
-do not install, data loss) is the exception.
-
 ## Stable release
 
 A stable release has a plain `X.Y.Z` label, uses the `stable` update channel and

@@ -234,14 +234,15 @@ for (const locale of Object.keys(locales)) {
   assert.match(html, /<a class="footer-project-link" data-project-link href="https:\/\/github\.com\/VooZ2\/terento"/, `${locale} footer links the source code`);
   assert.match(aboutMain, new RegExp(`href="/${prefix}map-styles/" data-umami-event="maps-link-click" data-umami-event-location="about-main"`), `${locale} About points to the map credits`);
   const mapStyles = read(`site/${prefix}map-styles/index.html`);
-  assert.equal((mapStyles.match(/© [^<]*OpenStreetMap[^<]* \(ODbL\)/g) || []).length, 7, `${locale} Map styles keeps the © OpenStreetMap (ODbL) credit for every map project`);
-  for (const project of ["OpenTopoMap", "Freizeitkarte", "MapRando", "BBBike", "OSMapaPL", "OpenFietsMap", "Lucky Maps"]) assert.match(mapStyles, new RegExp(project), `${locale} Map styles credits ${project}`);
+  assert.equal((mapStyles.match(/© [^<]*OpenStreetMap[^<]* \(ODbL\)/g) || []).length, 8, `${locale} Map styles keeps the © OpenStreetMap (ODbL) credit for every map project`);
+  for (const project of ["OpenTopoMap", "Freizeitkarte", "MapRando", "BBBike", "OSMapaPL", "OpenFietsMap", "Lucky Maps", "T-MZ"]) assert.match(mapStyles, new RegExp(project), `${locale} Map styles credits ${project}`);
   // Lucky Maps section with the author's credit (2026-12-10): CC BY-SA 4.0, a link to the
   // Freizeitkarte project it is based on and one to the full licence on luckymaps.ch.
   assert.match(mapStyles, /<h2 id="luckymaps-title">Lucky Maps<\/h2>/, `${locale} Map styles has a Lucky Maps section`);
   assert.match(mapStyles, /© luckymaps\.ch, Lukas M\. \(CC BY-SA 4\.0\)/, `${locale} Map styles credits the Lucky Maps author`);
   assert.match(mapStyles, /<a class="text-link" href="https:\/\/www\.freizeitkarte-osm\.de\/" target="_blank" rel="noopener noreferrer">/, `${locale} Lucky Maps credit links Freizeitkarte`);
   assert.equal((mapStyles.match(/href="https:\/\/luckymaps\.ch\/(?:en|de)\/#copyright"/g) || []).length, 1, `${locale} Map styles links the Lucky Maps licence once`);
+  assert.match(mapStyles, /<a class="text-link" href="https:\/\/tmz\.skr\.jp\/data\/gmap\.html"/, `${locale} Map styles links the T-MZ author's page`);
   const mentions = aboutMain.match(/<section class="block about-v2-mentions" aria-labelledby="about-mentions-title">[\s\S]*?<\/section>/)?.[0];
   assert.ok(mentions, `${locale} About lists who wrote about Terento`);
   assert.ok(aboutMain.indexOf('class="block about-main"') < aboutMain.indexOf('class="block about-v2-mentions"'), `${locale} mentions close the page`);

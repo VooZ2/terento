@@ -5,7 +5,7 @@ canonical: https://terento.app/cs/map-styles/
 
 # Mapy zdarma pro váš Garmin
 
-OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap a Lucky Maps jsou bezplatné topografické mapy z OpenStreetMap pro hodinky Garmin a cyklopočítače Edge. Podívejte se, jak každá zobrazuje stejné místo, a nainstalujte tu, která sedí vašim výletům.
+OpenTopoMap, Freizeitkarte, MapRando, BBBike, OSMapaPL, OpenFietsMap, Lucky Maps a T-MZ jsou bezplatné topografické mapy z OpenStreetMap pro hodinky Garmin a cyklopočítače Edge. Podívejte se, jak každá zobrazuje stejné místo, a nainstalujte tu, která sedí vašim výletům.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-map-styles&mt=8) [Stáhnout .dmg](https://terento.app/cs/download/) [Instalovat z prohlížeče](https://terento.app/cs/install/)
 [Instalovat z prohlížeče](https://terento.app/cs/install/) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
@@ -50,6 +50,10 @@ Náhledy jsou blízké, ale ne přesné: hodinky kreslí mapu samy, takže barvy
 | Celý svět
 | Volitelný doplněk
 | Pěšky, na kole i autem
+| [T-MZ](https://terento.app/cs/map-styles/#tmz)
+| Japonsko
+| S vrstevnicemi i bez
+| Cesty do Japonska
 
 Mapa OpenTopoMap Vysokých Tater
 
@@ -180,6 +184,25 @@ Nová vydání nejméně dvakrát ročně.
 Licence
 Mapová data © přispěvatelé OpenStreetMap (ODbL). Mapa © luckymaps.ch, Lukas M. (CC BY-SA 4.0), vychází z [projektu Freizeitkarte](https://www.freizeitkarte-osm.de/). [Úplná licence](https://luckymaps.ch/en/#copyright).
 
+Mapa T-MZ okolí Kamikochi v Japonsku
+
+## T-MZ
+
+Na cesty do Japonska, s čitelnými názvy.
+
+Jen v aplikaci pro Mac, od verze 1.4.0.
+
+Mapa Japonska se silnicemi, stezkami, řekami a vrcholy. Názvy jsou psané latinkou, anglicky nebo v romaji, takže je přečtete i bez znalosti japonštiny.
+
+Pokrytí
+Japonsko, v jedné mapě.
+Vrstevnice
+V jedné ze dvou verzí; druhá je nemá a je menší. V zařízení může být vždy jen jedna verze.
+Aktualizace
+Nová vydání přibližně jednou za měsíc.
+Licence
+Mapová data © přispěvatelé OpenStreetMap (ODbL). Mapu vytváří [T-MZ](https://tmz.skr.jp/data/gmap.html).
+
 ## Nainstalujte mapu
 
 [Stáhnout pro Mac](https://terento.app/cs/download/) [Otevřít webový instalátor](https://terento.app/cs/install/)
@@ -200,7 +223,7 @@ Ne. Nová mapa se přidá vedle map, které už v zařízení jsou. Původní ma
 
 Zobrazují mapy vrstevnice?
 
-Freizeitkarte a OpenFietsMap je obsahují. OpenTopoMap a Lucky Maps je nabízejí jako volitelný doplněk, OSMapaPL jako samostatný balíček. Styl OpenTopoMap od BBBike je nemá.
+Freizeitkarte a OpenFietsMap je obsahují. OpenTopoMap a Lucky Maps je nabízejí jako volitelný doplněk, OSMapaPL jako samostatný balíček. Styl OpenTopoMap od BBBike je nemá. T-MZ existuje s vrstevnicemi i bez nich.
 
 Jak mapu nainstaluji?
 
