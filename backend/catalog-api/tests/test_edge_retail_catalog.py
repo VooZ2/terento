@@ -1,6 +1,6 @@
 """Migration 091: every Garmin Edge model with its real catalog status.
 
-Owner decision 2026-11-02: Edge rows carry the real retail status, Garmin's
+Edge rows carry the real retail status, Garmin's
 model names and Garmin's product images, and no Edge model is left out. The
 shipped macOS resolver is exercised through the Python port in
 test_installation_policy.py.

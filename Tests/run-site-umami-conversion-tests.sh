@@ -53,7 +53,7 @@ assert privacy_script.index("instrumentConversionLinks(campaignParams);") < priv
 # Only the public host is counted and #fragment changes are not page views.
 assert 'script.dataset.domains = "terento.app";' in privacy_script
 assert 'script.dataset.excludeHash = "true";' in privacy_script
-# Monitoring (owner 2026-11-14): performance and errors, no heatmaps or replays.
+# Monitoring: performance and errors, no heatmaps or replays.
 for line in ('script.dataset.performance = "true";', 'script.dataset.errors = "true";',
              'script.dataset.environment = "production";', 'script.dataset.beforeSend = "terentoUmamiBeforeSend";',
              'script.dataset.release = assetVersion || "unversioned";'):
@@ -193,7 +193,7 @@ download_files = [
 for path in home_files:
     html = path.read_text(encoding="utf-8")
     assert html.count('class="block home-how"') == 1, f"{path}: expected the how-it-works section"
-    assert 'aria-labelledby="manage-title"' not in html, f"{path}: the manage maps card was removed (owner round 5)"
+    assert 'aria-labelledby="manage-title"' not in html, f"{path}: the manage maps card was removed"
     assert html.count('<section class="block home-edge" id="edge"') == 1, f"{path}: expected the Garmin Edge section"
     assert html.count('data-umami-event="app-store-click" data-umami-event-location="home-hero"') == 1, f"{path}: expected the App Store badge first in the hero"
     assert html.count('data-umami-event="app-store-click"') == 1, f"{path}: expected one App Store badge on Home"
@@ -203,7 +203,7 @@ for path in home_files:
     assert html.count('data-provider-card=') == 7, f"{path}: expected one card per provider"
     assert html.count('class="provider-benefits"') == 7, f"{path}: expected one benefits list per map card"
     assert html.count("<details>") == 8, f"{path}: expected eight FAQ answers"
-    assert 'final-cta' not in html, f"{path}: the closing download block was removed (owner 2026-11-13)"
+    assert 'final-cta' not in html, f"{path}: the closing download block was removed"
     assert "/assets/home/hero-opentopomap.webp" in html, f"{path}: expected the drawn watch hero map"
     assert "/assets/app/optimized/install-maps-640.avif" in html, f"{path}: expected responsive install screenshot"
     items = anchors(path)
@@ -213,7 +213,7 @@ for path in home_files:
     assert hero[0]["attributes"].get("data-umami-event-location") == "home-hero"
     hero_store = [item for item in items if "hero-app-store" in item["class"]]
     assert len(hero_store) == 1 and "ct=site-hero" in hero_store[0]["href"], f"{path}: expected the hero App Store badge with ct=site-hero"
-    assert "ct=site-home" not in html, f"{path}: the Mac app card badge was removed (owner 2026-12-12)"
+    assert "ct=site-home" not in html, f"{path}: the Mac app card badge was removed"
     hero_compatibility = [
         item for item in items
         if "hero-compatibility-link" in item["class"]

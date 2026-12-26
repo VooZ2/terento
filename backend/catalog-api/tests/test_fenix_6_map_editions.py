@@ -1,4 +1,4 @@
-"""Migration 076: fēnix 6 map-capable editions (owner decision 2026-10-10).
+"""Migration 076: fēnix 6 map-capable editions.
 
 The shipped macOS resolver is exercised through the Python port in
 test_installation_policy.py, against the policy built from the migrated

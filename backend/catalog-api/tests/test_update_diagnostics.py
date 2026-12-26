@@ -226,7 +226,7 @@ class UpdateDiagnosticsHTTPTests(unittest.TestCase):
             self.assertIn(f"<span class='admin-metric-label'>{label}", page)
             self.assertIn(f">{value}</strong>", page)
         # One Installations-style summary card, plain numbers, no scope chips and
-        # no duplicate Reports card title (owner decision 2026-10-06).
+        # no duplicate Reports card title.
         self.assertIn("role='group' aria-label='Update report totals'>", page)
         self.assertEqual(page.count("<div class='admin-metric-row "), 1)
         self.assertNotIn('All time</span>', page)

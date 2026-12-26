@@ -1,125 +1,62 @@
 # Terento project structure
 
-This document is the repository map. It separates source, application
-packaging, public website content, and local-only material without changing
-the current application architecture.
-
-## Public repository areas
-
-These directories and root documents are suitable for the GitHub source
-repository, subject to the normal review of the current worktree:
+## Repository areas
 
 | Area | Purpose |
 | --- | --- |
-| `app/Terento/` | macOS application shell, `Info.plist`, entitlements, resources, and the bridging header |
-| `app/TerentoCore/` | Production SwiftPM source module, native bridge, resources, and app/native regression tests consumed by the root Xcode target. |
-| `Terento.xcodeproj/` | macOS application target and Xcode build configuration |
-| `Packaging/` | Repeatable local build/release preparation scripts and signing documentation. It must not contain certificates, credentials, or generated release files. |
-| `site/` | Public website, localized pages, legal pages, and public assets |
-| `legal/` | Public legal web source and publication inputs |
-| `backend/catalog-api/` | Metadata-only catalog, devices, compatibility evidence, diagnostics and admin API |
-| `contracts/` | [Shared public JSON schemas and fixtures](contracts/README.md) consumed directly by Python, Swift and Node tests |
-| `Tests/` | Suite inventory, path selection, repository runners, and cross-component/site contract checks |
-| `site-deploy/` | Public website container configuration |
-| `.github/workflows/` | CI quality gates, reusable API checks and deployment workflows |
-| `brand/` | Approved brand assets and guidelines; exploratory previews remain local |
-| `AGENTS.md` | Repository-wide Codex and contributor instructions |
-| `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` | Source and dependency notices |
+| `app/Terento/` | macOS application shell, `Info.plist`, entitlements and resources |
+| `app/TerentoCore/` | Production SwiftPM package: native core, libmtp bridge, resources and tests |
+| `Terento.xcodeproj/` | macOS application target and build configurations |
+| `Packaging/` | Build, signing, notarization and App Store scripts. No certificates, credentials or release files |
+| `backend/catalog-api/` | Catalog, devices, compatibility evidence, diagnostics and Admin. Metadata only, no map hosting |
+| `contracts/` | [Shared JSON schemas, fixtures and behavior contracts](contracts/README.md) read by the Python, Swift and Node tests |
+| `site/` | Public website, localized pages and public assets |
+| `site-deploy/` | Website container configuration |
+| `legal/` | Sources of the public legal pages |
+| `brand/` | Brand assets, tokens and guidelines |
+| `scripts/` | Site generators, maintenance and deployment helpers |
+| `Tests/` | [Test inventory, suite selection and cross-component checks](Tests/README.md) |
+| `.github/workflows/` | CI and deployment workflows |
 
 ## Documentation ownership
 
-Each durable behavior has one canonical documentation owner. Component
-readmes may summarize the owning contract, but they must not duplicate its
-full specification; generated public HTML is output, not an independent source.
+Each durable behavior has one canonical document. Other documents link to it and
+do not repeat it. Generated public pages are output, not a source.
 
-| Domain | Canonical owner |
+| Domain | Canonical document |
 | --- | --- |
-| Native app behavior | `app/TerentoCore/README.md`; release-specific details also belong in `RELEASE_NOTES.md` |
+| Native app behavior | `app/TerentoCore/README.md` |
 | Admin behavior | `backend/catalog-api/docs/admin-behavior-contract.md` |
-| API routes, payloads, and runtime behavior | `backend/catalog-api/docs/api.md` |
-| Native installation authorization and policy freshness | `contracts/INSTALLATION_AUTHORIZATION.md` |
+| API routes and payloads | `backend/catalog-api/docs/api.md` |
+| API operation and deployment | `backend/catalog-api/docs/operations.md` |
+| Map-write authorization | `contracts/INSTALLATION_AUTHORIZATION.md` |
 | Statistics populations and formulas | `contracts/STATISTICS_CONTRACT.md` |
-| Cross-component app/API release sequencing | `contracts/APP_API_RELEASE_CONTRACT.md` |
-| Public website semantics | Canonical generators and localized content sources under `scripts/` and `site/`; generated HTML is output |
-| Release identity | `site/updates/macos-arm64.json`, `RELEASE_NOTES.md`, and the matching GitHub Release |
-| User-facing product overview | Root `README.md` |
+| App and API release order | `contracts/APP_API_RELEASE_CONTRACT.md` |
+| Versions, tags and channels | `VERSIONING.md` |
+| Packaging and publication | `Packaging/README.md` |
+| Website content | Generators and localized sources in `scripts/` and `site/` |
+| Published release | `site/updates/macos-arm64.json`, `RELEASE_NOTES.md` and the GitHub Release |
+| Product overview | `README.md` |
 
-## Local-only or operational areas
+## Local and generated files
 
-These areas are intentionally not part of the public GitHub publication
-boundary:
+- `internal/`, `docs/`, `deploy/` and `AGENTS.override.md` are ignored
+  local material. A durable rule belongs in the canonical document above.
+- `app/TerentoCore/.build/`, `app/TerentoCore/.swiftpm/` and `dist/` are ignored
+  build output.
+- Committed files that a generator rewrites, such as `site/**/index.md` and
+  `site/sitemap.xml`, are marked `linguist-generated` in `.gitattributes`, which
+  names the generator.
 
-| Area | Purpose |
-| --- | --- |
-| `internal/` | Git-ignored operator architecture, state, research, security, and roadmap context; unique durable rules belong in tracked owners above |
-| `docs/` | Local task and deployment notes |
-| `deploy/` | Environment-specific deployment/operator material |
-| `lab/test-site/` | Local test-site experiments |
-| `AGENTS.override.md` | Local machine or operator-specific Codex overrides; ignored and must never be committed |
-| `.cursor/` | Local editor/agent state and debug logs |
+## Build
 
-## Generated and ignored output
+The Xcode target uses the source in `app/TerentoCore/`. Build the package alone
+with `swift build --package-path app/TerentoCore`. The Swift module name
+`TerentoPoC` is an old internal identifier. It is not a product status.
 
-Generated files are not copied into a second “ready” source tree. The source
-of truth stays in the tracked project, while generated output is kept in
-ignored locations:
+## CI
 
-| Location | Purpose |
-| --- | --- |
-| `app/TerentoCore/.build/` | SwiftPM build cache |
-| `app/TerentoCore/.swiftpm/` | SwiftPM local metadata |
-| `dist/` | Local release artifacts, including validated arm64 ZIP and DMG files when present |
-
-These paths are ignored by `.gitignore`. A release is identified by its
-reviewed commit/tag and its checksummed artifact, not by duplicating the
-whole repository into a `production/` or `ready/` directory.
-
-Committed files that a generator rewrites completely (for example the About,
-guide and map style pages, `site/**/index.md`, `site/sitemap.xml` and the brand
-token outputs) are listed in `.gitattributes` as `linguist-generated`, with the
-generator for each. This only affects GitHub's language bar and PR diff view.
-
-## Current application boundary
-
-The root `Terento.xcodeproj/` consumes production source from `app/TerentoCore/`.
-`app/Terento/` owns the application shell and packaging configuration. SwiftPM
-retains the existing `TerentoPoC`, `TerentoWriteTest` and `TerentoInterruptionTest`
-module/executable names; renaming them is deferred. The historical native logger
-subsystem string is also retained to preserve diagnostic identity.
-
-Build from the repository root with `swift build --package-path app/TerentoCore`.
-The retained module names do not change runtime behavior or release identity.
-
-## CI and contract boundary
-
-`swift-ci.yml` selects the normal PR/branch suites and retains the required
-`build-and-test` aggregate. `reusable-catalog-api-quality.yml` owns backend
-regression tests, PostgreSQL migration/idempotency/health checks and the Docker
-build. Both the selected backend job and `deploy-catalog-api.yml` call that same
-workflow. The deployment-time rerun is intentional; it needs no deployment
-secrets. Catalog deployment publishes one immutable image and sends only the
-deploy digest/revision request; the root helper performs generic forward
-migrations and service replacement under one lock. GitHub does not select a
-migration target or call a separate migration operation.
-
-`build-and-test` remains the required aggregate. Documentation-only changes use
-shared/CI checks plus the suites whose tests read the changed document. Schema and
-fixture changes still select all suites. See [CI policy](Tests/README.md).
-
-The [historical evidence index](history/README.md) preserves links to superseded
-candidate receipts. It is not current product documentation.
-
-## Release state and provenance
-
-The local packaging pipeline and `dist/` output are separate from the public
-website and from source publication. The pipeline can produce notarized arm64
-ZIP and DMG artifacts, but organizing this tree does not publish them.
-
-Release identity, artifact availability, and release-specific provenance are
-maintained in `RELEASE_NOTES.md`, GitHub Releases, and current release
-metadata. Keep that identity aligned across Xcode settings, release notes,
-the Git tag, the update manifest, and artifact names; do not duplicate a
-version number in this repository map.
-
-Keep implementation, tests, current documentation and validation evidence
-aligned in each logical change. Local or uncommitted output is not publication.
+`swift-ci.yml` selects the suites for a pull request and reports the required
+check `build-and-test`. `reusable-catalog-api-quality.yml` holds the backend
+tests, the PostgreSQL migration checks and the Docker build. The selected backend
+job and `deploy-catalog-api.yml` both use it. See [CI policy](Tests/README.md).

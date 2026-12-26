@@ -1,7 +1,7 @@
 """Admin freshness notice: revisions change only when displayed data changes.
 
-Owner report 2026-10-07: "New activity is available." appeared on an unchanged
-Dashboard. The First run section hashed its request window (``since`` /
+"New activity is available." once appeared on an unchanged Dashboard: the
+First run section hashed its request window (``since`` /
 ``until`` = now), so every poll produced a different revision.
 """
 from __future__ import annotations
@@ -106,7 +106,7 @@ class DashboardRevisionTests(unittest.TestCase):
         never_connected = overview()
         never_connected["funnel"]["neverConnectedSessionCount"] = 2
         self.assertNotEqual(first_run, self.first_run(never_connected))
-        # First run is not on the Dashboard (owner 2026-12-22), so it never
+        # First run is not on the Dashboard, so it never
         # moves the Dashboard's revision.
         self.assertEqual(base, self.render(new_session))
 

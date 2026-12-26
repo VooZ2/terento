@@ -124,7 +124,7 @@ def platform_actions(locale: str, location: str, maps_link: bool = True) -> str:
     """Hero rows for a Linux and a Windows computer, hidden until site-shell.js sets
     html[data-platform]; the row marked .platform-default is hidden then. Linux: the browser
     installer is the first action. Windows: one sentence (nothing runs there yet) and a link to
-    the maps (owner 2026-12-12). maps_link=False on Map styles itself."""
+    the maps. maps_link=False on Map styles itself."""
     copy, prefix = _HOME_COPY[locale], "" if locale == "en" else f"/{locale}"
     maps = (
         f'<a class="text-link" href="{prefix}/map-styles/" data-umami-event="maps-link-click" '
@@ -144,7 +144,7 @@ def platform_actions(locale: str, location: str, maps_link: bool = True) -> str:
 def hero_install_actions(locale: str, campaign: str, location: str, maps_link: bool = True) -> str:
     """Hero actions of a content page, the same row as the Home hero: Apple's badge, the outlined
     "Download .dmg" and the browser installer link. On a phone or tablet only the badge is
-    shown (styles.css, .page-install-actions): neither installer runs there (owner 2026-12-12).
+    shown (styles.css, .page-install-actions): neither installer runs there.
     Linux and Windows computers get platform_actions() instead."""
     copy, prefix = _HOME_COPY[locale], "" if locale == "en" else f"/{locale}"
     return (

@@ -1,4 +1,4 @@
-"""Open problems hold only what Terento must fix (owner rule 2026-12-21).
+"""Open problems hold only what Terento must fix.
 
 A failure the watch, its USB link or the user's setup caused is history and
 keeps every attempt, failure and success count, but is not an open problem.

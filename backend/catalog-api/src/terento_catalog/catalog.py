@@ -348,7 +348,7 @@ def _build_provider_neutral_catalog(
 
 
 def _is_unlisted(row: dict[str, Any]) -> bool:
-    """Owner rule: selection lists show only maps that can be installed.
+    """Selection lists show only maps that can be installed.
 
     russia/Crimea packages and artifacts whose installed file cannot fit on
     FAT32 are not published. A too-large required artifact hides its package

@@ -129,8 +129,8 @@ for (const [locale, expected] of locales) {
   assert.match(heroDevice, /<img class="home-watch-body"[^>]* srcset="\/assets\/home\/watch-front-680\.webp\?v=[^"]+ 680w, [^"]+ 1080w"[^>]* fetchpriority="high"/, `${locale}: watch frame loads with the map`);
   assert.equal((heroDevice.match(/<button type="button" class="home-switch-button" data-map-style="[a-z]+"[^>]*aria-pressed="(?:true|false)"[^>]*>/g) || []).length, 3, `${locale}: three map styles`);
   assert.equal((heroDevice.match(/aria-pressed="true"/g) || []).length, 1);
-  assert.doesNotMatch(heroDevice, /data-map-attribution/, `${locale}: owner removed the visible hero map credit`);
-  // Owner 2026-12-05: Lucky Maps replaces Freizeitkarte as the second style (watch and Edge).
+  assert.doesNotMatch(heroDevice, /data-map-attribution/, `${locale}: no visible hero map credit`);
+  // Lucky Maps replaces Freizeitkarte as the second style (watch and Edge).
   assert.deepEqual([...heroDevice.matchAll(/data-map-style="([a-z]+)"/g)].map((match) => match[1]), ["opentopomap", "luckymaps", "maprando"], `${locale}: hero styles in order`);
   for (const style of ["opentopomap", "luckymaps", "maprando"]) {
     for (const scene of ["hero", "edge"]) {
@@ -147,7 +147,7 @@ for (const [locale, expected] of locales) {
 
   const download = anchorFor(page, "hero-download-action");
   const heroCompatibility = anchorFor(page, "hero-compatibility-link");
-  assert.doesNotMatch(page, /final-cta/, `${locale}: the closing download block was removed (owner 2026-11-13)`);
+  assert.doesNotMatch(page, /final-cta/, `${locale}: the closing download block was removed`);
   const experience = page.match(/<section class="block home-how" id="how-it-works"[\s\S]*?<\/section>/)?.[0];
   assert.ok(experience);
   assert.equal(experience.match(/<h2 id="steps-title">([^<]+)<\/h2>/)?.[1], expected.experienceLabel);
@@ -156,7 +156,7 @@ for (const [locale, expected] of locales) {
   assert.equal(steps[1][1].match(/<p>([^<]+)<\/p>\s*$/)?.[1], expected.installStep);
   assert.equal(steps[2][1].match(/<h3>([^<]+)<\/h3>/)?.[1], expected.doneLabel);
   assert.equal(steps[2][1].match(/<p>([^<]+)<\/p>\s*$/)?.[1], expected.doneStep);
-  // Round 5 (owner 2026-11-19): no feature cards. "Manage maps" and "Safe for your Garmin" are gone
+  // No feature cards. "Manage maps" and "Safe for your Garmin" are gone
   // (safety moved to the FAQ); Edge is its own full-width two-column section.
   assert.doesNotMatch(page, /class="block home-features|home-feature--|manage-title|safety-title/, `${locale}: no feature cards on Home`);
   assert.doesNotMatch(page, /class="map-feature-section"|role="tablist"|class="eyebrow"/, `${locale}: no tabs or eyebrow labels on Home`);
@@ -177,10 +177,9 @@ for (const [locale, expected] of locales) {
   // Home ends with the FAQ: no closing call to action.
   assert.doesNotMatch(page, /class="cta-band|end-cta|data-umami-event-location="home-bottom"/, `${locale}: no end CTA on Home`);
   assert.match(page, /<section class="faq section" id="faq"[\s\S]*?<\/section>\s*<\/main>/, `${locale}: Home ends at the FAQ`);
-  // Owner 2026-11-20: on a computer the hero leads with Apple's Mac App Store badge (ct=site-hero),
+  // On a computer the hero leads with Apple's Mac App Store badge (ct=site-hero),
   // then "Download for Mac" as the outlined secondary button, then "Install from your browser" as a
-  // text link. Phones get "Send this link to your computer" + "Check compatibility". Owner 2026-12-12:
-  // the second badge in the Mac app card (ct=site-home) is gone; every page has at most one badge.
+  // text link. Phones get "Send this link to your computer" + "Check compatibility". Every page has at most one badge.
   const computerActions = page.match(/<div class="hero-actions home-actions home-actions--computer platform-default">[\s\S]*?<\/div>/)?.[0];
   assert.ok(computerActions, `${locale}: computer hero actions`);
   const badge = appStoreBadge.badges[locale];
@@ -207,7 +206,7 @@ for (const [locale, expected] of locales) {
     assert.ok(card, `${locale}: ${name} stays hidden until catalog-v7 lists it as active`);
     assert.ok(card.includes(`<h3>${name}</h3>`));
     assert.match(card, new RegExp(`<img src="/assets/home/maps-${id}\\.webp`), `${locale}: ${name} card shows its High Tatras thumbnail`);
-    assert.doesNotMatch(card, /luckymaps\.ch/, `${locale}: no Lucky Maps link before the owner approves one`);
+    assert.doesNotMatch(card, /luckymaps\.ch/, `${locale}: no Lucky Maps link`);
   }
   const osmapa = providerSection.match(/<article class="provider-card[^"]*" data-provider-card="osmapa" hidden>[\s\S]*?<\/article>/)?.[0];
   assert.ok(osmapa, `${locale}: OSMapaPL stays hidden until the catalog lists it as active`);
@@ -235,7 +234,7 @@ for (const [locale, expected] of locales) {
   }
   assert.equal((providerSection.match(/class="provider-summary"/g) || []).length, 7);
   assert.doesNotMatch(providerSection, /data-provider-previous|data-provider-next/);
-  // Round 6 (owner): "Compare map styles live" is a card in the grid's last row (no separate row under it);
+  // "Compare map styles live" is a card in the grid's last row (no separate row under it);
   // href and Umami event unchanged. Its span fills the row: 3 visible providers in the static HTML.
   assert.doesNotMatch(providerSection, /class="provider-compare"/, `${locale}: no full-width Compare row`);
   const compareCard = providerSection.match(/<div class="grid home-provider-grid"[\s\S]*?(<article class="card card--media home-compare-card" data-compare-card data-span="(\d)">[\s\S]*?<\/article>)\s*<\/div>/);
@@ -302,7 +301,7 @@ assert.match(styles, /\.compatibility-results-count\s*\{[^}]*font-variant-numeri
 assert.match(styles, /\.watch-install-count\s*\{[^}]*font-variant-numeric: tabular-nums/s);
 assert.match(styles, /summary:not\(\.language-trigger\)::after\s*\{[^}]*border-right: 1\.5px solid currentColor[^}]*transition: transform 160ms ease-out/s);
 assert.match(styles, /\.text-link:hover\s*\{[^}]*color: var\(--link-text-hover\)/s);
-// One class for the Download button beside Apple's badge (Home hero and /download/, owner 2026-11-19):
+// One class for the Download button beside Apple's badge (Home hero and /download/):
 // 40px tall like the badge, natural width, 10px radius, 15px/600 label, 44px touch target via ::after.
 const heroAction = styles.match(/\.download-action--store\s*\{([^}]*)\}/s);
 assert.ok(heroAction, "missing Hero Download CTA sizing block");

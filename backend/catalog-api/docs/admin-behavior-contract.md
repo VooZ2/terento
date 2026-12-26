@@ -1,1662 +1,289 @@
-# Administration, statistics and diagnostic behavior contract
+# Admin behavior
 
-## Provider recovery and update diagnostics — local 2026-10-02
+This document says what each Admin page must show and do. Routes are in the
+[API](api.md), and the meaning of the numbers is in the
+[statistics contract](../../../contracts/STATISTICS_CONTRACT.md). Exact sizes and
+styles are in `static/admin/admin.css` and its tests.
 
-The local implementation adds provider-scoped recheck jobs, per-artifact check
-results and an update-only diagnostic view. This section describes the working
-tree; production deployment and a new native release are separate gates.
+A person who opens a failure must see within seconds what failed, on which model, when,
+for which map, and what to do next. Technical details are available but closed.
 
-Provider actions have distinct meanings: **Check provider health** samples
-provider infrastructure; **Refresh catalog** collects its catalog; **Recheck
-affected packages** validates currently failed/unavailable artifacts. A package
-row can request a targeted recheck. Rechecks use original catalog URLs and the
-existing provider validators, obey acquisition restrictions and stop after HTTP
-429. The operator sees a reason, next action, time and stored job results;
-missing historical reasons remain explicitly unknown. Failed optional contours
-do not make a validated required main map unavailable. A check never asserts
-that a full download or a Garmin installation has passed.
+## Rules for all pages
 
-Activity failures link to `/admin/update-diagnostics?eventId=...`. The detail
-requires one exact operation/provider/region match with the same outcome. Region
-casing is normalized to lowercase in both streams; names and aliases are not
-guessed. Missing,
-ambiguous or conflicting evidence is shown explicitly. The list is titled
-`Update reports` and belongs to Maps (owner decision 2026-12-22): it is opened
-from the `Update reports` link in the Maps heading and from the Dashboard
-`Failed updates` row, starts with a `← Maps` back link, marks Maps as the
-active navigation item and has no Tools item. It holds one row of plain
-Reports, Successful, Failed, Not started and Open numbers, counted as raw
-update report rows of the diagnostic stream and independent of the outcome
-filter and pagination, so it is never presented as the Maps update total.
-Failed and Open are red only when positive; a positive Open links to the open
-failed reports. Below it the quick filters (All, Failed, Not started,
-Successful; server-side links, `aria-current` on the active one, Clear only
-while a filter is active) sit directly above the table at the shared
-filter-to-table gap. The table (Date, Map, Result, GitHub issue, App version,
-Inspect) sorts through the shared sorter, shows the GitHub issue column only
-when a listed report has a linked issue, has no `N records` line, and pages
-50 reports with Previous/Next links in the shared pagination row (same height as
-its buttons, never underlined). A report detail (`?diagnosticId=`/`?eventId=`,
-including the event-only and not-found states) starts with a `← Update reports`
-back link and the result (for example `Map update failed`) as the page heading,
-and uses the full content width; its facts grid has two columns on wide screens
-and one on narrow screens. Detail reports show a closed failure-code explanation,
-stage, next action, app version/build and known write/old-map-preservation facts.
-An unconfirmed preservation result is not proof of absence; failed updates say
-“Not confirmed — inspect device.” Acquisition/source-validation failures link
-to the known provider package view. Raw payloads, device paths and logs are not
-exposed. A historical statistic alone
-cannot establish the France failure's cause.
+**Data**
 
-Install successes/failures and update successes/failures have distinct chart
-series and labels. Chart colours follow the single rule in the statistics
-contract (owner decisions 2026-10-05 and 2026-11-03): pale healthy series,
-full-tone failures, hatched updates.
-Stacked segments touch with no separator line, so each bar reads as one solid
-column; every series has a legend
-entry (counts follow the Dashboard legend rule), and each bucket is one keyboard
-stop whose label lists every series. Fresh-install KPI denominators exclude every update.
-Not-started updates are diagnostics, not failed device-write attempts. Charts
-and legends must preserve these distinctions at supported widths.
+- A page never guesses a model, a cause, a result or a missing report. It shows
+  reported facts, reviewed facts and unknown values as different things.
+- `0` is measured. `—` is unknown. A failed query shows `Unavailable` with Retry in its
+  own card, and the rest of the page works. HTML routes never answer with raw JSON.
+- Two views of the same population show the same number. The totals come from the whole
+  history, not from the loaded page.
+- A review action changes only the review. The original result, the counts and the
+  permission stay.
+- Every action needs a session and a CSRF token, writes an audit record, and can be
+  repeated without a second effect.
 
-### Shared component kit
+**Design**
 
-Admin has one design (owner decision 2026-12-22): every page is built from the
-same parts and styled by one final section of `static/admin/admin.css`. The one
-exception is the model page, which keeps its earlier layout and look.
+- All pages use one set of parts: number row, section card, table, state, disclosure and
+  empty state. The model page has its own earlier layout.
+- A number row has a short label, the value and at most one second line. Danger color
+  marks only a failure count above zero.
+- A card has a title of one or two words. Pages have no explanatory paragraphs, help
+  icons or glossary.
+- A state has an icon and text. Only a warning or a failure gets a filled pill. Color is
+  never the only signal.
+- Every data table can be sorted by its labelled columns, and `—` sorts last. On a phone
+  a table becomes a list of records, and no field without another place is dropped.
+- Icons are unchanged Lucide outline icons. Brand logos come from Font Awesome Free or
+  Simple Icons. Colors, corners and focus rings come from the brand tokens.
+- Pages have no horizontal overflow, work at 200 % zoom and with the keyboard, and have
+  touch targets of 44 px on phones. Cards in one row have equal height.
 
-- **Number row**: one white card split by hairlines, one tile per number: a
-  label of one or two words, the value, and at most one secondary line (change,
-  failures, share or parts). A value that is a state or a time uses the smaller
-  text size. The row names itself for assistive technology (`role="group"`,
-  `aria-label`) and has no visible title of its own unless it sits in a titled
-  card, where it runs to the card's edges. Measured, unknown (`—`), unavailable
-  and partial states stay distinct; the danger tone marks only a positive
-  failure count. A tile never carries an icon, a period or an `All time` chip.
-- **Section card**: a one- or two-word title, at most one action link on the
-  right, no explanatory paragraph. Cards beside each other start and end at the
-  same height, hold the same number of rows where they are lists, and leave no
-  empty grid cell.
-- **Card widths** (owner decision 2026-12-22): a chart, a map or a table with
-  text columns beside one short list or a few numbers takes two thirds and the
-  short card one third (`admin-columns-wide`); two cards of the same kind take
-  one half each (`admin-columns`); a table with five or more columns, a number
-  row and a card without a partner take the full width. When one card of a
-  two-thirds pair is empty both take the full width, and at 900 px and narrower
-  every card does. The Dashboard keeps half-width cards.
-- **State**: an icon plus sentence-case text. A healthy, informative or neutral
-  state is plain (no fill, no border); a filled pill marks only a warning or a
-  failure, so exceptions stand out. Text always carries the meaning.
-- **Table**: identity first, numbers right-aligned with their headers, dates
-  and states left-aligned, `—` for unknown, the row action last. Every data
-  table sorts by any labelled column through its header button and `aria-sort`,
-  `—` always last; the sort icon shows on the sorted column and on hover or
-  focus. Server-paginated tables sort the loaded page. At 760 px and narrower a
-  table becomes a two-line list: name and detail on the left, value or state
-  and date on the right, the whole row opening the item; no field that has no
-  other place is dropped.
-- **Disclosure**: a card or a part of a card with a chevron on the text edge,
-  closed by default when it holds technical detail.
-- **Empty state**: one short line (empty, filtered, or unavailable with Retry).
+**Filters and periods**
 
-Labels and card titles carry no
-inline `?` help links, and Admin has no separate term-definition page (owner
-decision 2026-10-06); term definitions are owned by
-`contracts/STATISTICS_CONTRACT.md`, `contracts/APP_FUNNEL_CONTRACT.md` and this
-contract.
-Colours, radii and focus rings come only from the generated brand tokens; the
-focus ring is Interactive Primary (≥3:1). Every icon, including chevrons,
-arrows and placeholders, is an unchanged Lucide 0.460.0 outline icon, the
-same set as the public website (owner decision 2026-11-05, replacing the
-2026-10-06 Font Awesome rule), inlined (no external origin) with a 1.75 px
-stroke on the 24 px grid; `data:` CSS masks keep the same outline stroke.
-Icons are 16 px in rows and beside text, 20 px in icon-only buttons and 24 px
-in empty states and placeholders. Brand logos (App Store and the Web
-installer browser logos) are the only exception and stay unchanged Font
-Awesome Free brands SVGs. Both sources are pinned in `THIRD_PARTY_NOTICES.md`.
-Admin never uses hand-drawn SVG, CSS-drawn shapes or text glyphs as icons.
+- A single choice is a group of buttons. Clear appears only when a filter differs from
+  its default. A normal visit starts with the default filter; only a link or the current
+  address selects another one.
+- Dashboard, Web visits, Web installer and First run share one period, kept in a cookie.
+  The page heading names it once. Maps has its own period, All time by default.
+- The source switch has All, App, App Store and Web. All is the default. The choice also
+  changes the headline numbers.
 
-Filter bar (owner decision 2026-10-06): every Admin filter bar uses the
-Installations design — one row without a tray holding, in order, a quick-filter
-group (white active segment on a grey track), the search field, More filters or
-other selects, the result count and Clear; Clear appears only when a filter differs from its default. A
-single-choice filter is a quick-filter group, not a dropdown: Devices Maps
-capability, Health status, the Maps time range, provider package and source
-status, and the device, diagnostics and update history
-filters. Such a group drives a hidden native select that stays the source of
-truth for page scripts and GET forms. The bar sits 12px above its table. The
-Dashboard, Web visits, Web installer and First run period stays a dropdown in
-the page heading.
-At 760 px and narrower, where Installations and Devices move their sort and
-remaining selects behind a `Filters and sorting` button, More filters and
-`Filters and sorting` share one row at equal widths with the normal 8px gap;
-either panel opens full width below that row without moving the buttons. The
-result count is one tight line below them with Clear beside it when shown, never
-a control-height block; a More filters button without a partner (Maps) keeps
-the full width. At 760 px and narrower a quick-filter group wraps its buttons
-onto as many rows as it needs with the normal gap and keeps the 44 px touch
-height; it never scrolls horizontally or clips a button at the edge.
+**Freshness**
 
-Filter persistence (owner decision 2026-10-06): a page may keep its search,
-sort, More filters selects and page size in the tab's session storage and in
-the URL, but it never restores a single-choice quick filter from a previous
-visit. A plain visit to Installations opens at `All` and a plain visit to
-Devices opens at `Maps: Yes`; only an explicit link (`?state=identity-pending`,
-`?state=open`, `?maps=unknown`, `?new=1` and the like) or the current URL on
-reload preselects another quick filter or the Devices `new` view.
+- A visible page checks for new data every two minutes and when the tab becomes visible.
+  It shows one notice with Refresh when a displayed value changed. Observation times and
+  the moving edge of a period do not count as changes.
+- Refresh asks before it discards unsaved edits.
 
-Filter dropdown (owner decision 2026-10-06): every remaining filter-type
-`<select>` — More filters panels (Installations, Devices, Maps), the Maps
-provider, the Dashboard period, rows-per-page and the mobile sort selects —
-carries `data-admin-dropdown` and is enhanced by one shared,
-nonce-delivered Admin script. A combobox button shows the selected option and
-a Lucide chevron; its listbox popover opens directly below the field,
-left-aligned and at least the field's width, flips above only when there is no
-room below, and never covers the field. It uses the white surface, a 1px
-border, the control radius, the existing card shadow, Inter at the field's
-size, a check icon plus selected tint on the chosen option, and the Admin focus
-ring. The button's horizontal padding is `--admin-control-padding-x` on both
-sides, owned by the stylesheet and never copied from the hidden native select,
-so the selected text never touches the field edge and the chevron sits on the
-right after an 8px gap; the popover is used at every width and never causes page overflow. The
-native select stays in the DOM, labelled and visually hidden, as the source of
-truth: a choice sets its value and dispatches bubbling `input` and `change`
-events, and programmatic value or option changes and `disabled` are mirrored.
-Keyboard follows the ARIA select-only combobox (Enter, Space, Alt+Down or the
-arrows open; arrows, Home, End and type-ahead move; Enter selects; Escape closes
-and keeps focus; an outside click closes). Selects in forms that post data
-(device Administration, diagnostic issue workflow), selects inside dialogs, the
-provider health-check interval and the top-bar time zone stay native.
+## Navigation
 
-This is the canonical behavioral contract for the private Terento admin surface
-and its diagnostic data dependencies. It complements `api.md` (routes and current
-implementation) and the exact-model compatibility policy. Read it before changing
-client diagnostic delivery, intake, aggregate queries, admin navigation or UI.
+Dashboard, Web visits, Installations, Web installer, Devices, Maps, Providers. Tools has
+Health, Model sources, Test data and First run. The user menu has Account, the time zone
+and Sign out. A page opened from another page starts with a back link.
 
-Requirements below are acceptance criteria, not a claim that every criterion is
-implemented. Publication success and passing unit tests alone do not establish
-that an operator workflow works. Known gaps are listed at the end.
+## Dashboard
 
-## Operator outcome
+The Dashboard answers: is something wrong, what happened, and what to look at next.
 
-Within 5–10 seconds, an operator opening a failure must understand what failed,
-which model/variant is known, when it happened, the map/provider, whether action
-is needed and what action is available. Technical identifiers and source checks
-belong in expandable details. Progressive disclosure must preserve access to
-information and actions; visual simplification must not silently remove them.
+1. Numbers: Map downloads, Installs and App downloads. Each shows the successful count
+   and the change against the previous period. The first two also show failures and the
+   rate. App downloads shows its parts.
+2. Needs attention, Activity and the App downloads chart.
+3. The Map downloads chart and the Installs chart.
 
-## Data and identity
+**Needs attention** covers all dates. It lists only rows with a count above zero or an
+unavailable count, in this order: Open problems, GitHub issues, Identity review,
+Publication review, Missing reports, Failed updates, Support reports, System checks,
+Providers. Each row opens a list with the same total. With no work it says "Nothing to
+review."
 
-- A map-use event describes a download or map operation. It is not device
-  identity evidence and does not carry the watch model or native diagnostic log.
-- A compatibility diagnostic describes a retained per-map result with reported
-  device identity, stage/code and available bounded technical observations.
-- A random operation ID links a session; it is not a user or unique-watch ID.
-  One session can contain several maps and optional components. Map-result
-  identity uses `operationId + mapResultIndex` when available, together with
-  package/map, provider/region and component facts. `operationId` alone is not
-  a map-result identity, and provider + region alone cannot distinguish two
-  different custom IMG results.
-- Correlation must include operation and provider/map-region identity. A failure
-  for one map must not be consumed by another map's report in the same batch.
-  Only validated provider-specific aliases may equate region names.
-- Preserve received identity, reviewed identity and unknown values distinctly.
-  Missing evidence is not false, success, or a guessed model. Catalog labels and
-  images may enrich an established exact identity, not establish it by themselves.
-- Do not rewrite original reports to make counters or identity look consistent.
-  Administrator decisions must be scoped and auditable. Existing session-wide
-  actions must show their affected results; an action must not silently expand
-  its scope to other operations, models or maps.
+**Activity** lists the newest results of the period from the app and the web installer.
+Downloads that have not finished are not listed. A model appears only when its exact
+identity is known. An update that stopped before writing appears as "Update not started"
+with its reason.
 
-## Diagnostic delivery contract
+**Charts** share one time axis. Bars are stacked and true to scale; a very small part
+gets a minimum height. The current bucket has a dashed outline. A missing bucket is
+empty, not zero. Every bar can be reached with the keyboard and shows all its values
+without hover. Healthy series are pale, failures are strong, and updates are hatched.
 
-While compatibility sharing is enabled, each completed per-map result must be
-recorded through the existing durable local outbox independently of screen
-rendering, navigation or the lifetime of a SwiftUI view. Retain the operation's
-identity/context until its diagnostic result is recorded. A disconnect or UI
-reset must not erase an already available failure observation before recording.
+## Installations
 
-Preserve failure, not-started and cancellation semantics; record only facts the
-operation actually observed. Never manufacture a terminal result, writeStarted,
-transfer completion, failure cause or identity to fill a telemetry gap. Preserve
-per-map results in partial batches. Retries/replayed event IDs must not increase
-counts or create duplicate review items. Sharing controls remain independent and
-must be honored; delivery must never block or change installation/removal safety.
+All-time evidence per model: Attempts, Successful, Failed, Success rate and Open
+problems, then one row per model with Evidence and the last success and failure.
 
-Intake must make stored, duplicate and rejected delivery distinguishable. Safe
-correlation uses bounded validated random report/session IDs and reason codes.
-Do not retain raw rejected payloads, credentials, Unit IDs, serial numbers, local
-paths or binaries. Raw native logs remain local; an admin technical-details view
-shows only received structured fields. Missing data must be labelled unavailable.
+- Each operation belongs to one row, so the rows add up to the totals.
+- Open problems uses the definition in the statistics contract, the same as Dashboard.
+- Evidence, Open problems and Identity review are about app results. Web results have
+  their own part of the counts.
+- "Watch not reported" is one row for map installs without a device report.
+- "Model not identified" lists reported names that only stopped before writing. It adds
+  nothing to the totals.
 
-## Structured failure detail
+## Identity review
 
-Version-4 reports may supply top-level `failureContext` and
-`originalFailureContext` using the same nonrecursive closed contract, with
-`protection` nested inside each context. See the
-[shared event contract](../../../contracts/README.md#structured-installation-failure-context)
-for accepted fields. Server-first acceptance and presentation do not mean the
-app emits these fields, comparator version 2 is implemented, or deployment has
-occurred. Omitted and explicitly null contexts both display `unavailable` in
-Admin detail and generated GitHub reports, including historical missing fields;
-neither creates an empty or inferred context. Non-null original context requires
-a terminal cleanup context object. Never reconstruct
-boundary, presence or reason from a code, neighboring report or issue text.
+The queue holds every result that still needs a model, newest first, grouped by the
+reported name. Web installs without a model are in the same queue. Each result has the
+reason, a link to the details, the suggested model and Confirm.
 
-Keep Dashboard concise. Diagnostic detail presents stage, exact boundary,
-protection reason, native category, retry count and classification source.
-Remaining bounded observations belong in Technical details. The generated
-GitHub issue report includes exact boundary, classification source, device
-presence, protection reason and explicit custom-import wording. Generating a
-report does not authorize posting it or changing an issue's status.
+- The [identification rules](../README.md#model-identification) assign clear cases
+  automatically. Those never enter the queue.
+- **Reviewed codes are hard facts.** An assignment that contradicts an approved Garmin
+  part number or USB code is refused (`identity_code_conflict`). Only a review of the code
+  itself can change that.
+- Any other contradiction needs a manual assignment with a written reason.
+- If the remaining candidates have the same name and the same reviewed code, the result
+  is marked "variant unknown" and leaves the queue.
+- An assignment covers one result, or one operation when it is chosen. There is no action
+  for a whole group.
+- "Conflicts" lists assigned results that the current catalog contradicts.
+- A web install can be unassigned from the model page. The scheduler never changes a
+  result that a person decided.
 
-Pre-write protection belongs to preflight; post-write protection belongs to
-verify. Successful cleanup leaves that stage and reason intact. Cleanup failure
-uses terminal stage/boundary cleanup while retaining the complete originating
-context and protection reason separately. Read failure alone is not evidence
-of device absence. Show only received facts; absent observations are not false.
+## Installation and update details
 
-A manually imported IMG remains a custom import even when its content originated
-from OpenTopoMap. A catalog OpenTopoMap operation remains a provider operation.
-Do not infer source from a private filename or map content. If a main map
-succeeded, context is allowed only with `componentKind=contours`,
-`optionalComponentSelected=true` and `optionalComponentOutcome=FAILED`; its
-boundary matches the optional component's failure stage. Show that component's
-context, including its separately retained original context on cleanup failure.
-An aggregate successful-cleanup flag may describe another component and must
-not erase this failure. Never pick context by dictionary order or
-rewrite the main-map outcome. These diagnostics do not alter counting,
-compatibility status, identity assignment, sharing or device safety.
+Both kinds of report have the same order:
 
-## Counting and lifecycle
+1. Map, model, date, provider, result and app version
+2. What happened, in one sentence from the stored facts, and the next action
+3. Safety facts, for example whether writing started and whether the old map stayed
+4. GitHub issue: prepare, copy, link or unlink
+5. Review: resolve with a reason, reopen, workflow state
+6. Technical details, closed
+7. Device identity
 
-| Concept | Required interpretation |
+- "Not started" means that nothing was written. It is not a failure and has its own
+  filter. It always names the cause.
+- When the specific reason was not received, the page says so. It does not guess.
+- For a failed cleanup the page shows both the cleanup and the original failure. For
+  failed contours it shows the contours and keeps the main map successful.
+- Prepare GitHub issue opens a filled form on GitHub. A person reviews and sends it.
+  Nothing is posted automatically.
+- Linking an issue moves the task to GitHub issues. Closing the issue on GitHub resolves
+  the report.
+
+**Update reports** (from Maps) lists the reports of map updates. These counts are reports
+and can differ from the update totals on Maps.
+
+## Devices
+
+Three facts are always separate:
+
+- **Maps**: the stored catalog value Yes, No or Unknown.
+- **Install policy**: Approved, Blocked or Pending, from the Maps value and `active`.
+- **Evidence**: what happened on real devices.
+
+The list shows model, variant, install policy, evidence and last success. It opens with
+Maps: Yes. "Covered" is the share of models with Maps = Yes that have a verified
+install.
+
+The model page shows installs and updates by source, the full history of both, the
+catalog facts and Administration. **Public compatibility** has Approve and publish, or
+Remove. A model needs at least one successful app or web install. Publishing never
+changes a permission.
+
+The state of a catalog row is `Current retail`, `Retired from retail` (still active),
+`Historical` (a reviewed row) or `Inactive` (withdrawn).
+
+## Model sources
+
+The list shows which Garmin code belongs to which model, and whether the link is
+reviewed: Needs review, Approved, Rejected or No source. The operator agent reviews links
+with a written reason. A person can change any decision. A review does not reassign old
+installations. A link cannot be approved while a real report with that code contradicts
+the model.
+
+## Maps
+
+Order: filters; Downloads, Installs and Updates; the two charts; Countries with the world
+map; Providers and Top maps; Events, closed.
+
+- Provider, map, region and dates change all numbers. Event type, outcome and page change
+  only Events.
+- Providers shows one stream at a time: Installs, Updates or Downloads, each with its own
+  last date.
+- Countries adds up to Installs. Installs without one country have their own rows.
+  Russia is hatched, because maps for it are not offered.
+- Top maps ranks installs of known catalog packages. Contours that belong to a map do not
+  rank.
+- Events lists app reports only.
+
+## Providers
+
+The list shows state, health, packages, issues and last sync. An issue count shows the
+affected packages and the broken sources.
+
+The provider page has these actions:
+
+| Action | What it does |
 | --- | --- |
-| Installation result | One retained per-map result, not a watch, tester, whole batch or component phase. Custom IMG results belong in compatibility accounting. |
-| Acquisition result | One terminal provider acquisition identified by `acquisition_id` plus known operation, provider, package and component facts where available. Without that ID, lifecycle pairing uses operation + provider + package + component; sibling components never close another acquisition. Started/processing/cancelled/interrupted phases are history, not completed acquisition attempts. |
-| Map update result | `MAP_UPDATE_SUCCEEDED` or `MAP_UPDATE_FAILED` is one replacement of an already installed Terento-owned provider map. It is not a new installation and is excluded from installation totals, coverage, and popularity counts. |
-| Success | SUCCEEDED with VERIFIED finishing; no success inferred from download completion or missing errors. |
-| Failed result | Recorded final failure; never a compatibility promotion. Preserve historical failed/attempt totals after resolution. |
-| Not started / cancellation | Not a successful or failed completed install merely because a later map was skipped or the user cancelled. Preserve the recorded distinction. |
-| Open problem | One install operation with an active, nonlocal, non-excluded failed diagnostic that is neither a provider download/pre-install failure nor a watch-side failure (STATISTICS_CONTRACT) and has no linked GitHub issue: only work to fix in Terento. This is the single Needs attention installation-task predicate and unit; resolution or linking an issue removes it from open problems, never from historical failure totals. A watch-side failure stays in history and in every count. |
-| Identity review | Device identity requires a decision; distinct from an installation failure and from publication approval. |
-| Missing diagnostic | Map event lacks matching device diagnostic evidence. It cannot supply model-specific counts or public compatibility evidence by guessing. |
-| Public compatibility | Exact approved model/variant, retained verified app successes or counted web installer successes, and the operator publication decision. No family-wide inference or promotion from map statistics. A catalog of reviewed successful installs, not an authorization whitelist. |
-
-The compatibility denominator includes only retained verified successes and
-failures for which writing actually started, plus the explicitly documented
-legacy fallback when the write fact is absent. A current `writeStarted=false`
-result is a pre-install result, not a failed installation attempt; its stage and
-reason remain visible in diagnostics, but it does not enter fresh-install
-attempts, failures or success rates. A current missing write fact is unknown and
-is not guessed. Dashboard's map-event fallback projects only a verified success
-or a failure with writing started, so Recent map activity and the installations
-chart do not turn a download/preflight failure into a fresh-install failure.
-
-Counts use full retained history, not the currently loaded page, top-N list or
-bounded detail query. Resolution, pagination and formatting changes must not
-silently reset counts. Data retention is governed by the existing retention
-policy; “history” does not mean indefinite retention. Local-test telemetry stays
-outside production/public totals and has its own explicit admin scope.
-
-Each metric must have a stable definition: source, unit, outcome eligibility,
-time window, test exclusion and deduplication. Views using the same population
-must agree. Different populations must be named so a difference is explainable.
-The canonical formulas and population boundaries live in
-[`contracts/STATISTICS_CONTRACT.md`](../../../contracts/STATISTICS_CONTRACT.md);
-this document governs the admin workflow that presents them. Do not force
-equality by inventing data. Missing/unavailable measurements use an em dash,
-while a measured zero is 0.
-
-## Page and navigation behavior
-
-The primary sequence is `Dashboard`, `Web visits`, `Installations`, `Web installer`,
-`Devices`, `Maps` and `Providers`, followed by Tools (`Health` first, then Model
-sources, Test data and First run) and, on the right, one user menu with
-Account, the time zone and Sign out (owner decisions 2026-11-14 and
-2026-12-22). A page opened from another page (Update reports, a report, a
-review queue, a model or provider) starts with a back link and marks its
-parent as active. Dashboard Needs attention is the entry point for actionable
-review work; there is no duplicate Review navigation item. The former Campaign
-links page and its address no longer exist (owner decision 2026-12-22).
-
-### Dashboard and Needs attention
-
-Admin look (owner decisions 2026-11-03 and 2026-12-22): Instrument Sans for the
-page title, Inter for everything else (numbers tight and tabular), white cards with a hairline and a soft shadow on
-the Off-White canvas, segmented controls on a grey track with the active
-segment as a white tile, no tray behind filter rows, sentence-case table
-headers, scope and card totals as quiet text rather than pills, and pale
-healthy chart series so failures carry the strongest tone.
-
-Dashboard must answer whether anything is wrong, what happened in the selected
-period, whether activity is changing, and what to inspect next. It opens with
-one row of three numbers (owner decision 2026-12-22, replacing the five tiles
-with sparklines of 2026-11-03):
-
-- **Map downloads** and **Installs**: successful results as the value; under it
-  the change against the previous period of the same length (`▲ +6 vs previous
-  7 days`; none for All time or when the previous period is unknown), `N
-  failed` (danger tone only when positive) and the success rate. The source
-  switch swaps both.
-- **App downloads**: the period's .dmg, .zip and App Store downloads together,
-  with the change and the parts (`.dmg 45 · .zip 15 · App Store 17`) under it.
-  The App Store part is `—` while Apple has reported no day of the period, and
-  is left out when App Store statistics are not set up; the change compares
-  only when both periods have the same parts. This sum adds two separate
-  populations for reading only (statistics contract).
-
-These numbers are the only place the period totals appear. Then Needs
-attention above Activity share a row with App downloads, and the Map downloads
-and Installs charts share the last row. Activity fills the height that Needs
-attention leaves beside App downloads and shows only whole rows; `View all`
-opens the rest in the card. The narrow order is Needs attention, Activity, App
-downloads, Map downloads, Installs. First run has no tile or card here (owner
-decision 2026-12-22). Each
-chart card holds a header with its title only, the chart,
-and a legend naming each series by colour without counts (Installs counts fresh
-installs only, so update segments are hatched: stone for succeeded, danger for
-failed). Successful bars use the quiet
-`--sky` tone so failures stand out. Every Dashboard chart, App downloads
-included, puts its bars on one even bucket grid (a missing bucket stays an
-empty slot, never a drawn zero), uses a four-step axis with round steps (3,
-20, 40, never 19 or 37), and marks the bucket still in progress with one
-dashed outline around the whole bar (its segments keep their full tone and no
-separator; owner QA 2026-11-03). App
-downloads uses the map charts' plot area and, for All time, their bucket grid
-starting at the default map charts' first bucket (months before the first
-GitHub snapshot stay empty labelled slots, so bars line up), draws no clip around its bars, and reserves room above the plot only on the
-wide chart with visible marker text. A tapped, clicked or focused bar gets one
-frame around the whole bar, never a stroke per segment; on the bar in progress
-that frame stays dashed and the value strip date reads `(in progress)`. App
-downloads release and data-boundary lines are solid and drawn behind the bars,
-so dashes mean only a bucket in progress; one release shows its version
-(`New release · 1.1.0`), several their count, and the exact labels stay in the
-titles (owner QA 2026-11-04). Marker text shows only on the wide chart and only
-where it does not collide; on phones the marker lines keep their names in
-titles. One `All`/`App`/`App Store`/`Web` switch beside the
-period picker, in the picker's height, swaps both map chart cards at once (owner
-decisions 2026-10-10 and 2026-10-11; All is the default and the choice
-survives a period change) and the matching headline tiles. The switch shows
-icons (Lucide layers All, laptop App and globe Web, the app-store-ios brand
-logo App Store) with their names visible from 1024 px and for screen readers below
-(owner decision 2026-11-03). App and App Store split the
-app-only statistic below into the directly downloaded app and the Mac App Store
-build (owner request 2026-10-30;
-[`STATISTICS_CONTRACT.md`](../../../contracts/STATISTICS_CONTRACT.md), App and
-App Store), each with the same series; Web shows
-only web installer records
-([`WEB_INSTALLER_STATISTICS_CONTRACT.md`](../../../contracts/WEB_INSTALLER_STATISTICS_CONTRACT.md)):
-Downloads are relay jobs (sent, failed on the server) and Installs are counted
-web map results (install and update, succeeded and failed; no Custom .img
-series); All adds App, App Store and Web per bucket. Activity lists app and web results
-together, newest first; an App Store row carries the App Store icon and a web
-row the globe icon after its label, and a web row has
-no update-diagnostics link. A web row whose watch matches no single catalog
-model shows the model name the watch reported as plain text (no model link;
-it is not counted for any model). No All time line, purpose breakdown or other
-explanatory text is shown in these cards; all-time totals live on Maps. Headline tiles and charts use the same period
-population, so they agree. A legend elsewhere shows a count only where it adds
-information no total shows (the Maps Custom .img install split); the App
-downloads legend names its series only, because the number row carries their
-period increases.
-
-The period picker names the selected period once in the page heading and no
-card or number repeats it (owner decision 2026-12-22); a page without a picker
-names its scope in the heading meta (`All time · Model evidence`), and a number
-with another scope says so in its own line. Hover-only scope is not used.
-Every Admin period picker (the Dashboard period dropdown and the Maps time
-range) offers, in this order, Today, Last 24 hours, Last 7 days, Last 30 days and
-All time (owner request 2026-10-07); Today covers the current day from midnight
-in the selected Admin time zone up to now. The Dashboard and First run use the
-zone saved by the time-zone control (cookie `terento_admin_tz`) when a link
-carries no `timeZone`, so they are built once; the page reloads its content only
-when the browser zone differs from the zone it was rendered in. Dashboard, Web
-visits, Web installer and First run share one period (owner request
-2026-11-14): the picker remembers the shown period in cookie
-`terento_admin_period`, and each of these pages opens with it when its link has
-no `period`; a link's own `period` wins. Without a remembered period the
-Dashboard and First run default to Last 24 hours, Web visits and Web installer
-to Last 7 days, and the Maps time range stays its own (default All time); an
-unknown period falls back to the page default. Card titles
-are one or two words. App downloads means Terento application downloads (GitHub
-`.dmg` and `.zip`, never map downloads), names both in the legend and
-shows its all-time totals and last update in one
-`All time` line, and is omitted when no usable counter or trend data exists.
-With App Store statistics set up it adds a third series, App Store (Lichen
-dark): first-time downloads plus redownloads per reported day, stacked on the
-day or week bucket of Apple's report date, only in day and week buckets and
-only on days Apple has reported (no segment, never a drawn zero, in hour
-buckets or on days not reported yet). Its legend entry is `App Store (daily,
-1–2 days late)`, `App Store (daily only)` in hour buckets (Today and Last 24
-hours, which never draw it), or `App Store: no data for this period` when a
-day or week period has no App Store segment; the bar's Observed increase stays GitHub only and the
-App Store count is named separately in the bar's values. The `All time` line adds the App Store
-total and `Last update` its last read. Without the settings the card is
-unchanged (owner 2026-11-20).
-The Web installer page (`/admin/web-installer`, primary navigation; owner
-decision 2026-10-10) has the shared period picker (default Last 7 days) and a
-`Download CSV` button in its heading and shows only the web
-installer population. It has no explanatory lead text, hints or tooltips: its
-`main` carries `data-admin-no-titles`, so the shared time script gives its dates
-no hover title (other pages keep it). Its
-order answers, in turn, whether maps install, where people get stuck, which
-watches, systems and browsers are used, and how the server does (owner layout
-A, 2026-10-12):
-
-1. One number row: Visits (distinct page sessions that reached the browser
-   check, with `N connected` under it: distinct sessions that connected a
-   watch; neither is people or watches; owner decision 2026-12-22), Maps
-   installed, Maps updated, Failed after write start (the counted-result
-   failures; danger tone only above zero), Writing · median and Checking ·
-   median (unknown stays `—`, never 0). No success rate.
-2. `Problems`: step buttons with each step's problem-record count — Connection
-   (connection-problem attempts, not visits), Preparing, Downloading, Writing,
-   Checking, Removal, and Other only when a record has no known step. A removal
-   is always Removal whatever step it failed at; every record is in exactly
-   one step; cancelled actions are not problems. These are groups, not a
-   funnel. The first step with records opens. Connection keeps the
-   Problem/System/Browser grouping with Watch models, Visits (each group's own
-   distinct sessions, not the sum of its rows), Count, Last, the stored codes
-   (browser error name, HTTP status, MTP response code) and expandable groups.
-   Other steps list one record per grouped failure (problem in plain words,
-   watch models, Count, After writing started) that opens to Action, Step,
-   Last and every stored code.
-3. `Watches and systems`: a Watch models / Systems and browsers switch.
-   Watch models is a table (model as the watch reports it, system, firmware
-   seen, connected sessions, counted installs, updates and failures, last
-   seen); at ≤760 px each model and system row is a record showing Installed,
-   Updated and Failed at once, with firmware, connected and last seen when
-   opened. Systems and browsers groups by system or browser family and opens
-   versions with Visits, Could not use and what the installer page's current
-   rule lets that system and browser do, also for visits recorded under an
-   older rule (an unknown browser keeps its latest gate result), as a status
-   pill with icon and visible text (owner decision 2026-10-12, replacing the
-   icon-only 2026-10-11 form): `Supported` for Google Chrome on a verified
-   system, `Testing` for other Chromium browsers or systems still being
-   tested, `Browser not supported` for browsers without WebUSB such as Firefox
-   and Safari, `System not supported` for phones and other systems.
-4. `Server`: Requests, Sent (with data sent), Through Cloudflare (sent jobs
-   whose map went wholly or partly through the Cloudflare-proxied lab host
-   because the direct download port was blocked, with its share of Sent),
-   Failed, Preparing · median and Sending · median; then a Problems (default;
-   server reason in words with its code and provider HTTP status) /
-   Providers / Recent requests (newest 50) switch. These are period results,
-   not a live state: there is no Healthy/Online mark, no live "now on the
-   server" view and no most-requested list.
-5. `Recent results on watches`, collapsed: the newest 30 map results and
-   removals, every attempt, including those that stopped before writing; its
-   count is the number of listed rows.
-6. A last line counts test records (stored, kept out of every number) with
-   the last receipt time, for delivery checks.
-
-A `Download CSV` button beside the period picker downloads every record of
-the selected period (page events and server requests together, newest first,
-test records excluded) with every stored field, times in the Admin time zone
-(owner decision 2026-10-13); see the statistics contract for the columns.
-
-Tables that would scroll sideways on a phone (Watch models, Providers, Recent
-requests, Recent results on watches) become records at ≤760 px whose result
-shows at once and whose other fields open below; no field is dropped.
-
-The Web visits page (`/admin/web-visits`, primary navigation after Dashboard;
-named Website stats until 2026-11-14, whose address redirects here) shows one
-source at a time through three tabs (owner decision 2026-12-22, replacing one
-long page): **Website** (Umami's read-only numbers for terento.app), **Google
-Search** (`?view=google`) and **App Store** (`?view=app-store`). Each is its own
-population (statistics contract, Populations), never mixed with another tab or
-with app or web installer results. The heading holds one period picker, the
-open tab's own: Website follows the shared Admin period (above; All time starts
-on 2026-08-20, when Umami began measuring terento.app); Google Search and App
-Store offer Last 7 days, Last 30 days (default) and All time and never read or
-change the Admin period (owner 2026-11-14). The page has
-`data-admin-no-titles` and no explanatory text. Changes compare with the
-previous period of the same length as `▲ +20 vs previous 7 days` (rates in
-percentage points); All time has none. A change is coloured by meaning, never
-by direction alone: green (`--success-text`) better, red (`--error-text`)
-worse, grey (`--secondary`) the same, without a previous value or uncomparable;
-the arrow and sign always stay. Fewer is better for Bounce rate, Errors and
-Issues; more is better for every other change. Lists show their first rows and
-open the rest with `Show all N`; lists side by side show the same number of
-rows.
-
-**Website**, in order:
-
-1. Visitors, Visits, Views, Bounce rate and Visit duration (average per visit),
-   each with its change. While the compared span starts before 2026-11-13 07:45
-   UTC (old Maps hash page views inflate Views until then), the Views change is
-   grey, without a note (owner request 2026-11-14).
-2. Download clicks (`download-click` plus `app-store-click` events, so the
-   number is the sum of the next two), DMG, App Store, Mac visitors (Umami
-   system `Mac OS`) and `Mac conversion, DMG` (Mac visitors with a
-   `download-click` of all Mac visitors; the app runs only on a Mac). No value
-   while a needed read fails. Rows 1 and 2 have no visible title; a stale or
-   unavailable row keeps its title for its marks.
-3. `Key events over time` (two thirds) beside `Entry pages` (one third, five
-   rows): one line chart of only `download-click` (DMG download) and
-   `web-installer-done` (Install finished), with a legend naming each period
-   total; every day, or hour for Today and Last 24 hours, focusable with its
-   values, empty buckets 0.
-4. `Countries` (two thirds: the world map and the top 8 beside it, below it
-   from 900 px down) beside `Referrers` (one third, 8 rows). Countries show the
-   flag and the English name the browser gives the ISO code; no code is
-   `Unknown` without a flag. The map (owner request 2026-11-15) colours every country with visitors, not
-   only the 8 listed: OpenStreetMap shapes from the Maps world map in the
-   Equal Earth projection, without Antarctica, read as one content-versioned
-   SVG (`/admin/map-assets/visits-map.<hash>.svg`, under 120 KB) only when the
-   card comes into view; five Interactive Primary steps on a logarithmic scale
-   from 1 to the most visitors (empty steps drop out, so one large country
-   never washes out the rest), countries without visits Surface muted, and a
-   legend with each step's range and `No visits`. Hovering a country, or a
-   row of the list, shows its name, visitors and share of all visitors. The
-   map repeats the list's numbers, so it is `aria-hidden` and not focusable.
-   Referrers merge one platform's hosts (google.<country> → google.com, the
-   Reddit app and subdomains → reddit.com, m.youtube.com and youtu.be →
-   youtube.com, t.co and twitter.com → x.com, a leading `www.`/`m.`), show the
-   platform's logo (Font Awesome Free brands, Simple Icons where Font Awesome
-   has none) or a neutral globe, as plain text, never a favicon or another
-   site's image, and start with a grey `Direct / none` row: visitors minus the
-   visitors of every referrer.
-5. `Events` (Umami custom event counts, owner request 2026-11-15): one card
-   with a column per group, each event under one name from one table in code:
-   Download, Web installer, Maps, Navigation & links (every `*-link-click` not
-   named elsewhere) and Other (any other event under its own name, so a new
-   event never disappears). Each group lists its four most frequent events and
-   `Show all N`. Each row has its count and change (`▲ +10`, the compared
-   period for screen readers only): more is better except Navigation & links
-   and Other, which stay grey; an event of the previous period only shows 0.
-   There is no Web installer funnel here: the Web installer page owns that
-   question from its own records (owner decision 2026-12-22).
-6. Three cards about `/map-styles/` (all six languages): `Map styles` (Visitors
-   of those pages, `Changed the map`, the `map-compare` visitors with their
-   share of the first number, and what they changed: Place `area`, Style
-   `style`, Compared style `compare`, Swap `swap`, View `mode`, any other value
-   under its own name, and a grey `Not recorded` row for events without a
-   change, sent before 2026-11-17), `Map styles countries` and `Map styles
-   places` (the places changed to, by their English preview area name). When
-   Umami does not answer the change request the card says so and never shows
-   `Not recorded` for it.
-7. `Errors` (two thirds): Errors (occurrences) and Issues in the period with
-   their change, issues ignored in Umami left out, and the 3 most frequent as
-   plain text with their counts.
-8. `Web Vitals` (one third, beside Errors): LCP, INP, CLS, FCP and TTFB p75 with
-   a plain `Good ≤ …` line when the value is good (Google's limits: LCP ≤2.5 s / ≤4 s, INP ≤200 ms /
-   ≤500 ms, CLS ≤0.1 / ≤0.25, FCP ≤1.8 s / ≤3 s, TTFB ≤800 ms / ≤1.8 s) and a
-   pill only for Needs improvement or Poor, then Samples. Under 20 samples the
-   values stay without a rating and Samples says `too few for a rating`.
-9. A last line with the update time and `Open Umami` (new tab).
-
-**Google Search** (Google Search Console, `/admin/api/gsc`): Clicks,
-Impressions, CTR (change in percentage points) and Avg position (lower is
-better: a fall is `▼` green; change to one decimal) count only final days, the
-days before Search Console's first incomplete day, each against as many days
-just before the period (`vs previous N days`, N the final days counted; owner
-2026-11-14); then the `Trend` card: two line charts on one date axis, Clicks
-(Interactive Primary) over Impressions (Stone dark), each named in its own
-colour beside a line swatch, days from the first incomplete day dotted after a
-`Preliminary` mark, every day focusable with its date and values, weekly for
-All time, and under them `Google Search Console · dates in Pacific Time · data
-delayed 2–3 days`; then `Top queries` (10 by clicks, then impressions: query,
-clicks, impressions, CTR, position; an info `Near top` mark on positions 4–10
-with at least 20 % of the top query's impressions; `Rare queries are hidden by
-Google` when the listed queries' clicks are fewer than all clicks) and `Top
-pages`, both from final days only; a last line with the update time and `Open
-Search Console` (new tab).
-
-**App Store** (Apple's App Store Connect Analytics Reports,
-`/admin/api/app-store`): the period is the last reported days (Apple is about
-1–2 days late). Impressions (as App Store Connect shows them: the report's
-impressions plus product page views), Product page views, First-time downloads,
-Redownloads, Updates and Conversion (first-time downloads ÷ product page views,
-change in percentage points), each against as many days just before the period
-(`vs previous N days`); then the `Trend` card: one line chart on Apple's report
-dates with Product page views (Interactive Primary) and First-time downloads
-(Lichen dark), every day focusable with its date and values (weekly for All
-time), and under it `App Store Connect · data updated daily, about 1–2 days
-late`; then `Sources` (Apple's source types: page views, first-time downloads,
-conversion; most downloads first); a last line with the update time and `Open
-App Store Connect` (new tab). Campaign rows are not shown (owner decision
-2026-12-22); the JSON still carries them.
-
-The page renders at once with every block as a grey skeleton (its bars pulse;
-still under reduced motion) and fills them from `/admin/api/umami`; the Umami
-key stays on the server. It asks for the last result first (`last=1`): a
-result older than 15 minutes but younger than a day (Today: of the same local
-day) shows at once with its own `Updated` time, and the page puts the fresh
-result in its place when the server's one background read of Umami ends
-(owner 2026-11-24: the page waited for every Umami read). A block Umami could
-not answer shows `Statistics unavailable.`, or its last result with a
-`Statistics unavailable` pill and `Last result <time>`; a block Umami answers
-with 400 or 404 is left out; the other blocks stay. Without Umami settings the
-page shows one unavailable card.
-Each tab reads only its own source. Google Search loads from `/admin/api/gsc` (the Search Console key
-and token stay on the server): when Search Console fails it shows `Search
-Console unavailable.`, or its last result with a `Search Console unavailable`
-pill and `Last result <time>`; the other tabs and the rest of Admin keep
-working.
-App Store loads from `/admin/api/app-store`, which reads only
-Terento's own copy of Apple's daily reports (the key stays in the
-scheduler): without settings it shows `App Store statistics are not set
-up.`; set up without reported days `No App Store data yet.`; when the last
-read of Apple failed, the last result with an `App Store unavailable` pill and
-`Last result <time>`, or `App Store unavailable.` with nothing stored.
-
-The First run page (`/admin/first-run`, the last Tools item; owner decision
-2026-12-22 moved it out of the primary navigation and off the Dashboard, its
-data collection is unchanged) has the shared period picker (default Last 24
-hours; an unknown period falls back to it) and shows the separate app
-first-run funnel population for the period. It follows the structure of the
-other Admin pages
-(owner decision 2026-10-10, replacing the single First run card): metric
-tiles, then cards with one- or two-word titles grouped under topic headings,
-with Admin tables and the shared Admin type scale. The tiles are `Opened app`
-(the period's distinct sessions), `Watch connected` (sessions with
-`DEVICE_CONNECT` `CONNECTED`, with `N% of opened`), `Install allowed`
-(connected sessions with `AUTHORIZATION` `APPROVED`, with `N% of connected`;
-unknown when the read model does not report it), `Never connected`
-(`neverConnectedSessionCount`, with `N% of opened`) and `Not allowed`
-(connected minus allowed, with `N% of connected`); the two losses use the
-danger tone when above zero. When the read model reports the previous window,
-the three journey tiles add the change as text with an arrow (`▲ +4 vs
-previous 24 h`, `▼ -2 vs yesterday`, `= Same as previous 7 days`); colour is
-never the only signal. The `Sessions over time` card uses the Dashboard
-Downloads and Installs chart, with its styling, axis, focusable buckets,
-values strip and legend (owner decision 2026-10-10). It takes two thirds beside
-`Why not connected` and fills its card: one stacked bar per hour
-(Today, Last 24 hours), day (Last 7 days), week (Last 30 days) or month (All
-time), `Connected` in the success colour and `Never connected` in the failed
-colour. Then the other outcome cards (and the measurement cards below) in two
-columns of similar length above 900 px, each column closing its own gaps and
-keeping the journey order: `Connection problems`, `Permission check`, `Waiting
-models`, `Map list`, `Install blocked` and `Reconnect wait`, then `App
-versions` across the page; card titles are the only
-headings (owner decision 2026-10-10). Every outcome card is a table with
-Result, Sessions and Share, largest first; zero rows are omitted and an empty
-card says so. The page has no explanatory text: no lead, card notes or
-per-row meanings (owner rule 2026-10-10). `Why not connected` covers only
-sessions that never connected: their `DEVICE_CONNECT` signals plus `Closed
-before any watch signal` for never-connected sessions with no connection
-signal, with the share of the never-connected count (without such sessions it
-says `Every session connected a watch.`). `Connection problems` lists every
-non-connected `DEVICE_CONNECT` outcome across all sessions. `Permission check`
-(the `AUTHORIZATION` stage), `Map list` (`CATALOG`), `Install blocked` and `Reconnect wait` show
-their shares of the period's sessions. `Waiting models` lists the models
-waiting for review, most sessions first: the model linking to Devices filtered
-by that name, its Permission check result (Pending, Unknown model or
-Ambiguous), what the current installation policy says about it (`Not in
-catalog`, `Maps unknown`, `Variants differ`, `No maps`, `Withdrawn`, `Approved
-now`) and its sessions; this status is diagnostic and never grants or revokes
-write authority. Rows count sessions per outcome and are not exclusive: one
-session can appear in several rows, and most connection problems are signals
-seen while the app keeps waiting, so their sum is not a failure count. Outcome
-labels use outcome wording: Connection problems `No watch plugged in`, `Didn't
-get ready`, `Not in file-transfer mode`, `Watch in use by another app`,
-`Several Garmins`, `Disconnected after connecting`, `Stopped responding`; Map
-list `Loaded`, `Partly loaded`, `Built-in copy`, `App update required`;
-Install blocked `Not allowed for this watch`, `Watch storage full`, `Mac
-storage problem`, `Map not verified`, `Watch not identified`, `Other`;
-Reconnect wait (`RECONNECT_WAIT`, apps newer than 1.2.2) `Asked to reconnect`,
-`Continued after reconnect`, `Cancelled`, `Didn't come back in time`,
-`Different device connected`, as shares of the period's sessions.
-`App versions` splits the same period sessions by app version, the `versions`
-of the read model: one column per version, newest first, and the rows `Opened app`, `Watch connected` (with the share of that
-version's opened sessions), `Install allowed` (of its connected sessions),
-`Never connected` (of its opened sessions) and then every `Why not connected`
-reason that any version has, most sessions first, each with the share of that
-version's never-connected sessions. A cell shows the sessions and the share; a
-version without a reason shows `0`. An App Store build counts with its version.
-Many versions scroll sideways inside the card, with the first column in place. The card is left out when the
-read model does not report `versions`. Five measurement cards (the
-`measurements` of the read model, apps newer than 1.3.1) each follow the card
-of their outcome and are left out while no session of the period reported the
-field: after `Connection problems`, `Apps running` (`conflictingApps` with
-`Watch in use by another app`: `Garmin Express`, `Garmin Express service`,
-`OpenMTP`, `MacDroid`, `Android File Transfer`, `Image Capture`, and `None
-running` for an empty list), `Watch holder` (`holderKind`: `Held by another
-app`, `Known app running`, `No holder found`, `Unknown`), `USB product`
-(`usbProductId` with `Not in file-transfer mode`, shown as `091e:` and the
-four-digit hexadecimal product code) and `USB interface`
-(`usbInterfaceClass`: `Mass storage`, `Still image`, `Vendor specific`,
-`Mixed`, `Unknown`); after `Map list`, `Built-in reason`
-(`catalogFailureReason` with `Built-in copy`: `Catalog unavailable`, `Catalog
-incompatible`, `Mac offline`, `Timed out`, `Server error`, `Not a catalog`).
-Each is a table with Result, Sessions and Share like the outcome cards,
-largest first, and the share is of the sessions that reported the field, not
-of all sessions with that outcome; a session that ran two apps is in both
-rows. The
-First run page freshness revisions cover exactly
-these displayed values, without zero trend buckets that only move with the
-rolling window. It never mixes into install counts. A failed sub-query renders that card as `Unavailable` with a Retry link
-inside the admin chrome instead of failing the page.
-Activity is internally scrollable and must not force page height. It lists the
-period's newest rows by the same effective time as the chart totals; unfinished
-acquisitions (download started or processing without an outcome) are not
-listed and never take a place in the bounded list. A generic
-activity row has no Maps link unless an exact useful destination exists.
-Installation and update activity use two text rows: status, then map/region,
-provider and exact assessed model/variant separated by middle dots. The catalog
-placeholder `Historical` is omitted from this label; real variants remain visible. Custom .img
-omits provider. The model link is inline in that same context row, never a
-separate row with a blank gap. Unassigned or ambiguous models are omitted rather
-than shown as a reported guess. Long context may wrap naturally on narrow screens.
-A download failure with a reported `failureReason` appends its short label
-(for example `Connection timed out`) to the context row; without one nothing is
-added.
-
-Dashboard chart series use one stacked bar for each bucket: downloads are
-successful/failed, while map operations distinguish install successful, custom
-`.img` install successful, install failed, update successful and update failed,
-each with its own legend entry; optional components and pre-write failures remain
-excluded by the statistics contract. Each bucket is one keyboard stop with a
-label listing every series; segments are presentational. Tapping, clicking or
-keyboard-focusing a bucket (Enter/Space also select it) fills a small value
-strip under the chart (hidden, with no hint text, until a bucket is chosen) with the bucket date, every series value (`—` when not
-recorded) and the total, announced through `aria-live`; values never require
-hover. The strip uses the shared inline nonce script, no chart library, and the
-charts stay server-rendered SVG.
-
-Chart geometry is truthful with two legibility rules shared by every Admin bar
-chart. Minimum segment: a non-zero stacked segment is drawn at least about
-3 CSS px tall (5 chart units on the desktop chart, 4 on the compact chart); the
-added height is taken proportionally from the larger segments of the same bar,
-so each bar keeps its true total height on the axis scale. Only a bar whose
-true height is below that floor for each of its non-zero segments grows to
-exactly the floor, and exact values always remain in the bucket label and value
-strip. X axis: every bucket is labelled when the labels fit, otherwise every
-second bucket (or the smallest regular step that fits on the compact chart),
-always including the most recent bucket and never overlapping; when an
-edge-anchored label would collide, the step widens instead of dropping one
-label, so the labelled gaps stay even.
-
-Needs attention covers unresolved work across all dates, in this order, each
-row with an icon, label, count and arrow: Open problems, GitHub issues,
-Identity review, Publication review, Missing reports, Failed updates and
-Support reports, followed by System checks and Providers (owner decisions
-2026-10-06 and 2026-12-22). Row counts are neutral; System checks and Providers
-are the urgent rows, with icon and count in the danger tone. The card shows no
-total; its freshness revision still covers every count.
-
-- **Failed updates** counts active failed update reports from public builds
-  without a linked GitHub issue (a linked one is counted in GitHub issues) and
-  links to the open failed Update reports.
-- **System checks** appears only when Health has Failed or Degraded checks; its
-  count is those checks (the same states Health lists under Issues) without the
-  Catalogs check, because provider problems have their own row. It links to
-  `/admin/system-health?status=FAILED`, or `?status=WARNING` when no counted
-  check failed, which preselects that Health quick filter. A Health list
-  filtered this way can also show a failed or degraded Catalogs row that the
-  Dashboard count leaves out. An unavailable Health snapshot adds no row.
-- **Providers** appears only when an active provider has a problem (definition
-  below), counts those providers and links to Providers. A paused or retired
-  provider is never counted.
-
-Maps unknown models are not a Needs attention row; they stay on Devices
-(`/admin/devices?maps=unknown&active=1`). Only rows with a positive or unavailable
-count are listed (owner decision 2026-10-06); a measured zero renders no row,
-and when every count is zero the card shows `Nothing to review.`.
-Review
-counts come only from the canonical review read model and the support-report
-count, and System checks only from the Health check states; there is no
-fallback from another definition.
-A failed query shows `—` with an explicit `Unavailable` message, never `0` or
-"No pending work". Each row links to its work list, and that list shows the same
-total even when it paginates; Identity review links to the Identity review queue
-(`/admin/review/identity`). Failures, linked issue work, identity/publication
-review, and provider/system problems remain distinct work types. Empty active
-work does not mean there have been no failures.
-
-A provider problem is an active provider (not paused or retired) whose source
-health is Degraded or Failed, whose catalog collection failed or is overdue, or
-which has current package problems. Dashboard, Providers and Health use this one
-definition; System checks excludes the provider catalog checks so a provider is
-never counted twice.
-
-A failed installation diagnostic and GitHub handling linked to one operation are alternative
-states of one task; linking an issue moves the task between categories and does
-not increase the total. Identity review is a separate task (app operations plus
-counted web installs with no catalog model) and publication review
-is counted per exact model. The GitHub queue and its badge also include each active,
-nonlocal linked update diagnostic by exact report UUID. Unlinked update failures
-are the Failed updates row and never enter installation issues. Resolved work
-is excluded.
-
-A map install failure without matching device diagnostic evidence is a per-map
-review task keyed by the immutable map event ID. `/admin/review/missing-reports`
-lists every such task (50 per page, total shown) with its Inspect link and
-Dismiss. Dismiss/reopen is authenticated, CSRF-protected, idempotent, and audited
-without changing telemetry, statistics, compatibility, publication, or GitHub
-state. The list offers Undo after dismiss (the Dashboard keeps accepting the same
-notice). A later matching diagnostic removes the gap independently. A retained
-statistics-excluded diagnostic is present evidence, and an
-`OUT_OF_SCOPE_PREWRITE` diagnostic for the same result suppresses the task. An exact event action
-may open the matching collapsed Maps Event detail; aggregate statistics remain
-unchanged. A received device failure instead opens its actionable diagnostic
-context and is not redirected to aggregate Maps as a substitute.
-
-Support reports counts open reports from public (non-local) builds, read from
-its own query; a failed query shows that row as `Unavailable` (`—`), never `0`.
-`/admin/support-reports` (back link Dashboard) shows an `Open · N` / `Handled ·
-N` filter, which replaces summary tiles, and a table (Report with its reference
-under it, Category, Model, App version, Received; every code in words) with 50
-rows per
-page, newest receipt first. The detail (`/admin/support-reports/TR-XXXXXX`,
-titled with the reference and its state)
-shows Summary, Problem, Description and a collapsed Technical details section
-(IDs, raw codes, verification, failure context, lifecycle facts, finishing
-diagnostics),
-with Actions (Mark handled / Reopen with an optional note, GitHub issue link),
-Diagnostics (links to the public installation report model view and update
-report with the same operation ID, or an explicit "not received" state) and
-History. Every action is authenticated, CSRF-protected, idempotent and audited
-and never changes the received report or any count. Local test reports are
-listed only on Tools → Test data, open from there with a `Local test` pill, link
-no diagnostics and are deleted by the Test data purge. Support reports are never
-statistics ([`SUPPORT_REPORT_CONTRACT.md`](../../../contracts/SUPPORT_REPORT_CONTRACT.md)).
-
-Provider acquisition failure remains activity/history, not an installation
-failure, open problem, identity task, or publication task. Never borrow a model from
-another report or nearby timestamp.
-
-### Installations
-
-Installations is all-time model evidence and is visibly labelled `All time ·
-Model evidence`. Beside that label the Dashboard `All`/`App`/`App Store`/`Web`
-switch (same icons) reloads the page with `source` (owner decisions 2026-10-13
-and 2026-10-30; All is the default): App and App Store are the two parts of the
-app evidence below (each lists only identities with a result of that part, and
-takes its own Open problems, Identity review and `Watch not reported` part),
-Web the counted web installs
-([`WEB_INSTALLER_STATISTICS_CONTRACT.md`](../../../contracts/WEB_INSTALLER_STATISTICS_CONTRACT.md)),
-and All adds them, so a model's row sums its app and web installs and the Web
-part of the tiles equals the Dashboard and Maps web installs for all time. A
-web watch that matches no single catalog model is its own row: the reported
-text with the Web icon, no model link, Evidence `—`. Evidence stays app-only
-and keeps both app parts in every view (a Web-only model row shows the model's catalog Evidence, as on Devices), and
-web rows carry no Open problems or Identity review.
-Its summary tiles, in order, are Attempts, Successful, Failed,
-Success rate (all time) and Open problems (now), shown without scope chips under
-the numbers (owner decision 2026-10-06; the page is the all-time evidence view). A positive
-Failed value uses the danger color; a measured zero stays neutral. The table
-columns are Model, Variant, Evidence, Successful, Failed, Open problems, Last
-success and Last failure (owner decision 2026-12-22), the newest activity first.
-Open problems, the per-identity Open problems column and model detail Open
-problems use the operation-level Needs attention installation predicate, so
-Dashboard `Installation problems` equals Installations `Open problems`. Each
-operation is attributed to exactly one identity; the KPI is the sum of the rendered
-rows and an identity with an open problem stays listed even with zero attempts.
-Each identity renders one row: evidence rows that group to the same identity
-(for example its legacy and unresolved rows) are merged, with their counts summed.
-Model history rows marked open are the per-map results of those operations.
-Maps applies the same fresh main-map write-boundary contract. A current
-map-side failure with no reliable write evidence, a pre-write failure, and an
-optional-component result stay in raw Event detail but do not enter the Maps
-install denominator. An app map install that Maps counts but no watch report
-backs (no compatibility report for its operation, provider, map result and
-region) is one Installations row, `Watch not reported` with the App icon, no
-model link, Evidence `—`, no Open problems or Identity review (owner decision
-2026-10-13), so the Installations App successes equal the all-time Maps App
-installs; Maps counts a failed map install only with its report, so that row
-has no failures. Neither view invents a model identity. Their Web parts are the
-same population.
-
-All, Failed, Open problems, Identity review and Successful quick filters retain
-their separate meanings; Identity review shows identities with a pending
-identity decision. When a listed identity is pending, a `Review identities`
-link beside the quick filters opens the Identity review queue, and a row's
-`Identity review` badge links to the queue at that reported identity
-(`/admin/review/identity#identity-…`); the model link keeps its destination.
-Failed includes resolved historical failures; Open problems does not. A true no-evidence state omits metrics, filters, table, and pagination. A
-filtered-empty state keeps the active filters and a clear action. Pagination
-appears only when multiple pages exist.
-
-Known exact identities group consistently across list, record, detail, and
-statistics views. Unknown identities remain discoverable. An identity with only
-stops before write and no open problem has no row of its own; when such an
-identity has no catalog model, the one `Model not identified` row lists it
-(reported text linked to its unresolved history, with its `N not started`
-count), Evidence `—`, all counts 0, in the row's App or App Store part, never
-in Web (owner decision 2026-12-12). The row adds nothing to the tiles or to
-any model's numbers and is sorted and filtered like the other rows. Identity text is
-leading aligned; numbers and dates are trailing aligned where practical.
-
-### Identity review
-
-`/admin/review/identity` is the one Identity review queue (owner decision
-2026-10-06) and the Dashboard Identity review destination. A result whose
-assessment leaves exactly one catalog model matching the reported name is
-assigned automatically and leaves the queue (owner decision 2026-10-11). For
-fēnix 9 Pro and Edge 540, 840 and 1040, whose watches state inReach or Solar in
-their own name, the plain full name counts as the model without that feature. It
-lists every
-active install operation with at least one identity-pending result, across all
-reported identities, newest first, grouped by reported identity (one card per
-identity with its reported model and variant, its count and an `All
-installations` link to that identity's page). The unit is the Needs attention
-one, an install operation; a multi-map operation is one item. Each item is one
-compact row: date, map, result pill, a short reason taken from the received
-identity assessment (for example `2 possible models`, `One match · size not
-confirmed`, `No catalog match`), a `Details` link that opens that result's
-diagnostic dialog on the reported-identity page, and the Device identity
-controls inline. The inline controls are the dialog's Device identity form
-(same fields, same `/admin/diagnostics/identity` action, one exact result per
-form, so a multi-map item shows one form per pending result): the suggested
-model when the assessment has exactly one, Edit or Pick model to open the
-picker (candidates only, or the page's catalog template), and Confirm. The
-picker stays closed until Edit or Pick model. Confirm saves through the shared
-async action and keeps the queue open: the form becomes `Confirmed` with a link
-to the model and the remaining counts drop; a conflict keeps the separate
-Confirm manual assignment path. The endpoint assigns one result or one explicit
-operation scope, so the queue never offers a group-wide confirm. With nothing
-pending the page says `No installations wait for identity review.`; a failed
-read renders an `Unavailable` card with Retry.
-
-Garmin code protection (owner decision 2026-11-16). A reviewed Garmin XML part
-number or USB code link is a hard fact: an assignment (`ASSIGN` or
-`MANUAL_ASSIGN`, app or web) to a model that a completely reviewed link rules
-out (the code is `APPROVED` for other models and no other target is still
-`PENDING`) or that a `REJECTED` link names is refused with 409
-`identity_code_conflict`; only a review of the link itself changes that.
-Other contradictions (name, size, screen, Solar, inReach) keep the manual path,
-which needs a written `Reason` (`identity_note`; otherwise 409
-`identity_manual_reason_required`). The picker lists the models the reported
-codes name first and disables (`Code conflict`) the ones they rule out; a
-preselected code conflict hides `Confirm manual assignment`. A `Conflicts`
-card above the queue lists every assigned result the current catalog
-contradicts (date, reported name, assigned model link, conflicting fields,
-`Code` or `Reported facts`, source); the attention API reports the same
-population as `identityConflicts`. A code link whose review is incomplete
-(another target still `PENDING`) is not counted there, and a reviewed
-generation-label alias (reported `epix Pro` for catalog `epix Pro (Gen 2)`)
-is no name conflict. Approving a code link in Model sources is
-refused (409 `identity_mapping_report_conflict`, with a count) while a real
-result with that code reports a name or variant fact that the target model
-contradicts and no other model linked to the code fits it.
-A pending result whose remaining candidates share one name and are all
-reviewed targets of a reported code, with that code's review complete (for
-example fēnix 8 Pro 51 mm AMOLED and MicroLED), is marked
-`NOT_IDENTIFIABLE` automatically ("variant unknown") with an audit row and
-leaves the queue; write authorization never reads identity.
-
-Discovery reuses the Installations source (identities whose active results are
-identity pending) and the existing detail read, once for all pending identities
-(never one read per identity); the Needs
-attention count is the SQL operation count. Both use the same row predicate
-(active, nonlocal, not statistics-excluded, no catalog model, not resolved or
-not identifiable, not a provider download failure) and the same operation
-unit, so they agree except when one operation reports results under two
-different reported identities, which then appears under each identity.
-
-Counted web installs with no catalog model (all of them, newest first) join
-the same queue: one group per reported watch text, marked `Web installer` with
-the Web icon, one item per install (Date, Map, Result, reason, `USB` code when
-reported) and the same inline identity form keyed `web:<event id>`; the Needs attention
-`Identity review` count adds them. The form
-offers only the models the reported text may name (the whole catalog when it
-names none); `Confirm` refuses a model the reported text or USB code
-contradicts (409) and `Confirm manual assignment` assigns it explicitly with
-a reason, except against a reviewed USB code link (above). Test
-records and failures before writing are refused (404). An assigned install
-(`identity_resolution = MANUAL`) shows `Unassign` in the Action column of the
-model page Installation history, which removes the model and returns the
-install to the queue. Every decision is audited in
-`web_installer_identity_audit`, and the scheduler never resolves a web record
-with a decision again
-([`WEB_INSTALLER_STATISTICS_CONTRACT.md`](../../../contracts/WEB_INSTALLER_STATISTICS_CONTRACT.md)).
-
-### Devices and device detail
-
-`Maps`, `Install policy`, and `Evidence` are separate concepts. Maps reports the
-stored nullable catalog fact. Install policy reports the derived native write
-decision; it is not public compatibility or support status. Evidence reports
-observed history. Administration starts collapsed. Technical identifiers and
-provenance remain secondary.
-
-The policy values are Pending, Approved, and Blocked. Active stored Maps=Yes is
-Approved, Maps=No is Blocked, and unknown capability is Pending. The native
-resolver still evaluates every plausible active variant. Support metadata,
-observed capability, success counts, identity review, and public compatibility
-never grant write permission. Evidence is computed only from the stored catalog
-Maps fact and verified successes; a model-name classifier never sets it.
-
-The Devices list uses the Installations layout: the last sync line sits in the
-page heading meta, and the tiles (Models, Maps: Yes, Verified, Covered, Pending
-policy) carry no scope chips. Covered reads `covered/eligible (rate)`, for
-example `12/40 (30.0%)`, with a whole share as `100%`. The table holds the
-catalog facts only (Model, Variant, Install policy, Evidence, Last success);
-installation counts live on Installations (owner decision 2026-12-22). Pending policy counts active Pending models and uses the
-danger tone when the count is above zero, like other failure tiles; zero stays
-neutral (owner decision 2026-10-06). The filter bar matches Installations: a Maps quick
-filter group (All, Maps: Yes, Maps: No, Maps: Unknown; Maps: Yes by default),
-search, More filters and the result count, separated from the table by the
-filter-to-table gap; Clear appears only when a filter
-or sort differs from the default.
-
-The model page keeps its earlier layout and look (owner decision 2026-12-22):
-the rules of the shared component kit above do not restyle it.
-Empty installation history omits unusable filters, table, and pagination. Above
-900px, the Installs card (Attempts, Successful, Failed, Open problems, Last
-report), Updates, Administration, Device information, and Technical
-details form the left column while Installation history and, below it, Update
-history use the right column.
-With open problems, an `N open problems` notice (x-circle icon, Review open
-problems link that filters Installation history) follows Updates as a white card
-like the others, without a tinted tray or tooltip.
-Update history uses the Installation history layout: its `Update history` title
-sits outside the card in the same section heading, with no scope chip, followed
-by the same quick-filter bar in the Installation history order (All, Failed,
-Not started, Successful; Clear when a filter is active) and the same diagnostic
-list table (Date, Map, Result, GitHub issue, App
-version, Inspect). Its filters and pages stay server-side (`updateOutcome`,
-`updateOffset`), so the filters are links; the active one carries
-`aria-current` and the quick-filter active style. At ≥1024 px the table fits
-the history column without horizontal scrolling and shows the GitHub issue
-column only when a listed row has a linked issue; narrower layouts use the same
-labelled record cards as Installation history. An empty Update history shows
-the same compact empty state as Installation history and omits filters, table
-and pagination; a filter with no matches keeps the filter bar and says so.
-A pre-write result (`writeStarted=false`) shows a `Not started` status pill
-(title `Nothing was written`; quick filters, tiles and counts also read `Not
-started`; owner decision 2026-10-29 replaced `Blocked`, which read as a refusal
-although these results come from a lost watch link, a failed download or an
-earlier failed map), is not in the Failed filter, has its own Not started
-filter, and stays an
-open problem when the canonical predicate says so. Every failure's Error cell
-(and the dialog's What happened, and the agent read's `reason`) names what went
-wrong in one sentence from the stored facts (for example `The watch was busy:
-Garmin Express Service was running` or `The downloaded map did not match the
-catalog`); only when the facts name no cause does it fall back to the reason
-category. A Not started row always names the cause, never `No error`: a map not started because an earlier map of the
-same operation failed reads `Earlier map failed`, even when that earlier
-result is not listed (a pre-install download failure or an unreported result).
-Narrow layouts stack that same reading order. Historical catalog provenance
-remains accessible and does not change Maps, Install policy, support, or public
-compatibility.
-
-Historical provenance is determined by `record_source=HISTORICAL_REVIEWED`
-(`recordSource` in the admin payload), independently of variant text. Display its
-marker on Devices, Installations and model detail while preserving real variant
-labels such as 47 mm or Solar (no Wi-Fi). The legacy variant placeholder
-`Historical` displays as an empty variant, not a hardware feature. The marker
-describes catalog provenance, not product age or Garmin's discontinued status.
-Model detail's catalog lifecycle reads `Historical` for that provenance,
-`Retired from retail` for a collector row Garmin's category has omitted for
-three complete collections (`retailRetired` in the admin payload; the row stays
-active and keeps its Maps and Install policy), `Inactive` for a withdrawn
-inactive row, and otherwise `Current retail`.
-
-The historical fēnix 7 Pro and Solar (no Wi-Fi) identities remain separate, as do
-their 7X Pro equivalents: Garmin lists them separately in its
-[Connect IQ device catalog](https://developer.garmin.com/connect-iq/compatible-devices/).
-Migration051 uses shared representative model photographs for these pairs;
-identical images do not establish identical variants or justify merging evidence.
-
-### Maps and downloads
-
-Map acquisition, fresh installation, and update populations remain separate.
-Missing terminal activity is unknown, not success. Lifecycle phases must not
-multiply attempts. Provider, map, region, and date filters define the summary
-population; event type, outcome, exact event, and detail pagination scope only
-the collapsed Events disclosure. Initial HTML and asynchronous JSON use the same
-server summary.
-
-The Maps filter bar starts with the Dashboard `All`/`App`/`App Store`/`Web`
-switch (owner decisions 2026-10-13, replacing the combined-only Maps page, and
-2026-10-30; All is the default). It reloads the page with `source`, kept by the
-period, provider and detail page links: All sums app and web results, App and
-App Store show the directly downloaded app and the App Store build results only
-(Event detail lists that part's reports),
-Web the web installer results only (counted map results as installs and
-updates, finished relay jobs as downloads), in every tile, card and trend.
-Event detail lists app reports only, so the Web view omits it.
-
-Maps reads top to bottom: the filter bar; Downloads, Installs and Updates tiles
-for the selected period (each with failed count and rate); then the Downloads
-and Installs trend cards, laid out like the Dashboard charts (a header with the
-title only, because the tiles above hold the totals, a legend without
-numbers, nothing under the legend); then Countries, one card with the world map
-and its country list beside it; then Providers and Top maps beside each other,
-one half each (one column at 1180 px and narrower), Top maps listing about as
-many rows as Providers; and last the collapsed Events
-disclosure (owner decision 2026-11-03, replacing trends at the bottom). The
-Maps source switch shows the source names beside the icons from 1024 px. The
-Countries list adds up to the Installs tile: below the countries, always in view,
-stand `Other countries` (those behind Show all), `Several countries`,
-`Custom .img` and `Unknown country`, each only when it has installs (owner
-decision 2026-12-23). The Countries
-card carries no visible country/install count line; the world map's accessible
-name states when coverage is empty or partially unavailable. Russia, where maps
-are never offered, is hatched grey instead of shaded as zero installs; its
-tooltip shows only the country name, with no explanatory text. The map fills its
-box at every width and opens at
-the whole world; zoom in works with +, double-click or pinch (the mouse wheel scrolls the page; owner decision 2026-11-03), zoom out stops at the whole world and its
-button is off there. The controls are only +, − and Reset, with no zoom
-percentage (owner decisions 2026-10-10). Top maps names are plain text, not
-links; country names stay buttons that highlight their country on the map.
-The filter bar names the selected period, so Maps cards carry no scope chips and
-no separate All time line (owner decision 2026-10-06). The Providers stream
-control and the Top maps search sit in the shared filter bar inside their
-cards. These analytics are not placed in disclosures on wider
-screens. At ≤600 px Providers and Top maps start collapsed behind a Show/Hide
-button (`aria-expanded`, card title in its accessible name) so the page stays
-short; a link to an element inside a collapsed card opens it, and without
-script or above 600 px every card stays open. The country list shows as many
-rows as fit beside the map (at least 10 on a wide screen, 5 with `Show all` on a
-phone) from the existing country ranking. A period without rows shows measured zero tiles and an empty-scope note;
-it never shows populated all-time numbers as if they were the period. Diagnostic
-linkage coverage may remain in the private API contract but is not shown as an
-Admin block. Events uses human labels (event type, provider, map name) with the
-raw code in the title, and shows Results (counted) and Events (raw records)
-separately; each row names its number of records. The Maps page carries the selected time zone in its form so chart
-buckets and period boundaries use it; changing the zone reloads them. The Maps
-heading carries the `Update reports` link (owner decision 2026-12-22).
-
-Maps trends use hourly buckets for Today (from local 00:00 to the current hour)
-and 24 hours, daily buckets for seven days,
-weekly buckets for 30 days, and adaptive all-time buckets: daily through 14
-observed days, weekly through 60, then monthly. Missing buckets keep the
-statistics contract's existing zero-fill and timezone rules.
-
-Providers shows one stream at a time through a segmented control (Installs,
-Updates, Downloads); each stream keeps its own Successful, Failed and Rate, and
-Installs and Updates show their own Last install / Last update date, drawn from
-the same rows as that provider's Successful count: a positive operation count
-for a main map (or a historical row without a component), including custom maps
-that have no catalog package. Zero-count rows and optional components such as
-contours cannot advance them. Downloads shows Last download:
-the latest successful download with a positive operation count, across the same
-all-purpose population as the Downloads totals. Download failures include only
-terminal `DOWNLOAD_FAILED`. A zero denominator displays `—`. Downloads totals
-and trends explicitly include all purposes, including updates and components.
-The download purpose breakdown (For installs, For updates, Not recorded) stays in
-the statistics payload but is not rendered in Admin (owner decision 2026-10-06).
-Unknown historical purpose is never inferred from the absence
-of an update report. The interface does not synthesize one telemetry stream
-from another.
-
-Top maps ranks the eligible positive fresh-install population: known provider,
-identified catalog package, and main component (or historical absent component).
-The country list and the world map count every positive main-map fresh install,
-also one without a catalog package, by the country of its package or of its
-provider region code. Optional contour components do not
-rank; an independently selectable contours package whose component is main does.
-Unknown or zero counts cannot create ranking entries or advance their dates.
-
-When retained update diagnostics establish a terminal prewrite outcome, Activity
-shows “Update not started”, its reason and a link to the report. This
-is separate from failed writes and never increments Update failed. A completed
-acquisition remains a completed acquisition even if the later update stops.
-
-The App downloads chart shows observed public GitHub `.dmg` and `.zip` counter
-increases. Its baseline, zero, legacy, partial, gap, counter-reset, and population
-comparability semantics are owned by the statistics contract. A counter reset or
-confirmed population change is labelled `Data boundary`, with the reason in
-accessible text; independently retained authoritative release markers may add
-`New release` or `New releases · N` in the same bucket. It uses the available
-card width with only axis and clipping margins.
-
-History remains compact and explicit. Icons and color supplement status text.
-Download phase icons remain static (the Processing loader never spins: it marks a past phase). Timestamps use the selected time zone.
-
-### Diagnostics
-
-Primary actions precede raw technical evidence. Prepare GitHub issue is visible
-without opening a disclosure in both installation and update failure views.
-Resolve marks a diagnostic reviewed; it is secondary to investigating the
-failure.
-
-The installation detail dialog (opened from Inspect) reads, below the record
-summary, in one section rhythm with one heading style (owner decision
-2026-10-06): What happened, with its Next action sentence as a labelled line in
-the same section; Safety facts as a compact fact list; GitHub issue (status
-line, one help line, one action row with Prepare GitHub issue and Copy issue
-report, then the Preview issue report and Link or manage an existing issue
-disclosures); Review administration; Technical details; and Device identity
-last. Every `<details>` in the dialog, including the per-result Technical
-details, uses the one `admin-disclosure diagnostic-disclosure` presentation
-(white surface, border, card radius, Lucide chevron, same summary font).
-Review administration holds the resolve/reopen and workflow forms in one
-collapsed disclosure, each form a compact row with its button aligned to its
-fields; it is omitted when no lifecycle or workflow action applies. There is no
-separate "Identity incomplete" notice; the Review state badge and Next action
-point to Device identity. The update report page uses the same sections in
-the same order, disclosure presentation and review-form layout, and also ends
-with Device identity; there it is read-only (Catalog model from the server
-assessment or `Not assigned`, Reported model, Reported variant) because update
-reports have no identity assignment action. Its top Device fact is the catalog
-model link or the plain reported model, as in the installation dialog. When an
-event has no matching diagnostic, the Report status explanation follows the
-summary facts.
-
-Device identity is an operator-assisted exact-catalog selection: Selected model
-is shown as a label with a bold value, and Edit, Confirm and (only on conflict)
-Confirm manual assignment share one action row. Confirm is the primary button
-only while the selected model has no reported or code conflict; with a conflict,
-shown on the page or returned by a refused Confirm, it is a secondary button
-like Confirm manual assignment, and choosing another model makes it primary
-again. When a model is already
-selected the search picker stays hidden until Edit. Initial candidate
-buttons are immediately usable by pointer and keyboard without
-typing into the search field. When a dialog would list the whole catalog, the
-page renders the catalog once in a template and each dialog clones it when it
-first opens; candidate-restricted pickers keep their own options. Confirm stays disabled until a specific catalog
-model is selected; changing the search clears a stale selection. Reported facts and
-missing facts stay distinct; catalog facts may enrich only a consistent exact
-target. A conflicting normal assignment requires the separate explicit manual
-action and an audit record. Scope remains one exact result unless the operator
-explicitly submits an operation-level scope. The newest identity audit record
-per result is its administrator decision; repeating that identical decision
-(double submit, second tab) succeeds without another audit record. Identity
-decisions never alter installation outcomes, device files, telemetry,
-statistics, or publication.
-
-The reported-identity page (`/admin/diagnostics?identity=…` for an identity
-without a catalog model) follows the device page: a back link to Installations,
-one number row (Attempts, Successful, Failed, Open problems and
-Evidence as a normal status pill) without scope chips, an Installation history
-with a quick-filter bar (All, Failed, Open problems, Identity review, Resolved,
-With issue, Successful; no select and no `N records` line) above the shared
-diagnostic table (labelled record cards when narrow), and a `Review all pending
-identities` link at the top. A link ending in `#diagnostic-detail-…` opens that
-result's dialog on load.
-
-Diagnostic detail retains the result, time, map/provider, device identity,
-available image, reason, lifecycle actions, issue actions, and one collapsed
-Technical details section. When an installation report carries
-`inventoryMetrics`, Technical details lists its scope, pre-write objects and
-check time, and post-write objects and check time; they are diagnostics, never
-counts. A successful result with pending identity is not a
-failure.
-
-Known gap (audit 2026-11-20, not changed): `Database._diagnostic_scope` accepts
-`result:<uuid>:<index>`, a raw operation UUID and `legacy:<uuid>`, but not the
-`<uuid>:0` and `event:<uuid>` logical keys that the statistics queries build.
-
-### Shared installation and update review
-
-Installation and update failures use the same reading order and control patterns:
-operation, model/variant, date, provider/map, result and app version; What happened
-with Next action; known safety facts; GitHub issue with visible Prepare GitHub
-issue and expandable preview/link management; then review administration and
-Technical details as disclosures (see Diagnostics), then Device identity. Both
-use the same typography, spacing and button hierarchy; the installation dialog
-keeps a bounded width while the update report page uses the full content width
-like other Admin detail pages. A generic
-installation failure explicitly says the specific reason was not received and
-points to the local report; it does not merely repeat “Installation error.”
-An update also shows whether the previous map was confirmed preserved. A failed
-check names the observed boundary; it does not invent the underlying cause.
-
-Both views prepare a sanitised issue title/body for the Terento repository, offer
-preview and copy, accept an optional bounded admin note, and link or unlink an
-existing issue. Preparing opens the GitHub composer; the administrator reviews
-and submits it there. Oversized reports use the same copy fallback. No report is
-posted automatically. Update issue links and lifecycle actions target one exact
-diagnostic UUID, require authentication/CSRF and record an audit. Every issue
-link, relink or unlink that changes a result is audited, including on resolved
-results; an identical link is a no-op. Reopening an active result or resolving
-a resolved one is a no-op success that keeps its workflow, resolution and
-resolver; a workflow change on resolved results is rejected. Resolving,
-reopening or linking never changes the received outcome, write fact or counts.
-The bounded issue synchronizer reads GitHub before locking any diagnostic,
-resolves active linked diagnostics when GitHub confirms closure and audits each
-one's actual previous workflow state; reopening remains an explicit
-administrator action.
-
-An update report links to the model detail only through a server-assessed exact
-catalog identity. Reported model text and unresolved/conflicting identity remain
-visible as such. A client-provided catalog ID alone is insufficient. Historical
-rows without an assessment remain unassigned; no adjacent installation or time
-match supplies identity. The cards describe model-and-variant history; no unique
-physical-watch identifier is collected.
-
-The model detail adds a separate Updates card and Update history, scoped to all
-retained nonlocal reports for that exact identity. The Installs and Updates
-cards share one design (same classes, label and value sizes), carry no `All
-time` chip, have one row per source in the switch order (App, App Store, Web,
-then All; owner decisions 2026-10-11 and 2026-10-30), each row marked by its
-icon and visible source name (owner decision 2026-11-03), and show plain
-Successful, Failed and Not started counts
-without links (owner decision 2026-10-06); the Update history outcome filters
-open the matching records. The Administration card has two separated sections,
-Install policy (Install policy and Public compatibility as label/value rows) and
-Support metadata (Support status and Save), with no optional note fields.
-Public compatibility reads `Not shown · no successful installs` when the
-model cannot be published (no successful app, App Store or web installer
-install), otherwise `Not shown.` with Approve and publish, or `Shown as
-<status>.` with Remove from public compatibility. A model with only web
-installer successes is publishable too (owner decision 2026-12-05, Edge
-Explore 2): it has no app compatibility identity, so its publication decision
-is stored for the catalog model (migration 102) and keeps the model published
-when its first app install arrives; Remove withdraws the whole model. Evidence
-status stays app-only (`Testing` for such a model). Devices `Publication
-review` lists publishable unpublished models with an app status of `Tested` or
-higher or with web installer successes, the same population as the Needs
-attention publication count.
-Not started results stay in
-history and outside the attempt denominator. Summary totals are independent of
-history pagination and diagnostic resolution. Conflicting logical reports remain
-visible with an ambiguity notice and are excluded from completed counts.
-Updates never change installation metrics or public compatibility evidence.
-The Installs card labels its timestamp `Last report` (the last installation
-report); it is not a combined installation/update activity timestamp.
-On the model detail page the Installation history sits in the right-hand
-column (two-fifths summary, three-fifths history at ≥1024 px) and renders as
-compact table rows there: Date, Map, Result pill, Error, App version and the
-Inspect action, plus the GitHub issue column whenever a listed row has a linked
-issue. Below 1024 px it keeps the record-card layout. Filters, pagination and
-Inspect dialogs are unchanged.
-Counted web installer installs of the exact model (the population of the Web
-install counts) are listed in the same history by date: the App version cell
-shows the Web icon and `Web`, the Error cell names the reason and stage of a
-failure after writing started, and the row has no GitHub issue or Inspect
-action.
-The broad Devices listing keeps its existing compact columns.
-
-### Model sources
-
-`/admin/device-identification` is visibly named `Model sources` (Tools menu).
-It answers one question: which Garmin code (part number or USB code) belongs to
-which catalog model, and has that link been reviewed. Claude reviews these
-links (owner decision 2026-12-22): the operator agent approves or rejects them
-on its own through `review_model_source`
-([API](api.md#resolve-or-reopen-one-diagnostic-post-internalattention)), each
-decision with a written reason, audited and reversible. The page is the plain
-list where the owner can see and change them.
-
-The list has one row of Needs review, Approved, Rejected and No source numbers
-(Needs review stays neutral because a source decision changes no installation,
-permission or public compatibility), quick filters with the same names (All by
-default), a search by model or code, and the table Model, Garmin code, State
-with the shared sorter (State in queue order) and 25-row pagination. The model
-name opens its page: a `← Model sources` back link, the model as the heading
-and one table with Garmin code, Source says (with every other model the same
-code may name), Source, State and Decision (who, when and why). A closed
-`Change a decision` card holds the owner's Approve and Reject with a reason,
-and a closed Technical details card the mapping and catalog IDs, source
-revision and decision history. Mapping review does not reassign historical
-installations automatically.
-
-The agent decides only links still waiting for review or links it decided
-itself; a decision made by the owner or the catalog import answers 409 `not_agent_decision` and stays.
-Every other rule of a review (complete source, no contradicting real report,
-Garmin code protection) applies to both.
-
-### Providers and collection history
-
-Provider health, collection outcome, available packages, and broken artifacts
-remain separate. Updates count newly discovered plus changed packages for that
-run; they do not count every artifact. Unknown historical counts remain unknown.
-Technical source/review controls remain available behind disclosure.
-
-The Providers list says "Issues", not "Problems", in its visible copy and
-accessible labels. Its heading meta shows `Last sync` with the latest catalog
-sync on the right, like Devices; Last sync is not a tile. One number row holds
-Active, Healthy (`N of M` active providers), Package issues and Provider
-issues, using the shared provider-problem definition. The Issues column counts
-affected packages with problematic sources in the same line ("2 packages · 2
-sources", with "with issues" as screen-reader text), rendered with the shared
-error counter:
-danger text for a positive count, plain text for `0`, never a pill or icon. Its
-numeric `data-sort-value` is the affected-package count. An unknown count shows
-`—` with `Unknown` accessible text, never `0`, and sorts last. Retired or
-resolved historical entries do not enter current counts. Measured zero,
-unknown/unavailable, stale, and partial remain distinct.
-
-Provider detail (owner decision 2026-10-06: shorter, nothing removed) reads top
-to bottom: the action bar, one summary card, Issues, Packages, Checks and Syncs,
-then Technical details. The action bar holds Check provider health (the only
-Interactive Primary action), then secondary Refresh catalog, Pause or Activate,
-Turn previews on/off and More (Retire provider). The previews switch keeps its
-authenticated, CSRF-protected provider action; there is no separate Map style
-previews card. The summary is one card of tiles (`_metric_row`, no scope chips,
-like Installations): Health, Catalog, Package issues, Downloads and Previews
-(On/Off plus only the layer states that occur, for example `6 published · 3
-failed`). On this page the word is **Issues**: the Issues card groups package
-issues by recorded reason; other pages keep Open problems and Package problems.
-Each group shows its package count, the reason, one line with the next step, and
-at most five rows with Recheck, Open source and Copy details, plus `Show all N
-in Packages`; the card's one `Recheck all issues` button is secondary, so `Check
-provider health` stays the page's one primary action.
-Packages is the one package list: search, Issues/Available filter (Issues is
-preselected when issues exist), pagination, and a per-row `⋯` menu with
-Recheck, Disable or Enable downloads, Open source and artifact details. An open
-row menu floats above the table (fixed position below its button, or above it
-when there is no room below), so the table's scroll box never clips it; one
-menu is open at a time and Escape, an outside click, scroll or resize closes
-it. A column whose header is only screen-reader text (Actions) is not sortable.
-
-Checks shows the latest result, the Automatic health checks row (label, native
-interval select styled as an Admin control, and Save interval, all one control
-height), View check details, and a link to its history. Syncs shows the latest
-run, the catalog sync time, the latest run's updates (and error, if any) and a
-link to Collection history. The two share a row at one height only when both
-fit (wider than 1180 px) and stack otherwise or while check details are open.
-Tabular content is never placed in a half-width card.
-
-Technical details is one full-width card, collapsed by default, holding the
-rarely needed lists behind one tab switcher (one panel at a time): History
-(admin audit), Health checks, Syncs (collection runs plus Releases), Preview
-layers (with what previews do), Download links (when the provider has any; its
-search, Broken filter and 25/50 pagination stay) and Attribution (attribution
-facts plus Original links). The Checks and Syncs history links open the card on
-their panel. Long lists start short and reveal the rest in place with `Show N
-more` — History and Syncs five rows, Health checks five, Preview layers and
-Original links ten — so no list paginates or scrolls inside the card. Table
-cells wrap inside the full-width card; at 760 px and narrower the tables become
-labelled records. A History release-change reason lists three changes and keeps
-the rest behind `+N more` in the same cell; the full audit record stays behind
-Raw record. Provider names come from the catalog provider name, never from the
-provider ID.
-
-Provider **View check details** shows only the latest observation as labelled
-check/status pairs, its reason, observation time, next scheduled check and stale
-warning. It must fit the card width without a horizontally scrolling history
-row. The source of evidence is the Terento server; do not imply every user's
-network has the same result or that a complete map install was verified.
-Download-server availability is separate from website and catalog health.
-
-Automatic checks offer 1, 6 or 24 hours per provider (default one hour). Saving
-uses the authenticated, CSRF-protected provider action. Health check history is
-at most ten previous checks within 30 days, each a compact timestamp, result,
-counts and observed reason, five visible before `Show N more`. It has no
-pagination or growing scroll container; the latest observation remains available
-even when stale. Collection and admin audit previews likewise show at most ten
-rows; limiting the preview never deletes administrative audit evidence.
-
-Current, nonretired map rows expose **Disable downloads** / **Enable downloads**
-separately from artifact validation. Disabling requires a nonempty internal
-reason, which is escaped in Admin and is not public user copy. Administrator
-choices survive catalog refresh and automated checks. Enabling removes only the
-manual block and cannot override provider availability or artifact validation.
-Retired maps/providers have no usable download control.
-
-### Health
-
-Health (owner decision 2026-10-06) has, top to bottom: one summary card with
-plain Failed, Degraded, No data and Healthy tiles like Installations (no icons,
-no scope chips, not buttons; Failed is red only when positive); the shared filter
-bar with an All/Failed/Degraded/No data/Healthy quick-filter group (the pill
-labels) and search, which is the only filter; one Issues card; and one Technical
-details card.
-
-Issues lists every Failed or Degraded check as one compact table row: Check,
-Status pill, Reason with the next action under it, Last checked and a small
-Details control. The action is a link when a real target exists (Providers for
-Catalogs, the retained GitHub Actions run for workflow-backed checks) and muted
-help text otherwise. Details opens the check's technical evidence inline under
-its row; there is no separate disclosure per check. With no Failed or Degraded
-check the card shows `No issues.`
-
-The Umami check (Service; owner request 2026-11-14, only when Umami settings
-exist) says whether the API server reads Web visits' Umami: Healthy when the
-latest read answered, Failed when it did not, with the reason (`Umami rejected
-the API key (HTTP 401).`, `Umami refused the API server (HTTP 403).` or `Umami
-did not answer: <reason>.`), the next action, `Last answer` in Details and an
-action link to Web visits. Health and the attention read make one small stats
-read when the latest is older than five minutes; the Dashboard System checks
-row uses the latest read only and never waits for Umami.
-
-Technical details is one full-width card, collapsed by default, with ARIA tabs
-(arrow keys, Home and End) in the provider-detail pattern: Service (API,
-Database, Scheduler, Issue sync, Umami), Releases (Website deploy, API deploy, Release
-match, Weekly tests, Email report), Catalogs, Search and Weekly results (the
-weekly suite table and run link). Each group tab shows its `N/M healthy` summary
-and every check of the group not already listed under Issues (Healthy and No
-data), each with Status, Last checked and Details; a No data row keeps its
-reason under the name and its next action in Details. Quick filters and search
-hide non-matching rows everywhere; when a match exists only inside a group tab
-the card opens on that tab. `?status=FAILED` (or another status value)
-preselects the quick filter, and changing it keeps the query in sync.
-
-Every check shows a real Last checked time when one exists: the retained
-observation time for workflow-backed checks, the page's snapshot time for the
-live API and Database probes, the scheduler heartbeat's last write, the latest
-issue-sync check, and the latest provider health check or catalog collection for
-Catalogs (each provider's own time is in Details). Only a check with no recorded
-time shows `—` with `Not recorded` accessible text.
-
-Provider catalogs are one Catalogs check (worst provider state, each provider
-linked) that links to Providers instead of one card per provider. Vendor and
-pipeline names (SMTP2GO, IndexNow, manifest) stay in Details. Search indexing
-reports IndexNow submission state as one independent check and does not imply
-that a submitted URL was indexed.
-
-### Resilience
-
-A failing sub-query renders only its card as `Unavailable` with a Retry link
-inside the admin chrome; the rest of the page keeps working. HTML routes never
-answer with raw JSON: an invalid link, a missing page and an unavailable page
-are HTML error pages with the navigation. The review summary query runs only for
-the Dashboard.
-
-### Read-only agent view
-
-An operator agent with the read-only token reads Admin pages through
-`GET /internal/attention?page=/admin/...`
-([API](api.md#admin-page-text-get-internalattentionpageadmin)). The page is
-rendered by the same route code as for the owner, so every count, period,
-population and deduplication rule in this contract applies unchanged; only the
-transport differs (sanitised plain text or JSON instead of HTML). A change to a
-page changes its agent text with it, without a second implementation. The view
-never offers a write. The token's only writes are a separate JSON call with
-closed actions: it resolves one exact installation or update diagnostic with a
-closed reason and a note marked `Claude agent:`, reopens one that the agent
-itself resolved, or approves or rejects one Garmin code link of Model sources
-with a written reason (owner decisions 2026-11-20, 2026-11-26 and 2026-12-22,
-[API](api.md#resolve-or-reopen-one-diagnostic-post-internalattention)). Each is
-the same change and audit as the Admin action and changes no
-installation or update result or statistic. Admin shows an agent resolution as
-`by Claude agent` (installation; no Admin user, note marked `Claude agent:`)
-or with its `Claude agent:` resolution note (update). The agent cannot reopen
-a resolution made by the owner or GitHub issue sync. Admin Reopen, Archive,
-Link issue, Handle and every other action stay owner-only behind login and
-CSRF. Login, setup, logout,
-account and downloads are not readable. Browser cookies do not apply, so a
-period or time zone must be in the page link.
-
-### Freshness notice
-
-Every page with `#main-content` renders `data-admin-revisions`: one hash per
-section of data that the page itself displays. While the tab is visible the page
-re-reads its own URL every two minutes, and once when the tab becomes visible
-again, and compares the fresh revisions with the rendered ones. A notice appears
-only when a revision differs, so a refresh with no new data never brings it back
-on the next poll; a client-side section render acknowledges its own sections.
-Signed-in pages link one content-versioned, privately cached stylesheet (and
-Maps one world-map script) instead of inlining them, so each re-read transfers
-only the page markup and data.
-
-Revisions hash displayed data only (owner report 2026-10-07). They exclude
-request-time values (for example the First run `since`/`until` window, render
-time, CSRF and nonce values), observation and schedule clocks (health check,
-heartbeat, download poll and next-check times), payloads a page does not render
-(the Dashboard map section hashes only the chart-card totals and rates, the
-update count that picks the Installs empty state, the bucket, the active chart
-buckets and the Activity rows — no raw event count, purpose breakdown or
-provider rows; Maps hashes provider names only), zero chart
-buckets that only move with the rolling window, and list order. A new or
-changed installation, report, count, status or displayed row still changes the
-revision, as does an event leaving a rolling period.
-
-The notice is one compact info status inside the content width (floating near
-the bottom, centred on wide screens and spanning the 16 px gutters on phones):
-the info icon and `New data is available for this page.`, a secondary `Refresh`
-button directly beside the text and an icon-only Dismiss button. It uses the
-Admin surface, the info status border, the control radius and a 44 px touch
-target on phones; it is `role="status"` with `aria-live="polite"` and never
-takes focus. A failed check (`Live check unavailable. Refresh to try again.`)
-or an expired session uses the warning icon and border. Refresh reloads the page
-and asks before discarding unsaved edits in a POST form. Dismiss hides the
-current state until a different change or state arrives.
-
-### Responsive and layout invariants
-
-Admin preserves consistent left edges and the existing spacing scale, with no
-block overlap or page-level horizontal overflow. It remains usable at effective
-200% zoom, uses one compact menu column, keeps charts visible rather than
-collapsed, and trailing-aligns numbers and dates where practical. Cards that
-share a grid row (Dashboard and Maps) stretch to one height; charts in a row use
-one chart height, the shorter card's spare space sits below its content and an
-`All time` line aligns to the card bottom. Controls retain keyboard focus,
-readable labels, and existing `aria-sort` semantics.
-
-Separate cards, tables and sections stacked anywhere in Admin keep one clear
-gap from the spacing scale: 24 px, and 16 px at 760 px and narrower. Grid rows
-and columns of cards use the same gap, so consecutive cards in one column (for
-example Installs, Updates and Administration on a model page) are equally
-spaced. The only tighter case is a filter bar directly above its own table,
-which keeps 12 px (a filter bar drawn as the table's attached header keeps no
-gap). Rows inside one table or list are not separate cards; labelled mobile
-record rows keep their 12 px row gap. The spacing belongs to the containing
-layout (`--admin-card-gap`), never to both the layout and the card.
-
-Number rows (owner decision 2026-12-22): every tile has the same width. Up to
-six tiles share one line; at 900 px and narrower five or six tiles use three
-columns, and at 760 px and narrower every row uses two, the last odd tile
-spanning both. Labels share one top line and values one line. A long value or
-second line wraps instead of overflowing.
-
-## Mandatory change and release gate
-
-For changes affecting this contract:
-
-1. State the affected populations, routes, actions and delivery stages. Compare
-   behavior with the last working version; preserve existing supported workflows.
-2. Test representative structured reports through intake, storage/read models,
-   queue, exact-device history, statistics and detail actions. Validator-only or
-   screenshot-only tests are insufficient for cross-layer changes.
-3. Cover write/pre-write failures, verification failure, partial batches and
-   not-started maps; active/resolved/reopened states; known/unknown identity;
-   missing/late/out-of-order reports; retries; disabled sharing; local-test data;
-   pagination/time-zone boundaries. UI-lifetime delivery changes also require
-   tests for navigation, state reset and disconnect during diagnostic recording.
-4. Verify privacy and existing action authorization/CSRF. Test issue actions with
-   fixtures/mocks or an isolated environment, not unsolicited public issues.
-5. Visually follow the affected queue link through to the actual detail and
-   required actions. Check both an existing historical failure and a new fixture.
-   Preserve navigation, keyboard access, clear labels and consistent spacing.
-6. After deployment, verify the affected authenticated workflow and counters
-   read-only. Public API health and a green deploy job are not this acceptance
-   test. If access is unavailable, record this gate as pending, not passed.
-7. Record source revision, test evidence, limitations and live verification in
-   project state. Distinguish implemented, locally tested, deployed and live
-   verified. Never describe a missing workflow as fixed because an extra row is
-   visible. Any deferred criterion must be explicit in the completion report.
-
-These gates are required review criteria; this document does not claim they are
-all already enforced automatically by CI. No new collection of production user
-logs, synthetic production reports or install/remove operations is authorized
-by this documentation.
-
-App/API sequencing and revision/test receipts follow
-[the app–API release contract](../../../contracts/APP_API_RELEASE_CONTRACT.md).
-
-Recent map activity uses semantic icons and color while retaining visible
-status text. Expanded download history retains its start, finish, and duration
-facts; historical in-progress icons remain static.
-
-Provider recovery respects HTTP 429 Retry-After cooldown across package rechecks, catalog collection and health checks. A matching active request reuses its job; a different scope waits for the active provider job. Sources display artifact validation state, separately from provider enablement.
-
-Activity keeps the failure status as plain text and provides `View failure` as
-an inline text link without a button border or padding. The Maps Updates failed
-count uses the shared failure counter without a link.
+| Check provider health | Samples the website, the catalog and the downloads |
+| Refresh catalog | Collects the catalog |
+| Recheck | Validates failed files again, for one package or for all |
+| Disable or enable downloads | Blocks one map with an internal reason. A catalog refresh does not undo it |
+| Pause or activate | Changes the state of the provider |
+| Turn previews on or off | Controls its layers on the Map styles page |
+| Retire | Removes the provider from the catalogs and keeps its history |
+
+- Check provider health is the only primary button.
+- A check never says that a whole download or an installation was verified.
+- A failed optional contour file does not make the main map unavailable.
+- `429` from the provider stops all actions until its waiting time ends.
+- The next health check is every 1, 6 or 24 hours. History keeps 30 days, and always the
+  latest check.
+
+A provider has a problem when it is active and its health is Degraded or Failed, its
+collection failed or is late, or it has broken packages. Dashboard, Providers and Health
+use this definition.
+
+## Web installer
+
+This page shows only web installer records, by the
+[web installer contract](../../../contracts/WEB_INSTALLER_STATISTICS_CONTRACT.md):
+
+1. Visits, Maps installed, Maps updated, Failed after write start, and the median writing
+   and checking time
+2. Problems by step
+3. Watches and systems
+4. Server jobs
+5. Recent results, closed
+6. The number of test records
+
+Download CSV exports the records of the period.
+
+## Web visits
+
+Three tabs with separate sources: Website (Umami), Google Search and App Store. They are
+never mixed with each other or with installs. Google Search and App Store have their own
+period, 30 days by default.
+
+- **Website:** visitors, visits, views, bounce rate, duration, download clicks, Mac
+  conversion, key events, countries, referrers, entry pages, events, Map styles use, page
+  errors and Web Vitals.
+- **Google Search:** clicks, impressions, CTR and position from final days, the trend,
+  top queries and top pages.
+- **App Store:** impressions, page views, first downloads, repeated downloads, updates
+  and conversion, the trend and sources.
+
+A change is green when it is better and red when it is worse. For bounce rate, errors
+and position, lower is better. When a source fails, its last result stays with a mark
+and its time.
+
+## First run
+
+This page shows how far app sessions get before the first installation, by the
+[first-run contract](../../../contracts/APP_FUNNEL_CONTRACT.md): Opened app, Watch
+connected, Install allowed, Never connected and Not allowed, sessions over time, and one
+table per step. One session can be in several rows, so rows do not add up to a number of
+failures. App versions compares the same steps per version.
+
+## Support reports
+
+A list of open or handled reports and one page per report with the problem, the
+description and links to the reports of the same operation. Actions: Mark handled,
+Reopen, link an issue. A support report is never a statistic. Reports from local builds
+are only in Test data.
+
+## Health
+
+Failed, Degraded, No data and Healthy checks, then Issues with a reason, the next step and
+the time, then all checks by group: Service, Releases, Catalogs, Search, Weekly results.
+All provider catalogs are one check. The time is when the check really happened.
+
+## Operator agent
+
+The agent reads the same pages as text and can resolve, reopen its own decisions and
+review code links ([API](api.md#operator-agent)). Admin marks its decisions with "Claude
+agent". All other actions need a signed-in person.
+
+## Changing Admin
+
+- Test a change from the received report through storage and queries to the page and its
+  actions, not only the page.
+- Cover failures before and after writing, partly finished operations, resolved and
+  reopened reports, unknown identity, late reports, local test data, pages and time zones.
+- Use fixtures. Do not create real issues or production records.
+- After deployment, open the changed page and compare its numbers. A green deployment
+  does not prove that the page works.

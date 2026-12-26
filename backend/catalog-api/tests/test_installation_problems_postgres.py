@@ -132,7 +132,7 @@ class InstallationProblemParityTests(PGliteTestCase):
     def test_resolved_stop_before_write_of_an_unidentified_model_is_listed_once(self):
         # A resolved stop before write of a reported identity with no catalog
         # model has no row of its own; the one `Model not identified` row links
-        # it to its unresolved history and changes no total (owner 2026-12-12).
+        # it to its unresolved history and changes no total.
         self.rows.diagnostic()
         before = dashboard_page(
             self.service.compatibility_statistics(), {"username": "test"}, "csrf",

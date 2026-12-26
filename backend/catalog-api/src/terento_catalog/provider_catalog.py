@@ -150,8 +150,7 @@ OSMAPA = ProviderDefinition(
     id="osmapa", name="OSMapaPL", adapter_id="osmapa",
     website="https://osmapa-garmin.las.org.pl/",
     catalog_url="https://osmapa-garmin.las.org.pl/",
-    # Owner decision 2026-10-26: use is treated as permitted without a written
-    # LAS licence (as MapRando); the source publishes no licence text.
+    # The source publishes no licence text of its own.
     license=("Map data © OpenStreetMap contributors (ODbL); OSMapaPL by OSMapa volunteers and "
              "Fundacja Centrum Badań nad Lasem i Zasobami Przyrodniczymi."),
     attribution=("Map data © OpenStreetMap contributors (ODbL); OSMapaPL by OSMapa volunteers and "

@@ -1,5 +1,5 @@
 """App and App Store parts of the app results on the real migrated schema
-(contracts/STATISTICS_CONTRACT.md, App and App Store; owner request 2026-10-30)."""
+(contracts/STATISTICS_CONTRACT.md, App and App Store)."""
 import re
 import unittest
 from datetime import datetime, timezone

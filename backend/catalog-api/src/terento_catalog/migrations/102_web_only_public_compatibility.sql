@@ -1,5 +1,5 @@
 -- 102: publish a model to public Compatibility from web installer successes
--- alone (owner decision 2026-12-05, Edge Explore 2).
+-- alone.
 --
 -- The publication review of an app model is keyed by the reported app identity
 -- (compatibility_model_statistics). A model with only web installer successes

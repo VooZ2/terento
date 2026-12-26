@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the AppStore configuration as a signed Mac App Store package for an
-# internal TestFlight test (App Store plan, stage 2). Run on the owner's Mac.
+# internal TestFlight test upload. Run on a Mac.
 #
 # Before the first run:
 #   - Xcode > Settings > Accounts lists the Apple ID of team VXALAZU3B5;
@@ -31,7 +31,7 @@ die() {
 
 usage() { sed -n '2,/^# Usage:/p' "$0"; exit 2; }
 
-# Owner 2026-11-22: a build whose release label is empty, "development" or
+# A build whose release label is empty, "development" or
 # contains -local never reaches App Store Connect (every -local build honours
 # the bundled-catalog switch, TERENTO_DEBUG_UNPAUSE_PROVIDERS and ?preview=).
 # The label is read from the built app's Info.plist, never from the environment.

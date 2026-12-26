@@ -1,4 +1,4 @@
--- Owner-reviewed Garmin catalog Maps decisions, checked 2026-10-09 against
+-- Reviewed Garmin catalog Maps decisions, checked 2026-10-09 against
 -- official Garmin product specifications, owner's manuals and the Connect IQ
 -- compatible-device list (contracts/INSTALLATION_AUTHORIZATION.md).
 -- Additive and backward-compatible: new reviewed rows are inserted only when
@@ -91,7 +91,7 @@ INSERT INTO device_model (
 
 ON CONFLICT (id) DO NOTHING;
 
--- 2. Reviewed owner decision: Unknown becomes No only for these products,
+-- 2. Reviewed: Unknown becomes No only for these products,
 -- whose official specifications show no map row at all and whose category
 -- has no maps. The collector itself still stores Unknown for such pages.
 CREATE TEMP TABLE reviewed_maps_seed (id TEXT PRIMARY KEY, source TEXT NOT NULL, evidence JSONB NOT NULL) ON COMMIT DROP;

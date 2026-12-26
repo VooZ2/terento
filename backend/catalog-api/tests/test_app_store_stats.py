@@ -643,7 +643,7 @@ class BlockTests(unittest.TestCase):
         self.assertIn("vs previous 30 days", text)
         self.assertIn("target='_blank'", markup)
         self.assertNotIn("unavailable", text.lower())
-        # The Campaigns card is gone (owner decision 2026-12-22); the rows stay stored.
+        # The Campaigns card is gone; the rows stay stored.
         for gone in ("Campaigns", "fb-lt", "not-a-campaign"):
             self.assertNotIn(gone, text)
 

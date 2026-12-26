@@ -30,7 +30,7 @@ class AdminStatisticsReconciliationTests(unittest.TestCase):
         self.assertEqual(summary['completedDownloads'], 9)
         self.assertEqual(summary['downloadPurposes'], {'install': {'succeeded': 2, 'failed': 0}, 'update': {'succeeded': 3, 'failed': 1}, 'unknown': {'succeeded': 4, 'failed': 0}})
         # The breakdown stays in the summary payload, but Maps no longer renders
-        # it under the Downloads chart (owner decision 2026-10-06).
+        # it under the Downloads chart.
         body = map_statistics_page({'rows': rows, 'summary': summary}, [], {'username': 'operator'}, 'csrf').decode()
         for text in ["Downloads by purpose", '<dt>For installs</dt>', '<dt>For updates</dt>', '<dt>Not recorded</dt>']:
             self.assertNotIn(text, body)

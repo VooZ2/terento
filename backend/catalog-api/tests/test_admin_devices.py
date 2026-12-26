@@ -372,7 +372,7 @@ class AdminDevicesTests(unittest.TestCase):
         self.assertFalse(no_evidence["publicCompatibility"]["webEvidence"])
 
     def test_web_installer_successes_alone_make_a_model_publishable(self) -> None:
-        # Owner decision 2026-12-05 (Edge Explore 2): no app identity, web successes only.
+        # No app identity, web successes only.
         web_only = dict(
             device_id="garmin-edge-explore-2", model="Edge Explore 2", canonical_model="Edge Explore 2",
             family_canonical_name="edge", family_name="Edge", variant=None,
@@ -550,7 +550,7 @@ class AdminDevicesTests(unittest.TestCase):
             "data-device-sort='status'", "data-device-sort='evidence'",
             "/admin/devices/garmin-fenix-8-47-amoled?from=devices",
             'id="device-map"><option value="yes" selected', "results",
-            # Same filter bar and tiles as Installations (owner decision 2026-10-06).
+            # Same filter bar and tiles as Installations.
             "data-device-map-filter='yes' aria-pressed='true'>Maps: Yes", "data-device-map-filter='all'",
             "aria-label='Device catalog summary'", "data-stat='covered'>1/1 <span class='admin-metric-rate'>(100%)</span></strong>",
             "class='page-meta device-summary-sync'><strong>Last sync</strong>",
@@ -655,7 +655,7 @@ class AdminDevicesTests(unittest.TestCase):
                                          "eligible": False, "published": False}
         no_app_detail = device_detail_page(no_app, {"username": "operator"}, "csrf").decode()
         self.assertIn("<dt>Public compatibility</dt><dd>Not shown · no successful installs</dd>", no_app_detail)
-        # No optional note fields (owner decision 2026-10-06).
+        # No optional note fields.
         self.assertNotIn("name='note'", administration)
 
     def test_device_history_renders_pagination_only_for_multiple_pages(self):

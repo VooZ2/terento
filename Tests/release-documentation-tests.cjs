@@ -11,7 +11,7 @@ const release = JSON.parse(read("site/updates/macos-arm64.json"));
 // Published URLs/checksums continue to describe the actually available build.
 const candidatePath = path.join(root, "Packaging/release-candidate.json");
 // VERSIONING.md "Stable release": stable labels are X.Y.Z on main; prereleases
-// are X.Y.Z-beta.N / X.Y.Z-rc.N on beta. One build counter is shared by every
+// are X.Y.Z-beta.N / X.Y.Z-rc.N. One build counter is shared by every
 // v*-buildN tag and only rises.
 function parseLabel(releaseLabel) {
   const match = String(releaseLabel).match(/^((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))(?:-(beta|rc)\.([1-9]\d*))?$/);
@@ -330,8 +330,8 @@ publishedReleaseNotes(notes, release, artifactIdentity);
 
 // From 1.0.0-rc.1 onward every section is: title, optional DRAFT/TODO
 // comments, a short intro, then WHAT'S NEW?, WHAT'S FIXED? and, through
-// 1.2.0, KNOWN ISSUES as bullet lists. From 1.2.1 the owner dropped the
-// KNOWN ISSUES block (2026-11-14): sections end with WHAT'S FIXED?
+// 1.2.0, KNOWN ISSUES as bullet lists. From 1.2.1 there is no
+// KNOWN ISSUES block: sections end with WHAT'S FIXED?
 // (Packaging/README.md, "Release notes format").
 const knownIssuesBlock = "## KNOWN ISSUES";
 const lastReleaseWithKnownIssues = "1.2.0";
@@ -389,7 +389,7 @@ assert.ok(formattedSections.length > 0 || !artifactIdentity || /-beta\./.test(ar
   "a release candidate or stable section must exist in the new format");
 for (const section of formattedSections) assertReleaseNoteFormat(section.text, section.title, section.label);
 // Real-device release gates (VERSIONING.md "Stable release"): PASS, FAIL or an
-// owner-dated DEFERRED. A stable release through 1.2.0 listed a deferred gate
+// maintainer-dated DEFERRED. A stable release through 1.2.0 listed a deferred gate
 // under KNOWN ISSUES; from 1.2.1 the dated deferral is recorded only in
 // contracts/release-hardware-gates.json.
 function assertHardwareGates(gates, candidate, notesText) {
@@ -401,7 +401,7 @@ function assertHardwareGates(gates, candidate, notesText) {
   for (const gate of gates.gates) {
     assert.ok(["PASS", "FAIL", "DEFERRED"].includes(gate.status), `${gate.id}: unknown gate status`);
     if (gate.status === "DEFERRED") {
-      assert.equal(gate.decidedBy, "owner", `${gate.id}: only the owner may defer a gate`);
+      assert.equal(gate.decidedBy, "maintainer", `${gate.id}: only a maintainer may defer a gate`);
       assert.match(gate.decidedAt || "", /^\d{4}-\d{2}-\d{2}$/, `${gate.id}: a deferral needs its decision date`);
       assert.ok(gate.knownIssue, `${gate.id}: a deferral needs its KNOWN ISSUES line`);
     }
@@ -412,7 +412,7 @@ function assertHardwareGates(gates, candidate, notesText) {
     }
   }
 }
-const sampleGates = { schemaVersion: 1, gates: [{ id: "g", status: "DEFERRED", decidedBy: "owner", decidedAt: "2026-10-14", knownIssue: "Gate open." }] };
+const sampleGates = { schemaVersion: 1, gates: [{ id: "g", status: "DEFERRED", decidedBy: "maintainer", decidedAt: "2026-10-14", knownIssue: "Gate open." }] };
 const stableNotes = "# Terento v1.0.0 (build 44)\n\nIntro.\n\n## WHAT'S NEW?\n\n- New.\n\n## WHAT'S FIXED?\n\n- Fix.\n\n## KNOWN ISSUES\n\n- Gate open.\n";
 const stableCandidate = { version: "1.0.0", releaseLabel: "1.0.0", build: 44 };
 assertHardwareGates(sampleGates, stableCandidate, stableNotes);

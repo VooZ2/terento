@@ -157,7 +157,7 @@ def date_text(value: object, locale: str) -> str:
 
 
 # Medium dates (Intl dateStyle "medium", UTC) for dense places: model cards and the Home numbers on
-# phones. English reads "Nov 15, 2026", never "11/15/2026" (owner, round 5).
+# phones. English reads "Nov 15, 2026", never "11/15/2026".
 MEDIUM_MONTHS = {
     "en": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
     "fr": ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."),
@@ -184,7 +184,7 @@ def short_date_text(value: object, locale: str) -> str:
 
 
 # Card counts below 100 are exact; from 100 they round down to the hundred with
-# a plus (owner rule 2026-10-11). Grouping mirrors Intl.NumberFormat per locale:
+# a plus. Grouping mirrors Intl.NumberFormat per locale:
 # (separator, minimum grouping digits).
 NUMBER_GROUPING = {"en": (",", 1), "de": (".", 1), "fr": ("\u202f", 1), "pl": ("\u00a0", 2), "cs": ("\u00a0", 1), "it": (".", 2)}
 
@@ -283,7 +283,7 @@ def load_snapshot() -> dict:
 def card_markup(model: dict[str, object], locale: str) -> str:
     copy = COPY[locale]
     display_model = public_model_name(model["model"])
-    # A real variant name or nothing (owner, round 5): no "Smartwatch" or "Bike computer" filler.
+    # A real variant name or nothing: no "Smartwatch" or "Bike computer" filler.
     variant = exact_variant(model)
     count, latest = int(model["successfulInstallations"]), short_date_text(model.get("lastSuccessfulInstallation"), locale)
     # One short line (no family name: the filter covers it); hidden on phones.
@@ -293,7 +293,7 @@ def card_markup(model: dict[str, object], locale: str) -> str:
     return f'''<article class="watch-card card" data-device-type="{device_type(model)}" aria-label="{esc(accessible)}"><div class="watch-card-image"><img data-remote-src="{esc(image)}" src="{esc(image)}" alt="" width="400" height="300" loading="lazy"></div><div class="watch-card-body"><h3>{esc(display_model)}{f' <span class="watch-variant">{esc(variant)}</span>' if variant else ""}</h3><p class="watch-install-count">{esc(install_label(count, locale))}</p>{sources_markup(model, locale)}{latest_markup}</div></article>'''
 
 
-# One quiet sentence under the lead (owner, round 5). {successes}, {models}, {model_label} and {date}
+# One quiet sentence under the lead. {successes}, {models}, {model_label} and {date}
 # keep the live data hooks; compatibility.js refreshes them. Keep in sync with compatibility-locales.js.
 SUMMARY_COPY = {
     "en": {"lead": "{successes} successful installs on {models} {model_label}.", "latest": "Latest install {date}.", "one": "model", "many": "models"},
@@ -411,7 +411,7 @@ def render_page(source: str, locale: str, snapshot: dict) -> str:
     source = re.sub(r'\s*<p class="eyebrow"><span class="status-dot"[^>]*></span>[^<]*</p>', "", source, count=1)
     source = re.sub(r'(<h1 id="compatibility-title">)[^<]*(</h1>)', rf'\g<1>{esc(copy["title"])}\g<2>', source, count=1)
     source = re.sub(r'(<p class="hero-lede">)[\s\S]*?(</p>)', rf'\g<1>{esc(copy["hero"])}\g<2>', source, count=1)
-    # The summary sentence lives in the hero; "How this list works" under the grid (round 5).
+    # The summary sentence lives in the hero; "How this list works" under the grid.
     source = re.sub(r'\s*<div class="compatibility-summary" id="compatibility-summary"[\s\S]*?</p></div>(?=\s*(?:<details class="compatibility-how|<form class="compatibility-filters"))', "", source, count=1)
     source = re.sub(r'\s*<details class="compatibility-how[^"]*">[\s\S]*?</details>(?=\s*<form class="compatibility-filters")', "", source, count=1)
     source = re.sub(r'<h2 class="sr-only" id="compatibility-models-title">[^<]*</h2>', "", source)

@@ -1,6 +1,5 @@
--- Older Edge models with their real Maps value, checked 2026-11-16 (owner
--- decision 2026-11-16: "every model that supports maps, watches and Edge, is
--- not blocked"; contracts/INSTALLATION_AUTHORIZATION.md, Edge test rows).
+-- Older Edge models with their real Maps value, checked 2026-11-16
+-- (contracts/INSTALLATION_AUTHORIZATION.md).
 -- Migration 091 stored Maps Unknown (NULL, PENDING) for every Edge model older
 -- than the Edge 1040 generation. This migration replaces that NULL with the
 -- value Garmin publishes, and only that NULL:
@@ -12,7 +11,7 @@
 --     (product 730831, SKU 010-D1761-00), with the owner's manual showing map
 --     settings for loaded maps: Edge 820, Explore, Explore 820, Explore 1000.
 --     These have no Garmin product page left.
---   * Maps No (reviewed owner decision, same form as migration 075): Edge 130
+--   * Maps No (reviewed, same form as migration 075): Edge 130
 --     Plus, 130, 510, 200, 305, 205. Their Garmin specifications list courses
 --     but no map row, and Garmin's map compatibility list does not name them.
 --   * Unchanged (NULL, PENDING): Edge 1030 Bontrager, 520, 500, 25, 20. Garmin

@@ -154,7 +154,7 @@ def _browser(value: Any) -> str:
 
 
 def _support(support: str) -> str:
-    """Icon and short text, readable without hover (owner 2026-10-12)."""
+    """Icon and short text, readable without hover."""
     kind, label = SUPPORT[support]
     return f"<span class='web-installer-support'>{_status_pill(kind, label, value=support)}</span>"
 

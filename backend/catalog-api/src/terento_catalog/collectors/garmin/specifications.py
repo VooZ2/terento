@@ -50,7 +50,7 @@ class SpecificationTable(HTMLParser):
                 self.map_rows[key] = value if key not in self.map_rows or self.map_rows[key] == value else ''
 
 
-# Maps evidence from the official specification table (owner rule 2026-10-06):
+# Maps evidence from the official specification table:
 # an explicit "yes" on any map-support row means the model has maps; an
 # explicit "no" counts only on a row that states additional-map support as a
 # whole, because a watch without preloaded maps may still accept added maps.
@@ -59,7 +59,7 @@ class SpecificationTable(HTMLParser):
 # "Built-in mapping" and "Full vector map"; watches without maps simply omit
 # those rows (Garmin publishes no explicit "no"), so they stay unknown.
 # "On-screen workout muscle maps" is not map support and is never matched.
-# Golf rule (owner, 2026-10-09): a row under a specification-table heading that
+# Golf rule: a row under a specification-table heading that
 # contains "golf" (Garmin's "Golfing Features") describes golf-course maps, not
 # outdoor/road/trail/topo map support, so it is never map evidence, yes or no.
 # Garmin lists "Full vector map" only there (Approach S44/S50/S70 show nothing

@@ -280,7 +280,7 @@ def render_troubleshooting(locale: str) -> str:
     groups_markup = "\n          ".join(groups)
     # Not a troubleshooting-item: the app's 15 anchors stay the only topics.
     edge = copy["edge"]
-    # Symptom picker (round 5): one card per H2 section, each with its title (a link to the
+    # Symptom picker: one card per H2 section, each with its title (a link to the
     # section) and one short line; the problems themselves are the H3s below.
     picker_cards = [f'<div class="card troubleshooting-pick"><p class="troubleshooting-pick-title"><a href="#garmin-edge">{esc(edge["title"])}</a></p>'
                     f'<p class="troubleshooting-pick-line">{esc(edge["line"])}</p></div>']

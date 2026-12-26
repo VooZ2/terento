@@ -1,4 +1,4 @@
-"""New catalog models get Maps only from official Garmin specifications (owner rule 2026-10-06)."""
+"""New catalog models get Maps only from official Garmin specifications."""
 import json
 import unittest
 from datetime import datetime, timezone
@@ -87,7 +87,7 @@ class SpecificationParserTests(unittest.TestCase):
         self.assertEqual(map_capability_from_rows({"maps": "none listed"}), (None, None))
 
     def test_golf_section_map_rows_are_not_map_evidence(self):
-        """Owner rule 2026-10-09: rows under a golf heading describe golf-course maps."""
+        """Rows under a golf heading describe golf-course maps."""
         # Approach S70: the only map row is "Full vector map" under Golfing Features.
         s70 = parse_specifications(page(sectioned_sku([
             ("What You'll Love", [("Display type", "AMOLED (optional always-on mode)")]),
@@ -208,7 +208,7 @@ class MapsUnknownAttentionTests(unittest.TestCase):
         return body.split("id='overview-attention-title'", 1)[1].split("</section>", 1)[0]
 
     def test_maps_unknown_is_not_a_dashboard_attention_row(self):
-        # Owner decision 2026-10-06: Needs attention lists six review queues;
+        # Needs attention lists six review queues;
         # Maps unknown stays on Devices (?maps=unknown&active=1).
         for overview in ({"mapsUnknown": {"modelCount": 5}}, {"mapsUnknown": {"available": False}}, {}):
             self.assertNotIn("Maps unknown", self.attention(**overview))

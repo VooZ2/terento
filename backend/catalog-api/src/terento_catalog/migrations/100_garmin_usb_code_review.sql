@@ -1,11 +1,10 @@
--- Garmin USB code review, 2026-11-23 (owner: "taisyk laikrodzio priskyrima",
--- then "patikrinti ir kitu modeliu tokias pat problemas"). Data only: no
+-- Garmin USB code review, 2026-11-23. Data only: no
 -- report, assignment, permission or statistic is changed here; identity
 -- assessment reads the reviewed links on its next pass. Identity grants no
 -- write authority (contracts/INSTALLATION_AUTHORIZATION.md).
 --
--- Evidence: a read-only production audit on 2026-11-23 (554 app reports with
--- codes, 41 Garmin device types). Every Garmin XML device type was reported
+-- Evidence: app reports up to 2026-11-23 (554 with codes, 41 Garmin
+-- device types). Every Garmin XML device type was reported
 -- with exactly one USB code (006-B4536-00 always with 091e:51b8, 81 reports;
 -- 006-B4534-00 always with 091e:51b6), while one USB code may carry several
 -- device types of one hardware platform (091e:4f43: fēnix 7X 006-B3907-00 and

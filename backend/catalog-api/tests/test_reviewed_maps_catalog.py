@@ -1,4 +1,4 @@
-"""Migration 075 and the retail-retirement rule (owner decisions 2026-10-09).
+"""Migration 075 and the retail-retirement rule.
 
 The shipped macOS resolver is exercised through the Python port in
 test_installation_policy.py, against the policy built from the migrated

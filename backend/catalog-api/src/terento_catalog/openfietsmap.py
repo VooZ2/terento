@@ -93,7 +93,7 @@ UNDATED_FILENAMES = {"benelux", "benelux-light", "benelux-hiking"}
 
 # Country codes name the countries each Europe area is published for. The
 # author's areas are rectangles: EU_E reaches Kaliningrad and EU_N the
-# St Petersburg, Pskov and Vyborg area (owner decisions 2026-11-21: listed).
+# St Petersburg, Pskov and Vyborg area (listed).
 # RU is deliberately not a package country, so these areas stay listed.
 EUROPE = {
     "GB": ("Great Britain and Ireland", ("GB", "IE", "IM")),

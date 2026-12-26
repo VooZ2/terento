@@ -47,8 +47,8 @@ PATH_SUITES = {
 # server changes are checked against the retained event fixtures on
 # Linux; the macOS suites run when the app side changes.
 CONTRACT_SUITES = (
-    # Published client list for the live catalog monitor, and the dated owner
-    # decisions checked by Tests/release-documentation-tests.cjs.
+    # Published client list for the live catalog monitor, and the dated
+    # hardware gate decisions checked by Tests/release-documentation-tests.cjs.
     ("contracts/released-catalog-clients.json", ("release",)),
     ("contracts/release-hardware-gates.json", ("release",)),
     # Map style previews: catalog API tests and the Map styles pages.
