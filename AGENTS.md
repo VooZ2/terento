@@ -27,7 +27,7 @@ adds rules for its folder.
 
 ### Review levels
 
-The riskiest path a change touches sets its level.
+The riskiest path a change touches sets its level. When in doubt, take the higher one.
 
 | Level | Changes | Before merge |
 | --- | --- | --- |
@@ -36,7 +36,8 @@ The riskiest path a change touches sets its level.
 | 3 | USB/MTP, map writes, Update, Remove, manifests, download validation, installation authorization and model identity, data read by released clients, telemetry, deploy and release scripts, libmtp/libusb, new providers, every app version before release | Test scenarios written before the code, a separate review, and a real-device test when device behavior changes |
 
 - A review follows the rules on `main`, not those on the reviewed branch, and
-  approves one commit. A later commit needs a review of the difference only.
+  approves one commit. A later commit needs a review of the difference only. A merge
+  of `main` without conflicts keeps the approval.
 - A finding is blocking or a note. A blocking finding needs evidence: a failing
   case, or a file and line.
 - A bug fix includes a test that fails without it, or says why that is not possible.
@@ -110,7 +111,8 @@ rollback to it, so prefer expand/contract changes. Do not add a second path. See
 - `<topic>` is short, lowercase and says what changes. No random suffixes and no
   `v2`, `final` or `deploy` branches.
 - A pull request title starts with its area: `App:`, `API:`, `Admin:`, `Web:`,
-  `Docs:` or `CI:`. CI rejects another title or branch name.
+  `Docs:` or `CI:`. CI rejects another title or branch name, except
+  those of GitHub's Revert button.
 - Collect all app changes of one version in its release branch and merge it with
   one pull request. Merge `main` into it; do not force-push.
 - Split a change that touches more than one area.

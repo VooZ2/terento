@@ -508,6 +508,7 @@ def verify_pull_request_names():
         assert len(errors(title=title)) == 1, title
     assert len(errors(branch="fix", title="Fix")) == 2
     assert not errors(branch="fix", fork=True) and errors(branch="fix", title="Fix", fork=True)
+    assert not errors(branch="revert-889-ci/xcode-cloud-required", title='Revert "CI: run the macOS suites in Xcode Cloud"')
     assert not errors(branch="dependabot/pip/urllib3-2.8.1", title="Bump urllib3", user="Bot")
 
     rules = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8").split("## Branches and pull requests", 1)[1]

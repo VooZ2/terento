@@ -42,12 +42,12 @@ STANDARD = (
         r"\bterento(?: app| project)? is (?:still )?(?:an? |in )?(?:early |public |private |working )*"
         r"(?:proof[- ]of[- ]concept|poc|prototype|beta|alpha|experiment(?:al)?|test version|hobby|amateur)\b", re.I)),
     ("rollout-status", re.compile(
-        r"(?<!that is )\bnot (?:yet |been )*(?:deployed|released|implemented)(?: yet)?\b(?! (?:first|before|without|together|unless|until)\b)", re.I)),
+        r"(?<!that is )\bnot (?:yet |been )*(?:deployed|released|implemented)(?: yet)?\b(?! (?:first|before|without|together|unless|until|when|while|if|by)\b)", re.I)),
     ("owner-note", re.compile(
         r"\bowner(?:'s)? (?:decisions?|requests?|approv\w+|qa|test|accepted|said)?,? ?(?:of |on |from )?20\d\d-\d\d", re.I)),
     ("private-path", re.compile(r"/(?:Users|home)/[a-z][\w.-]*/", re.I)),
     ("personal-email", re.compile(
-        r"\b[\w.+-]+@(?!terento\.app\b|example\.(?:com|org)\b|users\.noreply\.github\.com\b|github\.com\b)[\w-]+\.[a-z]{2,}\b", re.I)),
+        r"\b[\w.+-]+@(?!\d+x\.|terento\.app\b|example\.(?:com|org)\b|users\.noreply\.github\.com\b|github\.com\b)[\w-]+\.[a-z]{2,}\b", re.I)),
 )
 STANDARD_EXEMPT = ("history/", "THIRD_PARTY_NOTICES.md", "AGENTS.md")
 # A longer document is split or shortened. Published legal text and release notes only grow.
@@ -93,6 +93,16 @@ def check_repository(root, allowed):
     return errors
 
 
+def verify_standard():
+    for text in ("Terento is a proof of concept.", "Terento is still in public beta.", "The route is not yet\ndeployed.",
+                 "Owner decision 2026-01-05", "see /Users/someone/Documents/", "mail someone@gmail.com", "word " * (WORD_LIMIT + 1)):
+        assert len(standard_errors("a.md", text)) == 1, text[:60]
+    for text in ("Terento is a macOS app.", "It is not released before the API accepts it.", "nothing that is not released",
+                 "The USB interface is not released when another app holds it.", "not implemented by this provider",
+                 "hello@terento.app", "AppIcon@2x.png", "word " * WORD_LIMIT):
+        assert not standard_errors("a.md", text), text[:60]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", type=Path)
@@ -103,6 +113,7 @@ def main():
         if errors:
             raise SystemExit("\n".join(errors))
         return print("PASS: documentation links, wording and length")
+    verify_standard()
     current = json.loads((ROOT / "site/updates/macos-arm64.json").read_text())["releaseLabel"].split("-", 1)[-1]
     errors = []
     paths = tracked_markdown(ROOT)

@@ -34,7 +34,7 @@ A server or schema change does not start the macOS suites. The backend suite che
 against saved event fixtures. The macOS suites check the app against it on the next app
 change, weekly and in `release.sh`.
 
-A pull request with a wrong branch name or title fails before any suite starts
+A pull request with a wrong branch name or title fails before any GitHub suite starts
 (`scripts/check-pull-request-name.py`). After you correct the title, re-run the failed
 job.
 

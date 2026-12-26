@@ -2,8 +2,8 @@
 """Reject a pull request whose branch or title does not follow AGENTS.md.
 
 The title is read from GitHub at run time, so a corrected title needs only a
-re-run of the failed job. Pull requests of bots are skipped, and a branch in a
-fork can have any name.
+re-run of the failed job. Pull requests of bots are skipped, a branch in a fork
+can have any name, and the names that GitHub's Revert button gives are accepted.
 """
 import json
 import re
@@ -17,6 +17,7 @@ BRANCHES = (
     rf"release-{VERSION}",
     rf"hotfix-{VERSION}-{TOPIC}",
     rf"(?:api|web|docs|ci)/{TOPIC}",
+    r"revert-\d+-.+",
 )
 
 
@@ -30,7 +31,7 @@ def name_errors(pull):
         errors.append(
             f"Branch {head['ref']!r}: use release-<version>, hotfix-<version>-<topic>, "
             "api/<topic>, web/<topic>, docs/<topic> or ci/<topic>.")
-    if not re.match(rf"(?:{'|'.join(AREAS)}): \S", pull["title"]):
+    if not re.match(rf"(?:{'|'.join(AREAS)}): \S|Revert \"", pull["title"]):
         errors.append(f"Title {pull['title']!r}: start with the area: {', '.join(f'{area}:' for area in AREAS)}.")
     return errors
 
