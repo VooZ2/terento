@@ -113,10 +113,13 @@ Behavior:
   again after `MAP_PREVIEW_REFRESH_DAYS`.
 - Tiles are served only for styles in the public manifest. A `PAUSED` provider with
   previews on is drawn but stays out of the manifest until it is `ACTIVE`.
-- Turning previews off hides the layers at once. The files go with the next
-  releases.
-- `MAP_PREVIEW_MAX_TOTAL_BYTES` (55 GB) and `MAP_PREVIEW_MIN_FREE_BYTES` (20 GB) stop
-  a window with a warning instead of filling the disk.
+- Turning previews off hides the layers at once. The next window deletes the files.
+- A place taken off `contracts/map-preview-areas.json` leaves the page at once. The
+  next window deletes its tiles and records. A place put back is drawn again.
+- `MAP_PREVIEW_MAX_TOTAL_BYTES` (28 GB, counted in disk blocks) and
+  `MAP_PREVIEW_MIN_FREE_BYTES` (35 GB) stop a window with a warning instead of filling
+  the disk. The free space is for the web installer, which prepares maps of up to 4 GB
+  on the same disk.
 
 Switch providers on one at a time in Admin under Providers, Map style previews. Then
 check the `map-preview-renderer` heartbeat, the provider's layer table and

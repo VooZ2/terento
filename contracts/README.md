@@ -61,8 +61,8 @@ daily check and the deployment check run their decoders against the live catalog
 The bundled `Resources/Maps/catalog.json` in the app has its own older shape. Do not
 rewrite it to match the public schema.
 
-`map-preview-areas.json` is the only list of places on the Map styles page. The
-preview job and the site generator read it. Use `scripts/select-preview-areas.py`
+`map-preview-areas.json` is the only list of places on the Map styles page, most
+opened places first. The preview job and the site generator read it. Use `scripts/select-preview-areas.py`
 before you change it.
 
 ## Event rules

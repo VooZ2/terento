@@ -221,9 +221,9 @@ deletes the download. Finished layers are published as a release under
 | `MAP_PREVIEW_REFRESH_DAYS` | `90` | Redraw after this many days |
 | `MAP_PREVIEW_PUBLISH_MINUTES` | `30` | Shortest time between two releases in a window |
 | `MAP_PREVIEW_RENDER_JOBS` | `1` | Tiles drawn in parallel, 1 to 16 |
-| `MAP_PREVIEW_MAX_TOTAL_BYTES` | `55000000000` | Disk limit of all releases |
+| `MAP_PREVIEW_MAX_TOTAL_BYTES` | `28000000000` | Disk space that all releases may use |
 | `MAP_PREVIEW_MAX_SOURCE_BYTES` | `5368709120` | Largest map to download |
-| `MAP_PREVIEW_MIN_FREE_BYTES` | `20000000000` | Free space that must remain |
+| `MAP_PREVIEW_MIN_FREE_BYTES` | `35000000000` | Free space that must remain |
 | `TERENTO_PREVIEW_WORK_DIR` | `/var/lib/terento/preview-work` | Temporary downloads |
 | `TERENTO_PREVIEW_RENDERER` | `/usr/local/bin/terento-preview-render` | Renderer program |
 | `TERENTO_PUBLIC_API_URL` | `https://api.terento.app` | Base of the tile addresses |

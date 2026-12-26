@@ -142,6 +142,12 @@ class PreviewDatabase:
                  rendered_at, retry_not_before, error_code, (error_message or "")[:500] or None),
             )
 
+    def forget_areas(self, listed: list[str]) -> None:
+        """Delete the records of places that are not on the list."""
+        with self.database.connection() as c:
+            c.execute("DELETE FROM map_preview_layer WHERE area_id <> ALL(%s)", (listed,))
+            c.execute("DELETE FROM map_preview_area_score WHERE area_id <> ALL(%s)", (listed,))
+
     def mark_released(self, release: str, layers: list[tuple[str, str]], layer_count: int, total_bytes: int) -> None:
         with self.database.connection() as c:
             for area_id, style_id in layers:

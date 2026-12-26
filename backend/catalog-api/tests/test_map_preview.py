@@ -287,7 +287,10 @@ class ReleaseTests(unittest.TestCase):
             current_tile = store.releases / "20261003T010000Z/a/otm/14/8800/5800.webp"
             previous_tile = store.releases / "20261002T010000Z/a/otm/14/8800/5800.webp"
             self.assertEqual(current_tile.stat().st_ino, previous_tile.stat().st_ino)
-            self.assertEqual(store.disk_usage(), 2 * len(WEBP) + len(b'{"release": "20261003T010000Z"}'))
+            # Usage is disk space, not file size.
+            files = (current_tile, store.releases / "20261002T010000Z/b/otm/14/8800/5800.webp", store.root / "current.json")
+            self.assertEqual(store.disk_usage(), sum(path.stat().st_blocks * 512 for path in files))
+            self.assertGreater(store.disk_usage(), sum(path.stat().st_size for path in files))
             body, etag = store.tile("/assets/previews/20261003T010000Z/a/otm/14/8800/5800.webp")
             self.assertEqual(body, WEBP)
             self.assertTrue(etag.startswith('"20261003T010000Z-'))
@@ -383,6 +386,9 @@ class FakePreviewDatabase:
 
     def layers(self):
         return {key: dict(value) for key, value in self.rows.items()}
+
+    def forget_areas(self, listed):
+        self.rows = {key: value for key, value in self.rows.items() if key[0] in listed}
 
     def package_bounds(self):
         return dict(self.bounds)
@@ -525,6 +531,34 @@ class PreviewRunTests(unittest.TestCase):
             self.assertFalse(run.store.staging.exists())
             self.assertIsNone(db.lease)
             self.assertIn(("nord-est", "2026-09-01"), db.bounds)
+
+    def test_layers_that_are_no_longer_listed_are_deleted_from_every_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            db = FakePreviewDatabase()
+            store = PreviewStore(root / "assets")
+            opaque = DRAWN_WEBP[:24] + b"\x00" + DRAWN_WEBP[25:]
+            keys = [("a", "bbbike"), ("b", "bbbike"), ("gone", "bbbike"), ("a", "opentopomap")]
+            for release in ("20261001T010000Z", "20261002T010000Z"):
+                staging, staged = store.staging_dir("old"), {}
+                for key in keys if not store.current_release() else ():
+                    tile = staging / key[0] / key[1] / "14/1/1.webp"
+                    tile.parent.mkdir(parents=True)
+                    tile.write_bytes(opaque)
+                    staged[key] = staging / key[0] / key[1]
+                store.publish(release=release, staged=staged, keep=keys)
+            for area_id, style_id in keys:
+                db.save_layer(area_id, style_id, style_id, "AVAILABLE", package_id="nord-est",
+                              package_version="2026-09-01", rendered_at=NOW)
+            rows = [snapshot_row("nord-est", region="EUROPE-ITALY-NORD-EST",
+                                 url="https://data.bbbike.org/osm/garmin/region/europe/italy/nord-est.osm.garmin-bbbike-latin1.img")]
+            # The limit is already exceeded: deleting must not wait for a new release.
+            result, db, _, downloads, run = self.run_window(root, rows, db=db, max_total_bytes=1)
+            self.assertEqual((result.rendered, downloads, result.skipped_budget), (0, [], False))
+            for release in ("20261001T010000Z", "20261002T010000Z"):
+                self.assertEqual(run.store.layers(release), {("a", "bbbike"), ("b", "bbbike")})
+                self.assertFalse((run.store.releases / release / "gone").exists())
+            self.assertNotIn(("gone", "bbbike"), db.rows)
 
     def test_long_windows_publish_finished_layers_progressively(self):
         with tempfile.TemporaryDirectory() as directory:
