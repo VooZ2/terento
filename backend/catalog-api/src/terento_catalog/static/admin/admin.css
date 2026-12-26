@@ -44,6 +44,7 @@ tbody tr:last-child td{border-bottom:0}
 tbody tr[hidden]{display:none}
 td:first-child{font-weight:650}
 td.column-number,td.column-date,.numeric{font-variant-numeric:tabular-nums}
+.planned-fixes-table td:is(.row-main,.row-detail){white-space:normal}.planned-fixes-table .column-date,.planned-fixes-table .column-date .admin-timestamp{white-space:nowrap}
 .muted-value{color:var(--secondary)}
 
 .evidence-model-row:hover{background:color-mix(in srgb,var(--surface-muted) 52%,var(--surface))}.evidence-model-row:focus-visible{outline:var(--admin-focus-ring);outline-offset:-3px}.evidence-model-row td.column-number{font-variant-numeric:tabular-nums}.identity-pending-indicator{display:inline-flex;align-items:center;margin-left:6px;border:1px solid var(--border);border-radius:999px;color:var(--secondary);font-weight:700;white-space:nowrap}

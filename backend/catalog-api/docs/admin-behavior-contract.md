@@ -74,8 +74,8 @@ The Dashboard answers: is something wrong, what happened, and what to look at ne
 3. The Map downloads chart and the Installs chart.
 
 **Needs attention** covers all dates. It lists only rows with a count above zero or an
-unavailable count, in this order: Open problems, GitHub issues, Identity review,
-Publication review, Missing reports, Failed updates, Support reports, System checks,
+unavailable count, in this order: Open problems, Planned fixes, GitHub issues, Identity
+review, Publication review, Missing reports, Failed updates, Support reports, System checks,
 Providers. Each row opens a list with the same total. With no work it says "Nothing to
 review."
 
@@ -130,10 +130,29 @@ Both kinds of report have the same order:
 2. What happened, in one sentence from the stored facts, and the next action
 3. Safety facts, for example whether writing started and whether the old map stayed
 4. GitHub issue: prepare, copy, link or unlink
-5. Review: resolve with a reason, reopen, workflow state
+5. Review: plan the fix, resolve with a reason, or reopen
 6. Technical details, closed
 7. Device identity
 
+A failure that Terento can fix has one review state:
+
+| State | Meaning |
+| --- | --- |
+| Open | Waits for a decision |
+| Planned · X.Y.Z | The fix is planned for that app version, with a note that says what it fixes |
+| In progress | Followed in its linked GitHub issue |
+| Resolved | Closed as Fixed, Not a Terento issue or Other |
+
+- An operation with several results is Open while one failed result waits for a decision,
+  then Planned, then In progress.
+- A failure from the device side and a result that never started have no review state.
+- Only an active failure can be planned. A linked issue keeps the plan. Resolve and the
+  closing of the issue clear it, and the audit keeps the version.
+- Planned fixes lists the planned work with its version and note. Results of one operation
+  can have different plans: every plan is shown, the form is empty, and saving sets one
+  plan for all of them.
+- Older records keep the reason they were closed with. A stored `UNDER_REVIEW` reads In
+  progress with a linked issue, otherwise Open.
 - "Not started" means that nothing was written. It is not a failure and has its own
   filter. It always names the cause.
 - When the specific reason was not received, the page says so. It does not guess.

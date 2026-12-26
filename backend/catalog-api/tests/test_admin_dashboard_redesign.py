@@ -22,7 +22,7 @@ from terento_catalog.http_api import CatalogService, make_handler
 
 COOKIE = "terento_admin_session=session; terento_admin_csrf=csrf"
 REVIEW = {
-    "available": True, "installationIssues": 2, "githubIssuesInProgress": 1,
+    "available": True, "installationIssues": 2, "plannedFixes": 3, "githubIssuesInProgress": 1,
     "identityPending": 3, "readyToPublish": 0, "missingDiagnostics": 57,
 }
 
@@ -168,7 +168,7 @@ class DashboardPresentationTests(unittest.TestCase):
     def test_needs_attention_lists_only_nonzero_rows_and_a_total(self):
         body = self.render(supportReports={"openCount": 2}, mapsUnknown={"modelCount": 4})
         attention = body.split("id='overview-attention-title'", 1)[1].split("</section>", 1)[0]
-        labels = ["Open problems", "GitHub issues", "Identity review", "Missing reports", "Support reports"]
+        labels = ["Open problems", "Planned fixes", "GitHub issues", "Identity review", "Missing reports", "Support reports"]
         self.assertEqual(attention.count("class='overview-attention-row'"), len(labels))
         positions = [attention.index(f"<span class='overview-attention-label'>{label}</span>") for label in labels]
         self.assertEqual(positions, sorted(positions))
@@ -208,7 +208,7 @@ class DashboardPresentationTests(unittest.TestCase):
         self.assertIn("Failed updates", attention(failedUpdates={"available": False}))
 
     def test_needs_attention_with_nothing_open_says_so(self):
-        zero_review = {"available": True, "installationIssues": 0, "githubIssuesInProgress": 0,
+        zero_review = {"available": True, "installationIssues": 0, "plannedFixes": 0, "githubIssuesInProgress": 0,
                        "identityPending": 0, "readyToPublish": 0, "missingDiagnostics": 0}
         body = self.render(review=zero_review, supportReports={"openCount": 0})
         attention = body.split("id='overview-attention-title'", 1)[1].split("</section>", 1)[0]
