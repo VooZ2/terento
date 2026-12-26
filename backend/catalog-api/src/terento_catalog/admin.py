@@ -41,6 +41,7 @@ from .maprando_geography import (
     REGION_GEOGRAPHY,
 )
 from .operational_health import plain_check_reason, provider_catalog_health
+from .provider_catalog import KNOWN_PROVIDER_DEFINITIONS
 from .statistics_periods import ADMIN_PERIOD_LABELS, ADMIN_PERIODS
 from .telemetry import is_app_store_release_label
 
@@ -3575,7 +3576,7 @@ def _health_check_row(card: dict[str, Any], row_id: str, *, issue: bool) -> str:
 def _health_card_record(
     title: str, status: Any, *, technical: str, reason: str, action: str,
     action_href: str = "", checked: Any = None, checked_text: str = "",
-    group: str = "service", search_name: str = "",
+    group: str = "service",
 ) -> dict[str, Any]:
     normalized_status = str(status or "UNKNOWN").strip().upper()
     if normalized_status not in _HEALTH_STATUS_RANK:
@@ -3583,7 +3584,7 @@ def _health_card_record(
     card = {
         "title": title, "status": normalized_status, "reason": reason, "action": action,
         "actionHref": action_href, "lastChecked": checked, "checkedText": checked_text, "group": group,
-        "technical": technical, "searchName": search_name or title,
+        "technical": technical, "searchName": title,
     }
     slug = re.sub(r"[^a-z0-9]+", "-", title.casefold()).strip("-") or "check"
     card["html"] = _health_check_row(card, f"health-check-{slug}", issue=True)
@@ -3639,147 +3640,11 @@ def _health_details(observation: dict[str, Any] | None) -> dict[str, Any]:
     return {}
 
 
-def _safe_indexnow_preview(details: dict[str, Any]) -> list[str]:
-    raw = details.get("url_preview")
-    if not isinstance(raw, str):
-        return []
-    urls = []
-    for value in raw.splitlines():
-        parsed = urlsplit(value)
-        if (
-            parsed.scheme == "https"
-            and parsed.netloc == "terento.app"
-            and parsed.path.startswith("/")
-            and (parsed.path == "/" or parsed.path.endswith("/"))
-            and not parsed.query
-            and not parsed.fragment
-        ):
-            urls.append(value)
-    return urls[:10]
-
-
-def _indexnow_count(value: Any) -> int | None:
-    return _optional_nonnegative_int(value)
-
-
-def _indexnow_card(
-    indexnow: dict[str, Any] | None,
-    site: dict[str, Any] | None,
-    *,
-    now: datetime,
-) -> dict[str, Any]:
-    report = indexnow if isinstance(indexnow, dict) else None
-    report_details = _health_details(report)
-    site_details = _health_details(site)
-    publication_id = str(site_details.get("indexnow_publication_id") or "").strip()
-    reported_publication_id = str(report_details.get("publication_id") or "").strip()
-    expected = site_details.get("indexnow_expected") is True
-    matching_report = bool(report and publication_id and reported_publication_id == publication_id)
-    report_status = str((report or {}).get("status") or "UNKNOWN").upper()
-    result = str(report_details.get("result") or "not_initialized")
-    reason = str((report or {}).get("summary") or "No IndexNow production report has been retained.")
-    action = "Review the deployment workflow and sender state; no search-indexing claim is implied."
-    status = report_status if report else "UNKNOWN"
-    if status not in {"HEALTHY", "WARNING", "FAILED", "UNKNOWN"}:
-        status = "UNKNOWN"
-
-    if expected and not matching_report:
-        deployed_at = _parse_timestamp((site or {}).get("observed_at"))
-        grace_seconds = _indexnow_count(site_details.get("indexnow_grace_seconds")) or 1_800
-        grace_elapsed = deployed_at is not None and now >= deployed_at + timedelta(seconds=grace_seconds)
-        if grace_elapsed:
-            status = "WARNING"
-            result = "missing_report"
-            reason = "IndexNow report missing for the latest deployment."
-            action = "Inspect the workflow run and retry only the operational report after confirming sender state."
-        else:
-            status = "UNKNOWN"
-            result = "awaiting_report"
-            reason = "The latest deployment is still within the documented IndexNow report grace period."
-            action = "Wait for the workflow report or inspect the linked deployment run if it exceeds the grace period."
-    elif not report:
-        if expected:
-            reason = "No IndexNow report has been retained for the latest deployment."
-        action = "Run a confirmed production deployment before treating IndexNow as initialized."
-
-    pending_count = _indexnow_count(report_details.get("pending_url_count"))
-    if report and (matching_report or not expected):
-        if result in {"validation_pending", "pending_retry", "partial_success"}:
-            status = "WARNING"
-        elif result in {"action_required", "live_verification_failed"}:
-            status = "FAILED"
-        elif result in {"bootstrap", "not_initialized"}:
-            status = "UNKNOWN"
-        elif result in {"submitted", "no_changes"}:
-            status = "HEALTHY" if pending_count == 0 else "WARNING" if pending_count is not None else "UNKNOWN"
-    if matching_report and pending_count is not None and pending_count > 0 and status == "HEALTHY":
-        status = "WARNING"
-        reason = "IndexNow has pending URLs retained for retry."
-        action = "Inspect the sender result and allow the next eligible workflow to retry the pending URLs."
-
-    last_submission = report_details.get("last_submission_at")
-    last_successful = report_details.get("last_successful_submission_at")
-    attempted = _indexnow_count(report_details.get("attempted_url_count"))
-    http_200_count = _indexnow_count(report_details.get("http_200_count"))
-    http_202_count = _indexnow_count(report_details.get("http_202_count"))
-    http_status = _indexnow_count(report_details.get("http_status"))
-    if http_status is None:
-        http_result = "No request"
-    else:
-        http_result = f"HTTP {http_status} · 200: {http_200_count if http_200_count is not None else '—'} · 202: {http_202_count if http_202_count is not None else '—'}"
-    preview = _safe_indexnow_preview(report_details)
-    preview_total = _indexnow_count(report_details.get("url_preview_total"))
-    preview_markup = (
-        f"<p>Showing {len(preview)} of {preview_total if preview_total is not None else len(preview)} URLs:</p>"
-        "<ul class='indexnow-url-preview'>"
-        + "".join(f"<li><code>{html.escape(url)}</code></li>" for url in preview)
-        + "</ul>"
-        if preview else "<p>No URL preview retained.</p>"
-    )
-    error_summary = report_details.get("error_summary")
-    if not isinstance(error_summary, str) or len(error_summary) > 240:
-        error_summary = None
-    safe_error = html.escape(error_summary or "No additional error recorded.")
-    checked = (report or site or {}).get("observed_at")
-    short_result = {
-        "submitted": "Submitted",
-        "validation_pending": "Validation pending",
-        "no_changes": "No changes to submit",
-        "pending_retry": "Pending retry",
-        "partial_success": "Partial success",
-        "action_required": "Action required",
-        "bootstrap": "Initialized — no submission yet",
-        "not_initialized": "Not initialized",
-        "missing_report": "Report missing",
-        "awaiting_report": "Awaiting report",
-    }.get(result, result.replace("_", " ").title())
-    technical = (
-        f"<p class='indexnow-status-note'>IndexNow submission status only. This does not confirm search indexing.</p>"
-        f"<p class='sr-only'>Result: {html.escape(short_result)}</p>"
-        "<dl class='indexnow-details'>"
-        f"<div><dt>Last check</dt><dd>{_timestamp_markup(checked)}</dd></div>"
-        f"<div><dt>Last submission</dt><dd>{_timestamp_markup(last_submission) if last_submission else 'No submissions yet'}</dd></div>"
-        f"<div><dt>Last successful submission (HTTP 200)</dt><dd>{_timestamp_markup(last_successful) if last_successful else '—'}</dd></div>"
-        f"<div><dt>Last execution</dt><dd>{attempted if attempted is not None else '—'} URL(s) · {html.escape(http_result)}</dd></div>"
-        f"<div><dt>Pending URLs</dt><dd>{pending_count if pending_count is not None else '—'}</dd></div>"
-        f"<div><dt>Oldest pending</dt><dd>{_timestamp_markup(report_details.get('oldest_pending_at'))}</dd></div>"
-        "</dl>"
-        f"<div class='system-health-description'>{preview_markup}</div>"
-        f"<p class='indexnow-error'><strong>Safe error</strong>: {safe_error}</p>"
-    )
-    # The next action links to the retained workflow run when one exists.
-    return _health_card_record(
-        "Search indexing", status, technical=technical, reason=reason, action=action,
-        action_href=_health_run_url(report or site), checked=checked, group="search",
-        search_name="search indexing indexnow submissions",
-    )
-
-
 def _system_health_cards(health: dict[str, Any]) -> tuple[list[dict[str, Any]], Any, dict[str, Any]]:
     now = datetime.now(timezone.utc)
     providers = [
         provider for provider in health.get("providers") or []
-        if str(provider.get("id") or "") in {"freizeitkarte", "opentopomap", "maprando", "bbbike", "osmapa"}
+        if provider.get("id") in KNOWN_PROVIDER_DEFINITIONS
     ]
     observations = {
         str(item.get("component") or ""): item
@@ -3896,7 +3761,6 @@ def _system_health_cards(health: dict[str, Any]) -> tuple[list[dict[str, Any]], 
             checked_at=_latest_timestamp(*(provider_checked(provider) for provider, _ in provider_states)),
             action_href="/admin/providers",
         ))
-    cards.append(_indexnow_card(observations.get("indexnow"), site, now=now))
     scheduler_action = "Inspect the catalog scheduler container and its next scheduled run."
     cards.extend([
         _system_health_card(
@@ -4003,7 +3867,6 @@ _HEALTH_GROUPS = (
     ("service", "Service"),
     ("releases", "Releases"),
     ("catalogs", "Catalogs"),
-    ("search", "Search"),
 )
 _HEALTH_FILTERS = (
     ("FAILED", "Failed", "danger"),

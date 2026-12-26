@@ -269,7 +269,7 @@ are only in Test data.
 ## Health
 
 Failed, Degraded, No data and Healthy checks, then Issues with a reason, the next step and
-the time, then all checks by group: Service, Releases, Catalogs, Search, Weekly results.
+the time, then all checks by group: Service, Releases, Catalogs, Weekly results.
 All provider catalogs are one check. The time is when the check really happened.
 
 ## Operator agent

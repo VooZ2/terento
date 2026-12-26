@@ -203,7 +203,7 @@ span.system-health-action{color:var(--secondary)}
 .health-panel-note{color:var(--secondary);font-size:12px}
 
 .system-health-catalog-when{color:var(--secondary)}
-.system-health-description p{margin:0 0 10px;color:var(--secondary);font-size:12px;line-height:1.55}.indexnow-status-note,.indexnow-error{color:var(--secondary);font-size:11px;line-height:1.55}.indexnow-details{margin:14px 0;font-size:11px}.indexnow-details div{display:grid;grid-template-columns:minmax(150px,auto) minmax(0,1fr);gap:10px;padding:5px 0;border-top:1px solid var(--border)}.indexnow-details dt{font-weight:750;color:var(--graphite)}.indexnow-details dd{margin:0;color:var(--secondary);overflow-wrap:anywhere}.indexnow-url-preview{margin:0 0 10px;padding-left:18px;color:var(--secondary);font-size:11px}.indexnow-url-preview code{font:500 10px var(--font-mono);overflow-wrap:anywhere}
+.system-health-description p{margin:0 0 10px;color:var(--secondary);font-size:12px;line-height:1.55}
 
 @media(max-width:760px){.overview-activity-item{grid-template-columns:1fr max-content}.overview-activity-item>time{grid-column:2;grid-row:1 / span 2}.overview-activity-item .map-activity-copy{grid-column:1;grid-row:1 / span 2}}
 
