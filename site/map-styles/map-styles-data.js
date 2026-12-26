@@ -6,7 +6,6 @@
   "use strict";
 
   const KM_PER_DEGREE = 111.32;
-  const BEST_COUNT = 10;
   const STATUSES = new Set(["AVAILABLE", "NOT_COVERED", "PENDING"]);
 
   function bbox(area) {
@@ -95,8 +94,8 @@
     return Boolean(area && Array.isArray(area.layers) && area.layers.some((layer) => layer.status === "AVAILABLE"));
   }
 
-  function coveredCount(manifest, areaId, styleIds) {
-    return styleIds.filter((styleId) => layerStatus(manifest, areaId, styleId) !== "NOT_COVERED").length;
+  function availableCount(manifest, areaId, styleIds) {
+    return styleIds.filter((styleId) => layerStatus(manifest, areaId, styleId) === "AVAILABLE").length;
   }
 
   function tileUrl(manifest, areaId, styleId) {
@@ -105,18 +104,8 @@
     return manifest.tileUrlTemplate.replace("{area}", encodeURIComponent(areaId)).replace("{style}", encodeURIComponent(styleId));
   }
 
-  function bestAreas(areas, manifest) {
-    const scored = areas
-      .map((area) => ({id: area.id, score: (manifestArea(manifest, area.id) || {}).diffScore}))
-      .filter((item) => typeof item.score === "number");
-    if (scored.length >= BEST_COUNT) {
-      return new Set(scored.sort((a, b) => b.score - a.score).slice(0, BEST_COUNT).map((item) => item.id));
-    }
-    return new Set(areas.filter((area) => area.featured).map((area) => area.id));
-  }
-
   return {
     bbox, defaultZoom, format, plural, normalize, matches, groupByCountry, parseHash, serializeHash,
-    layerStatus, hasPreview, coveredCount, tileUrl, bestAreas,
+    layerStatus, hasPreview, availableCount, tileUrl,
   };
 });
