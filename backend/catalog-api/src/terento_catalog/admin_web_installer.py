@@ -98,6 +98,20 @@ def _code(*values: Any) -> str:
     return f"<code class='web-installer-code'>{html.escape(codes)}</code>" if codes else ""
 
 
+def _versions(versions: list[str | None]) -> str:
+    """Every installer version of a problem; a record without one reads as a dash."""
+    return ", ".join(_text(version) for version in versions)
+
+
+def _seen_in(problem: dict[str, Any]) -> list[str]:
+    """The versions for a problem's subtitle, when any record has one."""
+    return [f"installer {_versions(problem['versions'])}"] if any(problem["versions"]) else []
+
+
+def _installer(row: dict[str, Any]) -> str:
+    return _code("installer " + row["installer_version"]) if row.get("installer_version") else ""
+
+
 def _words(code: Any) -> str:
     return _text(WORDS.get(code, code))
 
@@ -274,13 +288,14 @@ def _connect(problems: list[dict[str, Any]], groups: dict[str, list[dict[str, An
     its own distinct sessions, not the sum of its rows."""
     if not problems:
         return _empty_state("empty", "No connection problems in this period.")
-    columns = [("Watch models", "web-installer-col-models"), ("#Visits", "web-installer-col-visits"),
+    columns = [("Watch models", "web-installer-col-models"), ("Installer version", "web-installer-col-installer"), ("#Visits", "web-installer-col-visits"),
                ("#Count", "web-installer-col-count"), ("Last seen", "web-installer-col-last")]
-    # Watch models and Last move under the label on phones.
+    # Watch models, Installer version and Last move under the label on phones.
     phone = lambda p: "<span class='web-installer-phone-line'>" + " · ".join(
-        [html.escape(", ".join(p["models"]))] * bool(p["models"]) + [_timestamp_markup(p["last"])]) + "</span>"
-    cells = lambda p: [_cell(_text(", ".join(p["models"])), columns[0][1]), _count(p["sessions"], columns[1][1]),
-                       _count(p["count"], columns[2][1]), _cell(_timestamp_markup(p["last"]), columns[3][1])]
+        [html.escape(", ".join(p["models"]))] * bool(p["models"]) + _seen_in(p) + [_timestamp_markup(p["last"])]) + "</span>"
+    cells = lambda p: [_cell(_text(", ".join(p["models"])), columns[0][1]), _cell(_versions(p["versions"]), columns[1][1]),
+                       _count(p["sessions"], columns[2][1]), _count(p["count"], columns[3][1]),
+                       _cell(_timestamp_markup(p["last"]), columns[4][1])]
     dims = lambda *parts: "<span class='web-installer-version'>" + "".join(parts) + "</span>"
     panels = []
     for name, label, key in (("problem", "Problem", "outcome"), ("system", "System", "os_family"), ("browser", "Browser", "browser_family")):
@@ -385,10 +400,10 @@ def _problems(watch: dict[str, Any]) -> str:
         if key == "OTHER" and not rows:
             continue
         panels.append((key, label, sum(p["count"] for p in rows), _records(f"{label} problems", [(
-            _words(p["reason"]), _text(", ".join(p["models"])),
+            _words(p["reason"]), " · ".join([_text(", ".join(p["models"])), *_seen_in(p)]),
             [("Count", _stat(p["count"])), ("After writing started", _stat(p["writeStarted"]))],
             [("Action", "Remove" if p["stage"] == "REMOVE" else "Install or update"), ("Step", _words(p["failure_stage"])),
-             ("Last seen", _timestamp_markup(p["last"])), ("Codes", _code(p["failure_stage"], p["reason"], p["error_name"], *_detail(p)) or "—")],
+             ("Installer version", _versions(p["versions"])), ("Last seen", _timestamp_markup(p["last"])), ("Codes", _code(p["failure_stage"], p["reason"], p["error_name"], *_detail(p)) or "—")],
         ) for p in rows], "No problems at this step in this period.")))
     default = next((key for key, _, count, _ in panels if count), "connect")
     return _section_card("Problems", _switch("web-installer-problem-steps", "Problem step", [
@@ -425,8 +440,8 @@ def _server(server: dict[str, Any]) -> str:
     ], label="Server results")
     http = lambda status: f"HTTP {status}" if status else None
     problems = _records("Server problems", [(
-        _words(p["reason"]), _provider(p["provider"]), [("Count", _stat(p["count"]))],
-        [("Result", _outcome(p["outcome"])), ("Last seen", _timestamp_markup(p["last"])),
+        _words(p["reason"]), " · ".join([_provider(p["provider"]), *_seen_in(p)]), [("Count", _stat(p["count"]))],
+        [("Result", _outcome(p["outcome"])), ("Installer version", _versions(p["versions"])), ("Last seen", _timestamp_markup(p["last"])),
          ("Codes", _code(p["reason"], http(p["providerHttpStatus"])) or "—")],
     ) for p in server["problems"]], "No server problems in this period.")
     empty = "No requests in this period."
@@ -443,13 +458,13 @@ def _server(server: dict[str, Any]) -> str:
     why = lambda j: ("<span class='web-installer-why'>" + _words(j["reason"]) + "</span>"
                      + _code(j["reason"], http(j.get("provider_http_status"))) if j.get("reason") else "")
     requests = _wide_narrow(_table("Recent requests", ["Requested", "Map", "Provider", "Release", "#Size", "Result", "#Preparing", "#Sending"], [[
-        _td(_timestamp_markup(j["requested_at"])), _td(_text(j.get("region") or j["package_id"]) + _code(j["package_id"])),
+        _td(_timestamp_markup(j["requested_at"]) + _installer(j)), _td(_text(j.get("region") or j["package_id"]) + _code(j["package_id"])),
         _td(_provider(j["provider"])), _td(_text(j.get("release"))), _num(_bytes(j.get("size_bytes"))),
         _td(_outcome(j["outcome"]) + why(j)), _num(preparing(j)), _num(sending(j)),
     ] for j in server["recent"]], empty), _records("Recent requests", [(
         _text(j.get("region") or j["package_id"]), _provider(j["provider"]) + " · " + _timestamp_markup(j["requested_at"]),
         [("Result", _outcome(j["outcome"]))],
-        [("Package", _code(j["package_id"])), ("Release", _text(j.get("release"))), ("Size", _text(_bytes(j.get("size_bytes")))),
+        [("Package", _code(j["package_id"])), ("Release", _text(j.get("release"))), ("Installer version", _text(j.get("installer_version"))), ("Size", _text(_bytes(j.get("size_bytes")))),
          ("Why", why(j) or "—"), ("Preparing", _text(preparing(j))), ("Sending", _text(sending(j)))],
     ) for j in server["recent"]], empty))
     return _section_card("Server", tiles + _switch("web-installer-server-views", "Server", [
@@ -469,14 +484,15 @@ def _history(recent: list[dict[str, Any]]) -> str:
     table = _table("Recent results on watches", ["Time", "Watch", "System", "Action", "Map", "Result", "#Writing", "#Checking"], [[
         _td(_timestamp_markup(r["occurred_at"])),
         _td(_text(r.get("model")) + (_code("firmware " + r["firmware"]) if r.get("firmware") else "")),
-        _td(_text(joined(r.get("os_family"), r.get("os_major")))), _td(action(r)), _td(package(r)),
+        _td(_text(joined(r.get("os_family"), r.get("os_major"))) + _installer(r)), _td(action(r)), _td(package(r)),
         _td(_outcome(r["outcome"]) + why(r)), _num(seconds(r.get("write_s"))), _num(seconds(r.get("verify_s"))),
     ] for r in recent], "No results in this period.")
     records = _records("Recent results on watches", [(
         _text(r.get("model")), action(r) + " · " + _text(r.get("package_id") or _PROVIDER_LABELS.get(r.get("provider"), r.get("provider")))
         + " · " + _timestamp_markup(r["occurred_at"]),
         [("Result", _outcome(r["outcome"]))],
-        [("Firmware", _text(r.get("firmware"))), ("System", _text(joined(r.get("os_family"), r.get("os_major")))), ("Map", package(r)),
+        [("Firmware", _text(r.get("firmware"))), ("System", _text(joined(r.get("os_family"), r.get("os_major")))),
+         ("Installer version", _text(r.get("installer_version"))), ("Map", package(r)),
          ("Why", why(r) or "—"), ("Writing", _text(seconds(r.get("write_s")))), ("Checking", _text(seconds(r.get("verify_s"))))],
     ) for r in recent], "No results in this period.")
     return (
@@ -494,7 +510,7 @@ CSV_STEPS = {"GATE": "Page open", "CONNECT": "Connection", "MAP_RESULT": "Map", 
 CSV_COLUMNS = ("Record", "Step", "Action", "Result", "Problem", "Failed step", "Reason", "Error", "HTTP", "MTP",
                "Write started", "Watch", "Catalog model", "Firmware", "USB", "System", "Browser", "Provider", "Package",
                "Region", "Release", "Size", "Size bytes", "Sent bytes", "Sent via", "Writing s", "Checking s",
-               "Preparing s", "Sending s", "Visit", "ID")
+               "Preparing s", "Sending s", "Visit", "ID", "Installer version")
 
 
 def _csv_cell(value: Any) -> Any:
@@ -508,6 +524,11 @@ def _csv_cell(value: Any) -> Any:
     if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
         return "'" + value
     return value
+
+
+def _csv_version(row: dict[str, Any]) -> str | None:
+    """v1.10: a spreadsheet would read a bare 1.10 as the number 1.1 or a date."""
+    return f"v{row['installer_version']}" if row.get("installer_version") else None
 
 
 def _csv_event(row: dict[str, Any]) -> dict[str, Any]:
@@ -528,6 +549,7 @@ def _csv_event(row: dict[str, Any]) -> dict[str, Any]:
         "Browser": joined(row.get("browser_family"), row.get("browser_major")), "Provider": row.get("provider"),
         "Package": row.get("package_id"), "Size": row.get("size_bucket"), "Writing s": row.get("write_s"),
         "Checking s": row.get("verify_s"), "Visit": row.get("session_id"), "ID": row.get("event_id"),
+        "Installer version": _csv_version(row),
     }
 
 
@@ -541,7 +563,7 @@ def _csv_job(job: dict[str, Any]) -> dict[str, Any]:
         "Sent bytes": job.get("served_bytes"), "Sent via": job.get("served_via"),
         "Preparing s": (ready - job["requested_at"]).total_seconds() if ready else None,
         "Sending s": (job["finished_at"] - ready).total_seconds() if ready and job["outcome"] == "DELIVERED" else None,
-        "ID": job["job_id"],
+        "ID": job["job_id"], "Installer version": _csv_version(job),
     }
 
 

@@ -18,7 +18,8 @@ number is not an API schema version.
    `400`, and a missing catalog route answers `404`.
 2. Every published client stays supported. Never remove a route, field or code
    that a published client uses, and never roll the API back to a revision that
-   rejects one. Prefer a compatible forward fix.
+   rejects one. Prefer a compatible forward fix. The live web installer is such
+   a client: roll it back before the API.
 3. Migrations are backward-compatible with the API revision that is still
    running and with a rollback to it.
 4. A provider that needs a new client is added only to the catalog version that

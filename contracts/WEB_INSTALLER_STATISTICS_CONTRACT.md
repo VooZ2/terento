@@ -38,6 +38,26 @@ The models of a USB code are its links that are not rejected, plus the models of
 app reports with that code. A code alone never decides, and a manual decision does not
 teach a code.
 
+## Installer version
+
+The web installer has its own version numbers, separate from the app: `1.1`, `1.2`, and
+`1.1.1` for an urgent fix. Every release gets a new number. `installerVersion` is optional
+in both records:
+
+- **Page event:** the version of the open page. A page that was opened before a release
+  keeps reporting its own version. The server never fills it in or changes it.
+- **Relay job:** the version of the server that started the job, also when a later version
+  sends it after a restart.
+
+A record without it has an unknown version. The rule is two or three numbers from 0 to 999
+with dots and no leading zeros; anything else gives `400`. The version is the same for
+every visitor and never changes a count, a model or a permission.
+
+The [server-first rule](APP_API_RELEASE_CONTRACT.md#server-first) covers the web installer
+too. Deploy the API that accepts a field before the installer that sends it. To go back,
+roll back the installer first and the API after it. An API that refuses the field loses
+every record of that installer, and the installer's log shows `HTTP 400`.
+
 ## Privacy
 
 Events have no serial number, Unit ID, account, IP address, file name, local path, list of
@@ -74,6 +94,7 @@ Optional fields can be left out or null.
 | `osMajor` | optional integer 0–99, every stage |
 | `browserFamily` | optional, every stage: `Chrome`, `Edge`, `Opera`, `Brave`, `Chromium` (a Chromium browser with no other brand), `Firefox`, `Safari`, `Other` |
 | `browserMajor` | optional integer 1–999, every stage |
+| `installerVersion` | optional, every stage: the version of the page, `1.1` or `1.1.1` |
 | `model` | optional watch model text as the watch reports it, lower case, `[a-z0-9 .+\-–/()]`, 1–80; not on `GATE` |
 | `firmware` | optional `\d{1,5}(\.\d{1,3})?`; not on `GATE` |
 | `usbVendorId`, `usbProductId` | optional integers 0–65535, both or neither; the watch's USB model code (the same for every watch of one model); `CONNECT` and `MAP_RESULT` only |
@@ -138,6 +159,7 @@ Sent once, when the job ends (a job that a restart cut short is sent as
 | `schemaVersion` | integer `1` |
 | `id` | the server's job reference, `[0-9a-f]{16,32}`; never the browser's job key |
 | `isTest` | optional boolean |
+| `installerVersion` | optional: the version of the server that started the job, `1.1` or `1.1.1` |
 | `requestedAt`, `finishedAt` | RFC 3339 UTC; `requestedAt` ≤ `finishedAt` ≤ API time + 10 minutes |
 | `readyAt` | optional RFC 3339 UTC, when the map copy was ready for the browser; between `requestedAt` and `finishedAt` |
 | `provider` | `[a-z0-9-]{1,40}` |
@@ -184,10 +206,13 @@ Periods use `occurredAt` for events and `requestedAt` for relay jobs.
   use counted results.
 - **Problems** lists every failed attempt, counted or not, by step and code. A group shows
   its number of sessions, so the retries of one person are not read as many people.
+  The installer version never splits a group. The group lists every version it was seen
+  in, newest first, and `—` for records without one.
 - **Watch models** and **Systems and browsers** group by the reported text and by
   `osFamily` or `browserFamily`.
 - **Server**: requests without `REFUSED`; failed jobs; preparation time
   (`readyAt` − `requestedAt`); sending time (`finishedAt` − `readyAt`); data sent; and jobs
   sent through Cloudflare (`servedVia` `proxied` or `mixed`).
 - The CSV export has one row per event and job of the period, without test records. An
-  unknown value is empty. Text that starts with `=`, `+`, `-` or `@` gets a `'` in front.
+  unknown value is empty. `Installer version` is written as `v1.10`, so a spreadsheet does
+  not read it as a number. Text that starts with `=`, `+`, `-` or `@` gets a `'` in front.

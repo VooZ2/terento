@@ -258,14 +258,15 @@ def _first_run_funnel() -> dict[str, object]:
 
 def _web_installer() -> dict[str, object]:
     """Synthetic 24-hour Web installer read model: every problem step, an
-    unknown step, MTP and HTTP codes, every support state and server outcome."""
+    unknown step, MTP and HTTP codes, installer versions, every support state and server outcome."""
     now = datetime(2026, 10, 12, 20, 30, tzinfo=timezone.utc)
     events: list[dict[str, object]] = []
 
     def event(session, stage, outcome, **fields):
         events.append({"session_id": f"s{session}", "occurred_at": now - timedelta(hours=14, minutes=-7 * len(events)),
                        "stage": stage, "outcome": outcome, "os_family": "macOS", "os_major": 27,
-                       "browser_family": "Chrome", "browser_major": 141, **fields})
+                       "browser_family": "Chrome", "browser_major": 141,
+                       "installer_version": (None, "1.1", "1.10", "1.10")[len(events) % 4], **fields})
 
     for index, (system, major, browser, gate) in enumerate(
             [("macOS", 27, "Chrome", "PASSED")] * 6 + [("Linux", None, "Chrome", "PASSED_TESTING_PLATFORM")] * 4
@@ -310,7 +311,8 @@ def _web_installer() -> dict[str, object]:
                      "outcome": outcome, "reason": reason, "provider_http_status": 503 if index == 1 else None,
                      "requested_at": requested, "ready_at": None if reason else ready,
                      "finished_at": ready + timedelta(seconds=30 + 8 * index),
-                     "served_via": "proxied" if index == 0 else "direct"})
+                     "served_via": "proxied" if index == 0 else "direct",
+                     "installer_version": "1.10" if index < 5 else None})
     return {**summarize(events, jobs), "testRecords": {"count": 3, "last": now - timedelta(minutes=22)}}
 
 
