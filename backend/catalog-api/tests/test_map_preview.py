@@ -13,10 +13,11 @@ import unittest
 import zipfile
 from datetime import datetime, time as day_time, timedelta, timezone
 from http.client import HTTPConnection
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError
+from urllib.request import ProxyHandler, Request, build_opener
 
 from jsonschema import Draft202012Validator
 
@@ -168,6 +169,13 @@ class PackageChoiceTests(unittest.TestCase):
 
 
 class FakeResponse(io.BytesIO):
+    status = 200
+    headers: dict[str, str] = {}
+    url = ""
+
+    def geturl(self):
+        return self.url
+
     def __enter__(self):
         return self
 
@@ -183,7 +191,33 @@ class FakeOpener:
         self.requests.append(request)
         if self.error:
             raise self.error
-        return FakeResponse(self.payload)
+        response = FakeResponse(self.payload)
+        response.url = request.full_url
+        return response
+
+
+class CutTransferServer(BaseHTTPRequestHandler):
+    """Closes the connection after ``cut`` bytes of every answer."""
+
+    payload, cut, etags = b"", 0, []
+
+    def do_GET(self):
+        self.server.ranges.append(self.headers.get("Range"))
+        etag = self.etags[min(len(self.server.ranges), len(self.etags)) - 1]
+        start = 0
+        if self.headers.get("Range") and self.headers.get("If-Range") == etag:
+            start = int(self.headers["Range"][len("bytes="):-1])
+        self.send_response(206 if start else 200)
+        if start:
+            self.send_header("Content-Range", f"bytes {start}-{len(self.payload) - 1}/{len(self.payload)}")
+        self.send_header("Content-Length", str(len(self.payload) - start))
+        self.send_header("ETag", etag)
+        self.end_headers()
+        self.wfile.write(self.payload[start:start + self.cut])
+        self.close_connection = True
+
+    def log_message(self, *args):
+        pass
 
 
 class AcquisitionTests(unittest.TestCase):
@@ -237,6 +271,51 @@ class AcquisitionTests(unittest.TestCase):
                 acquire.download("maprando", url, target, expected_bytes=10, limits=LIMITS, opener=FakeOpener(error=error))
             self.assertEqual(caught.exception.code, "rate_limited")
             self.assertGreater(caught.exception.retry_not_before, datetime.now(timezone.utc) + timedelta(minutes=50))
+
+    def cut_transfer(self, **behaviour):
+        """Download from a server that cuts transfers: (result or error, Range headers)."""
+        url = "https://tmz.skr.jp/data/gmap/gmapsupp_261218.zip"
+        server = ThreadingHTTPServer(("127.0.0.1", 0), type("Handler", (CutTransferServer,), behaviour))
+        server.ranges = []
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+
+        class Opener:
+            def open(self, request, timeout):
+                local = Request(f"http://127.0.0.1:{server.server_port}/", headers=dict(request.header_items()))
+                response = build_opener(ProxyHandler({})).open(local, timeout=5)
+                response.url = request.full_url
+                return response
+
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(acquire, "RESUME_PAUSE_SECONDS", 0):
+            target = Path(directory) / "map.zip"
+            try:
+                acquire.download("tmz", url, target, expected_bytes=len(behaviour["payload"]),
+                                 limits=LIMITS, opener=Opener())
+                return target.read_bytes(), server.ranges
+            except AcquisitionError as error:
+                self.assertFalse(target.exists())
+                return error, server.ranges
+            finally:
+                server.shutdown()
+                server.server_close()
+
+    def test_a_cut_transfer_continues_and_is_never_taken_as_complete(self):
+        payload = bytes(range(250)) * 1000
+        data, ranges = self.cut_transfer(payload=payload, cut=100_000, etags=['"a"'])
+        self.assertEqual(data, payload)
+        self.assertEqual(ranges, [None, "bytes=100000-", "bytes=200000-"])
+        # A server that sends nothing more is not asked again and again.
+        error, ranges = self.cut_transfer(payload=payload, cut=0, etags=['"a"'])
+        self.assertEqual((error.code, len(ranges)), ("incomplete", 1))
+        # Without a strong ETag or a date the rest could belong to another file.
+        error, ranges = self.cut_transfer(payload=payload, cut=100_000, etags=['W/"a"'])
+        self.assertEqual((error.code, len(ranges)), ("incomplete", 1))
+        error, ranges = self.cut_transfer(payload=payload, cut=100_000, etags=['"a"', '"b"'])
+        self.assertEqual((error.code, len(ranges)), ("source_changed", 2))
+        with mock.patch.object(acquire, "MAX_RESUMES", 1):
+            error, ranges = self.cut_transfer(payload=payload, cut=100_000, etags=['"a"'])
+        self.assertEqual((error.code, len(ranges)), ("incomplete", 2))
+        self.assertIn("200000 of 250000", str(error))
 
     def test_disk_reserve_is_enforced(self):
         url = "https://ravenfeld.fr/MapRando/Malte/MapRando_Malte_2026_09_02.img"
