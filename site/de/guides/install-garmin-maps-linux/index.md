@@ -43,6 +43,12 @@ Möglicherweise verwendet dein Dateimanager die Uhr. Wirf sie dort aus, ohne sie
 gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
 ```
 
+Unter KDE Plasma schließe Dolphin und führe stattdessen diesen Befehl aus. Trenne dann deinen Garmin und schließe ihn wieder an.
+
+```
+kquitapp6 kiod6
+```
+
 ### Die Liste des Browsers bleibt leer
 
 Lass die Liste bis zu zwei Minuten offen. Wenn kein Eintrag mit „Garmin“ im Namen erscheint, probiere ein anderes USB-Datenkabel und prüfe, ob die Uhr entsperrt ist.

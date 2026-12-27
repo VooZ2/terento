@@ -43,6 +43,12 @@ Il gestore file potrebbe usare l’orologio. Espellilo da lì senza scollegarlo,
 gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
 ```
 
+Su KDE Plasma, chiudi Dolphin ed esegui invece questo comando. Poi scollega il Garmin e ricollegalo.
+
+```
+kquitapp6 kiod6
+```
+
 ### L’elenco del browser resta vuoto
 
 Lascia l’elenco aperto fino a due minuti. Se non appare una voce con “Garmin” nel nome, prova un altro cavo USB per dati e controlla che l’orologio sia sbloccato.

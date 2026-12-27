@@ -535,5 +535,11 @@ for (const locale of locales.filter((candidate) => candidate !== "en")) {
   });
 }
 assert.match(read(path.join(root, "scripts", "build-guide-pages.py")), /TROUBLESHOOTING_ANCHORS = \(\n(?:\s+"[a-z-]+",\n){15}\)/, "generator owns the anchor contract");
+for (const locale of locales) {
+  const source = read(path.join(root, "site" + localePath(locale, "guides/install-garmin-maps-linux/"), "index.html"));
+  const help = source.match(/id="troubleshooting"([\s\S]*?)<\/section>/)[1];
+  assert.deepEqual([...help.matchAll(/<code>([^<]+)<\/code>/g)].map((match) => match[1].split(" ")[0]), ["gio", "kquitapp6"], `${locale}: Linux guide frees the watch on GNOME, then on KDE Plasma`);
+  assert.match(help, /KDE Plasma[^<]*Dolphin[^<]*<\/p><div class="guide-command-block"><pre[^>]*><code>kquitapp6 kiod6<\/code>/, `${locale}: KDE step`);
+}
 console.log("Guide and Legal/Privacy language contracts passed, including six-locale switching, rebuilt menus and unavailable storage.");
 console.log("Troubleshooting guide contracts passed: 15 stable anchors in six locales, sitemap, llms, Markdown, links and shell.");

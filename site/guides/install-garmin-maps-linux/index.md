@@ -43,6 +43,12 @@ Your file manager may be using the watch. Eject it there without unplugging it, 
 gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
 ```
 
+On KDE Plasma, close Dolphin and run this command instead. Then unplug your Garmin and plug it back in.
+
+```
+kquitapp6 kiod6
+```
+
 ### The browser’s list stays empty
 
 Leave the list open for up to two minutes. If no entry with “Garmin” in its name appears, try another USB data cable and check that the watch is unlocked.

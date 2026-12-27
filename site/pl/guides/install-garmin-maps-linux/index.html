@@ -65,7 +65,7 @@
       "headline": "Instalowanie map Garmin w Linuksie",
       "description": "Instaluj darmowe mapy OpenStreetMap na zegarku Garmin w Linuksie z Chrome, Microsoft Edge, Opery lub Brave. Dodaj jedną regułę udev, podłącz zegarek kablem USB i wyślij mapę. Bez aplikacji.",
       "datePublished": "2026-11-02T00:00:00Z",
-      "dateModified": "2026-12-23T00:00:00Z",
+      "dateModified": "2026-12-27T00:00:00Z",
       "mainEntityOfPage": {
         "@id": "https://terento.app/pl/guides/install-garmin-maps-linux/"
       },
@@ -187,6 +187,9 @@
               <div class="guide-v2-help-item">
                 <h3>Przeglądarka nie może otworzyć zegarka</h3>
                 <p>Możliwe, że menedżer plików używa zegarka. Wysuń go tam bez odłączania kabla albo wklej to polecenie w Terminalu, a potem odśwież stronę. Jeśli reguła została dodana przy podłączonym zegarku, odłącz go i podłącz ponownie.</p><div class="guide-command-block"><pre class="guide-command" aria-label="Polecenie dla Terminala"><code>gio mount -l | grep -o &#x27;mtp://[^ ]*&#x27; | xargs -r -n1 gio mount -u</code></pre><button type="button" class="guide-copy" title="Kopiuj polecenie" data-copy-command data-copied-label="Skopiowano" data-umami-event="guide-command-copy" data-umami-event-location="linux-guide"><svg class="guide-copy-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg class="guide-copied-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only" data-copy-text aria-live="polite">Kopiuj polecenie</span></button></div>
+              </div>
+              <div class="guide-v2-help-item">
+                <p>W KDE Plasma zamknij Dolphina i uruchom zamiast tego to polecenie. Potem odłącz Garmina i podłącz go ponownie.</p><div class="guide-command-block"><pre class="guide-command" aria-label="Polecenie dla Terminala"><code>kquitapp6 kiod6</code></pre><button type="button" class="guide-copy" title="Kopiuj polecenie" data-copy-command data-copied-label="Skopiowano" data-umami-event="guide-command-copy" data-umami-event-location="linux-guide"><svg class="guide-copy-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg class="guide-copied-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only" data-copy-text aria-live="polite">Kopiuj polecenie</span></button></div>
               </div>
               <div class="guide-v2-help-item">
                 <h3>Lista w przeglądarce pozostaje pusta</h3>
