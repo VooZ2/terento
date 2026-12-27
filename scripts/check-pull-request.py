@@ -8,9 +8,11 @@ merge   The level, the reviews and the documentation in the description. Runs af
         the tests. For a batch, every pull request in it is checked as well.
 
 The pull request is read from GitHub at run time, so after a corrected title or
-description only the failed job has to run again. Pull requests of bots are skipped, a
-branch in a fork can have any name, and the names of GitHub's Revert button are accepted.
-"merge" compares commits in the current directory, which needs the full history.
+description only the failed job has to run again. Pull requests of bots are skipped while
+only bots commit to them, a branch in a fork can have any name, and the names of GitHub's
+Revert button are accepted. "merge" compares commits in the current directory, which needs
+the full history. It takes the levels from the target branch, so a pull request cannot
+lower its own level.
 """
 import json
 import re
@@ -124,13 +126,22 @@ def is_ancestor(old, new):
     return git("merge-base", "--is-ancestor", old, new, check=False).returncode == 0
 
 
-def is_clean_merge(commit, base):
-    """A merge of the base that is exactly what git makes without a conflict."""
-    first, *others = lines("rev-list", "--parents", "-n1", commit)[1:]
-    if len(others) != 1 or not is_ancestor(others[0], base):
-        return False
-    merged = git("merge-tree", "--write-tree", first, others[0], check=False)
+def only_joins(commit, first, second):
+    """The commit has exactly the files that git makes from the two without a conflict."""
+    merged = git("merge-tree", "--write-tree", first, second, check=False)
     return merged.returncode == 0 and merged.stdout.split()[0] == lines("rev-parse", f"{commit}^{{tree}}")[0]
+
+
+def is_clean_merge(commit, base):
+    first, *others = lines("rev-list", "--parents", "-n1", commit)[1:] or [None]
+    return len(others) == 1 and is_ancestor(others[0], base) and only_joins(commit, first, others[0])
+
+
+def by_bot(pull, base, head):
+    """A bot opened it and no person added a commit."""
+    return is_bot(pull) and all(
+        git("show", "-s", "--format=%an", commit).stdout.strip().endswith("[bot]") or is_clean_merge(commit, base)
+        for commit in lines("rev-list", head, f"^{base}"))
 
 
 def covers(reviewed, head, base):
@@ -150,25 +161,33 @@ def batch_errors(pull, merged, rules, base, head):
                        lambda commit: covers(commit, head, base))
     joined = {item["merge_commit_sha"]: item for item in merged if item["merged_at"]}
     for commit in lines("rev-list", "--first-parent", head, f"^{base}"):
-        parents = lines("rev-list", "--parents", "-n1", commit)[1:]
         item = joined.get(commit)
         if item is None:
-            if len(parents) != 2 or not is_ancestor(parents[1], base):
-                errors.append(f"{commit[:7]} is in the batch without a pull request.")
-        elif not is_bot(item):
-            before, tip = parents[0], item["head"]["sha"]
+            if not is_clean_merge(commit, base):
+                errors.append(f"{commit[:7]} is in the batch without a pull request, or is a merge of main with a change "
+                              "of its own. Resolve a conflict with main in a pull request to the batch.")
+            continue
+        before, tip = lines("rev-parse", f"{commit}^1")[0], item["head"]["sha"]
+        if not only_joins(commit, before, tip):
+            errors.append(f"#{item['number']}: {commit[:7]} is not the reviewed change. Use a merge commit or squash.")
+        if not by_bot(item, before, tip):
             errors += [f"#{item['number']}: {error}" for error in description_errors(
                 item["body"], changed_paths(before, commit), rules, lambda go: covers(go, tip, before))]
     return errors
 
 
 def merge_errors(pull, merged, rules, base, head):
-    if is_bot(pull):
+    if by_bot(pull, base, head):
         return []
     if matches((BATCH,), pull["head"]["ref"]) and not in_fork(pull):
         return batch_errors(pull, merged, rules, base, head)
     return target_errors(pull) + description_errors(
         pull["body"], changed_paths(base, head), rules, lambda commit: covers(commit, head, base))
+
+
+def levels(base):
+    given = git("show", f"{base}:{LEVELS}", check=False)
+    return json.loads(Path(LEVELS).read_text() if given.returncode else given.stdout)
 
 
 def api(path):
@@ -184,7 +203,7 @@ def main(mode, repository, number):
         merged = api(f"repos/{repository}/pulls?state=closed&base={pull['head']['ref']}&per_page=100")
     git("fetch", "--quiet", "--no-tags", "origin", f"+refs/heads/{pull['base']['ref']}:refs/gate/base",
         *(f"+refs/pull/{item['number']}/head:refs/gate/{item['number']}" for item in [pull, *merged]))
-    return merge_errors(pull, merged, json.loads(Path(LEVELS).read_text()), "refs/gate/base", pull["head"]["sha"])
+    return merge_errors(pull, merged, levels("refs/gate/base"), "refs/gate/base", pull["head"]["sha"])
 
 
 if __name__ == "__main__":

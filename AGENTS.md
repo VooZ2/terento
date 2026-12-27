@@ -42,7 +42,8 @@ The riskiest path a change touches sets its level. When in doubt, take the highe
   width, in light and dark where both exist, against `brand/BRAND_GUIDELINES.md`.
 - The pull request template has a line for the level, each review and the documentation.
   CI rejects a level below `.github/review-levels.json`, which lists the lowest level for
-  each path, a missing GO, and a GO that does not cover the last commit.
+  each path, a missing GO, and a GO that does not cover the last commit. A review of a
+  change to these checks looks for a way around them.
 - A finding is blocking or a note. A blocking finding needs evidence: a failing
   case, or a file and line.
 - A bug fix includes a test that fails without it, or says why that is not possible.
@@ -119,12 +120,14 @@ rollback to it, so prefer expand/contract changes. Do not add a second path. See
   `v2`, `final` or `deploy` branches.
 - Only batch, release and hotfix branches, reverts and bots merge into `main`. Every other
   pull request targets the open batch branch.
+- Add a pull request to a batch with a merge commit or squash, not with a rebase. Resolve a
+  conflict between the batch and `main` in a pull request to the batch.
 - Merge a batch with one pull request, then deploy once. Before that, one review reads the
   documentation of the whole batch together: exact, no repetition, no leftovers.
 - A hotfix does not wait for a batch. It needs the same level, reviews and tests.
 - A pull request title starts with its area: `App:`, `API:`, `Admin:`, `Web:`,
   `Docs:` or `CI:`, and that of a batch with `Batch:`. CI rejects another title, branch
-  name or target, except those of GitHub's Revert button.
+  name or target, except those of GitHub's Revert button and of bots.
 - Collect all app changes of one version in its release branch and merge it with
   one pull request. Merge `main` into it; do not force-push.
 - Split a change that touches more than one area.

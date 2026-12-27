@@ -38,11 +38,15 @@ change, weekly and in `release.sh`.
 branch name, target or title fails before any suite starts. The level, the reviews and
 the documentation line are checked after the suites, in `build-and-test`. After you correct
 the pull request, re-run the failed job; the suites do not run again. The check of a
-batch covers every pull request in it. CI can see that a GO is written and covers the
-last commit, not who gave it.
+batch covers every pull request in it. The levels come from the target branch. A pull
+request of a bot is skipped while only bots commit to it. CI can see that a GO is written
+and covers the last commit, not who gave it, and a pull request can change the check
+itself: the review covers both.
 
 A pull request to a batch does not run the app and native suites. The pull request of the
-batch to `main` runs them.
+batch to `main` runs them. In a batch and in a manual run on a branch the required job is
+named `build-and-test (not for main)`, so its result does not count for `main`. After you
+change the target of a pull request to `main`, close and reopen it to start the checks.
 
 Every suite runs weekly, on a release tag and on a full manual run. A manual run with
 `selection_base=main` picks the suites of a branch instead. The required check

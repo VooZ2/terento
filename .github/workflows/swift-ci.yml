@@ -266,7 +266,12 @@ jobs:
         run: /bin/zsh Packaging/validate-live-map-catalog.sh
 
   build-and-test:
-    name: build-and-test
+    # Only a run for main carries the required name. A result for a batch or of a manual run
+    # on a branch must not open main when the target of the pull request changes.
+    name: >-
+      ${{ (github.event_name == 'pull_request' && github.base_ref != 'main' ||
+      github.event_name == 'workflow_dispatch' && github.ref_name != 'main' && !startsWith(github.ref_name, 'terento/'))
+      && 'build-and-test (not for main)' || 'build-and-test' }}
     if: always()
     needs:
       - changes

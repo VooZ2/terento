@@ -504,6 +504,9 @@ def verify_pull_request_names():
     workflow = (WORKFLOWS / "swift-ci.yml").read_text(encoding="utf-8")
     assert workflow.index("check-pull-request.py name") < workflow.index("id: selection")
     gate = workflow.split("\n  build-and-test:\n", 1)[1].split("\n  publish-operational-report:\n", 1)[0]
+    # A green result for a batch must not count for main after the target changes. Both names are
+    # results, not skipped jobs, because GitHub counts a skipped required job as passed.
+    assert "github.base_ref != 'main'" in gate and "if: always()" in gate
     assert gate.index("check-ci-results.py") < gate.index("check-pull-request.py merge")
     assert "fetch-depth: 0" in gate and "pull-requests: read" in gate
     assert '      - "batch-*"\n' in workflow.split("pull_request:", 1)[1].split("schedule:", 1)[0]
@@ -518,7 +521,12 @@ def verify_pull_request_descriptions():
         "backend/catalog-api/src/terento_catalog/admin.py": 2, "new-folder/file.py": 2, "scripts/check-pull-request.py": 2,
         "app/TerentoCore/Sources/TerentoPoC/Views/ConnectScreen.swift": 2,
         "app/TerentoCore/Sources/TerentoPoC/Installation/New.swift": 3, "app/TerentoCore/Sources/LibMTPBridge/bridge.c": 3,
-        "contracts/map-catalog.schema.json": 3, "scripts/infra/terento-deploy.py": 3, "site/updates/macos-arm64.json": 3,
+        "backend/catalog-api/src/terento_catalog/new_provider.py": 3, "backend/catalog-api/src/terento_catalog/device_catalog.py": 3,
+        "backend/catalog-api/src/terento_catalog/collectors/garmin/parser.py": 3, "backend/catalog-api/src/terento_catalog/support_reports.py": 3,
+        "backend/catalog-api/src/terento_catalog/migrate.py": 3, "backend/catalog-api/src/terento_catalog/migrations/001_initial.sql": 2,
+        "app/TerentoCore/Sources/TerentoPoC/Resources/Maps/catalog.json": 3, "app/Terento/Info.plist": 3, "Terento.xcodeproj/project.pbxproj": 3,
+        "contracts/released-catalog-clients.json": 3, "contracts/release-hardware-gates.json": 3, "site-deploy/Caddyfile": 3,
+        "Tests/release-source-verification-tests.py": 2, "contracts/map-catalog.schema.json": 3, "scripts/infra/terento-deploy.py": 3, "site/updates/macos-arm64.json": 3,
     }.items():
         assert module.lowest_level([path], rules) == level, path
     assert module.lowest_level(["README.md", "contracts/map-event.schema.json"], rules) == 3
@@ -598,24 +606,48 @@ def verify_pull_request_history():
         joined = merge("work")
         text = f"Level: 2\nReview: GO {reviewed}\nDocumentation: not needed, no document names it"
 
-        def batch(body=text, sha=joined, documents=None, fork=False):
+        def batch(body=text, sha=joined, documents=None, fork=False, user="User"):
             head = git("rev-parse", "HEAD")
             item = {"number": 1, "merge_commit_sha": sha, "merged_at": "2027-01-15", "body": body,
-                    "user": {"type": "User"}, "head": {"sha": clean}}
+                    "user": {"type": user}, "head": {"sha": clean}}
             pull = {"user": {"type": "User"}, "body": f"Documentation: GO {documents or head}",
                     "head": {"ref": "batch-2027-01-15", "sha": head, "repo": {"full_name": "someone/x" if fork else "o/r"}},
                     "base": {"ref": "main", "repo": {"full_name": "o/r"}}}
             return module.merge_errors(pull, [item], rules, "main", head)
 
         assert not batch()
+        assert batch(body=None, user="Bot"), "a person's commit in a pull request of a bot"
         assert batch(body=None) and batch(sha="0" * 40) and batch(documents="0" * 40) and batch(fork=True)
         git("checkout", "-q", "main")
         commit("d.py", "1\n")
         git("checkout", "-q", "batch-2027-01-15")
-        merge("main")
+        moved = merge("main")
         assert not batch(documents=joined), "main may move after the reviews"
         commit("e.py", "1\n")
         assert len(batch()) == 1, "a commit that no pull request brought"
+
+        def amend(start):
+            git("reset", "-q", "--hard", start)
+            Path("a.py").write_text("changed inside the merge\n")
+            git("commit", "-qa", "--amend", "--no-edit")
+            return git("rev-parse", "HEAD")
+
+        amend(moved)
+        assert len(batch()) == 1, "a merge of main that carries its own change"
+        assert len(batch(sha=amend(joined))) == 1, "a merge of a pull request that carries more than was reviewed"
+        git("reset", "-q", "--hard", "main")
+        git("merge", "-q", "--squash", "work")
+        git("commit", "-qm", "squash")
+        assert not batch(sha=git("rev-parse", "HEAD")), "a squash of the reviewed change"
+
+        # The levels of the target count, not those that the pull request brings.
+        Path(".github").mkdir()
+        assert git("checkout", "-qb", "levels", "main") == ""
+        Path(module.LEVELS).write_text('{"levels": [["*", 1]], "visual": []}')
+        assert module.levels("main")["levels"] == [["*", 1]], "a target without the file"
+        commit(module.LEVELS, '{"levels": [], "visual": []}')
+        Path(module.LEVELS).write_text('{"levels": [["*", 1]], "visual": []}')
+        assert module.levels("levels")["levels"] == []
 
 
 def verify_xcode_cloud_gate():
@@ -956,7 +988,7 @@ def main() -> int:
         "run_release_gate:",
         "github.event_name == 'workflow_dispatch' && inputs.send_health_report",
         "inputs.send_health_report || inputs.run_release_gate",
-        "name: build-and-test",
+        "'build-and-test (not for main)' || 'build-and-test' }}",
         "Tests/select-test-suites.py --json --stdin",
         "selection_base:",
         "SELECTION_BASE: ${{ inputs.selection_base }}",
