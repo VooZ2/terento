@@ -34,9 +34,15 @@ A server or schema change does not start the macOS suites. The backend suite che
 against saved event fixtures. The macOS suites check the app against it on the next app
 change, weekly and in `release.sh`.
 
-A pull request with a wrong branch name or title fails before any GitHub suite starts
-(`scripts/check-pull-request-name.py`). After you correct the title, re-run the failed
-job.
+`scripts/check-pull-request.py` checks the rules for pull requests in `AGENTS.md`. A wrong
+branch name, target or title fails before any suite starts. The level, the reviews and
+the documentation line are checked after the suites, in `build-and-test`. After you correct
+the pull request, re-run the failed job; the suites do not run again. The check of a
+batch covers every pull request in it. CI can see that a GO is written and covers the
+last commit, not who gave it.
+
+A pull request to a batch does not run the app and native suites. The pull request of the
+batch to `main` runs them.
 
 Every suite runs weekly, on a release tag and on a full manual run. A manual run with
 `selection_base=main` picks the suites of a branch instead. The required check

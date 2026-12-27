@@ -37,7 +37,12 @@ The riskiest path a change touches sets its level. When in doubt, take the highe
 
 - A review follows the rules on `main`, not those on the reviewed branch, and
   approves one commit. A later commit needs a review of the difference only. A merge
-  of `main` without conflicts keeps the approval.
+  of the target branch without conflicts keeps the approval.
+- A visible change also needs a design review: the rendered result at desktop and phone
+  width, in light and dark where both exist, against `brand/BRAND_GUIDELINES.md`.
+- The pull request template has a line for the level, each review and the documentation.
+  CI rejects a level below `.github/review-levels.json`, which lists the lowest level for
+  each path, a missing GO, and a GO that does not cover the last commit.
 - A finding is blocking or a note. A blocking finding needs evidence: a failing
   case, or a file and line.
 - A bug fix includes a test that fails without it, or says why that is not possible.
@@ -101,8 +106,10 @@ rollback to it, so prefer expand/contract changes. Do not add a second path. See
 
 | Branch | Use |
 | --- | --- |
+| `batch-<date>` | Finished changes that go to `main` together, for example `batch-2027-01-15` |
 | `release-<version>` | The Mac app and what ships inside it, one branch per version |
 | `hotfix-<version>-<topic>` | A critical Mac app bug: crash, maps do not install, data loss |
+| `hotfix-<topic>` | A critical fault of the live website, API or Admin |
 | `api/<topic>` | Backend, catalog API and Admin |
 | `web/<topic>` | Website and web installer |
 | `docs/<topic>` | Documentation only |
@@ -110,9 +117,14 @@ rollback to it, so prefer expand/contract changes. Do not add a second path. See
 
 - `<topic>` is short, lowercase and says what changes. No random suffixes and no
   `v2`, `final` or `deploy` branches.
+- Only batch, release and hotfix branches, reverts and bots merge into `main`. Every other
+  pull request targets the open batch branch.
+- Merge a batch with one pull request, then deploy once. Before that, one review reads the
+  documentation of the whole batch together: exact, no repetition, no leftovers.
+- A hotfix does not wait for a batch. It needs the same level, reviews and tests.
 - A pull request title starts with its area: `App:`, `API:`, `Admin:`, `Web:`,
-  `Docs:` or `CI:`. CI rejects another title or branch name, except
-  those of GitHub's Revert button.
+  `Docs:` or `CI:`, and that of a batch with `Batch:`. CI rejects another title, branch
+  name or target, except those of GitHub's Revert button.
 - Collect all app changes of one version in its release branch and merge it with
   one pull request. Merge `main` into it; do not force-push.
 - Split a change that touches more than one area.

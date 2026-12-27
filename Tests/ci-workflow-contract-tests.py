@@ -461,38 +461,161 @@ def verify_quality_results():
             raise AssertionError("incomplete selected quality gate accepted")
     module.validate(["app", "ci"], dict(results, APP_RESULT="success", LIVE_RESULT="success"), True)
 
-def verify_pull_request_names():
-    """The name check accepts exactly the branches and titles that AGENTS.md lists."""
+def load_pull_request_check():
     import importlib.util
-    spec = importlib.util.spec_from_file_location("pull_request_name", REPO_ROOT / "scripts/check-pull-request-name.py")
+    spec = importlib.util.spec_from_file_location("pull_request_check", REPO_ROOT / "scripts/check-pull-request.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
 
-    def errors(branch="api/open-problems", title="API: count web installs", user="User", fork=False):
+
+def verify_pull_request_names():
+    """The name check accepts exactly the branches, targets and titles that AGENTS.md lists."""
+    module = load_pull_request_check()
+
+    def errors(branch="api/open-problems", title="API: count web installs", user="User", fork=False, base="batch-2027-01-15"):
         head = {"ref": branch, "repo": {"full_name": "someone/terento" if fork else "VooZ2/terento"}}
         return module.name_errors({"user": {"type": user}, "title": title, "head": head,
-                                   "base": {"repo": {"full_name": "VooZ2/terento"}}})
+                                   "base": {"ref": base, "repo": {"full_name": "VooZ2/terento"}}})
 
-    for branch in ("release-1.4.1", "hotfix-1.4.1-install-crash", "api/a", "web/map-styles", "docs/readme", "ci/mac-runner"):
+    to_main = ("batch-2027-01-15", "batch-2027-01-15-2", "release-1.4.1", "hotfix-1.4.1-install-crash", "hotfix-catalog-down")
+    for branch in to_main + ("api/a", "web/map-styles", "docs/readme", "ci/mac-runner"):
         assert not errors(branch=branch), branch
-    for branch in ("terento-claude/project-thread-uw9ino", "claude/api", "release-next", "hotfix-1.4.1", "api/", "api/Two Words", "main"):
+        assert len(errors(branch=branch, base="main")) == (branch not in to_main), branch
+    for branch in ("terento-claude/project-thread-uw9ino", "claude/api", "release-next", "hotfix-1.4.1", "batch-next", "api/", "api/Two Words", "main"):
         assert len(errors(branch=branch)) == 1, branch
     for title in ("Shorten the documentation", "Site: new page", "api: lowercase", "API:", "API:no space", "Catalog API: fix"):
         assert len(errors(title=title)) == 1, title
     assert len(errors(branch="fix", title="Fix")) == 2
-    assert not errors(branch="fix", fork=True) and errors(branch="fix", title="Fix", fork=True)
-    assert not errors(branch="revert-889-ci/xcode-cloud-required", title='Revert "CI: run the macOS suites in Xcode Cloud"')
-    assert not errors(branch="dependabot/pip/urllib3-2.8.1", title="Bump urllib3", user="Bot")
+    # A contributor cannot know the open batch: the merge check stops the pull request, not the tests.
+    assert not errors(branch="fix", fork=True, base="main") and errors(branch="fix", title="Fix", fork=True)
+    assert not errors(branch="revert-889-ci/xcode-cloud-required", base="main", title='Revert "CI: run the macOS suites in Xcode Cloud"')
+    assert not errors(branch="dependabot/pip/urllib3-2.8.1", title="Bump urllib3", user="Bot", base="main")
 
     rules = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8").split("## Branches and pull requests", 1)[1]
     listed = re.findall(r"^\| `([^`]+)` \|", rules, re.M)
-    assert len(listed) == 6, listed
+    assert len(listed) == 8, listed
     for branch in listed:
-        assert not errors(branch=branch.replace("<version>", "1.4.1").replace("<topic>", "topic")), branch
+        name = branch.replace("<version>", "1.4.1").replace("<topic>", "topic").replace("<date>", "2027-01-15")
+        assert not errors(branch=name), branch
     assert tuple(re.findall(r"`(\w+):`", rules)) == module.AREAS
-    # The check runs before any suite, so a wrong name does not use runner time.
+    # The name check runs before any suite, so a wrong name does not use runner time. The
+    # merge check runs after them in the required job, so a GO can be added without new tests.
     workflow = (WORKFLOWS / "swift-ci.yml").read_text(encoding="utf-8")
-    assert workflow.index("scripts/check-pull-request-name.py") < workflow.index("id: selection")
+    assert workflow.index("check-pull-request.py name") < workflow.index("id: selection")
+    gate = workflow.split("\n  build-and-test:\n", 1)[1].split("\n  publish-operational-report:\n", 1)[0]
+    assert gate.index("check-ci-results.py") < gate.index("check-pull-request.py merge")
+    assert "fetch-depth: 0" in gate and "pull-requests: read" in gate
+    assert '      - "batch-*"\n' in workflow.split("pull_request:", 1)[1].split("schedule:", 1)[0]
+
+
+def verify_pull_request_descriptions():
+    """A pull request needs its level, a GO for its last commit and a word about the documents."""
+    module = load_pull_request_check()
+    rules = json.loads((REPO_ROOT / ".github/review-levels.json").read_text(encoding="utf-8"))
+    for path, level in {
+        "README.md": 1, "site/de/index.html": 1, "site/styles.css": 1, "site/map-styles/map-styles.js": 2,
+        "backend/catalog-api/src/terento_catalog/admin.py": 2, "new-folder/file.py": 2, "scripts/check-pull-request.py": 2,
+        "app/TerentoCore/Sources/TerentoPoC/Views/ConnectScreen.swift": 2,
+        "app/TerentoCore/Sources/TerentoPoC/Installation/New.swift": 3, "app/TerentoCore/Sources/LibMTPBridge/bridge.c": 3,
+        "contracts/map-catalog.schema.json": 3, "scripts/infra/terento-deploy.py": 3, "site/updates/macos-arm64.json": 3,
+    }.items():
+        assert module.lowest_level([path], rules) == level, path
+    assert module.lowest_level(["README.md", "contracts/map-event.schema.json"], rules) == 3
+    # A renamed file must not lose its level without notice.
+    tracked = subprocess.check_output(["git", "ls-files"], cwd=REPO_ROOT, text=True).splitlines()
+    for pattern in [item for item, _ in rules["levels"]] + rules["visual"]:
+        assert any(module.fnmatchcase(path, pattern) for path in tracked), f"review-levels.json: no file matches {pattern}"
+
+    template = (REPO_ROOT / ".github/PULL_REQUEST_TEMPLATE.md").read_text(encoding="utf-8")
+    assert list(module.fields(template)) == ["level", "review", "design", "documentation", "scenarios", "real device"]
+    assert not any(module.fields(template).values()), "the template must not pass by itself"
+
+    def count(paths, reviewed=("abc1234",), **given):
+        text = "\r\n".join(f"- {name.replace('_', ' ')}: {value}" for name, value in given.items())
+        return len(module.description_errors(text, paths, rules, lambda commit: commit in reviewed))
+
+    skip = "not needed, no document names it"
+    code, native, style = ["scripts/a.py"], ["app/TerentoCore/Sources/LibMTPBridge/a.c"], ["site/styles.css"]
+    assert count(["README.md"], Level=1, Documentation="updated") == 0
+    assert count(["README.md"]) == 2
+    assert count(code, Level=2, Review="GO abc1234", Documentation=skip) == 0
+    assert count(code, Level=1, Review="GO abc1234", Documentation=skip) == 1, "a level below the path"
+    assert count(code, Level=2, Review="GO def5678", Documentation=skip) == 1, "a GO for another commit"
+    for review in ("", "NO-GO abc1234", "GO", "abc1234", "pending"):
+        assert count(code, Level=2, Review=review, Documentation=skip) == 1, review
+    for documentation in ("", "updated", "not needed", "not needed, no", "yes"):
+        assert count(code, Level=2, Review="GO abc1234", Documentation=documentation) == 1, documentation
+    assert count(code + ["site/index.md"], Level=2, Review="GO abc1234", Documentation="updated") == 1, "a generated page is no document"
+    assert count(style, Level=1, Documentation=skip) == 1, "a visible change without a design review"
+    assert count(style, Level=1, Documentation=skip, Design="GO abc1234") == 0
+    assert count(native, Level=3, Review="GO abc1234", Documentation=skip) == 2
+    assert count(native, Level=3, Review="GO abc1234", Documentation=skip, Scenarios="12 cases before the code",
+                 Real_device="fenix 8, install and remove pass") == 0
+    assert module.fields("<!--\nLevel: 3\n-->\nLevel: 1") == {"level": "1"}
+
+
+def verify_pull_request_history():
+    """A GO covers later clean merges of the target only, and a batch hides no unchecked change."""
+    import contextlib
+    module = load_pull_request_check()
+    rules = {"levels": [["*.md", 1]], "visual": []}
+    with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder):
+        def git(*arguments):
+            return subprocess.check_output(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                                            "-c", "commit.gpgsign=false", *arguments], text=True, stderr=subprocess.DEVNULL).strip()
+
+        def commit(name, text):
+            Path(name).write_text(text)
+            git("add", "-A")
+            git("commit", "-qm", name)
+            return git("rev-parse", "HEAD")
+
+        def merge(branch):
+            git("merge", "-q", "--no-ff", "-m", "merge", branch)
+            return git("rev-parse", "HEAD")
+
+        git("init", "-qb", "main")
+        commit("a.py", "1\n")
+        git("checkout", "-qb", "work")
+        reviewed = commit("b.py", "1\n")
+        assert module.covers(reviewed, reviewed, "main") and module.covers(reviewed[:8], reviewed, "main")
+        assert not module.covers("0" * 40, reviewed, "main")
+        git("checkout", "-q", "main")
+        commit("c.py", "1\n")
+        git("checkout", "-q", "work")
+        clean = merge("main")
+        assert module.covers(reviewed, clean, "main")
+        Path("b.py").write_text("changed inside the merge\n")
+        git("add", "-A")
+        git("commit", "-q", "--amend", "--no-edit")
+        assert not module.covers(reviewed, git("rev-parse", "HEAD"), "main"), "a merge that carries its own change"
+        git("reset", "-q", "--hard", clean)
+        assert not module.covers(reviewed, commit("b.py", "2\n"), "main"), "a later commit"
+        git("reset", "-q", "--hard", clean)
+
+        git("checkout", "-qb", "batch-2027-01-15", "main")
+        joined = merge("work")
+        text = f"Level: 2\nReview: GO {reviewed}\nDocumentation: not needed, no document names it"
+
+        def batch(body=text, sha=joined, documents=None, fork=False):
+            head = git("rev-parse", "HEAD")
+            item = {"number": 1, "merge_commit_sha": sha, "merged_at": "2027-01-15", "body": body,
+                    "user": {"type": "User"}, "head": {"sha": clean}}
+            pull = {"user": {"type": "User"}, "body": f"Documentation: GO {documents or head}",
+                    "head": {"ref": "batch-2027-01-15", "sha": head, "repo": {"full_name": "someone/x" if fork else "o/r"}},
+                    "base": {"ref": "main", "repo": {"full_name": "o/r"}}}
+            return module.merge_errors(pull, [item], rules, "main", head)
+
+        assert not batch()
+        assert batch(body=None) and batch(sha="0" * 40) and batch(documents="0" * 40) and batch(fork=True)
+        git("checkout", "-q", "main")
+        commit("d.py", "1\n")
+        git("checkout", "-q", "batch-2027-01-15")
+        merge("main")
+        assert not batch(documents=joined), "main may move after the reviews"
+        commit("e.py", "1\n")
+        assert len(batch()) == 1, "a commit that no pull request brought"
 
 
 def verify_xcode_cloud_gate():
@@ -657,13 +780,28 @@ def verify_release_reporting(swift):
             output.write_text("")
             subprocess.run(["bash", "-c", shell], cwd=root, check=True, capture_output=True,
                 env={**os.environ, "EVENT_NAME":event, "GITHUB_REF":ref, "BASE_SHA":base,
-                     "GITHUB_SHA":after, "GITHUB_OUTPUT":str(output)})
+                     "BASE_REF":"main" if event == "pull_request" else "", "GITHUB_SHA":after,
+                     "GITHUB_OUTPUT":str(output)})
             values = dict(line.split("=", 1) for line in output.read_text().splitlines())
             assert values["release_manifest_changed"] == expected, (event, ref, values)
             if expected == "true":
                 assert set(json.loads(values["suites"])) == {"site", "release", "shared", "ci"}
             if ref.startswith("refs/tags/"):
                 assert set(json.loads(values["suites"])) == {"site", "app", "native", "backend", "release", "shared", "ci"}
+        # Xcode Cloud does not build a pull request to a batch; the batch itself runs these suites.
+        source = root / "app/TerentoCore/Sources/TerentoPoC/App.swift"
+        source.parent.mkdir(parents=True)
+        source.write_text("// app\n")
+        git("add", ".")
+        git("commit", "-m", "app change")
+        for target, native in (("main", True), ("batch-2027-01-15", False)):
+            output.write_text("")
+            subprocess.run(["bash", "-c", shell], cwd=root, check=True, capture_output=True,
+                env={**os.environ, "EVENT_NAME":"pull_request", "GITHUB_REF":"refs/pull/1/merge", "BASE_SHA":after,
+                     "BASE_REF":target, "GITHUB_SHA":git("rev-parse", "HEAD"), "GITHUB_OUTPUT":str(output)})
+            suites = set(json.loads(dict(line.split("=", 1) for line in output.read_text().splitlines())["suites"]))
+            assert bool(suites & {"app", "native"}) == native and suites, (target, suites)
+        git("reset", "--hard", after)
         # A dispatch with selection_base tests only the task branch's changes.
         git("update-ref", "refs/remotes/origin/main", after)
         git("update-ref", "refs/remotes/origin/beta", after)
@@ -990,6 +1128,8 @@ def main() -> int:
     verify_release_reporting(swift)
     verify_quality_results()
     verify_pull_request_names()
+    verify_pull_request_descriptions()
+    verify_pull_request_history()
     verify_xcode_cloud_gate()
     verify_live_manifest()
     verify_http_transport()

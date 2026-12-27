@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - main
+      - "batch-*"
   schedule:
     - cron: "30 6 * * 1"
   workflow_dispatch:
@@ -52,12 +53,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           fetch-depth: 0
-      - name: Check the branch name and the title
+      - name: Check the branch, the target and the title
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
-        run: python3 scripts/check-pull-request-name.py "$GITHUB_REPOSITORY" "$PULL_REQUEST"
+        run: python3 scripts/check-pull-request.py name "$GITHUB_REPOSITORY" "$PULL_REQUEST"
       - name: Select suites from changed paths
         id: selection
         shell: bash
@@ -65,6 +66,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           SELECTION_BASE: ${{ inputs.selection_base }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "${SELECTION_BASE:-}" ]; then
@@ -88,6 +90,10 @@ jobs:
             changed_paths="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"
             printf '%s\n' "$changed_paths"
             suites="$(printf '%s\n' "$changed_paths" | python3 Tests/select-test-suites.py --json --stdin)"
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$BASE_REF" != "main" ]; then
+            # Xcode Cloud builds pull requests to main only, so the batch runs these.
+            suites="$(jq -c 'map(select(. != "app" and . != "native"))' <<< "$suites")"
           fi
           release_manifest_changed=false
           if [ "$EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
@@ -273,9 +279,14 @@ jobs:
       - live-catalog-contract
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Check out quality gate
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
       - name: Enforce selected quality gates
         env:
           SELECTED_SUITES: ${{ needs.changes.outputs.suites }}
@@ -315,6 +326,12 @@ jobs:
             esac
           done
           python3 scripts/check-ci-results.py
+      - name: Check the level, the reviews and the documentation
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: python3 scripts/check-pull-request.py merge "$GITHUB_REPOSITORY" "$PULL_REQUEST"
 
   publish-operational-report:
     name: Publish weekly or release health report
