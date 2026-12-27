@@ -176,7 +176,8 @@ def download(
                         url = reviewed_url(provider_id, response.geturl())
                     while True:
                         try:
-                            chunk = response.read(CHUNK)
+                            # read1 keeps what arrived before a reset.
+                            chunk = response.read1(CHUNK)
                         except (OSError, HTTPException) as error:
                             cut = error
                             break
@@ -203,7 +204,7 @@ def download(
     except AcquisitionError:
         destination.unlink(missing_ok=True)
         raise
-    except OSError as error:
+    except (OSError, HTTPException) as error:
         destination.unlink(missing_ok=True)
         raise AcquisitionError("network_error", f"Source could not be downloaded: {error}") from error
     if written == 0:

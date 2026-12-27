@@ -5,6 +5,8 @@ import io
 import json
 import os
 import shutil
+import socket
+import struct
 import subprocess
 import tempfile
 import threading
@@ -199,10 +201,14 @@ class FakeOpener:
 class CutTransferServer(BaseHTTPRequestHandler):
     """Closes the connection after ``cut`` bytes of every answer."""
 
-    payload, cut, etags = b"", 0, []
+    payload, cut, etags, reset, garbage = b"", 0, [], False, False
 
     def do_GET(self):
         self.server.ranges.append(self.headers.get("Range"))
+        if self.garbage:
+            self.wfile.write(b"not http\r\n\r\n")
+            self.close_connection = True
+            return
         etag = self.etags[min(len(self.server.ranges), len(self.etags)) - 1]
         start = 0
         if self.headers.get("Range") and self.headers.get("If-Range") == etag:
@@ -215,6 +221,10 @@ class CutTransferServer(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(self.payload[start:start + self.cut])
         self.close_connection = True
+        if self.reset and start + self.cut < len(self.payload):
+            time.sleep(0.2)  # the client has read the data before the reset
+            self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            self.connection.close()
 
     def log_message(self, *args):
         pass
@@ -304,6 +314,12 @@ class AcquisitionTests(unittest.TestCase):
         data, ranges = self.cut_transfer(payload=payload, cut=100_000, etags=['"a"'])
         self.assertEqual(data, payload)
         self.assertEqual(ranges, [None, "bytes=100000-", "bytes=200000-"])
+        # A reset connection keeps what arrived before it.
+        data, ranges = self.cut_transfer(payload=payload, cut=100_000, etags=['"a"'], reset=True)
+        self.assertEqual(data, payload)
+        self.assertGreater(len(ranges), 2)
+        error, ranges = self.cut_transfer(payload=payload, garbage=True)
+        self.assertEqual((error.code, len(ranges)), ("network_error", 1))
         # A server that sends nothing more is not asked again and again.
         error, ranges = self.cut_transfer(payload=payload, cut=0, etags=['"a"'])
         self.assertEqual((error.code, len(ranges)), ("incomplete", 1))

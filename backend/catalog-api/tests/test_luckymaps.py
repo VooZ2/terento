@@ -506,7 +506,7 @@ class LuckyMapsTests(unittest.TestCase):
             def geturl(self): return self.url
             def __enter__(self): return self
             def __exit__(self, *_): return False
-            def read(self, _): return self.chunks.pop(0)
+            def read1(self, _): return self.chunks.pop(0)
 
         limits = Limits(max_source_bytes=10**6, min_free_bytes=0)
         with tempfile.TemporaryDirectory() as work, \
