@@ -7,7 +7,7 @@ canonical: https://terento.app/de/compatibility/
 
 Terento funktioniert mit Garmin-Uhren und Edge Fahrradcomputern, die Karten anzeigen können. Unten stehen die genauen Modelle, auf denen schon jemand eine Karte mit Terento installiert hat. Die Liste wächst mit jeder geteilten Installation.
 
-703 erfolgreiche Installationen auf 57 Modellen. Letzte Installation am 27. Dezember 2026.
+708 erfolgreiche Installationen auf 57 Modellen. Letzte Installation am 27. Dezember 2026.
 
 [Laden im Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [.dmg herunterladen](https://terento.app/de/download/) [Direkt aus dem Browser installieren](https://terento.app/de/install/)
 [Direkt aus dem Browser installieren](https://terento.app/de/install/) [Kompatibilität prüfen](https://terento.app/de/compatibility/)
@@ -22,11 +22,11 @@ Terento funktioniert noch nicht unter Windows. Nutze einen Mac oder Chrome auf e
 
 ### fēnix 8 47 mm, AMOLED
 
-88 erfolgreiche Installationen
+90 erfolgreiche Installationen
 
-App 81 Web 7
+App 83 Web 7
 
-Letzte Installation 26.12.2026
+Letzte Installation 27.12.2026
 
 ### Forerunner 970 AMOLED
 
@@ -62,9 +62,9 @@ Letzte Installation 15.12.2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
-33 erfolgreiche Installationen
+34 erfolgreiche Installationen
 
-App 31 Web 2
+App 32 Web 2
 
 Letzte Installation 27.12.2026
 
@@ -86,11 +86,11 @@ Letzte Installation 27.12.2026
 
 ### fēnix 8 47 mm, MIP, Solar
 
-22 erfolgreiche Installationen
+23 erfolgreiche Installationen
 
-App 22
+App 23
 
-Letzte Installation 05.12.2026
+Letzte Installation 27.12.2026
 
 ### fēnix 9 Pro 47 mm, AMOLED, inReach
 
@@ -156,6 +156,14 @@ App 13
 
 Letzte Installation 12.11.2026
 
+### epix Pro (Gen 2) 47 mm, AMOLED
+
+11 erfolgreiche Installationen
+
+App 6 Web 5
+
+Letzte Installation 27.12.2026
+
 ### fēnix 8 Pro 51 mm, AMOLED, inReach
 
 11 erfolgreiche Installationen
@@ -179,14 +187,6 @@ Letzte Installation 15.12.2026
 App 10
 
 Letzte Installation 26.12.2026
-
-### epix Pro (Gen 2) 47 mm, AMOLED
-
-10 erfolgreiche Installationen
-
-App 6 Web 4
-
-Letzte Installation 03.11.2026
 
 ### fēnix 8 43 mm, AMOLED
 

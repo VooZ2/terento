@@ -7,7 +7,7 @@ canonical: https://terento.app/cs/compatibility/
 
 Terento funguje s hodinkami Garmin a cyklopočítači Edge, které umí zobrazit mapy. Níže jsou přesné modely, do kterých už někdo nainstaloval mapu přes Terento. Seznam roste s každou sdílenou instalací.
 
-Úspěšné instalace: 703 na 57 modelech. Poslední instalace: 27. prosince 2026.
+Úspěšné instalace: 708 na 57 modelech. Poslední instalace: 27. prosince 2026.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Stáhnout .dmg](https://terento.app/cs/download/) [Instalovat z prohlížeče](https://terento.app/cs/install/)
 [Instalovat z prohlížeče](https://terento.app/cs/install/) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
@@ -22,11 +22,11 @@ Terento zatím ve Windows nefunguje. Použijte Mac nebo Chrome na počítači s 
 
 ### fēnix 8 47 mm, AMOLED
 
-88 úspěšných instalací
+90 úspěšných instalací
 
-App 81 Web 7
+App 83 Web 7
 
-Poslední instalace 26. 12. 2026
+Poslední instalace 27. 12. 2026
 
 ### Forerunner 970 AMOLED
 
@@ -62,9 +62,9 @@ Poslední instalace 15. 12. 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
-33 úspěšných instalací
+34 úspěšných instalací
 
-App 31 Web 2
+App 32 Web 2
 
 Poslední instalace 27. 12. 2026
 
@@ -86,11 +86,11 @@ Poslední instalace 27. 12. 2026
 
 ### fēnix 8 47 mm, MIP, Solar
 
-22 úspěšných instalací
+23 úspěšných instalací
 
-App 22
+App 23
 
-Poslední instalace 5. 12. 2026
+Poslední instalace 27. 12. 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED, inReach
 
@@ -156,6 +156,14 @@ App 13
 
 Poslední instalace 12. 11. 2026
 
+### epix Pro (Gen 2) 47 mm, AMOLED
+
+11 úspěšných instalací
+
+App 6 Web 5
+
+Poslední instalace 27. 12. 2026
+
 ### fēnix 8 Pro 51 mm, AMOLED, inReach
 
 11 úspěšných instalací
@@ -179,14 +187,6 @@ Poslední instalace 15. 12. 2026
 App 10
 
 Poslední instalace 26. 12. 2026
-
-### epix Pro (Gen 2) 47 mm, AMOLED
-
-10 úspěšných instalací
-
-App 6 Web 4
-
-Poslední instalace 3. 11. 2026
 
 ### fēnix 8 43 mm, AMOLED
 

@@ -7,7 +7,7 @@ canonical: https://terento.app/pl/compatibility/
 
 Terento działa z zegarkami Garmin i licznikami rowerowymi Edge, które potrafią wyświetlać mapy. Poniżej są dokładne modele, na których ktoś już zainstalował mapę przez Terento. Lista rośnie z każdą udostępnioną instalacją.
 
-Udane instalacje: 703 na 57 modelach. Ostatnia instalacja: 27 grudnia 2026.
+Udane instalacje: 708 na 57 modelach. Ostatnia instalacja: 27 grudnia 2026.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Pobierz .dmg](https://terento.app/pl/download/) [Zainstaluj z przeglądarki](https://terento.app/pl/install/)
 [Zainstaluj z przeglądarki](https://terento.app/pl/install/) [Sprawdź kompatybilność](https://terento.app/pl/compatibility/)
@@ -22,11 +22,11 @@ Terento nie działa jeszcze na Windowsie. Użyj Maca albo Chrome na komputerze z
 
 ### fēnix 8 47 mm, AMOLED
 
-88 udanych instalacji
+90 udanych instalacji
 
-App 81 Web 7
+App 83 Web 7
 
-Ostatnia instalacja 26 gru 2026
+Ostatnia instalacja 27 gru 2026
 
 ### Forerunner 970 AMOLED
 
@@ -62,9 +62,9 @@ Ostatnia instalacja 15 gru 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
-33 udanych instalacji
+34 udanych instalacji
 
-App 31 Web 2
+App 32 Web 2
 
 Ostatnia instalacja 27 gru 2026
 
@@ -86,11 +86,11 @@ Ostatnia instalacja 27 gru 2026
 
 ### fēnix 8 47 mm, MIP, Solar
 
-22 udanych instalacji
+23 udanych instalacji
 
-App 22
+App 23
 
-Ostatnia instalacja 5 gru 2026
+Ostatnia instalacja 27 gru 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED, inReach
 
@@ -156,6 +156,14 @@ App 13
 
 Ostatnia instalacja 12 lis 2026
 
+### epix Pro (Gen 2) 47 mm, AMOLED
+
+11 udanych instalacji
+
+App 6 Web 5
+
+Ostatnia instalacja 27 gru 2026
+
 ### fēnix 8 Pro 51 mm, AMOLED, inReach
 
 11 udanych instalacji
@@ -179,14 +187,6 @@ Ostatnia instalacja 15 gru 2026
 App 10
 
 Ostatnia instalacja 26 gru 2026
-
-### epix Pro (Gen 2) 47 mm, AMOLED
-
-10 udanych instalacji
-
-App 6 Web 4
-
-Ostatnia instalacja 3 lis 2026
 
 ### fēnix 8 43 mm, AMOLED
 
