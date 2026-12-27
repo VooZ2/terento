@@ -10,10 +10,12 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import time
 import zipfile
 from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timedelta, timezone
+from http.client import HTTPException
 from pathlib import Path, PurePosixPath
 from urllib.error import HTTPError
 from urllib.parse import unquote, urlparse
@@ -21,6 +23,9 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 USER_AGENT = "TerentoCatalog/0.1 (+https://terento.app)"
 CHUNK = 1024 * 1024
+# A transfer that ends early continues from the last byte received.
+MAX_RESUMES = 8
+RESUME_PAUSE_SECONDS = 5
 
 ALLOWED_SOURCES: dict[str, tuple[set[str], re.Pattern[str]]] = {
     "freizeitkarte": (
@@ -149,18 +154,45 @@ def download(
     destination.parent.mkdir(parents=True, exist_ok=True)
     ensure_free_space(destination.parent, cap, limits)
     opener = opener or build_opener(_LuckyMapsRedirect(url) if provider_id == "luckymaps" else _NoRedirect())
-    request = Request(url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"})
-    written = 0
+    written, total, validator = 0, None, None
     try:
-        with opener.open(request, timeout=timeout_seconds) as response, destination.open("wb") as handle:
-            while True:
-                chunk = response.read(CHUNK)
-                if not chunk:
+        with destination.open("wb") as handle:
+            for attempt in range(MAX_RESUMES + 1):
+                headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
+                if attempt:
+                    time.sleep(RESUME_PAUSE_SECONDS)
+                    headers |= {"Range": f"bytes={written}-", "If-Range": validator}
+                started_at, cut = written, None
+                with opener.open(Request(url, headers=headers), timeout=timeout_seconds) as response:
+                    if attempt:
+                        if (response.status != 206
+                                or response.headers.get("Content-Range") != f"bytes {written}-{total - 1}/{total}"):
+                            raise AcquisitionError("source_changed", "Source could not be continued after a cut")
+                    else:
+                        length = response.headers.get("Content-Length") or ""
+                        total = int(length) if length.isdigit() else None
+                        validator = _range_validator(response.headers)
+                        # A redirected source continues at the file it led to.
+                        url = reviewed_url(provider_id, response.geturl())
+                    while True:
+                        try:
+                            # read1 keeps what arrived before a reset.
+                            chunk = response.read1(CHUNK)
+                        except (OSError, HTTPException) as error:
+                            cut = error
+                            break
+                        if not chunk:
+                            break
+                        written += len(chunk)
+                        if written > cap:
+                            raise AcquisitionError("too_large", f"Source exceeded {cap} bytes")
+                        handle.write(chunk)
+                if cut is None and (total is None or written >= total):
                     break
-                written += len(chunk)
-                if written > cap:
-                    raise AcquisitionError("too_large", f"Source exceeded {cap} bytes")
-                handle.write(chunk)
+                # http.client reports a connection closed early as a normal end.
+                if total is None or validator is None or written == started_at or attempt == MAX_RESUMES:
+                    raise AcquisitionError(
+                        "incomplete", f"Source ended after {written} of {total or 'unknown'} bytes") from cut
     except HTTPError as error:
         destination.unlink(missing_ok=True)
         if error.code == 429:
@@ -172,13 +204,19 @@ def download(
     except AcquisitionError:
         destination.unlink(missing_ok=True)
         raise
-    except OSError as error:
+    except (OSError, HTTPException) as error:
         destination.unlink(missing_ok=True)
         raise AcquisitionError("network_error", f"Source could not be downloaded: {error}") from error
     if written == 0:
         destination.unlink(missing_ok=True)
         raise AcquisitionError("empty_source", "Source was empty")
     return destination
+
+
+def _range_validator(headers) -> str | None:
+    """The If-Range value that keeps a continued download on the same file."""
+    etag = headers.get("ETag") or ""
+    return etag if etag.startswith('"') else headers.get("Last-Modified")
 
 
 def extract_img(archive: Path, work_dir: Path, limits: Limits) -> Path:

@@ -305,6 +305,7 @@ Each adapter module documents its source, accepted files and proof. The common l
   Lucky Maps and T-MZ requests refuse every redirect. File requests to the other providers
   may be redirected only within the same host. The download for a map preview also
   refuses redirects, except one Lucky Maps redirect to the same file name.
+  If a transfer ends early, it continues from the last byte of the same file.
 - Byte-range answers must be `206` with the exact range, a strong `ETag` and
   `Last-Modified`, and must stay the same between two requests.
 - `403`, `429` and `5xx` stop the collection. The last good catalog stays.

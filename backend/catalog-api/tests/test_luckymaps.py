@@ -501,15 +501,17 @@ class LuckyMapsTests(unittest.TestCase):
             return real_build(*handlers)
 
         class Body:
-            def __init__(self): self.chunks = [b"x" * 10, b""]
+            headers = {"Content-Length": "10"}
+            def __init__(self, url): self.url, self.chunks = url, [b"x" * 10, b""]
+            def geturl(self): return self.url
             def __enter__(self): return self
             def __exit__(self, *_): return False
-            def read(self, _): return self.chunks.pop(0)
+            def read1(self, _): return self.chunks.pop(0)
 
         limits = Limits(max_source_bytes=10**6, min_free_bytes=0)
         with tempfile.TemporaryDirectory() as work, \
                 unittest.mock.patch("terento_catalog.map_preview.acquire.build_opener", side_effect=capture), \
-                unittest.mock.patch("urllib.request.OpenerDirector.open", side_effect=lambda *_a, **_k: Body()):
+                unittest.mock.patch("urllib.request.OpenerDirector.open", side_effect=lambda request, **_k: Body(request.full_url)):
             download("luckymaps", source, Path(work) / "a.img", expected_bytes=10, limits=limits)
             download("openfietsmap", "https://ligfietser.dev.openstreetmap.org/openfietsmap/benelux/full/OpenFietsMap.zip",
                      Path(work) / "b.zip", expected_bytes=10, limits=limits)
