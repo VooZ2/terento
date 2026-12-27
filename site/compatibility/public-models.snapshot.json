@@ -92,10 +92,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-04336-05/g/cf-lg.jpg",
-      "successfulInstallations": 32,
-      "appSuccessfulInstallations": 30,
+      "successfulInstallations": 33,
+      "appSuccessfulInstallations": 31,
       "webSuccessfulInstallations": 2,
-      "lastSuccessfulInstallation": "2026-12-26T10:55:00+00:00"
+      "lastSuccessfulInstallation": "2026-12-27T11:24:06+00:00"
     },
     {
       "model": "Edge 1050",
@@ -124,10 +124,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-02778-01/g/cf-lg.jpg",
-      "successfulInstallations": 25,
-      "appSuccessfulInstallations": 19,
+      "successfulInstallations": 28,
+      "appSuccessfulInstallations": 22,
       "webSuccessfulInstallations": 6,
-      "lastSuccessfulInstallation": "2026-12-20T01:41:34+00:00"
+      "lastSuccessfulInstallation": "2026-12-27T10:43:42+00:00"
     },
     {
       "model": "fēnix 8 · 47 mm, Solar",
@@ -914,5 +914,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-27T05:13:34.760913+00:00"
+  "generatedAt": "2026-12-27T12:56:21.363317+00:00"
 }
