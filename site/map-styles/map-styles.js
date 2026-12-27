@@ -61,12 +61,12 @@
     query: "",
     split: 50,
   };
-  const initial = {a: state.a, b: state.b};
   function keepSelection() {
     if (!styleIds.includes(state.a)) state.a = defaults.a;
     if (!styleIds.includes(state.b) || state.b === state.a) state.b = styleIds.find((id) => id !== state.a);
   }
   keepSelection();
+  const initial = {a: state.a, b: state.b};
   function openLinkedStyles() {
     if (state.a === initial.a && fromHash.style !== state.a && styleIds.includes(fromHash.style)) state.a = fromHash.style;
     if (state.b === initial.b && fromHash.compare !== state.a && styleIds.includes(fromHash.compare)) state.b = fromHash.compare;
