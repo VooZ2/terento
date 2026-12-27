@@ -121,7 +121,7 @@ function testPages() {
     assert.deepEqual(page.styles.filter((style) => !style.optional).map((style) => style.id),
       ["freizeitkarte", "opentopomap", "maprando", "bbbike-ontrail", "bbbike-opentopo"], `${locale}: public styles are always listed`);
     assert.deepEqual(page.styles.filter((style) => style.optional).map((style) => style.id),
-      ["osmapa-podstawowa", "osmapa-ogonki", "osmapa-light", "openfietsmap", "luckymaps"], `${locale}: OSMapaPL, OpenFietsMap and Lucky Maps styles wait for the manifest`);
+      ["osmapa-podstawowa", "osmapa-ogonki", "osmapa-light", "openfietsmap", "luckymaps", "tmz"], `${locale}: OSMapaPL, OpenFietsMap, Lucky Maps and T-MZ styles wait for the manifest`);
     assert.ok(page.styles.every((style) => style.name && style.summary), `${locale}: every style has a name and summary`);
     assert.ok(!("styles_of" in page.copy) && !("details" in page.copy), `${locale}: no place details copy left`);
     assert.ok(page.copy.change, `${locale}: the place card names its action`);
@@ -237,6 +237,25 @@ function testController() {
     "a recheck applies style list changes within the same release");
 }
 
+// A shared link opens both of its styles, also when one of them is optional
+// and the page has to wait for the manifest.
+function testLinkedStyles() {
+  const controller = read(path.join(root, "site", "map-styles", "map-styles.js"));
+  const setup = controller.slice(controller.indexOf("const fromHash ="), controller.indexOf("// Maps ---"));
+  assert.ok(setup.includes("function openLinkedStyles()"), "the selection code is found");
+  const page = pageData("en");
+  const open = (hash, change) => new Function("D", "window", "document", "data", "allStyles", "areaById", "change", `${setup}
+    change(state);
+    manifest = {styles: allStyles};
+    updateStyles(); openLinkedStyles(); keepSelection();
+    return [state.a, state.b];`)(data, {location: {hash}}, {querySelectorAll: () => []}, page, page.styles, {}, change || (() => {}));
+  for (const [a, b] of [["tmz", "opentopomap"], ["opentopomap", "tmz"], ["tmz", "freizeitkarte"], ["freizeitkarte", "tmz"], ["tmz", "luckymaps"], ["tmz", "maprando"], ["freizeitkarte", "opentopomap"]]) {
+    assert.deepEqual(open(`#area=tokyo&style=${a}&compare=${b}&mode=split`), [a, b], `a link opens ${a} beside ${b}`);
+  }
+  assert.deepEqual(open(""), ["opentopomap", "freizeitkarte"], "no link: the default styles");
+  assert.deepEqual(open("#style=tmz&compare=opentopomap", (state) => { state.a = "maprando"; }), ["maprando", "opentopomap"], "a style picked while waiting stays");
+}
+
 function testViewerHeight() {
   // The desktop map keeps its original height (80% of the
   // screen); a screen-minus-intro height made the map too short.
@@ -256,5 +275,6 @@ function testViewerHeight() {
 testHelpers();
 testPages();
 testController();
+testLinkedStyles();
 testViewerHeight();
 console.log("Map styles page tests passed for all six locales.");
