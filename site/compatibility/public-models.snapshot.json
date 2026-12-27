@@ -12,10 +12,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://api.terento.app/assets/devices/garmin/fenix-8-47-amoled.webp",
-      "successfulInstallations": 88,
-      "appSuccessfulInstallations": 81,
+      "successfulInstallations": 90,
+      "appSuccessfulInstallations": 83,
       "webSuccessfulInstallations": 7,
-      "lastSuccessfulInstallation": "2026-12-26T10:54:11+00:00"
+      "lastSuccessfulInstallation": "2026-12-27T17:49:43+00:00"
     },
     {
       "model": "Forerunner 970",
@@ -92,10 +92,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-04336-05/g/cf-lg.jpg",
-      "successfulInstallations": 33,
-      "appSuccessfulInstallations": 31,
+      "successfulInstallations": 34,
+      "appSuccessfulInstallations": 32,
       "webSuccessfulInstallations": 2,
-      "lastSuccessfulInstallation": "2026-12-27T11:24:06+00:00"
+      "lastSuccessfulInstallation": "2026-12-27T14:37:21+00:00"
     },
     {
       "model": "Edge 1050",
@@ -140,10 +140,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-02906-10/g/cf-lg.jpg",
-      "successfulInstallations": 22,
-      "appSuccessfulInstallations": 22,
+      "successfulInstallations": 23,
+      "appSuccessfulInstallations": 23,
       "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-12-05T19:19:56+00:00"
+      "lastSuccessfulInstallation": "2026-12-27T19:08:21+00:00"
     },
     {
       "model": "fēnix 9 Pro · inReach, 47 mm",
@@ -274,6 +274,22 @@
       "lastSuccessfulInstallation": "2026-11-12T17:03:40+00:00"
     },
     {
+      "model": "epix Pro (Gen 2) · 47 mm, AMOLED",
+      "variant": "47 mm, AMOLED",
+      "caseSizeMm": 47,
+      "displayType": null,
+      "screenTechnology": "AMOLED",
+      "solar": null,
+      "inReach": null,
+      "family": "epix",
+      "familyName": "epix",
+      "imageUrl": "https://res.garmin.com/en/products/010-02803-10/v/cf-lg.jpg",
+      "successfulInstallations": 11,
+      "appSuccessfulInstallations": 6,
+      "webSuccessfulInstallations": 5,
+      "lastSuccessfulInstallation": "2026-12-27T16:03:21+00:00"
+    },
+    {
       "model": "fēnix 8 Pro · 51 mm, AMOLED",
       "variant": "51 mm, AMOLED",
       "caseSizeMm": 51,
@@ -320,22 +336,6 @@
       "appSuccessfulInstallations": 10,
       "webSuccessfulInstallations": 0,
       "lastSuccessfulInstallation": "2026-12-26T11:41:51+00:00"
-    },
-    {
-      "model": "epix Pro (Gen 2) · 47 mm, AMOLED",
-      "variant": "47 mm, AMOLED",
-      "caseSizeMm": 47,
-      "displayType": null,
-      "screenTechnology": "AMOLED",
-      "solar": null,
-      "inReach": null,
-      "family": "epix",
-      "familyName": "epix",
-      "imageUrl": "https://res.garmin.com/en/products/010-02803-10/v/cf-lg.jpg",
-      "successfulInstallations": 10,
-      "appSuccessfulInstallations": 6,
-      "webSuccessfulInstallations": 4,
-      "lastSuccessfulInstallation": "2026-11-03T08:38:35+00:00"
     },
     {
       "model": "fēnix 8 · 43 mm, AMOLED",
@@ -914,5 +914,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-27T12:56:21.363317+00:00"
+  "generatedAt": "2026-12-27T22:00:23.436331+00:00"
 }

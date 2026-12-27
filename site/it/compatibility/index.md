@@ -7,7 +7,7 @@ canonical: https://terento.app/it/compatibility/
 
 Terento funziona con gli orologi Garmin e i ciclocomputer Edge che possono mostrare mappe. Qui sotto trovi i modelli esatti su cui qualcuno ha già installato una mappa con Terento. L’elenco cresce con ogni installazione condivisa.
 
-703 installazioni riuscite su 57 modelli. Ultima installazione: 27 dicembre 2026.
+708 installazioni riuscite su 57 modelli. Ultima installazione: 27 dicembre 2026.
 
 [Scarica su Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Scarica il .dmg](https://terento.app/it/download/) [Installa dal browser](https://terento.app/it/install/)
 [Installa dal browser](https://terento.app/it/install/) [Verifica la compatibilità](https://terento.app/it/compatibility/)
@@ -22,11 +22,11 @@ Terento non funziona ancora su Windows. Usa un Mac, oppure Chrome su un computer
 
 ### fēnix 8 47 mm, AMOLED
 
-88 installazioni riuscite
+90 installazioni riuscite
 
-App 81 Web 7
+App 83 Web 7
 
-Ultima installazione 26 dic 2026
+Ultima installazione 27 dic 2026
 
 ### Forerunner 970 AMOLED
 
@@ -62,9 +62,9 @@ Ultima installazione 15 dic 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED
 
-33 installazioni riuscite
+34 installazioni riuscite
 
-App 31 Web 2
+App 32 Web 2
 
 Ultima installazione 27 dic 2026
 
@@ -86,11 +86,11 @@ Ultima installazione 27 dic 2026
 
 ### fēnix 8 47 mm, MIP, Solar
 
-22 installazioni riuscite
+23 installazioni riuscite
 
-App 22
+App 23
 
-Ultima installazione 5 dic 2026
+Ultima installazione 27 dic 2026
 
 ### fēnix 9 Pro 47 mm, AMOLED, inReach
 
@@ -156,6 +156,14 @@ App 13
 
 Ultima installazione 12 nov 2026
 
+### epix Pro (Gen 2) 47 mm, AMOLED
+
+11 installazioni riuscite
+
+App 6 Web 5
+
+Ultima installazione 27 dic 2026
+
 ### fēnix 8 Pro 51 mm, AMOLED, inReach
 
 11 installazioni riuscite
@@ -179,14 +187,6 @@ Ultima installazione 15 dic 2026
 App 10
 
 Ultima installazione 26 dic 2026
-
-### epix Pro (Gen 2) 47 mm, AMOLED
-
-10 installazioni riuscite
-
-App 6 Web 4
-
-Ultima installazione 3 nov 2026
 
 ### fēnix 8 43 mm, AMOLED
 
