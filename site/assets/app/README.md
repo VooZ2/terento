@@ -7,11 +7,11 @@ image query version is in `scripts/normalize-public-shell.py`.
 | --- | --- |
 | `install-maps.png` | Home |
 | `installing-maps.png` | Home and Download structured data |
-| `your-garmin.png` | Download, Guide, repository README |
+| `your-garmin.png` | Download, Guide |
 | `map-selected.png` | Guide, repository README, share image |
-| `maps-done.png` | Guide, repository README |
+| `maps-done.png` | Guide |
 | `manage-maps.png` | Repository README |
-| `map-styles-compare.png`, `web-installer-connect.png` | Repository README, 1600 px wide |
+| `map-styles-compare.png` | Repository README, 1600 px wide |
 
 Window masters are 2358 × 1575 pixels, sRGB, with transparent rounded corners. Do not edit
 their content.
