@@ -21,6 +21,7 @@ from urllib.error import HTTPError
 from jsonschema import Draft202012Validator
 
 from terento_catalog.asset_storage import AssetStorage
+from terento_catalog.bbbike import EXAMPLE_REGIONS, EXAMPLE_ROOT, MAP_TYPES
 from terento_catalog.http_api import CatalogService, make_handler
 from terento_catalog.map_preview import acquire, areas as areas_module, job as job_module
 from terento_catalog.map_preview.acquire import AcquisitionError, Limits
@@ -196,6 +197,9 @@ class AcquisitionTests(unittest.TestCase):
             ("osmapa", "https://osmapa-garmin.las.org.pl/products/OSMapaPL-OGONKI-20261001V2.1_IMG.zip"),
             ("osmapa", "https://osmapa-garmin.las.org.pl/products/OSMapaPLext-LIGHT-20261001V2.1_IMG.zip"),
         ]
+        # The regions the collector takes from BBBike's example folder.
+        good += [("bbbike", f"{EXAMPLE_ROOT}{region}/{region.split('/')[-1]}.osm.garmin-{map_type}.zip")
+                 for region in EXAMPLE_REGIONS for map_type in MAP_TYPES]
         for provider, url in good:
             self.assertEqual(acquire.reviewed_url(provider, url), url)
         bad = [
