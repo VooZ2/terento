@@ -43,6 +43,12 @@ Votre gestionnaire de fichiers utilise peut-être la montre. Éjectez-la depuis 
 gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
 ```
 
+Sous KDE Plasma, fermez Dolphin et exécutez plutôt cette commande. Débranchez ensuite votre Garmin puis rebranchez-le.
+
+```
+kquitapp6 kiod6
+```
+
 ### La liste du navigateur reste vide
 
 Laissez la liste ouverte jusqu’à deux minutes. Si aucune entrée contenant « Garmin » n’apparaît, essayez un autre câble USB de données et vérifiez que la montre est déverrouillée.

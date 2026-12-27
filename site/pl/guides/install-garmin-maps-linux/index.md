@@ -43,6 +43,12 @@ Możliwe, że menedżer plików używa zegarka. Wysuń go tam bez odłączania k
 gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
 ```
 
+W KDE Plasma zamknij Dolphina i uruchom zamiast tego to polecenie. Potem odłącz Garmina i podłącz go ponownie.
+
+```
+kquitapp6 kiod6
+```
+
 ### Lista w przeglądarce pozostaje pusta
 
 Nie zamykaj listy przez maksymalnie dwie minuty. Jeśli nie pojawi się pozycja ze słowem „Garmin” w nazwie, spróbuj innego kabla USB do danych i sprawdź, czy zegarek jest odblokowany.
