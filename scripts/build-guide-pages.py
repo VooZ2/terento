@@ -41,7 +41,7 @@ TROUBLESHOOTING_REVIEWED = "2026-12-23T00:00:00Z"
 TROUBLESHOOTING_COPY = json.loads((ROOT / "scripts/templates/troubleshooting-copy.json").read_text(encoding="utf-8"))
 LINUX_SLUG = "guides/install-garmin-maps-linux/"
 LINUX_PUBLISHED = "2026-11-02T00:00:00Z"
-LINUX_REVIEWED = "2026-12-23T00:00:00Z"
+LINUX_REVIEWED = "2026-12-27T00:00:00Z"
 LINUX_COPY = json.loads((ROOT / "scripts/templates/linux-guide-copy.json").read_text(encoding="utf-8"))
 EDGE_SLUG = "guides/install-garmin-maps-edge-mac/"
 EDGE_PUBLISHED = "2026-11-05T00:00:00Z"
@@ -57,9 +57,13 @@ LINUX_UDEV_COMMAND = (
     "echo 'SUBSYSTEM==\"usb\", ATTR{idVendor}==\"091e\", MODE=\"0660\", GROUP=\"plugdev\", TAG+=\"uaccess\"' "
     "| sudo tee /etc/udev/rules.d/70-garmin.rules >/dev/null && sudo udevadm control --reload-rules && sudo udevadm trigger"
 )
-# Ejects the watch from the file manager (gvfs desktops: GNOME, Cinnamon, Xfce, MATE; does nothing
-# elsewhere). The web installer offers the same command (2026-12-12).
-LINUX_EJECT_COMMAND = "gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u"
+# Commands that free a watch the Linux desktop holds. The web installer offers the eject command too.
+LINUX_HELP_COMMANDS = {
+    # gvfs desktops (GNOME, Cinnamon, Xfce, MATE); does nothing elsewhere.
+    "eject": "gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u",
+    # KDE Plasma's own MTP service keeps the watch after Dolphin is closed.
+    "kde": "kquitapp6 kiod6",
+}
 # Stable public contract: the app opens
 # https://terento.app/guides/troubleshooting/#<anchor> for each error. Every
 # locale renders exactly these ids. Rename or remove one only together with the
@@ -515,9 +519,9 @@ def render_guide(page: str, locale: str) -> str:
 '''
     help_items = "".join(
         f'''
-              <div class="guide-v2-help-item">
-                <h3>{esc(item["title"])}</h3>
-                <p>{esc(item["body"])}{troubleshooting_related_links(locale, tuple(item.get("related", ())), page)}</p>{command_block(copy, LINUX_EJECT_COMMAND) if item.get("command") == "eject" else ""}
+              <div class="guide-v2-help-item">{f"""
+                <h3>{esc(item["title"])}</h3>""" if item.get("title") else ""}
+                <p>{esc(item["body"])}{troubleshooting_related_links(locale, tuple(item.get("related", ())), page)}</p>{command_block(copy, LINUX_HELP_COMMANDS[item["command"]]) if item.get("command") else ""}
               </div>'''
         for item in copy["help"]
     )

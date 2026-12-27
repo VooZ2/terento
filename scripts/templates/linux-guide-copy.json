@@ -42,6 +42,10 @@
         "command": "eject"
       },
       {
+        "body": "On KDE Plasma, close Dolphin and run this command instead. Then unplug your Garmin and plug it back in.",
+        "command": "kde"
+      },
+      {
         "title": "The browser’s list stays empty",
         "body": "Leave the list open for up to two minutes. If no entry with “Garmin” in its name appears, try another USB data cable and check that the watch is unlocked."
       },
@@ -92,6 +96,10 @@
         "title": "Der Browser kann die Uhr nicht öffnen",
         "body": "Möglicherweise verwendet dein Dateimanager die Uhr. Wirf sie dort aus, ohne sie zu trennen, oder füge diesen Befehl im Terminal ein. Lade dann die Seite neu. Wenn du die Regel bei verbundener Uhr angelegt hast, trenne die Uhr und schließe sie wieder an.",
         "command": "eject"
+      },
+      {
+        "body": "Unter KDE Plasma schließe Dolphin und führe stattdessen diesen Befehl aus. Trenne dann deinen Garmin und schließe ihn wieder an.",
+        "command": "kde"
       },
       {
         "title": "Die Liste des Browsers bleibt leer",
@@ -146,6 +154,10 @@
         "command": "eject"
       },
       {
+        "body": "Sous KDE Plasma, fermez Dolphin et exécutez plutôt cette commande. Débranchez ensuite votre Garmin puis rebranchez-le.",
+        "command": "kde"
+      },
+      {
         "title": "La liste du navigateur reste vide",
         "body": "Laissez la liste ouverte jusqu’à deux minutes. Si aucune entrée contenant « Garmin » n’apparaît, essayez un autre câble USB de données et vérifiez que la montre est déverrouillée."
       },
@@ -196,6 +208,10 @@
         "title": "Przeglądarka nie może otworzyć zegarka",
         "body": "Możliwe, że menedżer plików używa zegarka. Wysuń go tam bez odłączania kabla albo wklej to polecenie w Terminalu, a potem odśwież stronę. Jeśli reguła została dodana przy podłączonym zegarku, odłącz go i podłącz ponownie.",
         "command": "eject"
+      },
+      {
+        "body": "W KDE Plasma zamknij Dolphina i uruchom zamiast tego to polecenie. Potem odłącz Garmina i podłącz go ponownie.",
+        "command": "kde"
       },
       {
         "title": "Lista w przeglądarce pozostaje pusta",
@@ -250,6 +266,10 @@
         "command": "eject"
       },
       {
+        "body": "V KDE Plasma zavřete Dolphin a spusťte místo toho tento příkaz. Potom Garmin odpojte a znovu ho připojte.",
+        "command": "kde"
+      },
+      {
         "title": "Seznam v prohlížeči zůstává prázdný",
         "body": "Nechte seznam otevřený až dvě minuty. Pokud se neobjeví položka se slovem „Garmin“ v názvu, zkuste jiný datový kabel USB a zkontrolujte, že jsou hodinky odemčené."
       },
@@ -300,6 +320,10 @@
         "title": "Il browser non riesce ad aprire l’orologio",
         "body": "Il gestore file potrebbe usare l’orologio. Espellilo da lì senza scollegarlo, oppure incolla questo comando nel Terminale, poi ricarica la pagina. Se hai aggiunto la regola con l’orologio collegato, scollegalo e ricollegalo.",
         "command": "eject"
+      },
+      {
+        "body": "Su KDE Plasma, chiudi Dolphin ed esegui invece questo comando. Poi scollega il Garmin e ricollegalo.",
+        "command": "kde"
       },
       {
         "title": "L’elenco del browser resta vuoto",

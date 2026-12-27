@@ -43,6 +43,12 @@ Hodinky možná používá správce souborů. Vysuňte je tam bez odpojení kabe
 gio mount -l | grep -o 'mtp://[^ ]*' | xargs -r -n1 gio mount -u
 ```
 
+V KDE Plasma zavřete Dolphin a spusťte místo toho tento příkaz. Potom Garmin odpojte a znovu ho připojte.
+
+```
+kquitapp6 kiod6
+```
+
 ### Seznam v prohlížeči zůstává prázdný
 
 Nechte seznam otevřený až dvě minuty. Pokud se neobjeví položka se slovem „Garmin“ v názvu, zkuste jiný datový kabel USB a zkontrolujte, že jsou hodinky odemčené.
