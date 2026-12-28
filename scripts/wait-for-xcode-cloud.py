@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Wait until Xcode Cloud has passed one macOS suite for this source.
 
-Usage: wait-for-xcode-cloud.py app|native [--recent]
+Usage: wait-for-xcode-cloud.py app|native [--weekly]
 
 Xcode Cloud reports each workflow as a commit status. A result counts for the
 checked commit and for commits that differ from it only in files no macOS suite
-reads. With --recent it must also be from the last day, so the weekly run
-does not repeat an old answer. The check runs of Xcode Cloud are not used: they
+reads. With --weekly it is the newest result of the last day and a half on
+`main`: Xcode Cloud tests `main` on Monday morning, GitHub can start its own weekly
+run up to a day later, and `main` can change in between. The check runs of Xcode Cloud are not used: they
 can stay "in progress" after the build has ended.
 """
 import json
@@ -22,7 +23,7 @@ HISTORY = 100
 POLL = 30
 START_LIMIT = 15 * 60
 RESULT_LIMIT = 75 * 60
-RECENT = timedelta(days=1)
+WEEKLY = timedelta(hours=36)
 # Files that neither macOS suite reads, checked by Tests/ci-test-selection-tests.py.
 # This is narrower than the suite selection for a pull request: the suites also
 # read the API source and the contracts, whose changes do not select them.
@@ -47,6 +48,11 @@ def same_source(head, tips=(), git=git):
                 "diff", "--name-only", "--no-renames", commit, head).splitlines())):
             commits.append(commit)
     return commits
+
+
+def main_history(head, git=git):
+    """`head` and the earlier states of the branch, without the commits of merged pull requests."""
+    return git("rev-list", "--first-parent", f"--max-count={HISTORY}", head).split()
 
 
 def merged_tips(head):
@@ -107,10 +113,12 @@ def wait(suite, commits, status=status, clock=time.monotonic, sleep=time.sleep):
 
 def main():
     suite = sys.argv[1]
-    since = datetime.now(timezone.utc) - RECENT if "--recent" in sys.argv[2:] else None
     head = git("rev-parse", "HEAD").strip()
-    passed, message = wait(suite, same_source(head, merged_tips(head)),
-                           lambda name, commit: status(name, commit, since))
+    if "--weekly" in sys.argv[2:]:
+        commits, since = main_history(head), datetime.now(timezone.utc) - WEEKLY
+    else:
+        commits, since = same_source(head, merged_tips(head)), None
+    passed, message = wait(suite, commits, lambda name, commit: status(name, commit, since))
     print(f"Xcode Cloud {suite} suite {message}")
     return 0 if passed else 1
 
