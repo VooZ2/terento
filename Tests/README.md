@@ -62,7 +62,9 @@ result (`scripts/wait-for-xcode-cloud.py`).
 
 - A result also counts for a commit that differs only in files no macOS suite reads:
   `site/` except `site/updates/`, `site-deploy/`, `.github/`, the main README, this file and
-  the release notes. The weekly run needs a result from the last day.
+  the release notes.
+- The weekly run takes the newest result of the last day and a half on `main`, also when
+  `main` has changed since that Monday build.
 - Both workflows start by themselves for a pull request to `main` that changes `app/` or
   `Packaging/`, and weekly on `main`.
 - When only another file selects a macOS suite, such as `Terento.xcodeproj` or
