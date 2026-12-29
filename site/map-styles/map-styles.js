@@ -503,11 +503,10 @@
     // Another view has other map sizes, so the last picture would not fit it.
     const hold = framed && stage.dataset.mode === state.mode;
     if (!hold) releaseViews();
+    // First of all: renderMode() may already zoom to the new place and drop the old tiles.
+    if (frame && hold) [mapA, ...(state.mode === "split" ? [mapB] : [])].forEach(holdView);
     renderMode();
-    if (frame) {
-      if (hold) [mapA, ...(state.mode === "split" ? [mapB] : [])].forEach(holdView);
-      frameArea();
-    }
+    if (frame) frameArea();
     rebuildLayers(hold);
     renderPlace();
     renderStyles();

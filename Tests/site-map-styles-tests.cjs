@@ -340,6 +340,26 @@ function testHeldView() {
   assert.equal(mapB.stills.length, 0, "a slow connection ends it after 3 s");
 }
 
+// The last view is copied before anything zooms the map to the new place: a
+// closer zoom drops the old tiles, and then there is nothing left to copy.
+function testHoldOrder() {
+  const controller = read(path.join(root, "site", "map-styles", "map-styles.js"));
+  const start = controller.indexOf("  function refresh({frame = false} = {}) {");
+  const code = controller.slice(start, controller.indexOf("\n  }\n", start) + 4);
+  assert.ok(start > 0 && code.includes("renderMode();"), "the refresh code is found");
+  const steps = (mode, shown, options, framed = true) => {
+    const done = [];
+    const names = ["releaseViews", "renderMode", "frameArea", "rebuildLayers", "renderPlace", "renderStyles", "updateZoom", "updateHash"];
+    new Function("framed", "stage", "state", "mapA", "mapB", "holdView", ...names, `${code}\nreturn refresh;`)(framed, {dataset: {mode: shown}}, {mode}, "A", "B",
+      (map) => done.push(`hold ${map}`), ...names.map((name) => () => done.push(name)))(options);
+    return done.slice(0, done.indexOf("rebuildLayers"));
+  };
+  assert.deepEqual(steps("split", "split", {frame: true}), ["hold A", "hold B", "renderMode", "frameArea"], "a new place: both maps are copied first");
+  assert.deepEqual(steps("single", "single", {frame: true}), ["hold A", "renderMode", "frameArea"], "one map in view: one copy");
+  assert.deepEqual(steps("split", "single", {frame: true}), ["releaseViews", "renderMode", "frameArea"], "another view: no copy");
+  assert.deepEqual(steps("split", "split", {frame: true}, false), ["releaseViews", "renderMode", "frameArea"], "first view: no copy");
+}
+
 function testViewerHeight() {
   // The desktop map keeps its original height (80% of the
   // screen); a screen-minus-intro height made the map too short.
@@ -361,5 +381,6 @@ testPages();
 testController();
 testLinkedStyles();
 testHeldView();
+testHoldOrder();
 testViewerHeight();
 console.log("Map styles page tests passed for all six locales.");
