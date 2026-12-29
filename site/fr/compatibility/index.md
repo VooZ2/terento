@@ -7,7 +7,7 @@ canonical: https://terento.app/fr/compatibility/
 
 Terento fonctionne avec les montres Garmin et les compteurs vélo Edge qui peuvent afficher des cartes. Voici les modèles exacts sur lesquels quelqu’un a déjà installé une carte avec Terento. La liste s’allonge à chaque installation partagée.
 
-708 installations réussies sur 57 modèles. Dernière installation le 27 décembre 2026.
+713 installations réussies sur 57 modèles. Dernière installation le 28 décembre 2026.
 
 [Télécharger dans le Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Télécharger le .dmg](https://terento.app/fr/download/) [Installer depuis votre navigateur](https://terento.app/fr/install/)
 [Installer depuis votre navigateur](https://terento.app/fr/install/) [Vérifier la compatibilité](https://terento.app/fr/compatibility/)
@@ -22,11 +22,11 @@ Terento ne fonctionne pas encore sous Windows. Utilisez un Mac, ou Chrome sur un
 
 ### fēnix 8 47 mm, AMOLED
 
-90 installations réussies
+91 installations réussies
 
-App 83 Web 7
+App 84 Web 7
 
-Dernière installation 27 déc. 2026
+Dernière installation 28 déc. 2026
 
 ### Forerunner 970 AMOLED
 
@@ -108,6 +108,14 @@ App 17 Web 3
 
 Dernière installation 25 déc. 2026
 
+### fēnix 7 47 mm, Solar
+
+19 installations réussies
+
+App 18 Web 1
+
+Dernière installation 28 déc. 2026
+
 ### Enduro 3 MIP, Solar
 
 18 installations réussies
@@ -139,14 +147,6 @@ Dernière installation 26 déc. 2026
 App 17
 
 Dernière installation 20 déc. 2026
-
-### fēnix 7 47 mm, Solar
-
-16 installations réussies
-
-App 15 Web 1
-
-Dernière installation 12 déc. 2026
 
 ### fēnix 8 51 mm, AMOLED
 
@@ -260,6 +260,14 @@ App 4
 
 Dernière installation 2 oct. 2026
 
+### fēnix 7S 42 mm
+
+4 installations réussies
+
+App 3 Web 1
+
+Dernière installation 28 déc. 2026
+
 ### fēnix E 47 mm, AMOLED
 
 4 installations réussies
@@ -299,14 +307,6 @@ Dernière installation 29 oct. 2026
 App 3
 
 Dernière installation 14 nov. 2026
-
-### fēnix 7S 42 mm
-
-3 installations réussies
-
-App 3
-
-Dernière installation 25 déc. 2026
 
 ### fēnix 9 Pro 43 mm, AMOLED
 
