@@ -107,9 +107,71 @@
   const boundsOf = (item) => L.latLngBounds([item.bbox[1], item.bbox[0]], [item.bbox[3], item.bbox[2]]);
   const status = (styleId) => D.layerStatus(manifest, state.area, styleId);
 
-  function tileLayer(styleId, pane) {
-    const url = D.tileUrl(manifest, state.area, styleId);
-    if (!url) return null;
+  // A new place or style loads for a moment. Until its tiles are in, a faded
+  // still copy of the last view stays on top, so the map is never an empty area.
+  // A slow connection or the visitor moving the map ends it early.
+  const HOLD_LIMIT = 3000;
+  const held = new Map();
+  function releaseView(map) {
+    const still = held.get(map);
+    if (!still) return;
+    held.delete(map);
+    clearTimeout(still.timer);
+    if (reduceMotion.matches) {
+      still.node.remove();
+      return;
+    }
+    still.node.style.opacity = "0";
+    setTimeout(() => still.node.remove(), 200);
+  }
+  function releaseViews() {
+    releaseView(mapA);
+    releaseView(mapB);
+  }
+  function holdView(map) {
+    const last = held.get(map);
+    if (last) {
+      // The next choice came before the tiles: the same picture waits on.
+      clearTimeout(last.timer);
+      last.timer = setTimeout(last.release, HOLD_LIMIT);
+      return;
+    }
+    const source = map.getContainer();
+    if (!source.querySelector(".leaflet-tile-loaded")) return;
+    const node = source.cloneNode(true);
+    node.removeAttribute("id");
+    node.removeAttribute("tabindex");
+    node.classList.add("is-held");
+    node.setAttribute("aria-hidden", "true");
+    node.inert = true;
+    node.style.background = "var(--surface-muted)";
+    const tiles = node.querySelector(".leaflet-map-pane");
+    if (!reduceMotion.matches) {
+      node.style.transition = "opacity .2s ease";
+      tiles.style.transition = "opacity .12s ease";
+    }
+    source.after(node);
+    node.getBoundingClientRect();
+    tiles.style.opacity = "0.5";
+    const release = () => releaseView(map);
+    held.set(map, {node, release, timer: setTimeout(release, HOLD_LIMIT)});
+  }
+  // Called once the new layers are on the maps. The new tiles fade in for 200 ms.
+  function releaseWhenLoaded() {
+    held.forEach((still, map) => {
+      const current = () => (map === mapA ? [layers.a, layers.b] : [layers.split]).filter(Boolean);
+      const check = () => {
+        if (held.get(map) === still && current().every((layer) => !layer.isLoading())) still.release();
+      };
+      current().forEach((layer) => layer.on("load", () => setTimeout(check, reduceMotion.matches ? 0 : 200)));
+      check();
+    });
+  }
+
+  // The page's own framing also zooms the maps, so only the visitor's input counts.
+  [mapA, mapB].forEach((map) => ["pointerdown", "wheel", "keydown"].forEach((type) => map.getContainer().addEventListener(type, releaseViews, {passive: true})));
+
+  function tileLayer(url, pane) {
     const current = area();
     return L.tileLayer(url, {
       pane,
@@ -121,23 +183,29 @@
     }).on("tileerror", refreshRelease);
   }
 
-  function rebuildLayers() {
-    Object.keys(layers).forEach((key) => {
-      if (layers[key]) layers[key].remove();
-      layers[key] = null;
-    });
-    if (status(state.a) === "AVAILABLE") {
-      layers.a = tileLayer(state.a, state.mode === "swipe" ? "terento-left" : "tilePane");
-      if (layers.a) layers.a.addTo(mapA);
+  // Only a layer whose tiles or pane change is replaced: a new compared style
+  // leaves the other map as it is.
+  function setLayer(key, map, styleId, pane, hold) {
+    const url = styleId && status(styleId) === "AVAILABLE" ? D.tileUrl(manifest, state.area, styleId) : null;
+    const old = layers[key];
+    if (old && url && old.terentoUrl === url && old.options.pane === pane) return;
+    if (old) {
+      if (hold) holdView(map);
+      old.remove();
     }
-    if (state.mode === "swipe" && status(state.b) === "AVAILABLE") {
-      layers.b = tileLayer(state.b, "terento-right");
-      if (layers.b) layers.b.addTo(mapA);
-    }
-    if (state.mode === "split" && status(state.b) === "AVAILABLE") {
-      layers.split = tileLayer(state.b, "tilePane");
-      if (layers.split) layers.split.addTo(mapB);
-    }
+    layers[key] = null;
+    if (!url) return;
+    layers[key] = tileLayer(url, pane);
+    layers[key].terentoUrl = url;
+    layers[key].addTo(map);
+  }
+
+  function rebuildLayers(hold) {
+    const mode = state.mode;
+    setLayer("a", mapA, state.a, mode === "swipe" ? "terento-left" : "tilePane", hold);
+    setLayer("b", mapA, mode === "swipe" ? state.b : null, "terento-right", hold);
+    setLayer("split", mapB, mode === "split" ? state.b : null, "tilePane", hold);
+    releaseWhenLoaded();
     updateClip();
   }
 
@@ -432,9 +500,15 @@
   }
 
   function refresh({frame = false} = {}) {
+    // Another view has other map sizes, so the last picture would not fit it.
+    const hold = framed && stage.dataset.mode === state.mode;
+    if (!hold) releaseViews();
     renderMode();
-    if (frame) frameArea();
-    rebuildLayers();
+    if (frame) {
+      if (hold) [mapA, ...(state.mode === "split" ? [mapB] : [])].forEach(holdView);
+      frameArea();
+    }
+    rebuildLayers(hold);
     renderPlace();
     renderStyles();
     updateZoom();
@@ -617,8 +691,8 @@
     });
   });
 
-  $("map-styles-zoom-in").addEventListener("click", () => mapA.zoomIn());
-  $("map-styles-zoom-out").addEventListener("click", () => mapA.zoomOut());
+  $("map-styles-zoom-in").addEventListener("click", () => { releaseViews(); mapA.zoomIn(); });
+  $("map-styles-zoom-out").addEventListener("click", () => { releaseViews(); mapA.zoomOut(); });
 
   const knob = $("map-styles-knob");
   let dragging = false;
@@ -626,6 +700,7 @@
     state.split = Math.max(5, Math.min(95, value));
     stage.style.setProperty("--map-styles-split", `${state.split}%`);
     knob.setAttribute("aria-valuenow", String(Math.round(state.split)));
+    releaseView(mapA);
     updateClip();
   }
   knob.addEventListener("pointerdown", (event) => {

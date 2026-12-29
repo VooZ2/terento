@@ -39,7 +39,7 @@ GUIDE_MAPS = (
     ("tmz", "tmz", "tmz"),
 )
 LEAFLET_VERSION = "1.9.4"
-SCRIPT_VERSION = "20261227-map-styles-v20"
+SCRIPT_VERSION = "20261229-map-styles-v21"
 MANIFEST_URL = "https://api.terento.app/maps/previews/manifest.json"
 # Each language opens on the first place of the area list (most opened first) in
 # its own country; English opens on the first place. That place also leads the

@@ -256,6 +256,90 @@ function testLinkedStyles() {
   assert.deepEqual(open("#style=tmz&compare=opentopomap", (state) => { state.a = "maprando"; }), ["maprando", "opentopomap"], "a style picked while waiting stays");
 }
 
+// While new tiles load, a faded copy of the last view covers the map; a map
+// whose own style did not change keeps its tiles.
+function testHeldView() {
+  const controller = read(path.join(root, "site", "map-styles", "map-styles.js"));
+  const code = controller.slice(controller.indexOf("  const HOLD_LIMIT ="), controller.indexOf("  function updateClip()"));
+  assert.ok(code.includes("function rebuildLayers(hold)"), "the layer code is found");
+  let timers = [];
+  const run = (limit) => { const due = timers.filter((item) => item.ms <= limit); timers = timers.filter((item) => item.ms > limit); due.forEach((item) => item.fn()); };
+  const events = (target) => Object.assign(target, {
+    handlers: {},
+    on(names, fn) { names.split(" ").forEach((name) => { this.handlers[name] = [...(this.handlers[name] || []).filter((item) => item !== fn), fn]; }); return this; },
+    fire(name) { (this.handlers[name] || []).slice().forEach((fn) => fn()); },
+  });
+  const made = [];
+  const L = {tileLayer: (url, options) => {
+    const layer = events({url, options, loading: true, on_: null, isLoading() { return this.loading; }, addTo(map) { this.on_ = map; return this; }, remove() { this.on_ = null; }});
+    made.push(layer);
+    return layer;
+  }};
+  const newMap = () => {
+    const stills = [];
+    const inputs = {};
+    const map = events({stills, inputs, getContainer: () => ({
+      addEventListener: (type, fn) => { inputs[type] = fn; },
+      querySelector: () => ({}),
+      cloneNode: () => ({
+        style: {}, classList: {add() {}}, removeAttribute() {}, setAttribute() {}, getBoundingClientRect() {},
+        querySelector: () => ({style: {}}), remove() { stills.splice(stills.indexOf(this), 1); },
+      }),
+      after: (node) => stills.push(node),
+    })});
+    return map;
+  };
+  const mapA = newMap();
+  const mapB = newMap();
+  const state = {area: "zermatt", a: "one", b: "two", mode: "split"};
+  const layers = {a: null, b: null, split: null};
+  const rebuild = new Function("L", "D", "mapA", "mapB", "state", "layers", "manifest", "reduceMotion", "area", "boundsOf", "status", "refreshRelease", "updateClip", "setTimeout", "clearTimeout",
+    `${code}\nreturn rebuildLayers;`)(L, {tileUrl: (_, place, style) => `${place}/${style}`}, mapA, mapB, state, layers, {}, {matches: false},
+    () => ({zoom: [12, 16]}), () => null, () => "AVAILABLE", () => {}, () => {},
+    (fn, ms) => { const item = {fn, ms}; timers.push(item); return item; }, (item) => { timers = timers.filter((other) => other !== item); });
+  const loaded = (layer) => { layer.loading = false; layer.fire("load"); };
+
+  rebuild(false);
+  assert.deepEqual([mapA.stills.length, mapB.stills.length], [0, 0], "nothing to keep on the first view");
+  made.forEach(loaded);
+  run(200);
+
+  const left = layers.a;
+  state.b = "three";
+  rebuild(true);
+  assert.equal(layers.a, left, "another compared style leaves the other map alone");
+  assert.equal(left.on_, mapA);
+  assert.deepEqual([mapA.stills.length, mapB.stills.length], [0, 1], "only the changed map keeps its last view");
+  state.b = "four";
+  rebuild(true);
+  assert.equal(mapB.stills.length, 1, "a quick second choice keeps one picture");
+  run(200);
+  assert.equal(mapB.stills.length, 1, "the picture stays while tiles load");
+  loaded(layers.split);
+  run(200);
+  run(200);
+  assert.equal(mapB.stills.length, 0, "loaded tiles replace the picture");
+
+  state.area = "tokyo";
+  rebuild(true);
+  assert.deepEqual([mapA.stills.length, mapB.stills.length], [1, 1], "a new place keeps both");
+  mapA.fire("zoomstart");
+  run(200);
+  assert.deepEqual([mapA.stills.length, mapB.stills.length], [1, 1], "the page's own zoom to the place does not end it");
+  mapA.inputs.pointerdown();
+  run(200);
+  assert.deepEqual([mapA.stills.length, mapB.stills.length], [0, 0], "moving the map shows the live maps at once");
+
+  made.filter((layer) => layer.on_).forEach(loaded);
+  run(200);
+  state.area = "zermatt";
+  rebuild(true);
+  assert.equal(mapB.stills.length, 1);
+  run(3000);
+  run(200);
+  assert.equal(mapB.stills.length, 0, "a slow connection ends it after 3 s");
+}
+
 function testViewerHeight() {
   // The desktop map keeps its original height (80% of the
   // screen); a screen-minus-intro height made the map too short.
@@ -276,5 +360,6 @@ testHelpers();
 testPages();
 testController();
 testLinkedStyles();
+testHeldView();
 testViewerHeight();
 console.log("Map styles page tests passed for all six locales.");
