@@ -7,7 +7,7 @@ canonical: https://terento.app/compatibility/
 
 Terento works with Garmin watches and Edge bike computers that can show maps. Below are the exact models where people have already installed a map with Terento. The list grows as more installs are shared.
 
-713 successful installs on 57 models. Latest install December 28, 2026.
+725 successful installs on 57 models. Latest install December 29, 2026.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Download .dmg](https://terento.app/download/) [Install from your browser](https://terento.app/install/)
 [Install from your browser](https://terento.app/install/) [Check compatibility](https://terento.app/compatibility/)
@@ -22,11 +22,11 @@ Terento doesn’t work on Windows yet. Use a Mac, or Chrome on a Linux computer.
 
 ### fēnix 8 47 mm, AMOLED
 
-91 successful installs
+95 successful installs
 
-App 84 Web 7
+App 88 Web 7
 
-Last install Dec 28, 2026
+Last install Dec 29, 2026
 
 ### Forerunner 970 AMOLED
 
@@ -84,6 +84,14 @@ App 22 Web 6
 
 Last install Dec 27, 2026
 
+### fēnix 9 Pro 47 mm, AMOLED, inReach
+
+26 successful installs
+
+App 26
+
+Last install Dec 29, 2026
+
 ### fēnix 8 47 mm, MIP, Solar
 
 23 successful installs
@@ -92,14 +100,6 @@ App 23
 
 Last install Dec 27, 2026
 
-### fēnix 9 Pro 47 mm, AMOLED, inReach
-
-22 successful installs
-
-App 22
-
-Last install Dec 19, 2026
-
 ### fēnix 9 Pro 51 mm, AMOLED, inReach
 
 20 successful installs
@@ -107,6 +107,14 @@ Last install Dec 19, 2026
 App 17 Web 3
 
 Last install Dec 25, 2026
+
+### Edge 540
+
+19 successful installs
+
+App 15 Web 4
+
+Last install Dec 29, 2026
 
 ### fēnix 7 47 mm, Solar
 
@@ -132,14 +140,6 @@ App 18
 
 Last install Dec 26, 2026
 
-### Edge 540
-
-17 successful installs
-
-App 13 Web 4
-
-Last install Dec 26, 2026
-
 ### Forerunner 955 Solar
 
 17 successful installs
@@ -150,11 +150,11 @@ Last install Dec 20, 2026
 
 ### fēnix 8 51 mm, AMOLED
 
-13 successful installs
+14 successful installs
 
-App 13
+App 14
 
-Last install Nov 12, 2026
+Last install Dec 29, 2026
 
 ### epix Pro (Gen 2) 47 mm, AMOLED
 
@@ -172,6 +172,14 @@ App 11
 
 Last install Nov 16, 2026
 
+### fēnix 8 43 mm, AMOLED
+
+11 successful installs
+
+App 11
+
+Last install Dec 29, 2026
+
 ### Edge 850
 
 10 successful installs
@@ -187,14 +195,6 @@ Last install Dec 15, 2026
 App 10
 
 Last install Dec 26, 2026
-
-### fēnix 8 43 mm, AMOLED
-
-10 successful installs
-
-App 10
-
-Last install Nov 29, 2026
 
 ### Edge 840
 
