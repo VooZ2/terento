@@ -7,7 +7,7 @@ canonical: https://terento.app/cs/compatibility/
 
 Terento funguje s hodinkami Garmin a cyklopočítači Edge, které umí zobrazit mapy. Níže jsou přesné modely, do kterých už někdo nainstaloval mapu přes Terento. Seznam roste s každou sdílenou instalací.
 
-Úspěšné instalace: 713 na 57 modelech. Poslední instalace: 28. prosince 2026.
+Úspěšné instalace: 725 na 57 modelech. Poslední instalace: 29. prosince 2026.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Stáhnout .dmg](https://terento.app/cs/download/) [Instalovat z prohlížeče](https://terento.app/cs/install/)
 [Instalovat z prohlížeče](https://terento.app/cs/install/) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
@@ -22,11 +22,11 @@ Terento zatím ve Windows nefunguje. Použijte Mac nebo Chrome na počítači s 
 
 ### fēnix 8 47 mm, AMOLED
 
-91 úspěšných instalací
+95 úspěšných instalací
 
-App 84 Web 7
+App 88 Web 7
 
-Poslední instalace 28. 12. 2026
+Poslední instalace 29. 12. 2026
 
 ### Forerunner 970 AMOLED
 
@@ -84,6 +84,14 @@ App 22 Web 6
 
 Poslední instalace 27. 12. 2026
 
+### fēnix 9 Pro 47 mm, AMOLED, inReach
+
+26 úspěšných instalací
+
+App 26
+
+Poslední instalace 29. 12. 2026
+
 ### fēnix 8 47 mm, MIP, Solar
 
 23 úspěšných instalací
@@ -92,14 +100,6 @@ App 23
 
 Poslední instalace 27. 12. 2026
 
-### fēnix 9 Pro 47 mm, AMOLED, inReach
-
-22 úspěšných instalací
-
-App 22
-
-Poslední instalace 19. 12. 2026
-
 ### fēnix 9 Pro 51 mm, AMOLED, inReach
 
 20 úspěšných instalací
@@ -107,6 +107,14 @@ Poslední instalace 19. 12. 2026
 App 17 Web 3
 
 Poslední instalace 25. 12. 2026
+
+### Edge 540
+
+19 úspěšných instalací
+
+App 15 Web 4
+
+Poslední instalace 29. 12. 2026
 
 ### fēnix 7 47 mm, Solar
 
@@ -132,14 +140,6 @@ App 18
 
 Poslední instalace 26. 12. 2026
 
-### Edge 540
-
-17 úspěšných instalací
-
-App 13 Web 4
-
-Poslední instalace 26. 12. 2026
-
 ### Forerunner 955 Solar
 
 17 úspěšných instalací
@@ -150,11 +150,11 @@ Poslední instalace 20. 12. 2026
 
 ### fēnix 8 51 mm, AMOLED
 
-13 úspěšných instalací
+14 úspěšných instalací
 
-App 13
+App 14
 
-Poslední instalace 12. 11. 2026
+Poslední instalace 29. 12. 2026
 
 ### epix Pro (Gen 2) 47 mm, AMOLED
 
@@ -172,6 +172,14 @@ App 11
 
 Poslední instalace 16. 11. 2026
 
+### fēnix 8 43 mm, AMOLED
+
+11 úspěšných instalací
+
+App 11
+
+Poslední instalace 29. 12. 2026
+
 ### Edge 850
 
 10 úspěšných instalací
@@ -187,14 +195,6 @@ Poslední instalace 15. 12. 2026
 App 10
 
 Poslední instalace 26. 12. 2026
-
-### fēnix 8 43 mm, AMOLED
-
-10 úspěšných instalací
-
-App 10
-
-Poslední instalace 29. 11. 2026
 
 ### Edge 840
 
