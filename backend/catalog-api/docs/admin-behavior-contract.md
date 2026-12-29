@@ -47,6 +47,8 @@ for which map, and what to do next. Technical details are available but closed.
   address selects another one.
 - Dashboard, Web visits, Web installer and First run share one period, kept in a cookie.
   The page heading names it once. Maps has its own period, All time by default.
+- While another period loads, Dashboard, Web installer and First run fade the last numbers
+  and run a bar along the top of the page. Web visits shows its loading blocks.
 - The source switch has All, App, App Store and Web. All is the default. The choice also
   changes the headline numbers.
 
