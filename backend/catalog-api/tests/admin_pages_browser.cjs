@@ -87,6 +87,39 @@ const server = http.createServer((request, response) => {
           page.off('response', onResponse);
         }
       }
+      // Another period: the last numbers fade under a loading bar until the new ones are in.
+      for (const name of ['overview.html', 'web-installer.html', 'first-run.html']) {
+        const label = `${name} ${viewport.name}: loading another period`;
+        let answer;
+        const waiting = new Promise(resolve => { answer = resolve; });
+        const hold = async route => { if (route.request().resourceType() === 'fetch') await waiting; await route.continue(); };
+        try {
+          await page.goto(`${base}/admin/${name}`, { waitUntil: 'networkidle' });
+          await page.route('**/admin**', hold);
+          const look = () => page.evaluate(() => {
+            const main = document.querySelector('#main-content');
+            return { busy: main.getAttribute('aria-busy') === 'true', bar: getComputedStyle(main, '::before').height,
+              heading: getComputedStyle(main.querySelector('.heading-row')).opacity,
+              numbers: [...new Set([...main.children].filter(x => !x.matches('.heading-row, script, style')).map(x => getComputedStyle(x).opacity))] };
+          });
+          const idle = await look();
+          await page.selectOption('#overview-period', { index: 0 });
+          if (!(await look()).busy) await page.selectOption('#overview-period', { index: 1 });
+          await page.waitForTimeout(250);
+          const busy = await look();
+          await page.screenshot({ path: path.join(output, `${name.replace(/\.html$/, '')}-loading-${viewport.name}.png`), animations: 'disabled', caret: 'hide' });
+          answer();
+          await page.waitForFunction(() => !document.querySelector('#main-content[aria-busy="true"]'));
+          assert.deepEqual([idle.busy, idle.numbers], [false, ['1']], `${label}: nothing faded before`);
+          assert.deepEqual(busy, { busy: true, bar: '3px', heading: '1', numbers: ['0.5'] }, label);
+          assert.deepEqual((await look()).numbers, ['1'], `${label}: faded after the answer`);
+        } catch (error) {
+          failures.push(error.message);
+        } finally {
+          answer();
+          await page.unroute('**/admin**', hold);
+        }
+      }
       await context.close();
     }
   } finally {
