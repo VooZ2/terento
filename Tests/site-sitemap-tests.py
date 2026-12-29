@@ -74,6 +74,11 @@ def test_live_site_compares_every_page() -> None:
     base = "https://terento.app"
     good = {f"{base}/sitemap.xml": (ROOT / "site/sitemap.xml").read_bytes()}
     good.update({base + page["path"]: (ROOT / page["file"]).read_bytes() for page in metadata["pages"]})
+    files = {file for page in metadata["pages"]
+             for file in live_site.page_files((ROOT / page["file"]).read_text(encoding="utf-8"))}
+    script = next(file for file in files if file.startswith("/map-styles/map-styles.js?v="))
+    assert any(file.startswith("/styles.css?v=") for file in files)
+    good.update({base + file: (ROOT / "site" / file.split("?")[0][1:]).read_bytes() for file in files})
     good.update({base + page["path"]: f'<link rel="canonical" href="{base}{page["path"]}">'.encode()
                  for page in metadata["externalPages"]})
     assert f"{base}/legal/" in good and f"{base}/privacy/" in good and f"{base}/de/install/" in good
@@ -93,8 +98,8 @@ def test_live_site_compares_every_page() -> None:
 
     assert run({}) == 0
     assert run({}, code=75) == 1
-    # A stale page is found even when the sitemap did not change.
-    for path in ("/sitemap.xml", "/", "/legal/", "/it/compatibility/"):
+    # A stale page or script is found even when the sitemap did not change.
+    for path in ("/sitemap.xml", "/", "/legal/", "/it/compatibility/", script):
         assert run({base + path: good[base + path] + b"stale"}) == 1, path
     assert run({f"{base}/de/install/": good[f"{base}/install/"]}) == 1
 
