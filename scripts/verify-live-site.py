@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify that the live site serves the sitemap and pages of this revision."""
+"""Verify that the live site serves the sitemap, pages, scripts and styles of this revision."""
 
 from __future__ import annotations
 
@@ -93,15 +93,27 @@ def fetch(http, label: str, url: str) -> bytes:
     return body
 
 
+def page_files(html: str) -> list[str]:
+    """The site's own scripts and styles that a page loads, with their version."""
+    return re.findall(r'(?:src|href)="(/[^"?]+\.(?:css|js)(?:\?[^"]*)?)"', html)
+
+
 def verify(http) -> int:
-    """Compare the sitemap and every page listed in site/metadata.json."""
+    """Compare the sitemap, every page in site/metadata.json and the files they load."""
     if fetch(http, "live sitemap", f"{BASE_URL}/sitemap.xml") != SITEMAP_PATH.read_bytes():
         raise RuntimeError("live sitemap differs from the tested sitemap")
     metadata = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+    files = set()
     for page in metadata["pages"]:
         url = f"{BASE_URL}{page['path']}"
         if not page_matches((ROOT / page["file"]).read_bytes(), fetch(http, "live public page", url)):
             raise RuntimeError(f"live page differs from the tested public page: {url}")
+        files.update(page_files((ROOT / page["file"]).read_text(encoding="utf-8")))
+    for file in sorted(files):
+        # An edge cache can hold old content under the version a new page names.
+        url = f"{BASE_URL}{file}"
+        if fetch(http, "live page file", url) != (ROOT / "site" / file.split("?")[0].lstrip("/")).read_bytes():
+            raise RuntimeError(f"live file differs from the tested file, give it a new version: {url}")
     for page in metadata.get("externalPages", []):
         # Served by another service on this host (the web installer): it must
         # answer and name itself as canonical.
@@ -118,7 +130,7 @@ def main() -> int:
     except (OSError, ValueError, KeyError, RuntimeError) as error:
         print(f"live public-site verification failed: {error}", file=sys.stderr)
         return 1
-    print(f"Live sitemap and {checked} public page(s) match the tested output.")
+    print(f"Live sitemap and {checked} public page(s) with their scripts and styles match the tested output.")
     return 0
 
 
