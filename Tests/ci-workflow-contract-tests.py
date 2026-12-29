@@ -739,12 +739,21 @@ def verify_xcode_cloud_gate():
         # A squash merge carries the tested files without the tested commit.
         squashed = git("commit-tree", "HEAD^{tree}", "-m", "squash").strip()
         assert module.same_source(squashed, [head], git) == [squashed, head]
+        # The weekly run follows main itself: a change after the Monday build
+        # does not hide its result, and a pull request's own commits do not count.
+        monday = head
+        git("checkout", "-b", "topic")
+        topic = commit("backend/catalog-api/a.py")
+        git("checkout", "-")
+        git("merge", "--no-ff", "-m", "merge", "topic")
+        merged = git("rev-parse", "HEAD").strip()
+        assert module.main_history(merged, git)[:2] == [merged, monday] and topic not in module.main_history(merged, git)
 
     workflow = (WORKFLOWS / "swift-ci.yml").read_text(encoding="utf-8")
     clone = (REPO_ROOT / "ci_scripts/ci_post_clone.sh").read_text(encoding="utf-8")
     for suite, context in module.CONTEXTS.items():
         assert (f"run: python3 scripts/wait-for-xcode-cloud.py {suite} "
-                "${{ github.event_name == 'schedule' && '--recent' || '' }}\n") in workflow
+                "${{ github.event_name == 'schedule' && '--weekly' || '' }}\n") in workflow
         assert f'"{context.split(" | ")[1]}") suite={suite};' in clone, f"{suite} workflow was renamed"
     assert "runs-on: macos" not in workflow
     built = (REPO_ROOT / "ci_scripts/ci_post_xcodebuild.sh").read_text(encoding="utf-8")
