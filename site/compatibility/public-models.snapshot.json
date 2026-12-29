@@ -482,6 +482,22 @@
       "lastSuccessfulInstallation": "2026-10-02T16:10:46+00:00"
     },
     {
+      "model": "fēnix 7S · 42 mm",
+      "variant": "42 mm",
+      "caseSizeMm": 42,
+      "displayType": null,
+      "screenTechnology": null,
+      "solar": null,
+      "inReach": null,
+      "family": "fenix",
+      "familyName": "fēnix",
+      "imageUrl": "https://res.garmin.com/en/products/010-02539-01/v/cf-lg-2759aec9-b3e9-47b5-96ed-1a066f0af687.jpg",
+      "successfulInstallations": 4,
+      "appSuccessfulInstallations": 3,
+      "webSuccessfulInstallations": 1,
+      "lastSuccessfulInstallation": "2026-12-28T19:12:50+00:00"
+    },
+    {
       "model": "fēnix E · 47 mm, AMOLED",
       "variant": "47 mm, AMOLED",
       "caseSizeMm": 47,
@@ -560,22 +576,6 @@
       "appSuccessfulInstallations": 3,
       "webSuccessfulInstallations": 0,
       "lastSuccessfulInstallation": "2026-11-14T14:58:57+00:00"
-    },
-    {
-      "model": "fēnix 7S · 42 mm",
-      "variant": "42 mm",
-      "caseSizeMm": 42,
-      "displayType": null,
-      "screenTechnology": null,
-      "solar": null,
-      "inReach": null,
-      "family": "fenix",
-      "familyName": "fēnix",
-      "imageUrl": "https://res.garmin.com/en/products/010-02539-01/v/cf-lg-2759aec9-b3e9-47b5-96ed-1a066f0af687.jpg",
-      "successfulInstallations": 3,
-      "appSuccessfulInstallations": 3,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-12-25T12:39:14+00:00"
     },
     {
       "model": "fēnix 9 Pro · 43mm",
@@ -914,5 +914,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-28T16:03:05.111036+00:00"
+  "generatedAt": "2026-12-29T01:40:01.707798+00:00"
 }
