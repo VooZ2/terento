@@ -7,7 +7,7 @@ canonical: https://terento.app/de/compatibility/
 
 Terento funktioniert mit Garmin-Uhren und Edge Fahrradcomputern, die Karten anzeigen können. Unten stehen die genauen Modelle, auf denen schon jemand eine Karte mit Terento installiert hat. Die Liste wächst mit jeder geteilten Installation.
 
-738 erfolgreiche Installationen auf 57 Modellen. Letzte Installation am 30. Dezember 2026.
+743 erfolgreiche Installationen auf 57 Modellen. Letzte Installation am 30. Dezember 2026.
 
 [Laden im Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [.dmg herunterladen](https://terento.app/de/download/) [Direkt aus dem Browser installieren](https://terento.app/de/install/)
 [Direkt aus dem Browser installieren](https://terento.app/de/install/) [Kompatibilität prüfen](https://terento.app/de/compatibility/)
@@ -38,11 +38,11 @@ Letzte Installation 23.12.2026
 
 ### Forerunner 965
 
-46 erfolgreiche Installationen
+47 erfolgreiche Installationen
 
-App 43 Web 3
+App 43 Web 4
 
-Letzte Installation 26.12.2026
+Letzte Installation 30.12.2026
 
 ### epix Pro (Gen 2) 51 mm, AMOLED
 
@@ -70,11 +70,11 @@ Letzte Installation 27.12.2026
 
 ### Edge 1050
 
-29 erfolgreiche Installationen
+31 erfolgreiche Installationen
 
-App 24 Web 5
+App 24 Web 7
 
-Letzte Installation 26.12.2026
+Letzte Installation 30.12.2026
 
 ### fēnix 7X Pro Solar
 
@@ -86,11 +86,11 @@ Letzte Installation 27.12.2026
 
 ### fēnix 9 Pro 47 mm, AMOLED, inReach
 
-26 erfolgreiche Installationen
+28 erfolgreiche Installationen
 
-App 26
+App 28
 
-Letzte Installation 29.12.2026
+Letzte Installation 30.12.2026
 
 ### fēnix 8 47 mm, MIP, Solar
 

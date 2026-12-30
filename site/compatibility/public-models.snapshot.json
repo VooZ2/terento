@@ -44,10 +44,10 @@
       "family": "forerunner",
       "familyName": "Forerunner",
       "imageUrl": "https://res.garmin.com/en/products/010-02809-01/v/cf-lg.jpg",
-      "successfulInstallations": 46,
+      "successfulInstallations": 47,
       "appSuccessfulInstallations": 43,
-      "webSuccessfulInstallations": 3,
-      "lastSuccessfulInstallation": "2026-12-26T15:23:00+00:00"
+      "webSuccessfulInstallations": 4,
+      "lastSuccessfulInstallation": "2026-12-30T17:45:01+00:00"
     },
     {
       "model": "epix Pro (Gen 2) · 51 mm, AMOLED",
@@ -108,10 +108,10 @@
       "family": "edge",
       "familyName": "Edge",
       "imageUrl": "https://res.garmin.com/en/products/010-02890-01/g/cf-lg.jpg",
-      "successfulInstallations": 29,
+      "successfulInstallations": 31,
       "appSuccessfulInstallations": 24,
-      "webSuccessfulInstallations": 5,
-      "lastSuccessfulInstallation": "2026-12-26T12:30:59+00:00"
+      "webSuccessfulInstallations": 7,
+      "lastSuccessfulInstallation": "2026-12-30T22:20:52+00:00"
     },
     {
       "model": "fēnix 7X Pro · Historical",
@@ -140,10 +140,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-04336-20/g/cf-lg.jpg",
-      "successfulInstallations": 26,
-      "appSuccessfulInstallations": 26,
+      "successfulInstallations": 28,
+      "appSuccessfulInstallations": 28,
       "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-12-29T18:14:45+00:00"
+      "lastSuccessfulInstallation": "2026-12-30T18:44:01+00:00"
     },
     {
       "model": "fēnix 8 · 47 mm, Solar",
@@ -914,5 +914,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-30T13:56:59.894146+00:00"
+  "generatedAt": "2026-12-30T23:27:24.357873+00:00"
 }
