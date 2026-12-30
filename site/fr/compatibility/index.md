@@ -7,7 +7,7 @@ canonical: https://terento.app/fr/compatibility/
 
 Terento fonctionne avec les montres Garmin et les compteurs vélo Edge qui peuvent afficher des cartes. Voici les modèles exacts sur lesquels quelqu’un a déjà installé une carte avec Terento. La liste s’allonge à chaque installation partagée.
 
-725 installations réussies sur 57 modèles. Dernière installation le 29 décembre 2026.
+738 installations réussies sur 57 modèles. Dernière installation le 30 décembre 2026.
 
 [Télécharger dans le Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Télécharger le .dmg](https://terento.app/fr/download/) [Installer depuis votre navigateur](https://terento.app/fr/install/)
 [Installer depuis votre navigateur](https://terento.app/fr/install/) [Vérifier la compatibilité](https://terento.app/fr/compatibility/)
@@ -220,6 +220,14 @@ App 4 Web 4
 
 Dernière installation 17 nov. 2026
 
+### fēnix 6 47 mm
+
+8 installations réussies
+
+App 8
+
+Dernière installation 30 déc. 2026
+
 ### fēnix 7X 51 mm, Solar
 
 8 installations réussies
@@ -235,6 +243,22 @@ Dernière installation 1 nov. 2026
 App 3 Web 3
 
 Dernière installation 26 oct. 2026
+
+### fēnix 6S Pro 42 mm, MIP
+
+6 installations réussies
+
+App 6
+
+Dernière installation 30 déc. 2026
+
+### fēnix 7S 42 mm
+
+6 installations réussies
+
+App 3 Web 3
+
+Dernière installation 30 déc. 2026
 
 ### fēnix 8 Pro 47 mm, AMOLED, inReach
 
@@ -259,14 +283,6 @@ Dernière installation 24 déc. 2026
 App 4
 
 Dernière installation 2 oct. 2026
-
-### fēnix 7S 42 mm
-
-4 installations réussies
-
-App 3 Web 1
-
-Dernière installation 28 déc. 2026
 
 ### fēnix E 47 mm, AMOLED
 
@@ -372,14 +388,6 @@ App 2
 
 Dernière installation 13 oct. 2026
 
-### fēnix 6 47 mm
-
-2 installations réussies
-
-App 2
-
-Dernière installation 24 déc. 2026
-
 ### fēnix 6X 51 mm
 
 2 installations réussies
@@ -443,14 +451,6 @@ Dernière installation 22 déc. 2026
 App 1
 
 Dernière installation 12 déc. 2026
-
-### fēnix 6S Pro 42 mm, MIP
-
-1 installation réussie
-
-App 1
-
-Dernière installation 9 déc. 2026
 
 ### quatix 7
 

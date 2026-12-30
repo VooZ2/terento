@@ -7,7 +7,7 @@ canonical: https://terento.app/de/compatibility/
 
 Terento funktioniert mit Garmin-Uhren und Edge Fahrradcomputern, die Karten anzeigen können. Unten stehen die genauen Modelle, auf denen schon jemand eine Karte mit Terento installiert hat. Die Liste wächst mit jeder geteilten Installation.
 
-725 erfolgreiche Installationen auf 57 Modellen. Letzte Installation am 29. Dezember 2026.
+738 erfolgreiche Installationen auf 57 Modellen. Letzte Installation am 30. Dezember 2026.
 
 [Laden im Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [.dmg herunterladen](https://terento.app/de/download/) [Direkt aus dem Browser installieren](https://terento.app/de/install/)
 [Direkt aus dem Browser installieren](https://terento.app/de/install/) [Kompatibilität prüfen](https://terento.app/de/compatibility/)
@@ -220,6 +220,14 @@ App 4 Web 4
 
 Letzte Installation 17.11.2026
 
+### fēnix 6 47 mm
+
+8 erfolgreiche Installationen
+
+App 8
+
+Letzte Installation 30.12.2026
+
 ### fēnix 7X 51 mm, Solar
 
 8 erfolgreiche Installationen
@@ -235,6 +243,22 @@ Letzte Installation 01.11.2026
 App 3 Web 3
 
 Letzte Installation 26.10.2026
+
+### fēnix 6S Pro 42 mm, MIP
+
+6 erfolgreiche Installationen
+
+App 6
+
+Letzte Installation 30.12.2026
+
+### fēnix 7S 42 mm
+
+6 erfolgreiche Installationen
+
+App 3 Web 3
+
+Letzte Installation 30.12.2026
 
 ### fēnix 8 Pro 47 mm, AMOLED, inReach
 
@@ -259,14 +283,6 @@ Letzte Installation 24.12.2026
 App 4
 
 Letzte Installation 02.10.2026
-
-### fēnix 7S 42 mm
-
-4 erfolgreiche Installationen
-
-App 3 Web 1
-
-Letzte Installation 28.12.2026
 
 ### fēnix E 47 mm, AMOLED
 
@@ -372,14 +388,6 @@ App 2
 
 Letzte Installation 13.10.2026
 
-### fēnix 6 47 mm
-
-2 erfolgreiche Installationen
-
-App 2
-
-Letzte Installation 24.12.2026
-
 ### fēnix 6X 51 mm
 
 2 erfolgreiche Installationen
@@ -443,14 +451,6 @@ Letzte Installation 22.12.2026
 App 1
 
 Letzte Installation 12.12.2026
-
-### fēnix 6S Pro 42 mm, MIP
-
-1 erfolgreiche Installation
-
-App 1
-
-Letzte Installation 09.12.2026
 
 ### quatix 7
 
