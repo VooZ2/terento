@@ -7,7 +7,7 @@ canonical: https://terento.app/cs/compatibility/
 
 Terento funguje s hodinkami Garmin a cyklopočítači Edge, které umí zobrazit mapy. Níže jsou přesné modely, do kterých už někdo nainstaloval mapu přes Terento. Seznam roste s každou sdílenou instalací.
 
-Úspěšné instalace: 725 na 57 modelech. Poslední instalace: 29. prosince 2026.
+Úspěšné instalace: 738 na 57 modelech. Poslední instalace: 30. prosince 2026.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Stáhnout .dmg](https://terento.app/cs/download/) [Instalovat z prohlížeče](https://terento.app/cs/install/)
 [Instalovat z prohlížeče](https://terento.app/cs/install/) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
@@ -220,6 +220,14 @@ App 4 Web 4
 
 Poslední instalace 17. 11. 2026
 
+### fēnix 6 47 mm
+
+8 úspěšných instalací
+
+App 8
+
+Poslední instalace 30. 12. 2026
+
 ### fēnix 7X 51 mm, Solar
 
 8 úspěšných instalací
@@ -235,6 +243,22 @@ Poslední instalace 1. 11. 2026
 App 3 Web 3
 
 Poslední instalace 26. 10. 2026
+
+### fēnix 6S Pro 42 mm, MIP
+
+6 úspěšných instalací
+
+App 6
+
+Poslední instalace 30. 12. 2026
+
+### fēnix 7S 42 mm
+
+6 úspěšných instalací
+
+App 3 Web 3
+
+Poslední instalace 30. 12. 2026
 
 ### fēnix 8 Pro 47 mm, AMOLED, inReach
 
@@ -259,14 +283,6 @@ Poslední instalace 24. 12. 2026
 App 4
 
 Poslední instalace 2. 10. 2026
-
-### fēnix 7S 42 mm
-
-4 úspěšných instalací
-
-App 3 Web 1
-
-Poslední instalace 28. 12. 2026
 
 ### fēnix E 47 mm, AMOLED
 
@@ -372,14 +388,6 @@ App 2
 
 Poslední instalace 13. 10. 2026
 
-### fēnix 6 47 mm
-
-2 úspěšných instalací
-
-App 2
-
-Poslední instalace 24. 12. 2026
-
 ### fēnix 6X 51 mm
 
 2 úspěšných instalací
@@ -443,14 +451,6 @@ Poslední instalace 22. 12. 2026
 App 1
 
 Poslední instalace 12. 12. 2026
-
-### fēnix 6S Pro 42 mm, MIP
-
-1 úspěšná instalace
-
-App 1
-
-Poslední instalace 9. 12. 2026
 
 ### quatix 7
 
