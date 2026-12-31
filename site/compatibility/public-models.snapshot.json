@@ -514,6 +514,22 @@
       "lastSuccessfulInstallation": "2026-12-24T06:43:28+00:00"
     },
     {
+      "model": "quatix 8 · 47 mm, AMOLED",
+      "variant": "47 mm, AMOLED",
+      "caseSizeMm": 47,
+      "displayType": "AMOLED",
+      "screenTechnology": "AMOLED",
+      "solar": null,
+      "inReach": null,
+      "family": "quatix",
+      "familyName": "quatix",
+      "imageUrl": "https://res.garmin.com/en/products/010-02904-50/g/cf-lg.jpg",
+      "successfulInstallations": 5,
+      "appSuccessfulInstallations": 5,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-12-31T13:44:45+00:00"
+    },
+    {
       "model": "fēnix 7S Pro · Historical",
       "variant": "Historical",
       "caseSizeMm": null,
@@ -818,22 +834,6 @@
       "lastSuccessfulInstallation": "2026-10-29T10:00:10+00:00"
     },
     {
-      "model": "quatix 8 · 47 mm, AMOLED",
-      "variant": "47 mm, AMOLED",
-      "caseSizeMm": 47,
-      "displayType": "AMOLED",
-      "screenTechnology": "AMOLED",
-      "solar": null,
-      "inReach": null,
-      "family": "quatix",
-      "familyName": "quatix",
-      "imageUrl": "https://res.garmin.com/en/products/010-02904-50/g/cf-lg.jpg",
-      "successfulInstallations": 2,
-      "appSuccessfulInstallations": 2,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-11-22T11:02:48+00:00"
-    },
-    {
       "model": "quatix 8 · 51 mm, AMOLED",
       "variant": "51 mm, AMOLED",
       "caseSizeMm": 51,
@@ -914,5 +914,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-31T05:50:26.803426+00:00"
+  "generatedAt": "2026-12-31T14:12:03.152476+00:00"
 }
