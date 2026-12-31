@@ -12,10 +12,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://api.terento.app/assets/devices/garmin/fenix-8-47-amoled.webp",
-      "successfulInstallations": 95,
+      "successfulInstallations": 97,
       "appSuccessfulInstallations": 88,
-      "webSuccessfulInstallations": 7,
-      "lastSuccessfulInstallation": "2026-12-29T16:20:52+00:00"
+      "webSuccessfulInstallations": 9,
+      "lastSuccessfulInstallation": "2026-12-31T15:03:46+00:00"
     },
     {
       "model": "Forerunner 970",
@@ -92,10 +92,10 @@
       "family": "fenix",
       "familyName": "fēnix",
       "imageUrl": "https://res.garmin.com/en/products/010-04336-05/g/cf-lg.jpg",
-      "successfulInstallations": 34,
-      "appSuccessfulInstallations": 32,
+      "successfulInstallations": 35,
+      "appSuccessfulInstallations": 33,
       "webSuccessfulInstallations": 2,
-      "lastSuccessfulInstallation": "2026-12-27T14:37:21+00:00"
+      "lastSuccessfulInstallation": "2026-12-31T21:58:01+00:00"
     },
     {
       "model": "Edge 1050",
@@ -322,6 +322,22 @@
       "lastSuccessfulInstallation": "2026-12-29T19:28:56+00:00"
     },
     {
+      "model": "Edge 840",
+      "variant": null,
+      "caseSizeMm": null,
+      "displayType": null,
+      "screenTechnology": null,
+      "solar": null,
+      "inReach": null,
+      "family": "edge",
+      "familyName": "Edge",
+      "imageUrl": "https://res.garmin.com/en/products/010-02695-00/g/cf-lg.jpg",
+      "successfulInstallations": 10,
+      "appSuccessfulInstallations": 10,
+      "webSuccessfulInstallations": 0,
+      "lastSuccessfulInstallation": "2026-12-31T16:38:34+00:00"
+    },
+    {
       "model": "Edge 850",
       "variant": null,
       "caseSizeMm": null,
@@ -352,22 +368,6 @@
       "appSuccessfulInstallations": 10,
       "webSuccessfulInstallations": 0,
       "lastSuccessfulInstallation": "2026-12-26T11:41:51+00:00"
-    },
-    {
-      "model": "Edge 840",
-      "variant": null,
-      "caseSizeMm": null,
-      "displayType": null,
-      "screenTechnology": null,
-      "solar": null,
-      "inReach": null,
-      "family": "edge",
-      "familyName": "Edge",
-      "imageUrl": "https://res.garmin.com/en/products/010-02695-00/g/cf-lg.jpg",
-      "successfulInstallations": 9,
-      "appSuccessfulInstallations": 9,
-      "webSuccessfulInstallations": 0,
-      "lastSuccessfulInstallation": "2026-12-20T08:53:56+00:00"
     },
     {
       "model": "fēnix 9 · 47 mm",
@@ -914,5 +914,5 @@
       "lastSuccessfulInstallation": "2026-10-07T12:59:55+00:00"
     }
   ],
-  "generatedAt": "2026-12-31T14:12:03.152476+00:00"
+  "generatedAt": "2026-12-31T23:20:33.288137+00:00"
 }
