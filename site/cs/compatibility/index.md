@@ -7,7 +7,7 @@ canonical: https://terento.app/cs/compatibility/
 
 Terento funguje s hodinkami Garmin a cyklopočítači Edge, které umí zobrazit mapy. Níže jsou přesné modely, do kterých už někdo nainstaloval mapu přes Terento. Seznam roste s každou sdílenou instalací.
 
-Úspěšné instalace: 751 na 57 modelech. Poslední instalace: 31. prosince 2026.
+Úspěšné instalace: 759 na 57 modelech. Poslední instalace: 1. ledna 2027.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Stáhnout .dmg](https://terento.app/cs/download/) [Instalovat z prohlížeče](https://terento.app/cs/install/)
 [Instalovat z prohlížeče](https://terento.app/cs/install/) [Ověřit kompatibilitu](https://terento.app/cs/compatibility/)
@@ -30,11 +30,11 @@ Poslední instalace 31. 12. 2026
 
 ### Forerunner 970 AMOLED
 
-71 úspěšných instalací
+73 úspěšných instalací
 
-App 70 Web 1
+App 72 Web 1
 
-Poslední instalace 23. 12. 2026
+Poslední instalace 1. 1. 2027
 
 ### Forerunner 965
 
@@ -100,6 +100,22 @@ App 23
 
 Poslední instalace 27. 12. 2026
 
+### Enduro 3 MIP, Solar
+
+22 úspěšných instalací
+
+App 22
+
+Poslední instalace 1. 1. 2027
+
+### Edge 540
+
+20 úspěšných instalací
+
+App 16 Web 4
+
+Poslední instalace 1. 1. 2027
+
 ### fēnix 9 Pro 51 mm, AMOLED, inReach
 
 20 úspěšných instalací
@@ -108,14 +124,6 @@ App 17 Web 3
 
 Poslední instalace 25. 12. 2026
 
-### Edge 540
-
-19 úspěšných instalací
-
-App 15 Web 4
-
-Poslední instalace 29. 12. 2026
-
 ### fēnix 7 47 mm, Solar
 
 19 úspěšných instalací
@@ -123,14 +131,6 @@ Poslední instalace 29. 12. 2026
 App 18 Web 1
 
 Poslední instalace 28. 12. 2026
-
-### Enduro 3 MIP, Solar
-
-18 úspěšných instalací
-
-App 18
-
-Poslední instalace 5. 12. 2026
 
 ### fēnix 7 Pro Solar
 
@@ -156,6 +156,14 @@ App 14
 
 Poslední instalace 29. 12. 2026
 
+### Edge 840
+
+11 úspěšných instalací
+
+App 11
+
+Poslední instalace 1. 1. 2027
+
 ### epix Pro (Gen 2) 47 mm, AMOLED
 
 11 úspěšných instalací
@@ -179,14 +187,6 @@ Poslední instalace 16. 11. 2026
 App 11
 
 Poslední instalace 29. 12. 2026
-
-### Edge 840
-
-10 úspěšných instalací
-
-App 10
-
-Poslední instalace 31. 12. 2026
 
 ### Edge 850
 
