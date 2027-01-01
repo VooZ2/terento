@@ -7,7 +7,7 @@ canonical: https://terento.app/compatibility/
 
 Terento works with Garmin watches and Edge bike computers that can show maps. Below are the exact models where people have already installed a map with Terento. The list grows as more installs are shared.
 
-751 successful installs on 57 models. Latest install December 31, 2026.
+759 successful installs on 57 models. Latest install January 1, 2027.
 
 [Download on the Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Download .dmg](https://terento.app/download/) [Install from your browser](https://terento.app/install/)
 [Install from your browser](https://terento.app/install/) [Check compatibility](https://terento.app/compatibility/)
@@ -30,11 +30,11 @@ Last install Dec 31, 2026
 
 ### Forerunner 970 AMOLED
 
-71 successful installs
+73 successful installs
 
-App 70 Web 1
+App 72 Web 1
 
-Last install Dec 23, 2026
+Last install Jan 1, 2027
 
 ### Forerunner 965
 
@@ -100,6 +100,22 @@ App 23
 
 Last install Dec 27, 2026
 
+### Enduro 3 MIP, Solar
+
+22 successful installs
+
+App 22
+
+Last install Jan 1, 2027
+
+### Edge 540
+
+20 successful installs
+
+App 16 Web 4
+
+Last install Jan 1, 2027
+
 ### fēnix 9 Pro 51 mm, AMOLED, inReach
 
 20 successful installs
@@ -108,14 +124,6 @@ App 17 Web 3
 
 Last install Dec 25, 2026
 
-### Edge 540
-
-19 successful installs
-
-App 15 Web 4
-
-Last install Dec 29, 2026
-
 ### fēnix 7 47 mm, Solar
 
 19 successful installs
@@ -123,14 +131,6 @@ Last install Dec 29, 2026
 App 18 Web 1
 
 Last install Dec 28, 2026
-
-### Enduro 3 MIP, Solar
-
-18 successful installs
-
-App 18
-
-Last install Dec 5, 2026
 
 ### fēnix 7 Pro Solar
 
@@ -156,6 +156,14 @@ App 14
 
 Last install Dec 29, 2026
 
+### Edge 840
+
+11 successful installs
+
+App 11
+
+Last install Jan 1, 2027
+
 ### epix Pro (Gen 2) 47 mm, AMOLED
 
 11 successful installs
@@ -179,14 +187,6 @@ Last install Nov 16, 2026
 App 11
 
 Last install Dec 29, 2026
-
-### Edge 840
-
-10 successful installs
-
-App 10
-
-Last install Dec 31, 2026
 
 ### Edge 850
 

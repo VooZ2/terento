@@ -7,7 +7,7 @@ canonical: https://terento.app/fr/compatibility/
 
 Terento fonctionne avec les montres Garmin et les compteurs vélo Edge qui peuvent afficher des cartes. Voici les modèles exacts sur lesquels quelqu’un a déjà installé une carte avec Terento. La liste s’allonge à chaque installation partagée.
 
-751 installations réussies sur 57 modèles. Dernière installation le 31 décembre 2026.
+759 installations réussies sur 57 modèles. Dernière installation le 1 janvier 2027.
 
 [Télécharger dans le Mac App Store](https://apps.apple.com/app/apple-store/id6828556832?pt=129348028&ct=site-compatibility&mt=8) [Télécharger le .dmg](https://terento.app/fr/download/) [Installer depuis votre navigateur](https://terento.app/fr/install/)
 [Installer depuis votre navigateur](https://terento.app/fr/install/) [Vérifier la compatibilité](https://terento.app/fr/compatibility/)
@@ -30,11 +30,11 @@ Dernière installation 31 déc. 2026
 
 ### Forerunner 970 AMOLED
 
-71 installations réussies
+73 installations réussies
 
-App 70 Web 1
+App 72 Web 1
 
-Dernière installation 23 déc. 2026
+Dernière installation 1 janv. 2027
 
 ### Forerunner 965
 
@@ -100,6 +100,22 @@ App 23
 
 Dernière installation 27 déc. 2026
 
+### Enduro 3 MIP, Solar
+
+22 installations réussies
+
+App 22
+
+Dernière installation 1 janv. 2027
+
+### Edge 540
+
+20 installations réussies
+
+App 16 Web 4
+
+Dernière installation 1 janv. 2027
+
 ### fēnix 9 Pro 51 mm, AMOLED, inReach
 
 20 installations réussies
@@ -108,14 +124,6 @@ App 17 Web 3
 
 Dernière installation 25 déc. 2026
 
-### Edge 540
-
-19 installations réussies
-
-App 15 Web 4
-
-Dernière installation 29 déc. 2026
-
 ### fēnix 7 47 mm, Solar
 
 19 installations réussies
@@ -123,14 +131,6 @@ Dernière installation 29 déc. 2026
 App 18 Web 1
 
 Dernière installation 28 déc. 2026
-
-### Enduro 3 MIP, Solar
-
-18 installations réussies
-
-App 18
-
-Dernière installation 5 déc. 2026
 
 ### fēnix 7 Pro Solar
 
@@ -156,6 +156,14 @@ App 14
 
 Dernière installation 29 déc. 2026
 
+### Edge 840
+
+11 installations réussies
+
+App 11
+
+Dernière installation 1 janv. 2027
+
 ### epix Pro (Gen 2) 47 mm, AMOLED
 
 11 installations réussies
@@ -179,14 +187,6 @@ Dernière installation 16 nov. 2026
 App 11
 
 Dernière installation 29 déc. 2026
-
-### Edge 840
-
-10 installations réussies
-
-App 10
-
-Dernière installation 31 déc. 2026
 
 ### Edge 850
 
