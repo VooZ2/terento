@@ -19,8 +19,8 @@ Terento funktioniert noch nicht unter Windows. Nutze einen Mac oder Chrome auf e
 Garmin-Uhr mit der OpenTopoMap-Karte vom Königssee in den Berchtesgadener Alpen
 
 - **57** Modelle mit erfolgreichen Installationen
-- **759** erfolgreiche Installationen
-- **1. Januar 202701.01.2027** Letzte erfolgreiche Installation
+- **760** erfolgreiche Installationen
+- **2. Januar 202702.01.2027** Letzte erfolgreiche Installation
 
 ## So funktioniert es
 

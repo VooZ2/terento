@@ -19,8 +19,8 @@ Terento zatím ve Windows nefunguje. Použijte Mac nebo Chrome na počítači s 
 Hodinky Garmin s mapou OpenTopoMap okolí jezera Königssee v Bavorských Alpách
 
 - **57** modely s úspěšnými instalacemi
-- **759** úspěšných instalací
-- **1. ledna 20271. 1. 2027** Poslední úspěšná instalace
+- **760** úspěšných instalací
+- **2. ledna 20272. 1. 2027** Poslední úspěšná instalace
 
 ## Jak to funguje
 
